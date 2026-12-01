@@ -31,7 +31,7 @@ import {
 
 type AssistantStage = 'greeting' | 'listening' | 'thinking' | 'speaking' | 'done';
 
-const NINJA_ICON = require('../../../assets/images/icon.png');
+const NINJA_ICON = require('../../../assets/images/logo.png');
 
 const AI_LANG_OPTIONS: { id: AiLanguageMode; label: string; speechLang: string }[] = [
   { id: 'auto', label: 'Auto (EN+Indic)', speechLang: 'en-IN' },
@@ -298,7 +298,7 @@ export function NinjaAssistantOverlay() {
         <View style={styles.sheet}>
           <View style={styles.topRow}>
             <Animated.View style={[styles.logoRing, { transform: [{ scale: pulseAnim }] }]}>
-              <Image source={NINJA_ICON} style={styles.logoImg} />
+              <Image source={NINJA_ICON} style={styles.logoImg} resizeMode="contain" />
             </Animated.View>
             <View style={{ flex: 1 }}>
               <Text style={styles.brandTag}>NEURONINJA AI · {wakeLabel}</Text>
@@ -419,14 +419,14 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: 'rgba(0,230,153,0.16)',
+    backgroundColor: '#F1F5F9',
     borderWidth: 2,
     borderColor: '#00E699',
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
+    padding: 6,
   },
-  logoImg: { width: 38, height: 38, borderRadius: 19 },
+  logoImg: { width: 32, height: 32 },
   brandTag: { color: '#00E699', fontSize: 10, fontWeight: '800', letterSpacing: 0.9 },
   stageTitle: { color: '#F8FAFC', fontSize: 15.5, fontWeight: '800', marginTop: 2 },
   closeBtn: {

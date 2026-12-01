@@ -27,6 +27,7 @@ class ReelTrackerEngine(
   private var sessionCount: Int = 0
   private var dwellStartTimeMs: Long = 0L
   private var lastPhysicalScrollTimeMs: Long = 0L
+  private var sessionEntranceTimeMs: Long = 0L
   private var isPendingDwellActive: Boolean = false
   private var hasPendingSwipeTransition: Boolean = false
   private var swipeCounter: Long = 0L
@@ -64,6 +65,10 @@ class ReelTrackerEngine(
       return
     }
     val now = SystemClock.elapsedRealtime()
+    if (now - sessionEntranceTimeMs < 700L) {
+      Log.d(TAG, "Ignoring initial surface setup scroll in $packageName")
+      return
+    }
     if (now - lastPhysicalScrollTimeMs < SCROLL_DEBOUNCE_MS) {
       return
     }
@@ -85,10 +90,34 @@ class ReelTrackerEngine(
   }
 
   private fun isRecentlySeen(signature: ReelSignature): Boolean {
-    if (currentSignature != null && !signature.isDifferentFrom(currentSignature)) {
+    if (currentSignature != null && signature.containerKey == currentSignature!!.containerKey) {
       return true
     }
-    return recentSignatures.any { !signature.isDifferentFrom(it) }
+    if (recentSignatures.any { it.containerKey == signature.containerKey }) {
+      return true
+    }
+
+    if (signature.author.isNotBlank() || signature.captionPrefix.isNotBlank()) {
+      if (currentSignature != null && !signature.isDifferentFrom(currentSignature)) {
+        return true
+      }
+      return recentSignatures.any { !signature.isDifferentFrom(it) }
+    }
+
+    val isRawSignature = !signature.containerKey.contains("_#")
+    if (isRawSignature) {
+      val sigBase = signature.containerKey
+      val curBase = currentSignature?.containerKey?.substringBefore("_#") ?: ""
+      if (curBase.isNotBlank() && sigBase == curBase) {
+        return true
+      }
+      return recentSignatures.any {
+        it.author.isBlank() && it.captionPrefix.isBlank() &&
+          sigBase == it.containerKey.substringBefore("_#")
+      }
+    }
+
+    return false
   }
 
   fun onReelCandidate(packageName: String, signature: ReelSignature) {
@@ -102,8 +131,12 @@ class ReelTrackerEngine(
       return
     }
 
-    // 2. If identical to currently pending reel
-    if (!isSwipeAdvance && pendingSignature != null && !signature.isDifferentFrom(pendingSignature)) {
+    // 2. If identical to currently pending reel (including blank-metadata Shorts whose pending key has _#N)
+    val samePendingBaseKey = pendingSignature != null &&
+      signature.author.isBlank() &&
+      signature.captionPrefix.isBlank() &&
+      pendingSignature!!.containerKey.substringBefore("_#") == signature.containerKey.substringBefore("_#")
+    if (!isSwipeAdvance && pendingSignature != null && (!signature.isDifferentFrom(pendingSignature) || samePendingBaseKey)) {
       if (!isPendingDwellActive) {
         isPendingDwellActive = true
         val elapsed = now - dwellStartTimeMs
@@ -117,7 +150,7 @@ class ReelTrackerEngine(
     hasPendingSwipeTransition = false
 
     val effectiveSig = if (isSwipeAdvance && signature.author.isBlank() && signature.captionPrefix.isBlank()) {
-      signature.copy(containerKey = "${signature.containerKey}_#${++swipeCounter}")
+      signature.copy(containerKey = "${signature.containerKey.substringBefore("_#")}_#${++swipeCounter}")
     } else {
       signature
     }
@@ -209,6 +242,7 @@ class ReelTrackerEngine(
     isPendingDwellActive = false
     hasPendingSwipeTransition = false
     isPausedInModal = false
+    sessionEntranceTimeMs = SystemClock.elapsedRealtime()
     sessionCount = 0
   }
 

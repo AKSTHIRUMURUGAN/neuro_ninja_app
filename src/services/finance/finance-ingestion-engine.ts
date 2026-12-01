@@ -402,8 +402,15 @@ class FinanceIngestionEngine {
 
   async rewardFinanceDiscipline(label: string) {
     try {
-      const { unifiedGamificationEngine } = await import('../gamification/unified-gamification-engine');
-      await unifiedGamificationEngine.dealActionDamage('task', 25, `Finance Tracked: ${label}`);
+      const { realmEventEngine } = await import('../shinobi-realm/realm-event-engine');
+      await realmEventEngine.emitAction({
+        source: 'finance',
+        actionKey: 'finance_tracked',
+        actionLabel: `Finance Tracked: ${label}`,
+        baseAmount: 25,
+        domain: 'finance',
+        verification: 'system',
+      });
     } catch {
       // Non-fatal
     }

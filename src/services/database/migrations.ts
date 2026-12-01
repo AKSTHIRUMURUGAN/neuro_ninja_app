@@ -1,6 +1,6 @@
 import type * as SQLite from 'expo-sqlite';
 
-export const CURRENT_DB_VERSION = 10;
+export const CURRENT_DB_VERSION = 23;
 
 const SCHEMA_V1 = `
 PRAGMA journal_mode = WAL;
@@ -1389,14 +1389,7 @@ export async function runMigrations(db: SQLite.SQLiteDatabase): Promise<void> {
       ('current_player', 1, 0, 100, 100, 'wpn_shinai', 'Dojo Initiate', 'White Belt', 120, 1, 100, 100, datetime('now'));
     `);
 
-    // Seed starter friends / clan members for Co-Op Raids
-    await db.execAsync(`
-      INSERT OR IGNORE INTO ninja_friends (friend_id, ninja_tag, display_name, avatar_url, belt_rank, equipped_weapon_name, streak_days, total_focus_minutes, castle_level, is_clan_member, last_active_at) VALUES
-      ('friend_kage', '#NINJA-KAGE1', 'Sensei Kage', NULL, 'Black Belt', 'Muramasa of Pure Focus', 42, 3840, 5, 1, datetime('now')),
-      ('friend_arjun', '#NINJA-8821', 'Arjun Focus', NULL, 'Green Belt', 'Titanium Flowblade', 14, 1260, 3, 1, datetime('now')),
-      ('friend_sneha', '#NINJA-4920', 'Sneha Zen', NULL, 'Purple Belt', 'Shadow Kusarigama', 21, 1980, 4, 1, datetime('now')),
-      ('friend_vikram', '#NINJA-1204', 'Vikram Void', NULL, 'Orange Belt', 'Steel Kunai', 7, 630, 2, 1, datetime('now'));
-    `);
+    // Starter friends are added via real friend requests / clan joins (no seeded fake friends)
 
     // Seed initial Bamboo starter chest
     await db.execAsync(`
@@ -1811,6 +1804,272 @@ export async function runMigrations(db: SQLite.SQLiteDatabase): Promise<void> {
       new Date().toISOString()
     );
     await db.execAsync('PRAGMA user_version = 17');
+  }
+
+  if (currentVersion < 18) {
+    console.log('[SQLite] Migrating to v18 (Digital Wellbeing Daily History)...');
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS wellbeing_daily (
+        date_key TEXT PRIMARY KEY,
+        total_minutes INTEGER NOT NULL DEFAULT 0,
+        unlocks_count INTEGER NOT NULL DEFAULT 0,
+        total_opens INTEGER NOT NULL DEFAULT 0,
+        notifications_count INTEGER NOT NULL DEFAULT 0,
+        apps_json TEXT NOT NULL DEFAULT '[]',
+        updated_at TEXT NOT NULL,
+        synced INTEGER NOT NULL DEFAULT 0
+      );
+    `);
+    await db.execAsync('PRAGMA user_version = 18');
+  }
+
+  if (currentVersion < 19) {
+    console.log('[SQLite] Migrating to v19 (Unified RPG Stamina, Domain Mastery, Badges & Profile)...');
+    const alterCols = [
+      'ALTER TABLE player_rpg_state ADD COLUMN stamina INTEGER NOT NULL DEFAULT 50',
+      'ALTER TABLE player_rpg_state ADD COLUMN max_stamina INTEGER NOT NULL DEFAULT 100',
+      'ALTER TABLE player_rpg_state ADD COLUMN custom_name TEXT',
+      'ALTER TABLE player_rpg_state ADD COLUMN custom_avatar TEXT',
+    ];
+    for (const sql of alterCols) {
+      try {
+        await db.execAsync(sql);
+      } catch {
+        // Column may already exist
+      }
+    }
+
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS domain_mastery (
+        domain TEXT PRIMARY KEY,
+        xp INTEGER NOT NULL DEFAULT 0,
+        level INTEGER NOT NULL DEFAULT 1,
+        rank_title TEXT NOT NULL DEFAULT 'Newbie',
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS ninja_badges (
+        badge_id TEXT PRIMARY KEY,
+        domain TEXT NOT NULL,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL,
+        icon TEXT NOT NULL,
+        unlocked_at TEXT NOT NULL
+      );
+    `);
+
+    const now = new Date().toISOString();
+    const defaultDomains = [
+      { domain: 'finance', rank: 'Finance Newbie' },
+      { domain: 'health', rank: 'Vitality Initiate' },
+      { domain: 'mind', rank: 'Mindful Pupil' },
+      { domain: 'focus', rank: 'Gate Watcher' },
+    ];
+    for (const d of defaultDomains) {
+      await db.runAsync(
+        'INSERT OR IGNORE INTO domain_mastery (domain, xp, level, rank_title, updated_at) VALUES (?, 0, 1, ?, ?)',
+        d.domain,
+        d.rank,
+        now
+      );
+    }
+
+    await db.execAsync('PRAGMA user_version = 19');
+  }
+
+  if (currentVersion < 20) {
+    console.log('[SQLite] Migrating to v20 (Shinobi Realm Cache & Idempotent Action Outbox)...');
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS realm_player_cache (
+        user_id TEXT PRIMARY KEY,
+        profile_version INTEGER NOT NULL DEFAULT 1,
+        fighting_style TEXT NOT NULL DEFAULT 'shadow',
+        attributes_json TEXT NOT NULL DEFAULT '{}',
+        unlocked_skills_json TEXT NOT NULL DEFAULT '[]',
+        equipped_skills_json TEXT NOT NULL DEFAULT '[]',
+        feature_flags_json TEXT NOT NULL DEFAULT '{}',
+        server_synced_at TEXT,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS realm_land_cache (
+        land_id TEXT PRIMARY KEY,
+        owner_id TEXT NOT NULL,
+        biome TEXT NOT NULL DEFAULT 'bamboo_valley',
+        layout_version INTEGER NOT NULL DEFAULT 1,
+        grid_cols INTEGER NOT NULL DEFAULT 12,
+        grid_rows INTEGER NOT NULL DEFAULT 12,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS realm_building_cache (
+        building_instance_id TEXT PRIMARY KEY,
+        land_id TEXT NOT NULL,
+        definition_id TEXT NOT NULL,
+        level INTEGER NOT NULL DEFAULT 1,
+        grid_x INTEGER NOT NULL DEFAULT 0,
+        grid_y INTEGER NOT NULL DEFAULT 0,
+        rotation INTEGER NOT NULL DEFAULT 0,
+        state TEXT NOT NULL DEFAULT 'ready',
+        upgrade_completes_at TEXT,
+        updated_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_realm_buildings_land ON realm_building_cache(land_id);
+
+      CREATE TABLE IF NOT EXISTS realm_inventory_cache (
+        instance_id TEXT PRIMARY KEY,
+        item_id TEXT NOT NULL,
+        item_type TEXT NOT NULL,
+        rarity TEXT NOT NULL DEFAULT 'common',
+        level INTEGER NOT NULL DEFAULT 1,
+        quantity INTEGER NOT NULL DEFAULT 1,
+        is_equipped INTEGER NOT NULL DEFAULT 0,
+        locked INTEGER NOT NULL DEFAULT 0,
+        version INTEGER NOT NULL DEFAULT 1,
+        acquired_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS realm_loadout_cache (
+        loadout_id TEXT PRIMARY KEY,
+        slots_json TEXT NOT NULL DEFAULT '{}',
+        active_skill_ids_json TEXT NOT NULL DEFAULT '[]',
+        passive_skill_ids_json TEXT NOT NULL DEFAULT '[]',
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS realm_action_events (
+        event_id TEXT PRIMARY KEY,
+        dedupe_key TEXT,
+        source TEXT NOT NULL,
+        source_entity_id TEXT,
+        action_key TEXT NOT NULL,
+        occurred_at TEXT NOT NULL,
+        domain TEXT,
+        base_value REAL,
+        verification TEXT NOT NULL DEFAULT 'system',
+        payload_json TEXT NOT NULL DEFAULT '{}',
+        status TEXT NOT NULL DEFAULT 'pending',
+        retry_count INTEGER NOT NULL DEFAULT 0,
+        server_receipt_json TEXT,
+        created_at TEXT NOT NULL
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_realm_events_dedupe ON realm_action_events(dedupe_key) WHERE dedupe_key IS NOT NULL;
+      CREATE INDEX IF NOT EXISTS idx_realm_events_status ON realm_action_events(status, created_at);
+
+      CREATE TABLE IF NOT EXISTS realm_battle_cache (
+        match_id TEXT PRIMARY KEY,
+        mode TEXT NOT NULL,
+        status TEXT NOT NULL,
+        ruleset_version TEXT NOT NULL DEFAULT 'v1',
+        state_json TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS realm_battle_replay_cache (
+        match_id TEXT NOT NULL,
+        sequence INTEGER NOT NULL,
+        event_json TEXT NOT NULL,
+        PRIMARY KEY (match_id, sequence)
+      );
+
+      CREATE TABLE IF NOT EXISTS realm_raid_cache (
+        raid_id TEXT PRIMARY KEY,
+        boss_id TEXT NOT NULL,
+        scope TEXT NOT NULL DEFAULT 'global',
+        status TEXT NOT NULL,
+        hp INTEGER NOT NULL,
+        max_hp INTEGER NOT NULL,
+        phase INTEGER NOT NULL DEFAULT 1,
+        version INTEGER NOT NULL DEFAULT 1,
+        payload_json TEXT NOT NULL,
+        fetched_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS realm_sync_cursor (
+        cursor_key TEXT PRIMARY KEY,
+        cursor_value TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+    `);
+    await db.execAsync('PRAGMA user_version = 20');
+  }
+
+  if (currentVersion < 21) {
+    console.log('[SQLite] Migrating to v21 (Social Multiplayer Rooms, Friends & Feed Cache)...');
+    try {
+      await db.execAsync(
+        "ALTER TABLE realm_action_events ADD COLUMN social_sync_status TEXT NOT NULL DEFAULT 'pending'"
+      );
+    } catch {
+      // Column may already exist
+    }
+
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS realm_room_cache (
+        room_id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        template TEXT NOT NULL,
+        mode TEXT NOT NULL,
+        timing TEXT NOT NULL,
+        status TEXT NOT NULL,
+        current_revision INTEGER NOT NULL DEFAULT 1,
+        payload_json TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS realm_room_participants_cache (
+        room_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        display_name TEXT NOT NULL,
+        room_points INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        PRIMARY KEY (room_id, user_id)
+      );
+
+      CREATE TABLE IF NOT EXISTS realm_room_event_cache (
+        room_id TEXT NOT NULL,
+        sequence INTEGER NOT NULL,
+        type TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (room_id, sequence)
+      );
+
+      CREATE TABLE IF NOT EXISTS realm_friend_cache (
+        friend_id TEXT PRIMARY KEY,
+        display_name TEXT NOT NULL,
+        ninja_tag TEXT,
+        player_level INTEGER NOT NULL DEFAULT 1,
+        permissions_json TEXT NOT NULL DEFAULT '{}',
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS realm_feed_cache (
+        activity_id TEXT PRIMARY KEY,
+        actor_id TEXT NOT NULL,
+        event_type TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+    `);
+    await db.execAsync('PRAGMA user_version = 21');
+  }
+
+  if (currentVersion < 22) {
+    console.log('[SQLite] Migrating to v22 (Remove legacy seeded mock friends)...');
+    await db.runAsync(
+      "DELETE FROM ninja_friends WHERE friend_id IN ('friend_ryu', 'friend_kaori', 'friend_kenji', 'friend_hana')"
+    );
+    await db.execAsync('PRAGMA user_version = 22');
+  }
+
+  if (currentVersion < 23) {
+    console.log('[SQLite] Migrating to v23 (Remove starter seeded mock friends)...');
+    await db.runAsync(
+      "DELETE FROM ninja_friends WHERE friend_id IN ('friend_kage', 'friend_arjun', 'friend_sneha', 'friend_vikram')"
+    );
+    await db.execAsync('PRAGMA user_version = 23');
   }
 }
 

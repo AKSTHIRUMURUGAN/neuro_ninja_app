@@ -8,7 +8,9 @@ import {
   Platform,
   Switch,
   Modal,
-  Image,
+  TextInput,
+  Keyboard,
+  Linking,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
@@ -16,6 +18,7 @@ import { useRouter, useFocusEffect } from 'expo-router';
 
 import { useNinja } from '../../context/ninja-context';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
+import { BrandLogo } from '../../components/ui/brand-logo';
 import { NinjaPalette } from '../../constants/theme';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
 import { getIntruderLogs, clearIntruderLogs, type IntruderLogEntry } from '../../services/intruder-audit';
@@ -54,6 +57,7 @@ export default function SettingsScreen() {
   } = useNinja();
 
   const [intruderLogs, setIntruderLogs] = useState<IntruderLogEntry[]>([]);
+  const [expandedSection, setExpandedSection] = useState<'permissions' | 'locker' | 'disguise' | null>('permissions');
   const [showVault, setShowVault] = useState(false);
   const [showPatternModal, setShowPatternModal] = useState(false);
   const [showPinModal, setShowPinModal] = useState(false);
@@ -68,6 +72,45 @@ export default function SettingsScreen() {
   const [reelDailyBudget, setReelDailyBudget] = useState(30);
   const [todayReels, setTodayReels] = useState(0);
   const [brainStateScore, setBrainStateScore] = useState(100);
+  const [eyeShieldEnabled, setEyeShieldEnabled] = useState(false);
+  const [eyeShieldMode, setEyeShieldMode] = useState<'EYE_SAFE' | 'LOW_DOPAMINE'>('EYE_SAFE');
+  const [eyeShieldIntensity, setEyeShieldIntensity] = useState(35);
+  const [allAppChildShield, setAllAppChildShield] = useState(false);
+  const [autoShieldOnScroll, setAutoShieldOnScroll] = useState(true);
+  const [autoShieldLimit, setAutoShieldLimit] = useState(10);
+  const [autoShieldLimitScope, setAutoShieldLimitScope] = useState<'session' | 'daily'>('session');
+  const [customLimitInput, setCustomLimitInput] = useState('10');
+
+  const applyEyeShield = useCallback(
+    (overrides: Partial<{
+      enabled: boolean;
+      mode: 'EYE_SAFE' | 'LOW_DOPAMINE';
+      intensity: number;
+      allAppChildMode: boolean;
+      autoOnScrollLimit: boolean;
+      scrollLimit: number;
+      limitScope: 'session' | 'daily';
+    }>) => {
+      blockerEngine.setEyeShieldConfig({
+        enabled: overrides.enabled ?? eyeShieldEnabled,
+        mode: overrides.mode ?? eyeShieldMode,
+        intensity: overrides.intensity ?? eyeShieldIntensity,
+        allAppChildMode: overrides.allAppChildMode ?? allAppChildShield,
+        autoOnScrollLimit: overrides.autoOnScrollLimit ?? autoShieldOnScroll,
+        scrollLimit: overrides.scrollLimit ?? autoShieldLimit,
+        limitScope: overrides.limitScope ?? autoShieldLimitScope,
+      });
+    },
+    [
+      eyeShieldEnabled,
+      eyeShieldMode,
+      eyeShieldIntensity,
+      allAppChildShield,
+      autoShieldOnScroll,
+      autoShieldLimit,
+      autoShieldLimitScope,
+    ]
+  );
 
   const refreshReelsState = useCallback(() => {
     if (Platform.OS === 'android') {
@@ -77,6 +120,15 @@ export default function SettingsScreen() {
       setReelDailyBudget(blockerEngine.getReelDailyBudget());
       setTodayReels(blockerEngine.getTodayReelsCount());
       setBrainStateScore(blockerEngine.getBrainStateScore());
+      const eye = blockerEngine.getEyeShieldConfig();
+      setEyeShieldEnabled(eye.enabled);
+      setEyeShieldMode(eye.mode);
+      setEyeShieldIntensity(eye.intensity);
+      setAllAppChildShield(eye.allAppChildMode);
+      setAutoShieldOnScroll(eye.autoOnScrollLimit);
+      setAutoShieldLimit(eye.scrollLimit);
+      setCustomLimitInput(String(eye.scrollLimit));
+      setAutoShieldLimitScope(eye.limitScope === 'daily' ? 'daily' : 'session');
     }
   }, [
     setAccessibilityRunning,
@@ -191,11 +243,7 @@ export default function SettingsScreen() {
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.header}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Image
-              source={require('@/assets/images/logo.png')}
-              style={{ width: 42, height: 42, borderRadius: 21, borderWidth: 1.5, borderColor: NinjaPalette.emerald }}
-              resizeMode="contain"
-            />
+            <BrandLogo size={44} borderColor={NinjaPalette.emerald} />
             <View>
               <Text style={styles.badge}>SYSTEM CONFIG</Text>
               <Text style={styles.title}>Settings</Text>
@@ -203,9 +251,43 @@ export default function SettingsScreen() {
           </View>
         </View>
 
-        {/* Permissions Diagnostics */}
+        {/* Permissions Diagnostics (Collapsible) */}
         <View style={styles.card}>
-          <Text style={styles.cardHeading}>PERMISSION STATUS</Text>
+          <TouchableOpacity
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+            onPress={() => setExpandedSection((prev) => (prev === 'permissions' ? null : 'permissions'))}
+            activeOpacity={0.75}
+          >
+            <Text style={[styles.cardHeading, { marginBottom: 0 }]}>ESSENTIAL PERMISSIONS</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <View
+                style={{
+                  backgroundColor: permissions?.allGranted ? 'rgba(16,185,129,0.14)' : 'rgba(245,158,11,0.14)',
+                  paddingHorizontal: 8,
+                  paddingVertical: 3,
+                  borderRadius: 8,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 10.5,
+                    fontWeight: '700',
+                    color: permissions?.allGranted ? NinjaPalette.emerald : NinjaPalette.amber,
+                  }}
+                >
+                  {permissions?.allGranted ? 'All Ready' : 'Setup Needed'}
+                </Text>
+              </View>
+              <Ionicons
+                name={expandedSection === 'permissions' ? 'chevron-up' : 'chevron-down'}
+                size={16}
+                color="#94A3B8"
+              />
+            </View>
+          </TouchableOpacity>
+
+          {expandedSection === 'permissions' && (
+            <View style={{ marginTop: 12 }}>
 
           {isIOS ? (
             <View style={styles.row}>
@@ -369,11 +451,32 @@ export default function SettingsScreen() {
             <MaterialCommunityIcons name="refresh" size={16} color={NinjaPalette.textSecondary} />
             <Text style={styles.recheckBtnText}>Re-check Permissions</Text>
           </TouchableOpacity>
+            </View>
+          )}
         </View>
 
-        {/* App Locker 2.0 & Camouflage Controls */}
+        {/* App Locker 2.0 & Camouflage Controls (Collapsible) */}
         <View style={styles.card}>
-          <Text style={styles.cardHeading}>APP LOCKER & CAMOUFLAGE VAULT</Text>
+          <TouchableOpacity
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+            onPress={() => setExpandedSection((prev) => (prev === 'locker' ? null : 'locker'))}
+            activeOpacity={0.75}
+          >
+            <Text style={[styles.cardHeading, { marginBottom: 0 }]}>APP LOCKER &amp; VAULT</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text style={{ fontSize: 11, fontWeight: '700', color: NinjaPalette.emerald }}>
+                {settings.lockType.toUpperCase()}
+              </Text>
+              <Ionicons
+                name={expandedSection === 'locker' ? 'chevron-up' : 'chevron-down'}
+                size={16}
+                color="#94A3B8"
+              />
+            </View>
+          </TouchableOpacity>
+
+          {expandedSection === 'locker' && (
+            <View style={{ marginTop: 12 }}>
 
           {/* Master Lock Type Selector */}
           <Text style={styles.subHeading}>PRIMARY LOCK MECHANISM</Text>
@@ -577,6 +680,8 @@ export default function SettingsScreen() {
               <Text style={styles.actionRowSub}>Private notes and secret data protected in sandbox</Text>
             </View>
           </TouchableOpacity>
+            </View>
+          )}
         </View>
 
         {/* Modal for Pattern Setup */}
@@ -633,9 +738,28 @@ export default function SettingsScreen() {
           />
         </Modal>
 
-        {/* Vault Disguise & Camouflage Card */}
+        {/* Vault Disguise & Camouflage Card (Collapsible) */}
         <View style={styles.card}>
-          <Text style={styles.cardHeading}>VAULT CAMOUFLAGE & DISGUISE</Text>
+          <TouchableOpacity
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+            onPress={() => setExpandedSection((prev) => (prev === 'disguise' ? null : 'disguise'))}
+            activeOpacity={0.75}
+          >
+            <Text style={[styles.cardHeading, { marginBottom: 0 }]}>VAULT CAMOUFLAGE &amp; DISGUISE</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text style={{ fontSize: 11, fontWeight: '700', color: '#94A3B8' }}>
+                {DISGUISE_PROFILES[vaultConfig?.disguiseMode ?? 'none'].name}
+              </Text>
+              <Ionicons
+                name={expandedSection === 'disguise' ? 'chevron-up' : 'chevron-down'}
+                size={16}
+                color="#94A3B8"
+              />
+            </View>
+          </TouchableOpacity>
+
+          {expandedSection === 'disguise' && (
+            <View style={{ marginTop: 10 }}>
           <Text style={styles.delaySub}>
             Disguise your protected apps and vault behind common stealth covers.
           </Text>
@@ -680,6 +804,274 @@ export default function SettingsScreen() {
               <Text style={styles.actionRowTitle}>Test Stealth Calculator Keypad</Text>
               <Text style={styles.actionRowSub}>
                 Type PIN ({settings.masterPin || '1234'}) and press &apos;=&apos; to unlock vault
+              </Text>
+            </View>
+            <MaterialCommunityIcons name="chevron-right" size={20} color="#64748B" />
+          </TouchableOpacity>
+            </View>
+          )}
+        </View>
+
+        {/* Eye Protection & Low-Dopamine Grayscale Shield (Student & Child-Safe) */}
+        <View style={styles.card}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <MaterialCommunityIcons name="eye-check-outline" size={20} color="#F59E0B" />
+              <Text style={styles.cardHeading}>EYE PROTECTION &amp; LOW-DOPAMINE SHIELD</Text>
+            </View>
+            <Switch
+              value={eyeShieldEnabled}
+              onValueChange={(val) => {
+                setEyeShieldEnabled(val);
+                applyEyeShield({ enabled: val });
+              }}
+              thumbColor={eyeShieldEnabled ? '#F59E0B' : '#64748B'}
+              trackColor={{ false: '#334155', true: '#451A03' }}
+            />
+          </View>
+          <Text style={styles.delaySub}>
+            Reduces harsh bright colors &amp; blue light across all apps (safe for students &amp; small children) or auto-dims after scroll limits to curb doomscrolling.
+          </Text>
+
+          {/* Mode Selector */}
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+            {[
+              { id: 'EYE_SAFE' as const, label: '👁️ Warm Eye-Safe' },
+              { id: 'LOW_DOPAMINE' as const, label: '🖤 Low-Dopamine Gray' },
+            ].map((m) => (
+              <TouchableOpacity
+                key={m.id}
+                style={{
+                  flex: 1,
+                  paddingVertical: 8,
+                  paddingHorizontal: 10,
+                  borderRadius: 10,
+                  alignItems: 'center',
+                  backgroundColor: eyeShieldMode === m.id ? (m.id === 'EYE_SAFE' ? '#78350F' : '#334155') : '#0F172A',
+                  borderWidth: 1,
+                  borderColor: eyeShieldMode === m.id ? '#F59E0B' : 'rgba(255,255,255,0.08)',
+                }}
+                onPress={() => {
+                  setEyeShieldMode(m.id);
+                  applyEyeShield({ mode: m.id });
+                }}
+              >
+                <Text style={{ color: '#F8FAFC', fontSize: 12, fontWeight: '800' }}>{m.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {/* Intensity Presets */}
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+            {[
+              { label: 'Gentle 25%', val: 25 },
+              { label: 'Study 35%', val: 35 },
+              { label: 'Deep Night 55%', val: 55 },
+            ].map((preset) => (
+              <TouchableOpacity
+                key={preset.val}
+                style={{
+                  flex: 1,
+                  paddingVertical: 6,
+                  borderRadius: 8,
+                  alignItems: 'center',
+                  backgroundColor: eyeShieldIntensity === preset.val ? '#00E699' : '#0F172A',
+                }}
+                onPress={() => {
+                  setEyeShieldIntensity(preset.val);
+                  applyEyeShield({ intensity: preset.val });
+                }}
+              >
+                <Text
+                  style={{
+                    color: eyeShieldIntensity === preset.val ? '#070A11' : '#94A3B8',
+                    fontSize: 11,
+                    fontWeight: '800',
+                  }}
+                >
+                  {preset.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {/* Child / Student All-App Toggle */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 }}>
+            <View style={{ flex: 1, paddingRight: 10 }}>
+              <Text style={{ color: '#E2E8F0', fontSize: 12.5, fontWeight: '700' }}>
+                All-App Child &amp; Student Eye Shield
+              </Text>
+              <Text style={{ color: '#64748B', fontSize: 11 }}>
+                Keep filter active across all apps (auto-pauses on banking/UPI)
+              </Text>
+            </View>
+            <Switch
+              value={allAppChildShield}
+              onValueChange={(val) => {
+                setAllAppChildShield(val);
+                applyEyeShield({ enabled: eyeShieldEnabled || val, allAppChildMode: val });
+                if (val) setEyeShieldEnabled(true);
+              }}
+              thumbColor={allAppChildShield ? '#00E699' : '#64748B'}
+              trackColor={{ false: '#334155', true: '#0F291E' }}
+            />
+          </View>
+
+          {/* Auto-Activate on Scroll Limit */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
+            <View style={{ flex: 1, paddingRight: 10 }}>
+              <Text style={{ color: '#E2E8F0', fontSize: 12.5, fontWeight: '700' }}>
+                Auto-Grayscale After Scroll Limit
+              </Text>
+              <Text style={{ color: '#64748B', fontSize: 11 }}>
+                Automatically enables Low-Dopamine Shield after {autoShieldLimit} reels/shorts{' '}
+                {autoShieldLimitScope === 'daily' ? 'per day' : 'per session'}
+              </Text>
+            </View>
+            <Switch
+              value={autoShieldOnScroll}
+              onValueChange={(val) => {
+                setAutoShieldOnScroll(val);
+                applyEyeShield({ autoOnScrollLimit: val });
+              }}
+              thumbColor={autoShieldOnScroll ? '#00E699' : '#64748B'}
+              trackColor={{ false: '#334155', true: '#0F291E' }}
+            />
+          </View>
+
+          {autoShieldOnScroll ? (
+            <View style={{ marginTop: 8, gap: 8 }}>
+              {/* Per-Session vs Daily Total Scope */}
+              <View style={{ flexDirection: 'row', gap: 6 }}>
+                {[
+                  { id: 'session' as const, label: 'Per Session' },
+                  { id: 'daily' as const, label: 'Daily Total' },
+                ].map((sc) => (
+                  <TouchableOpacity
+                    key={sc.id}
+                    style={{
+                      flex: 1,
+                      paddingVertical: 6,
+                      borderRadius: 8,
+                      alignItems: 'center',
+                      backgroundColor: autoShieldLimitScope === sc.id ? '#1E293B' : '#0F172A',
+                      borderWidth: 1,
+                      borderColor: autoShieldLimitScope === sc.id ? '#38BDF8' : 'rgba(255,255,255,0.06)',
+                    }}
+                    onPress={() => {
+                      setAutoShieldLimitScope(sc.id);
+                      applyEyeShield({ limitScope: sc.id });
+                    }}
+                  >
+                    <Text
+                      style={{
+                        color: autoShieldLimitScope === sc.id ? '#38BDF8' : '#94A3B8',
+                        fontSize: 11,
+                        fontWeight: '800',
+                      }}
+                    >
+                      {sc.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {/* Quick Presets */}
+              <View style={{ flexDirection: 'row', gap: 6 }}>
+                {[5, 10, 15, 25].map((lim) => (
+                  <TouchableOpacity
+                    key={lim}
+                    style={{
+                      flex: 1,
+                      paddingVertical: 6,
+                      borderRadius: 8,
+                      alignItems: 'center',
+                      backgroundColor: autoShieldLimit === lim ? '#38BDF8' : '#0F172A',
+                    }}
+                    onPress={() => {
+                      setAutoShieldLimit(lim);
+                      setCustomLimitInput(String(lim));
+                      applyEyeShield({ scrollLimit: lim });
+                    }}
+                  >
+                    <Text
+                      style={{
+                        color: autoShieldLimit === lim ? '#070A11' : '#94A3B8',
+                        fontSize: 11,
+                        fontWeight: '800',
+                      }}
+                    >
+                      {lim} Reels
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {/* Custom Number Input */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <TextInput
+                  value={customLimitInput}
+                  onChangeText={(txt) => setCustomLimitInput(txt.replace(/[^0-9]/g, ''))}
+                  keyboardType="number-pad"
+                  maxLength={3}
+                  placeholder="Custom (1-500)"
+                  placeholderTextColor="#64748B"
+                  style={{
+                    flex: 1,
+                    backgroundColor: '#0F172A',
+                    color: '#F8FAFC',
+                    fontSize: 12.5,
+                    fontWeight: '700',
+                    paddingHorizontal: 12,
+                    paddingVertical: 7,
+                    borderRadius: 8,
+                    borderWidth: 1,
+                    borderColor: 'rgba(255,255,255,0.1)',
+                  }}
+                />
+                <TouchableOpacity
+                  style={{
+                    backgroundColor: '#00E699',
+                    paddingHorizontal: 14,
+                    paddingVertical: 8,
+                    borderRadius: 8,
+                  }}
+                  onPress={() => {
+                    const parsed = parseInt(customLimitInput, 10);
+                    const clamped = Number.isFinite(parsed) ? Math.min(500, Math.max(1, parsed)) : autoShieldLimit;
+                    setAutoShieldLimit(clamped);
+                    setCustomLimitInput(String(clamped));
+                    applyEyeShield({ scrollLimit: clamped });
+                    Keyboard.dismiss();
+                  }}
+                >
+                  <Text style={{ color: '#070A11', fontSize: 12, fontWeight: '800' }}>Apply</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          ) : null}
+
+          <TouchableOpacity
+            style={[styles.actionRow, { marginTop: 10, marginBottom: 0 }]}
+            onPress={() => blockerEngine.openSystemGrayscaleSettings()}
+          >
+            <View
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: 10,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: '#1E293B',
+                marginRight: 10,
+              }}
+            >
+              <MaterialCommunityIcons name="invert-colors" size={18} color="#CBD5E1" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.actionRowTitle}>Open Android System Grayscale</Text>
+              <Text style={styles.actionRowSub}>
+                Optional: Enable OS-level Color Correction / Monochrome in Accessibility
               </Text>
             </View>
             <MaterialCommunityIcons name="chevron-right" size={20} color="#64748B" />
@@ -855,9 +1247,9 @@ export default function SettingsScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Safe Internet Guardian & System-Wide DNS Protection */}
+        {/* Unified Connections & Services Card */}
         <View style={styles.card}>
-          <Text style={styles.cardHeading}>SAFE INTERNET & CONTENT FILTERING</Text>
+          <Text style={styles.cardHeading}>CONNECTIONS &amp; SERVICES</Text>
 
           <TouchableOpacity
             style={styles.actionRow}
@@ -867,36 +1259,39 @@ export default function SettingsScreen() {
             <View style={{ flex: 1 }}>
               <Text style={styles.actionRowTitle}>Safe Internet Guardian</Text>
               <Text style={styles.actionRowSub}>
-                System-wide DNS firewall, CleanBrowsing adult filter & malware defense
+                System-wide DNS firewall, CleanBrowsing adult filter &amp; malware defense
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color="#64748B" />
           </TouchableOpacity>
-        </View>
-
-        {/* Offline Voice Packs (sherpa-onnx + AI4Bharat Indic STT & TTS) */}
-        <View style={styles.card}>
-          <Text style={styles.cardHeading}>OFFLINE VOICE ENGINE (STT & TTS)</Text>
 
           <TouchableOpacity
-            style={[styles.actionRow, { borderBottomWidth: 0 }]}
-            onPress={() => router.push('/lifeos/settings/voice-packs' as any)}
+            style={styles.actionRow}
+            onPress={() => router.push('/family' as any)}
           >
-            <MaterialCommunityIcons name="microphone-settings" size={22} color="#38BDF8" />
+            <MaterialCommunityIcons name="account-child-outline" size={22} color={NinjaPalette.emerald} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.actionRowTitle}>Offline Voice Packs & Licences</Text>
+              <Text style={styles.actionRowTitle}>Family &amp; Study Control</Text>
               <Text style={styles.actionRowSub}>
-                Download English, Tamil, Hindi & Indic models (sherpa-onnx + AI4Bharat MIT/Apache)
+                QR parent-child pairing, usage limits &amp; study lock
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color="#64748B" />
           </TouchableOpacity>
-        </View>
 
-        {/* Emergency & Reset Controls */}
-        {/* Cloud Sync & Production Connect */}
-        <View style={styles.card}>
-          <Text style={styles.cardHeading}>CLOUD SYNC & WEB CONNECT</Text>
+          <TouchableOpacity
+            style={styles.actionRow}
+            onPress={() => router.push('/lifeos/settings/voice-packs' as any)}
+          >
+            <MaterialCommunityIcons name="microphone-settings" size={22} color={NinjaPalette.emerald} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.actionRowTitle}>Offline Voice Packs &amp; Licences</Text>
+              <Text style={styles.actionRowSub}>
+                Download English, Tamil, Hindi &amp; Indic models (sherpa-onnx)
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color="#64748B" />
+          </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.actionRow}
@@ -904,9 +1299,23 @@ export default function SettingsScreen() {
           >
             <MaterialCommunityIcons name="cloud-sync" size={22} color={NinjaPalette.emerald} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.actionRowTitle}>Cloud Sync & Server Connect</Text>
+              <Text style={styles.actionRowTitle}>Cloud Sync &amp; Web Connect</Text>
               <Text style={styles.actionRowSub}>
-                Configure production REST API URL & manage web account
+                Configure production REST API URL &amp; manage web account
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color="#64748B" />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.actionRow, { borderBottomWidth: 0 }]}
+            onPress={() => router.push('/lifeos/billing' as any)}
+          >
+            <MaterialCommunityIcons name="crown-outline" size={22} color={NinjaPalette.amber} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.actionRowTitle}>Pro &amp; Family Membership</Text>
+              <Text style={styles.actionRowSub}>
+                Manage subscription tier, promo coupons &amp; receipts
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color="#64748B" />
@@ -931,14 +1340,43 @@ export default function SettingsScreen() {
             <MaterialCommunityIcons name="compass" size={22} color={NinjaPalette.cyan} />
             <View style={{ flex: 1 }}>
               <Text style={styles.actionRowTitle}>Replay Onboarding</Text>
-              <Text style={styles.actionRowSub}>Re-run setup & permission assistant</Text>
+              <Text style={styles.actionRowSub}>Re-run setup &amp; permission assistant</Text>
             </View>
+          </TouchableOpacity>
+        </View>
+
+        {/* Privacy & Legal (Play Store Compliance) */}
+        <View style={styles.card}>
+          <Text style={styles.cardHeading}>PRIVACY &amp; LEGAL</Text>
+
+          <TouchableOpacity
+            style={styles.actionRow}
+            onPress={() => void Linking.openURL('https://neuroninja.vercel.app/privacy')}
+          >
+            <MaterialCommunityIcons name="shield-account-outline" size={22} color={NinjaPalette.emerald} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.actionRowTitle}>Privacy Policy</Text>
+              <Text style={styles.actionRowSub}>View how NeuroNinja handles local &amp; cloud data</Text>
+            </View>
+            <Ionicons name="open-outline" size={18} color="#64748B" />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.actionRow, { borderBottomWidth: 0 }]}
+            onPress={() => router.push('/settings/cloud-sync' as any)}
+          >
+            <MaterialCommunityIcons name="account-remove-outline" size={22} color={NinjaPalette.danger} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.actionRowTitle}>Account &amp; Data Deletion</Text>
+              <Text style={styles.actionRowSub}>Manage or permanently delete synced cloud data</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color="#64748B" />
           </TouchableOpacity>
         </View>
 
         {/* About NeuroNinja */}
         <View style={styles.aboutBox}>
-          <Text style={styles.aboutTitle}>NeuroNinja v1.0.0</Text>
+          <Text style={styles.aboutTitle}>NeuroNinja v1.0.2</Text>
           <Text style={styles.aboutText}>
             Cross-platform digital discipline engine powered by Expo SDK 58 & Screen Time / UsageStats APIs.
           </Text>
@@ -1197,7 +1635,7 @@ const styles = StyleSheet.create({
     color: '#64748B',
   },
   delayTabTextActive: {
-    color: '#00E699',
+    color: '#10B981',
     fontWeight: '700',
   },
   actionRow: {
@@ -1240,17 +1678,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: 'rgba(96, 165, 250, 0.08)',
+    backgroundColor: '#162033',
     borderWidth: 1,
-    borderColor: 'rgba(96, 165, 250, 0.25)',
+    borderColor: 'rgba(255, 255, 255, 0.1)',
     borderRadius: 12,
     paddingVertical: 10,
     paddingHorizontal: 12,
     marginTop: 10,
   },
   oemGuideBtnText: {
-    color: '#60A5FA',
-    fontSize: 11.5,
+    color: '#F8FAFC',
+    fontSize: 12,
     fontWeight: '700',
   },
 });

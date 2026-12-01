@@ -133,6 +133,9 @@ export function NinjaProvider({ children }: { children: React.ReactNode }) {
       const loadedSettings = await loadNinjaSettings();
       const savedMode = await getLifeOSState<ProductivityMode>('productivity_mode', 'study');
       if (!active) return;
+      if (!loadedSettings.shieldActive) {
+        await blockerEngine.disarmShield();
+      }
       setSettings(loadedSettings);
       setProductivityModeState(savedMode);
       const status = await blockerEngine.checkPermissions();

@@ -52,7 +52,10 @@ export default function AlarmsScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
+        <TouchableOpacity
+          style={styles.backBtn}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)' as any))}
+        >
           <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
         </TouchableOpacity>
         <View>
@@ -172,19 +175,19 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#00E699',
+    backgroundColor: '#10B981',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badge: { fontSize: 10, fontWeight: '800', color: '#00E699', letterSpacing: 1.5 },
-  title: { fontSize: 22, fontWeight: '900', color: '#F8FAFC' },
+  badge: { fontSize: 10.5, fontWeight: '700', color: '#10B981' },
+  title: { fontSize: 22, fontWeight: '800', color: '#F8FAFC' },
   scroll: { padding: 18, gap: 14, paddingBottom: 40 },
   permWarning: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     backgroundColor: 'rgba(245, 158, 11, 0.12)',
-    borderRadius: 16,
+    borderRadius: 14,
     padding: 14,
     borderWidth: 1,
     borderColor: '#F59E0B',
@@ -198,44 +201,50 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#0F1829',
-    borderRadius: 14,
+    backgroundColor: '#0E1523',
+    borderRadius: 12,
     paddingVertical: 12,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: 'rgba(255, 255, 255, 0.07)',
   },
   quickBtnText: { color: '#F8FAFC', fontWeight: '700', fontSize: 13 },
   alarmCard: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#0F1829',
-    borderRadius: 20,
+    backgroundColor: '#0E1523',
+    borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: 'rgba(255, 255, 255, 0.07)',
   },
   alarmMeta: { flex: 1 },
-  alarmTime: { fontSize: 32, fontWeight: '900', color: '#FFFFFF', letterSpacing: 1 },
+  alarmTime: {
+    fontSize: 32,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+    color: '#FFFFFF',
+    letterSpacing: 0.5,
+  },
   alarmLabel: { fontSize: 14, fontWeight: '600', color: '#E2E8F0', marginTop: 2 },
   tagsRow: { flexDirection: 'row', gap: 6, marginTop: 8 },
   missionTag: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#0F291E',
+    backgroundColor: 'rgba(16, 185, 129, 0.12)',
     paddingVertical: 3,
     paddingHorizontal: 8,
     borderRadius: 6,
   },
-  missionTagText: { fontSize: 10, fontWeight: '700', color: '#00E699' },
+  missionTagText: { fontSize: 10, fontWeight: '700', color: '#10B981' },
   wakeTag: {
-    backgroundColor: 'rgba(129, 140, 248, 0.15)',
+    backgroundColor: '#162033',
     paddingVertical: 3,
     paddingHorizontal: 8,
     borderRadius: 6,
   },
-  wakeTagText: { fontSize: 10, fontWeight: '700', color: '#818CF8' },
+  wakeTagText: { fontSize: 10, fontWeight: '700', color: '#94A3B8' },
   alarmDays: { fontSize: 12, color: '#64748B', marginTop: 8 },
   alarmActions: { alignItems: 'flex-end', gap: 12 },
   iconSmall: { padding: 6, borderRadius: 8, backgroundColor: '#162033' },

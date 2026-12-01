@@ -76,7 +76,7 @@ export const ProminentDisclosureModal: React.FC<ProminentDisclosureModalProps> =
                 style={styles.bulletIcon}
               />
               <Text style={styles.bulletText}>
-                <Text style={styles.bold}>Dwell Time Filtering:</Text> Measures dwell duration (1.8s threshold) to differentiate intentional video watching from rapid flicks.
+                <Text style={styles.bold}>Dwell Time Filtering:</Text> Measures dwell duration (1.0s threshold) to differentiate intentional video watching from rapid flicks, and can activate the Low-Dopamine Grayscale Shield when your scroll limit is reached.
               </Text>
             </View>
 
@@ -98,8 +98,8 @@ export const ProminentDisclosureModal: React.FC<ProminentDisclosureModalProps> =
                 <Text style={styles.privacyTitle}>Your Privacy Guarantee</Text>
               </View>
               <Text style={styles.privacyText}>
-                • Data is processed <Text style={styles.bold}>100% locally on your device in real-time</Text>.{'\n'}
-                • NeuroNinja <Text style={styles.bold}>never collects, stores, or transmits</Text> your screen text, personal messages, keystrokes, or account information to any server.
+                • Accessibility screen events are processed <Text style={styles.bold}>100% locally on your device in real-time</Text>.{'\n'}
+                • NeuroNinja <Text style={styles.bold}>never collects, stores, or transmits</Text> your screen text, personal messages, passwords, or keystrokes to any server.
               </Text>
             </View>
           </ScrollView>

@@ -48,7 +48,7 @@ export default function BlocklistScreen() {
   const [installedApps, setInstalledApps] = useState<AndroidBlockableApp[]>([]);
   const [loadingApps, setLoadingApps] = useState(Platform.OS === 'android');
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterMode, setFilterMode] = useState<'all' | 'sealed'>('all');
+  const [filterMode, setFilterMode] = useState<'all' | 'sealed' | 'social' | 'video'>('all');
   const [selectedAppForConfig, setSelectedAppForConfig] = useState<AndroidBlockableApp | null>(null);
 
   useEffect(() => {
@@ -148,9 +148,35 @@ export default function BlocklistScreen() {
     const matchesSearch =
       app.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       app.packageName.toLowerCase().includes(searchQuery.toLowerCase());
+    if (!matchesSearch) return false;
     const isSealed = settings.androidBlockedPackages.includes(app.packageName);
-    if (filterMode === 'sealed') return matchesSearch && isSealed;
-    return matchesSearch;
+    const pkgLower = app.packageName.toLowerCase();
+    const nameLower = app.name.toLowerCase();
+    if (filterMode === 'sealed') return isSealed;
+    if (filterMode === 'social') {
+      return (
+        pkgLower.includes('instagram') ||
+        pkgLower.includes('twitter') ||
+        pkgLower.includes('reddit') ||
+        pkgLower.includes('facebook') ||
+        pkgLower.includes('snapchat') ||
+        pkgLower.includes('threads') ||
+        pkgLower.includes('musically') ||
+        nameLower.includes('social')
+      );
+    }
+    if (filterMode === 'video') {
+      return (
+        pkgLower.includes('youtube') ||
+        pkgLower.includes('netflix') ||
+        pkgLower.includes('hotstar') ||
+        pkgLower.includes('prime') ||
+        pkgLower.includes('twitch') ||
+        pkgLower.includes('game') ||
+        nameLower.includes('video')
+      );
+    }
+    return true;
   });
 
   return (
@@ -257,13 +283,18 @@ export default function BlocklistScreen() {
           </View>
 
           {/* Filter Chips & Presets */}
-          <View style={styles.chipsRow}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ flexGrow: 0, marginBottom: 10 }}
+            contentContainerStyle={[styles.chipsRow, { paddingRight: 12, marginBottom: 0 }]}
+          >
             <TouchableOpacity
               style={[styles.chip, filterMode === 'all' && styles.chipActive]}
               onPress={() => setFilterMode('all')}
             >
               <Text style={[styles.chipText, filterMode === 'all' && styles.chipTextActive]}>
-                All Apps
+                All
               </Text>
             </TouchableOpacity>
 
@@ -276,11 +307,29 @@ export default function BlocklistScreen() {
               </Text>
             </TouchableOpacity>
 
+            <TouchableOpacity
+              style={[styles.chip, filterMode === 'social' && styles.chipActive]}
+              onPress={() => setFilterMode('social')}
+            >
+              <Text style={[styles.chipText, filterMode === 'social' && styles.chipTextActive]}>
+                Social & Reels
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.chip, filterMode === 'video' && styles.chipActive]}
+              onPress={() => setFilterMode('video')}
+            >
+              <Text style={[styles.chipText, filterMode === 'video' && styles.chipTextActive]}>
+                Video & Games
+              </Text>
+            </TouchableOpacity>
+
             <TouchableOpacity style={styles.presetChip} onPress={handleSelectCommonPresets}>
               <MaterialCommunityIcons name="flash" size={14} color={NinjaPalette.amber} />
               <Text style={styles.presetChipText}>Auto-Seal Top 7</Text>
             </TouchableOpacity>
-          </View>
+          </ScrollView>
 
           {loadingApps ? (
             <View style={styles.loadingBox}>
@@ -520,10 +569,10 @@ const styles = StyleSheet.create({
   chip: {
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 20,
-    backgroundColor: '#0F1829',
+    borderRadius: 10,
+    backgroundColor: '#0E1523',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: 'rgba(255, 255, 255, 0.07)',
   },
   chipActive: {
     backgroundColor: 'rgba(16, 185, 129, 0.15)',
@@ -589,32 +638,30 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: 'rgba(0, 230, 153, 0.12)',
+    backgroundColor: 'rgba(16, 185, 129, 0.12)',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: 'rgba(0, 230, 153, 0.3)',
+    borderColor: 'rgba(16, 185, 129, 0.3)',
   },
   vaultBadgeText: {
-    color: '#00E699',
-    fontSize: 9,
-    fontWeight: '900',
-    letterSpacing: 0.5,
+    color: '#10B981',
+    fontSize: 9.5,
+    fontWeight: '700',
   },
   customBadge: {
-    backgroundColor: 'rgba(56, 189, 248, 0.12)',
+    backgroundColor: '#162033',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: 'rgba(56, 189, 248, 0.3)',
+    borderColor: 'rgba(255, 255, 255, 0.1)',
   },
   customBadgeText: {
-    color: '#38BDF8',
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 0.5,
+    color: '#94A3B8',
+    fontSize: 9.5,
+    fontWeight: '700',
   },
   rowActions: {
     flexDirection: 'row',

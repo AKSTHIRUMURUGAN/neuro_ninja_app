@@ -11,6 +11,7 @@ import {
   Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useNinjaBack } from '../../../hooks/use-ninja-back';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { guardianService } from '../../../services/guardian/guardian-service';
@@ -18,6 +19,7 @@ import type { GuardianLink } from '../../../services/guardian/guardian-types';
 
 export default function GuardianScreen() {
   const router = useRouter();
+  const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/(tabs)/lifeos' });
   const [links, setLinks] = useState<GuardianLink[]>([]);
   const [loading, setLoading] = useState(true);
   const [showInviteModal, setShowInviteModal] = useState(false);
@@ -80,7 +82,7 @@ export default function GuardianScreen() {
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
+        <TouchableOpacity style={styles.backBtn} onPress={handleSmartBack} activeOpacity={0.7}>
           <Ionicons name="arrow-back" size={20} color="#F8FAFC" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Guardian Mode</Text>

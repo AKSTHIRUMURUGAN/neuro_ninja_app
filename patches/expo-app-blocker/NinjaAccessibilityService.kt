@@ -57,11 +57,12 @@ class NinjaAccessibilityService : AccessibilityService() {
 
     surgicalReelsBlocker = SurgicalReelsBlocker(this)
 
-    // Ultra-smooth zero-jank config: NEVER listen to TYPE_WINDOW_CONTENT_CHANGED to avoid IPC lag
+    // Throttled content-change support: TYPE_WINDOW_CONTENT_CHANGED is debounced on background thread (zero-jank)
     serviceInfo = serviceInfo.apply {
       eventTypes = AccessibilityEvent.TYPE_VIEW_SCROLLED or
         AccessibilityEvent.TYPE_VIEW_SELECTED or
-        AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+        AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or
+        AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
       feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
       notificationTimeout = 100
       flags = AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
@@ -80,6 +81,13 @@ class NinjaAccessibilityService : AccessibilityService() {
   }
 
   private var lastMonitoredPackage: String? = null
+  private var lastRecyclerFromIndex: Int = -1
+  private var lastRecyclerToIndex: Int = -1
+
+  private fun resetRecyclerIndices() {
+    lastRecyclerFromIndex = -1
+    lastRecyclerToIndex = -1
+  }
 
   override fun onAccessibilityEvent(event: AccessibilityEvent?) {
     if (event == null) return
@@ -91,6 +99,7 @@ class NinjaAccessibilityService : AccessibilityService() {
         (event.className?.toString()?.contains("MainActivity") == true || AppForegroundTracker.isMainActivityResumed)
       if (isRealActivity) {
         FloatingHudManager.instance?.hide()
+        EyeProtectionOverlayManager.syncForForegroundPackage(this, packageName)
         OverlayManager.instance?.hide()
         if (lastMonitoredPackage != null) {
           reelTrackerEngine?.resetSession(lastMonitoredPackage ?: pkg)
@@ -105,6 +114,7 @@ class NinjaAccessibilityService : AccessibilityService() {
     // 0b. Banking & Financial Apps 0ms Immediate Bypass & Safety Intercept
     if (PaymentAppSecurityController.isBankingApp(pkg)) {
       FloatingHudManager.instance?.hide()
+      EyeProtectionOverlayManager.syncForForegroundPackage(this, pkg)
       OverlayManager.instance?.hide()
       if (lastMonitoredPackage != null) {
         reelTrackerEngine?.resetSession(lastMonitoredPackage ?: pkg)
@@ -134,6 +144,7 @@ class NinjaAccessibilityService : AccessibilityService() {
 
     if (!isCandidateApp) {
       if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+        EyeProtectionOverlayManager.syncForForegroundPackage(this, pkg)
         if (lastMonitoredPackage != null) {
           reelTrackerEngine?.resetSession(lastMonitoredPackage ?: pkg)
           FloatingHudManager.instance?.resetSession(lastMonitoredPackage ?: pkg)
@@ -164,9 +175,11 @@ class NinjaAccessibilityService : AccessibilityService() {
         val eventClass = event.className?.toString() ?: ""
         val root = try { rootInActiveWindow } catch (_: Exception) { null }
         val isShortScroll = ShortVideoDetector.isValidShortVideoScroll(pkg, source, eventClass, root)
+        Log.d(TAG, "TYPE_VIEW_SCROLLED in $pkg: isShortScroll=$isShortScroll, sourceId=${source?.viewIdResourceName}, class=$eventClass")
         ShortVideoDetector.recycleNode(source)
 
         if (isShortScroll) {
+          reelDetectionWorker?.startWatcherIfNeeded(pkg)
           reelTrackerEngine?.onPhysicalScroll(pkg)
           reelDetectionWorker?.scheduleInspect(pkg)
         } else if (ShortVideoDetector.isFastModalActive(pkg, root)) {
@@ -181,9 +194,41 @@ class NinjaAccessibilityService : AccessibilityService() {
       }
 
       AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
+        resetRecyclerIndices()
         AppBlockerService.notifyWindowStateChanged(this, pkg)
         // Inspect settled window immediately on background thread
         reelDetectionWorker?.inspectNow(pkg)
+      }
+
+      AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> {
+        val eventClass = event.className?.toString()?.lowercase() ?: ""
+        val isModalOpen = reelDetectionWorker?.isModalCurrentlyOpen() == true
+        if (!isModalOpen &&
+          pkg.contains("youtube") &&
+          ShortVideoDetector.activeShortVideoPackage == pkg &&
+          (eventClass.contains("recyclerview") || eventClass.contains("viewpager"))
+        ) {
+          val fromIdx = event.fromIndex
+          val toIdx = event.toIndex
+          val itemCount = event.itemCount
+          if (fromIdx >= 0 && toIdx >= 0 && itemCount > 1) {
+            if (lastRecyclerFromIndex != -1 &&
+              (fromIdx != lastRecyclerFromIndex || toIdx != lastRecyclerToIndex)
+            ) {
+              Log.d(
+                TAG,
+                "Recycler index shift in $pkg: ($lastRecyclerFromIndex,$lastRecyclerToIndex) -> ($fromIdx,$toIdx)"
+              )
+              reelTrackerEngine?.onPhysicalScroll(pkg)
+            }
+            lastRecyclerFromIndex = fromIdx
+            lastRecyclerToIndex = toIdx
+          }
+        } else if (isModalOpen) {
+          resetRecyclerIndices()
+        }
+        // Throttled background inspection so watcher self-recovers and detects Litho/SeekBar updates
+        reelDetectionWorker?.scheduleContentChangedInspect(pkg)
       }
     }
   }

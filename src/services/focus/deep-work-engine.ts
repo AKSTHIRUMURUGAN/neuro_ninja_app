@@ -1,5 +1,4 @@
 import { getDatabase } from '../database/database';
-import { villainEngine } from '../villains/villain-engine';
 import { walletService } from '../wallet/wallet-service';
 import { blockerEngine } from '../blocker/blocker-engine';
 import { addPlantToGrove, addWitheredPlantToGrove } from '../../components/focus-grove';
@@ -292,30 +291,27 @@ export class DeepWorkEngine {
       xpEarned += 25;
     }
 
-    // Zero/Low distraction mindfulness bonus
-    if ((sessionRow?.distractions_count ?? 0) === 0) {
-      coinsEarned += 5;
-      xpEarned += 20;
-    }
-
-    // Credit wallet
-    try {
-      await walletService.creditCoins(
-        coinsEarned,
-        xpEarned,
-        'task',
-        `Conquered Deep Work block: "${(sessionRow?.intent || 'Pomodoro').slice(0, 30)}"`
-      );
-    } catch (e) {
-      console.warn('[DeepWorkEngine] Wallet credit error:', e);
-    }
-
-    // Boss damage: 80 HP for 25m, scaled by duration
+    // Boss damage & unified rewards: 80 HP for 25m, scaled by duration (single canonical credit)
     const bossDamage = Math.max(80, Math.round((minutes / 25) * 80));
     try {
-      await villainEngine.dealDamage('pomodoro', bossDamage, sessionRow?.intent || 'Deep Work Pomodoro');
+      const { realmEventEngine } = await import('../shinobi-realm/realm-event-engine');
+      const evtRes = await realmEventEngine.emitAction({
+        dedupeKey: `pomodoro:${params.sessionId}`,
+        source: 'pomodoro',
+        sourceEntityId: params.sessionId,
+        actionKey: 'pomodoro_complete',
+        actionLabel: sessionRow?.intent || 'Deep Work Pomodoro',
+        baseAmount: bossDamage,
+        domain: 'focus',
+        verification: 'system',
+        metadata: { minutes, distractions: sessionRow?.distractions_count ?? 0 },
+      });
+      if (evtRes.combatResult) {
+        coinsEarned = evtRes.combatResult.coinsEarned;
+        xpEarned = evtRes.combatResult.xpEarned;
+      }
     } catch (e) {
-      console.warn('[DeepWorkEngine] Villain damage error:', e);
+      console.warn('[DeepWorkEngine] Realm event error:', e);
     }
 
     // Plant healthy tree in Focus Grove

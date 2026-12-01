@@ -44,8 +44,12 @@ export const NinjaPalette = {
   emeraldGlow: 'rgba(16, 185, 129, 0.35)',
   emeraldDark: '#064E3B',
   slateDark: '#070A11',
-  cardBg: '#0F1829',
-  cardBorder: 'rgba(255, 255, 255, 0.08)',
+  bg: '#090D16',
+  surface: '#0E1523',
+  surfaceElevated: '#162033',
+  cardBg: '#0E1523',
+  cardBorder: 'rgba(255, 255, 255, 0.07)',
+  accentText: '#06120E',
   textPrimary: '#F8FAFC',
   textSecondary: '#94A3B8',
   textMuted: '#64748B',
@@ -53,6 +57,18 @@ export const NinjaPalette = {
   amber: '#F59E0B',
   cyan: '#06B6D4',
 };
+
+export const NinjaRadius = {
+  sm: 8,
+  md: 12,
+  lg: 14,
+  xl: 16,
+  pill: 999,
+} as const;
+
+export const NinjaType = {
+  tabular: { fontVariant: ['tabular-nums'] as ['tabular-nums'] },
+} as const;
 
 export const Spacing = {
   half: 2,

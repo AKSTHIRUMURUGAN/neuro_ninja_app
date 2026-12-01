@@ -168,15 +168,35 @@ export function CitadelDomainCanvas({
 
       {/* 2D Building Interactive Placement Canvas */}
       <View style={styles.buildingsStage}>
-        {/* Decorative Isometric Bonsai & Lantern */}
+        {/* Decorative Isometric Bonsai, Lantern, Watchtower & Resource Store */}
         <Image
           source={CASTLE_ASSETS.decor_bonsai}
           style={{ position: 'absolute', left: 10, top: 8, width: 44, height: 44, opacity: 0.9 }}
           resizeMode="contain"
         />
         <Image
+          source={CASTLE_ASSETS.watchtower}
+          style={{ position: 'absolute', left: 14, top: 62, width: 50, height: 50, opacity: 0.92 }}
+          resizeMode="contain"
+        />
+        <Image
           source={CASTLE_ASSETS.decor_lantern}
           style={{ position: 'absolute', right: 12, top: 8, width: 40, height: 40, opacity: 0.9 }}
+          resizeMode="contain"
+        />
+        <Image
+          source={CASTLE_ASSETS.archer_tower}
+          style={{ position: 'absolute', right: 14, top: 62, width: 50, height: 50, opacity: 0.92 }}
+          resizeMode="contain"
+        />
+        <Image
+          source={CASTLE_ASSETS.training_yard}
+          style={{ position: 'absolute', left: 14, bottom: 16, width: 46, height: 46, opacity: 0.85 }}
+          resizeMode="contain"
+        />
+        <Image
+          source={CASTLE_ASSETS.resource_store}
+          style={{ position: 'absolute', right: 14, bottom: 16, width: 46, height: 46, opacity: 0.85 }}
           resizeMode="contain"
         />
 

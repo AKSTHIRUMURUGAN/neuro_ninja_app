@@ -24,9 +24,16 @@ import * as Haptics from 'expo-haptics';
 import { gameAudio } from '../../services/audio/game-audio-engine';
 import { getWeeklyTitanPhase, getPhaseModifier } from '../../services/villains/villain-engine';
 import { SpriteSheetAnimator } from './SpriteSheetAnimator';
+import { Image as ExpoImage } from 'expo-image';
 import {
   NINJA_ANIMATIONS,
   SCROLL_HYDRA_ANIMATIONS,
+  SCROLL_HYDRA_GIFS,
+  DEMON_KING_ANIMATIONS,
+  SHADOW_BEAST_ANIMATIONS,
+  WEAPON_ATTACK_ANIMATIONS,
+  UI_GAME_ICONS,
+  getBossMasterSprite,
   getWeaponSpriteForId,
 } from '../../assets/game-asset-registry';
 
@@ -40,6 +47,7 @@ interface DamagePopup {
 interface BattleArenaViewProps {
   bossName: string;
   bossTitle: string;
+  bossElement?: 'focus' | 'discipline' | 'mind' | 'vitality';
   currentHp: number;
   maxHp: number;
   themeColor?: string;
@@ -48,6 +56,8 @@ interface BattleArenaViewProps {
   isDefeated?: boolean;
   playerWeaponName?: string;
   playerWeaponMultiplier?: number;
+  stamina?: number;
+  maxStamina?: number;
   onAttack?: (damage: number, isCrit: boolean) => Promise<void> | void;
   disabled?: boolean;
 }
@@ -75,6 +85,7 @@ export function getBossSprite(name: string, isWeekly = false) {
 export function BattleArenaView({
   bossName,
   bossTitle,
+  bossElement,
   currentHp,
   maxHp,
   themeColor = '#EF4444',
@@ -83,6 +94,8 @@ export function BattleArenaView({
   isDefeated = false,
   playerWeaponName = 'Bamboo Shinai',
   playerWeaponMultiplier = 1.2,
+  stamina,
+  maxStamina,
   onAttack,
   disabled = false,
 }: BattleArenaViewProps) {
@@ -112,8 +125,10 @@ export function BattleArenaView({
 
   // Floating damage popups
   const [popups, setPopups] = useState<DamagePopup[]>([]);
-  const [ninjaState, setNinjaState] = useState<'idle' | 'attack' | 'victory'>('idle');
-  const [hydraState, setHydraState] = useState<'idle' | 'attack'>('idle');
+  const [ninjaState, setNinjaState] = useState<
+    'idle' | 'attack' | 'energyAttack' | 'jumpAttack' | 'knockback' | 'shadowDash' | 'victory'
+  >('idle');
+  const [hydraState, setHydraState] = useState<'idle' | 'attack' | 'reaction' | 'roar'>('idle');
   const [isMuted, setIsMuted] = useState<boolean>(gameAudio.getMuted());
   const [reduceMotion, setReduceMotion] = useState<boolean>(false);
   const popupIdRef = useRef(0);
@@ -162,20 +177,24 @@ export function BattleArenaView({
   // Trigger screen shake
   const triggerScreenShake = useCallback(() => {
     if (reduceMotion) return;
-    arenaShakeX.value = withSequence(
-      withTiming(-6, { duration: 40 }),
-      withTiming(6, { duration: 40 }),
-      withTiming(-4, { duration: 40 }),
-      withTiming(4, { duration: 40 }),
-      withTiming(0, { duration: 50 })
+    arenaShakeX.set(
+      withSequence(
+        withTiming(-6, { duration: 40 }),
+        withTiming(6, { duration: 40 }),
+        withTiming(-4, { duration: 40 }),
+        withTiming(4, { duration: 40 }),
+        withTiming(0, { duration: 50 })
+      )
     );
-    arenaShakeY.value = withSequence(
-      withTiming(4, { duration: 40 }),
-      withTiming(-4, { duration: 40 }),
-      withTiming(2, { duration: 40 }),
-      withTiming(0, { duration: 50 })
+    arenaShakeY.set(
+      withSequence(
+        withTiming(4, { duration: 40 }),
+        withTiming(-4, { duration: 40 }),
+        withTiming(2, { duration: 40 }),
+        withTiming(0, { duration: 50 })
+      )
     );
-  }, [arenaShakeX, arenaShakeY]);
+  }, [arenaShakeX, arenaShakeY, reduceMotion]);
 
   // Execute Katana Strike Action
   const handleStrike = async () => {
@@ -185,8 +204,18 @@ export function BattleArenaView({
     const baseDamage = 75;
     const totalDmg = Math.round(baseDamage * playerWeaponMultiplier * (isCrit ? 1.75 : 1.0));
 
-    // Trigger 8-frame Chibi Ninja Sword Attack animation
-    setNinjaState('attack');
+    // Trigger Ninja combat animation (Energy Attack on crit, alternating Sword/Jump Attack on strike)
+    setNinjaState(isCrit ? 'energyAttack' : Math.random() < 0.45 ? 'jumpAttack' : 'attack');
+    setHydraState('reaction');
+    setTimeout(() => {
+      setHydraState((prev) => (prev === 'reaction' ? (isEnraged ? 'roar' : 'idle') : prev));
+    }, 850);
+    if (isEnraged) {
+      setTimeout(() => {
+        setNinjaState('knockback');
+        setTimeout(() => setHydraState('idle'), 900);
+      }, 900);
+    }
 
     // 1. Shinobi forward lunge
     ninjaTranslateX.value = withSequence(
@@ -335,6 +364,43 @@ export function BattleArenaView({
           {bossTitle}
         </Text>
 
+        {bossElement && !isDefeated && (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              alignSelf: 'center',
+              gap: 6,
+              marginTop: 6,
+              paddingHorizontal: 10,
+              paddingVertical: 4,
+              borderRadius: 999,
+              backgroundColor: 'rgba(15, 23, 42, 0.85)',
+              borderWidth: 1,
+              borderColor: 'rgba(16, 185, 129, 0.35)',
+            }}
+          >
+            {bossElement !== 'mind' ? (
+              <Image
+                source={
+                  bossElement === 'focus'
+                    ? UI_GAME_ICONS.icon_elem_focus
+                    : bossElement === 'vitality'
+                    ? UI_GAME_ICONS.icon_elem_vitality
+                    : UI_GAME_ICONS.icon_elem_discipline
+                }
+                style={{ width: 16, height: 16 }}
+                resizeMode="contain"
+              />
+            ) : (
+              <MaterialCommunityIcons name="brain" size={14} color="#A855F7" />
+            )}
+            <Text style={{ color: '#CBD5E1', fontSize: 11, fontWeight: '700' }}>
+              Weakness: {bossElement.toUpperCase()} (1.5× DMG)
+            </Text>
+          </View>
+        )}
+
         {phaseMod && !isDefeated && (
           <View style={[styles.phaseBanner, { borderColor: phaseMod.color }]}>
             <Text style={[styles.phaseBannerTitle, { color: phaseMod.color }]}>
@@ -381,15 +447,35 @@ export function BattleArenaView({
             frames={
               isDefeated
                 ? NINJA_ANIMATIONS.victory
+                : ninjaState === 'energyAttack'
+                ? NINJA_ANIMATIONS.energyAttack
+                : ninjaState === 'jumpAttack'
+                ? NINJA_ANIMATIONS.jumpAttack
+                : ninjaState === 'knockback'
+                ? NINJA_ANIMATIONS.knockback
+                : ninjaState === 'shadowDash'
+                ? NINJA_ANIMATIONS.shadowDash
                 : ninjaState === 'attack'
-                ? NINJA_ANIMATIONS.attack
+                ? (() => {
+                    const w = playerWeaponName.toLowerCase();
+                    if (w.includes('kunai')) return WEAPON_ATTACK_ANIMATIONS.kunaiThrow;
+                    if (w.includes('shuriken')) return WEAPON_ATTACK_ANIMATIONS.shurikenThrow;
+                    if (w.includes('dual')) return WEAPON_ATTACK_ANIMATIONS.dualBladeCombo;
+                    if (w.includes('dragon') || w.includes('phoenix') || w.includes('kusanagi')) {
+                      return WEAPON_ATTACK_ANIMATIONS.ultimateSlash;
+                    }
+                    if (w.includes('katana') || w.includes('blade')) {
+                      return WEAPON_ATTACK_ANIMATIONS.katanaAttack;
+                    }
+                    return NINJA_ANIMATIONS.attack;
+                  })()
                 : NINJA_ANIMATIONS.idle
             }
-            fps={ninjaState === 'attack' ? 18 : 8}
-            loop={ninjaState !== 'attack'}
+            fps={ninjaState === 'idle' ? 8 : 16}
+            loop={ninjaState === 'idle' || isDefeated}
             size={112}
             onComplete={() => {
-              if (ninjaState === 'attack') setNinjaState('idle');
+              if (ninjaState !== 'idle' && ninjaState !== 'victory') setNinjaState('idle');
             }}
           />
           <View style={styles.playerShadow} />
@@ -416,25 +502,87 @@ export function BattleArenaView({
 
         {/* Boss Target (Right Fighter) */}
         <Animated.View style={[styles.fighterWrapper, styles.bossWrapper, bossStyle]}>
-          {!isWeekly ? (
+          {!isWeekly &&
+          (bossName.toLowerCase().includes('hydra') || bossName.toLowerCase().includes('vortex')) ? (
+            isDefeated ? (
+              <ExpoImage
+                source={SCROLL_HYDRA_GIFS.defeat}
+                style={{ width: 120, height: 120, transform: [{ scaleX: -1 }] }}
+                contentFit="contain"
+              />
+            ) : hydraState === 'reaction' ? (
+              <ExpoImage
+                source={SCROLL_HYDRA_GIFS.reaction}
+                style={{ width: 120, height: 120, transform: [{ scaleX: -1 }] }}
+                contentFit="contain"
+              />
+            ) : hydraState === 'roar' || isEnraged ? (
+              <ExpoImage
+                source={SCROLL_HYDRA_GIFS.roar}
+                style={{ width: 120, height: 120, transform: [{ scaleX: -1 }] }}
+                contentFit="contain"
+              />
+            ) : (
+              <SpriteSheetAnimator
+                frames={
+                  hydraState === 'attack'
+                    ? SCROLL_HYDRA_ANIMATIONS.attack
+                    : SCROLL_HYDRA_ANIMATIONS.idle
+                }
+                fps={hydraState === 'attack' ? 14 : 7}
+                loop={hydraState !== 'attack'}
+                size={116}
+                flipX={true}
+                onComplete={() => {
+                  if (hydraState === 'attack') setHydraState('idle');
+                }}
+              />
+            )
+          ) : isWeekly || bossName.toLowerCase().includes('demon') ? (
             <SpriteSheetAnimator
               frames={
-                hydraState === 'attack'
-                  ? SCROLL_HYDRA_ANIMATIONS.attack
-                  : SCROLL_HYDRA_ANIMATIONS.idle
+                isDefeated
+                  ? DEMON_KING_ANIMATIONS.defeat
+                  : isEnraged
+                  ? DEMON_KING_ANIMATIONS.special
+                  : hydraState === 'attack'
+                  ? DEMON_KING_ANIMATIONS.attack
+                  : hydraState === 'reaction'
+                  ? DEMON_KING_ANIMATIONS.hit
+                  : DEMON_KING_ANIMATIONS.idle
               }
-              fps={hydraState === 'attack' ? 14 : 7}
-              loop={hydraState !== 'attack'}
-              size={116}
+              fps={isEnraged || hydraState === 'attack' ? 12 : 7}
+              loop={!isDefeated && hydraState !== 'attack' && hydraState !== 'reaction'}
+              size={124}
               flipX={true}
-              style={isDefeated ? { opacity: 0.35 } : undefined}
               onComplete={() => {
-                if (hydraState === 'attack') setHydraState('idle');
+                if (hydraState !== 'idle') setHydraState('idle');
+              }}
+            />
+          ) : bossName.toLowerCase().includes('shadow') || bossName.toLowerCase().includes('beast') ? (
+            <SpriteSheetAnimator
+              frames={
+                isDefeated
+                  ? SHADOW_BEAST_ANIMATIONS.defeat
+                  : isEnraged
+                  ? SHADOW_BEAST_ANIMATIONS.special
+                  : hydraState === 'attack'
+                  ? SHADOW_BEAST_ANIMATIONS.attack
+                  : hydraState === 'reaction'
+                  ? SHADOW_BEAST_ANIMATIONS.hit
+                  : SHADOW_BEAST_ANIMATIONS.idle
+              }
+              fps={isEnraged || hydraState === 'attack' ? 12 : 7}
+              loop={!isDefeated && hydraState !== 'attack' && hydraState !== 'reaction'}
+              size={120}
+              flipX={true}
+              onComplete={() => {
+                if (hydraState !== 'idle') setHydraState('idle');
               }}
             />
           ) : (
             <Image
-              source={bossSprite}
+              source={getBossMasterSprite(bossName, isWeekly) || bossSprite}
               style={[
                 styles.bossSprite,
                 isDefeated && { opacity: 0.35, tintColor: '#64748B' },
@@ -462,14 +610,17 @@ export function BattleArenaView({
       {/* Combat Strike Trigger Button */}
       {!isDefeated && currentHp > 0 && (
         <TouchableOpacity
-          style={styles.strikeButton}
+          style={[
+            styles.strikeButton,
+            stamina !== undefined && stamina < 15 && { opacity: 0.55 },
+          ]}
           onPress={handleStrike}
           activeOpacity={0.75}
           disabled={disabled}
         >
           <MaterialCommunityIcons name="sword-cross" size={20} color="#070A11" />
           <Text style={styles.strikeButtonText}>
-            SHINOBI STRIKE ({playerWeaponMultiplier}x DMG)
+            SHINOBI STRIKE ({playerWeaponMultiplier}x · -15 ⚡)
           </Text>
         </TouchableOpacity>
       )}

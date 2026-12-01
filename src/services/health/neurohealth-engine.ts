@@ -1,6 +1,4 @@
 import { getDatabase } from '../database/database';
-import { villainEngine } from '../villains/villain-engine';
-import { walletService } from '../wallet/wallet-service';
 import type {
   MentalHealthLog,
   MoodRating,
@@ -103,9 +101,18 @@ export class NeuroHealthEngine {
       ]
     );
 
-    // Reward for completing daily mindful check-in
-    await walletService.creditCoins(25, 50, 'habit', 'Mindful Mental Check-in (+25 🧠)');
-    await villainEngine.dealDamage('habit', 35, 'Mindful Check-in Logged 🧘');
+    // Reward once via canonical event pipeline (prevents duplicate wallet + villain credit)
+    const { realmEventEngine } = await import('../shinobi-realm/realm-event-engine');
+    await realmEventEngine.emitAction({
+      dedupeKey: `mental_checkin:${targetDate}`,
+      source: 'vitality_log',
+      sourceEntityId: logId,
+      actionKey: 'mental_checkin',
+      actionLabel: 'Mindful Check-in Logged 🧘',
+      baseAmount: 45,
+      domain: 'health',
+      verification: 'self',
+    });
 
     return {
       logId,
@@ -121,8 +128,16 @@ export class NeuroHealthEngine {
   }
 
   async recordBreathworkSession(patternName: string, cycles: number): Promise<void> {
-    await villainEngine.dealDamage('habit', 60, `${patternName} Breathwork (${cycles} cycles) 💨`);
-    await walletService.creditCoins(50, 100, 'habit', `Completed Guided Breathwork (+50 💨)`);
+    const { realmEventEngine } = await import('../shinobi-realm/realm-event-engine');
+    await realmEventEngine.emitAction({
+      source: 'vitality_log',
+      actionKey: 'breathwork_session',
+      actionLabel: `${patternName} Breathwork (${cycles} cycles) 💨`,
+      baseAmount: 65,
+      domain: 'health',
+      verification: 'system',
+      metadata: { cycles },
+    });
   }
 
   async getRecentLogs(limit: number = 7): Promise<MentalHealthLog[]> {

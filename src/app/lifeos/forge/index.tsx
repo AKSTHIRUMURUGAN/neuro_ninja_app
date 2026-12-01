@@ -7,7 +7,13 @@ import {
   ScrollView,
   RefreshControl,
   Alert,
+  Image,
 } from 'react-native';
+import {
+  getWeaponSpriteForId,
+  UI_GAME_ICONS,
+} from '../../../assets/game-asset-registry';
+import { ShinobiRealmNav } from '../../../components/gamification/ShinobiRealmNav';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -125,6 +131,8 @@ export default function DojoForgeScreen() {
         </TouchableOpacity>
       </View>
 
+      <ShinobiRealmNav active="forge" />
+
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#00E699" />}
@@ -159,7 +167,11 @@ export default function DojoForgeScreen() {
           <View style={styles.equippedHero}>
             <View style={styles.heroTopRow}>
               <View style={styles.heroIconBox}>
-                <MaterialCommunityIcons name={(equipped.icon as any) || 'sword'} size={36} color="#00E699" />
+                <Image
+                  source={getWeaponSpriteForId(equipped.name)}
+                  style={{ width: 42, height: 42 }}
+                  resizeMode="contain"
+                />
               </View>
               <View style={{ flex: 1, marginLeft: 14 }}>
                 <Text style={styles.heroLabel}>CURRENTLY EQUIPPED</Text>
@@ -198,13 +210,28 @@ export default function DojoForgeScreen() {
                 <View
                   style={[
                     styles.weaponIconBox,
-                    w.isEquipped && { backgroundColor: 'rgba(0, 230, 153, 0.15)' },
+                    w.isEquipped && { backgroundColor: 'rgba(16, 185, 129, 0.15)' },
                   ]}
                 >
-                  <MaterialCommunityIcons
-                    name={(w.icon as any) || 'sword'}
-                    size={28}
-                    color={w.isEquipped ? '#00E699' : w.isUnlocked ? '#F8FAFC' : '#64748B'}
+                  <Image
+                    source={
+                      w.tier >= 5
+                        ? UI_GAME_ICONS.frame_legendary
+                        : w.tier >= 3
+                        ? UI_GAME_ICONS.frame_rare
+                        : UI_GAME_ICONS.frame_common
+                    }
+                    style={{ position: 'absolute', width: 52, height: 52, opacity: 0.85 }}
+                    resizeMode="contain"
+                  />
+                  <Image
+                    source={getWeaponSpriteForId(w.name)}
+                    style={{
+                      width: 36,
+                      height: 36,
+                      opacity: w.isUnlocked ? 1 : 0.5,
+                    }}
+                    resizeMode="contain"
                   />
                 </View>
 
@@ -232,13 +259,13 @@ export default function DojoForgeScreen() {
                 {!w.isUnlocked ? (
                   <View style={styles.costContainer}>
                     <View style={styles.costItem}>
-                      <MaterialCommunityIcons name="circle-multiple" size={16} color="#00E699" />
+                      <Image source={UI_GAME_ICONS.res_gold} style={{ width: 15, height: 15 }} resizeMode="contain" />
                       <Text style={[styles.costText, (balance?.coins ?? 0) < w.costCoins && styles.costUnmet]}>
                         {w.costCoins}
                       </Text>
                     </View>
                     <View style={styles.costItem}>
-                      <MaterialCommunityIcons name="wall" size={16} color="#F59E0B" />
+                      <Image source={UI_GAME_ICONS.res_stone} style={{ width: 15, height: 15 }} resizeMode="contain" />
                       <Text style={[styles.costText, (player?.castleStone ?? 0) < w.costStone && styles.costUnmet]}>
                         {w.costStone}
                       </Text>

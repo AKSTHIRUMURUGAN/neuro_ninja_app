@@ -16,6 +16,7 @@ import type {
   WalletTransaction,
   DailyBonusStatus,
 } from '../../../services/wallet/wallet-types';
+import { ShinobiRealmNav } from '../../../components/gamification/ShinobiRealmNav';
 
 export default function WalletScreen() {
   const router = useRouter();
@@ -91,9 +92,11 @@ export default function WalletScreen() {
           onPress={() => router.push('/lifeos/store' as any)}
           activeOpacity={0.7}
         >
-          <Ionicons name="cart-outline" size={20} color="#00E699" />
+          <Ionicons name="cart-outline" size={20} color="#10B981" />
         </TouchableOpacity>
       </View>
+
+      <ShinobiRealmNav active="wallet" />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Cyberpunk Wallet Balance Card */}
@@ -130,11 +133,11 @@ export default function WalletScreen() {
         <View style={styles.bonusCard}>
           <View style={styles.bonusLeft}>
             <Text style={styles.bonusBadge}>
-              DAY {bonusStatus?.consecutiveDays ?? 1} STREAK
+              DAY {bonusStatus?.consecutiveDays ?? 0} STREAK
             </Text>
             <Text style={styles.bonusTitle}>Daily Dojo Chest</Text>
             <Text style={styles.bonusSub}>
-              +{bonusStatus?.nextRewardCoins ?? 25} Focus Coins & +{bonusStatus?.nextRewardXp ?? 50} XP
+              +{bonusStatus?.nextRewardCoins ?? 0} Focus Coins & +{bonusStatus?.nextRewardXp ?? 0} XP
             </Text>
           </View>
 
@@ -148,6 +151,32 @@ export default function WalletScreen() {
               {bonusStatus?.canClaim ? 'Claim' : `${bonusStatus?.hoursUntilNextClaim ?? 0}h left`}
             </Text>
           </TouchableOpacity>
+        </View>
+
+        {/* Spend & Upgrade Connections */}
+        <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
+          {[
+            { label: 'Neuro Store', route: '/lifeos/store' },
+            { label: 'Dojo Forge', route: '/lifeos/forge' },
+            { label: 'Citadel', route: '/lifeos/castle' },
+            { label: 'Pro Billing', route: '/lifeos/billing' },
+          ].map((dest) => (
+            <TouchableOpacity
+              key={dest.route}
+              onPress={() => router.push(dest.route as any)}
+              style={{
+                flex: 1,
+                backgroundColor: '#0E1523',
+                borderRadius: 10,
+                paddingVertical: 9,
+                alignItems: 'center',
+                borderWidth: 1,
+                borderColor: 'rgba(255, 255, 255, 0.08)',
+              }}
+            >
+              <Text style={{ color: '#F8FAFC', fontSize: 11.5, fontWeight: '700' }}>{dest.label}</Text>
+            </TouchableOpacity>
+          ))}
         </View>
 
         {/* Quick Earn Guide Pill */}
@@ -418,8 +447,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: '#64748B',
     fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 1,
+    fontWeight: '700',
   },
   filterPills: {
     flexDirection: 'row',
@@ -429,13 +457,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
-    backgroundColor: '#0F1829',
+    backgroundColor: '#0E1523',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: 'rgba(255, 255, 255, 0.07)',
   },
   txFilterPillActive: {
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
-    borderColor: '#00E699',
+    backgroundColor: 'rgba(16, 185, 129, 0.14)',
+    borderColor: '#10B981',
   },
   txFilterText: {
     color: '#64748B',
@@ -443,16 +471,16 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   txFilterTextActive: {
-    color: '#00E699',
+    color: '#10B981',
   },
   txRow: {
-    backgroundColor: '#0F1829',
+    backgroundColor: '#0E1523',
     borderRadius: 14,
     padding: 14,
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.04)',
+    borderColor: 'rgba(255, 255, 255, 0.07)',
     marginBottom: 8,
   },
   txIconBox: {
@@ -478,7 +506,8 @@ const styles = StyleSheet.create({
   },
   txAmount: {
     fontSize: 15,
-    fontWeight: '900',
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
   emptyCard: {
     paddingVertical: 40,

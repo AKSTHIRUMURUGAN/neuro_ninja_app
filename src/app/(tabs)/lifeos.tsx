@@ -10,6 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { NinjaPalette } from '../../constants/theme';
+import { NinjaHudBar } from '../../components/ui/ninja-hud-bar';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
 import { syncEngine, type SyncStatus } from '../../services/sync/sync-engine';
 import { SyncAuthModal } from '../../components/sync/SyncAuthModal';
@@ -140,12 +141,14 @@ export default function LifeOSHubScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.header}>
-          <View>
+        <View style={[styles.header, { gap: 8 }]}>
+          <View style={{ flex: 1 }}>
             <Text style={styles.kicker}>NINJA LIFEOS</Text>
-            <Text style={styles.title}>Plan & Command</Text>
+            <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
+              Plan &amp; Command
+            </Text>
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 }}>
             <TouchableOpacity
               style={[styles.cloudHeaderBtn, syncStatus?.user && styles.cloudHeaderBtnActive]}
               onPress={handleCloudSyncTap}
@@ -179,6 +182,9 @@ export default function LifeOSHubScreen() {
             </View>
           </View>
         </View>
+
+        {/* Global RPG Top HUD */}
+        <NinjaHudBar compact />
 
         {/* Productivity Mode Selector */}
         <View style={styles.sectionCard}>
@@ -228,7 +234,8 @@ export default function LifeOSHubScreen() {
           </View>
         )}
 
-        {/* 5 Core LifeOS Subareas + Sleep */}
+        {/* 1. Plan & Execute */}
+        <Text style={styles.cardLabel}>PLAN &amp; EXECUTE</Text>
         <View style={styles.hubGrid}>
           <TouchableOpacity
             style={styles.hubCard}
@@ -286,6 +293,24 @@ export default function LifeOSHubScreen() {
             <Text style={styles.hubSub}>7 missions, AlarmManager & wake check</Text>
           </TouchableOpacity>
 
+          {/* Goals & OKRs */}
+          <TouchableOpacity
+            style={styles.hubCard}
+            onPress={() => router.push('/lifeos/goals' as any)}
+          >
+            <View style={[styles.hubIcon, { backgroundColor: 'rgba(16, 185, 129, 0.14)' }]}>
+              <MaterialCommunityIcons name="target" size={24} color="#10B981" />
+            </View>
+            <Text style={styles.hubTitle}>Goals & OKRs</Text>
+            <Text style={styles.hubMeta}>Strategic Targets</Text>
+            <Text style={styles.hubSub}>Short & long-term milestones with coin bounties</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* 2. Health, Habits & Mind */}
+        <Text style={styles.cardLabel}>HEALTH, HABITS &amp; MIND</Text>
+        <View style={styles.hubGrid}>
+
           <TouchableOpacity
             style={styles.hubCard}
             onPress={() => router.push('/habits' as any)}
@@ -335,7 +360,11 @@ export default function LifeOSHubScreen() {
             <Text style={styles.hubMeta}>Markdown Hub</Text>
             <Text style={styles.hubSub}>Instant offline capture, tagging & categorization</Text>
           </TouchableOpacity>
+        </View>
 
+        {/* 3. Finance, Vitality & Utility */}
+        <Text style={styles.cardLabel}>FINANCE &amp; UTILITY</Text>
+        <View style={styles.hubGrid}>
           {/* Neuro Finance */}
           <TouchableOpacity
             style={styles.hubCard}
@@ -347,19 +376,6 @@ export default function LifeOSHubScreen() {
             <Text style={styles.hubTitle}>Neuro Finance</Text>
             <Text style={styles.hubMeta}>Wealth & EMIs</Text>
             <Text style={styles.hubSub}>Net worth engine, expense burn & portfolio</Text>
-          </TouchableOpacity>
-
-          {/* Goals & OKRs */}
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/lifeos/goals' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(0, 230, 153, 0.14)' }]}>
-              <MaterialCommunityIcons name="target" size={24} color="#00E699" />
-            </View>
-            <Text style={styles.hubTitle}>Goals & OKRs</Text>
-            <Text style={styles.hubMeta}>Strategic Targets</Text>
-            <Text style={styles.hubSub}>Short & long-term milestones with coin bounties</Text>
           </TouchableOpacity>
 
           {/* Focus Wallet */}
@@ -426,6 +442,11 @@ export default function LifeOSHubScreen() {
             <Text style={styles.hubMeta}>Breathwork & Radar</Text>
             <Text style={styles.hubSub}>Box breathing, mood radar & binaural timer</Text>
           </TouchableOpacity>
+        </View>
+
+        {/* 4. Shinobi World, Arena & Economy */}
+        <Text style={styles.cardLabel}>SHINOBI WORLD, ARENA &amp; ECONOMY</Text>
+        <View style={styles.hubGrid}>
 
           {/* Neuro Arena */}
           <TouchableOpacity
@@ -451,6 +472,19 @@ export default function LifeOSHubScreen() {
             <Text style={styles.hubTitle}>Refer & Earn</Text>
             <Text style={styles.hubMeta}>Clan Recruits</Text>
             <Text style={styles.hubSub}>Milestone ladder & 100 coin bonus per friend</Text>
+          </TouchableOpacity>
+
+          {/* Shinobi Realm */}
+          <TouchableOpacity
+            style={styles.hubCard}
+            onPress={() => router.push('/realm' as any)}
+          >
+            <View style={[styles.hubIcon, { backgroundColor: 'rgba(56, 189, 248, 0.14)' }]}>
+              <MaterialCommunityIcons name="ninja" size={24} color="#38BDF8" />
+            </View>
+            <Text style={styles.hubTitle}>Shinobi Realm</Text>
+            <Text style={styles.hubMeta}>Land, Skills & Raids</Text>
+            <Text style={styles.hubSub}>Isometric village, 6 attributes, PvP & clan capital</Text>
           </TouchableOpacity>
 
           {/* Villains & Boss Battles */}
@@ -652,27 +686,27 @@ const styles = StyleSheet.create({
   cloudHeaderTextActive: {
     color: '#00E699',
   },
-  kicker: { color: NinjaPalette.emerald, fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
-  title: { fontSize: 26, fontWeight: '900', color: '#F8FAFC' },
+  kicker: { color: NinjaPalette.emerald, fontSize: 11, fontWeight: '700' },
+  title: { fontSize: 25, fontWeight: '800', color: '#F8FAFC' },
   modePill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 16,
+    borderRadius: 12,
     borderWidth: 1,
-    backgroundColor: '#0F1829',
+    backgroundColor: '#0E1523',
   },
-  modePillText: { fontSize: 11, fontWeight: '800' },
+  modePillText: { fontSize: 11, fontWeight: '700' },
   sectionCard: {
-    backgroundColor: '#0F1829',
-    borderRadius: 18,
+    backgroundColor: '#0E1523',
+    borderRadius: 14,
     padding: 15,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: 'rgba(255, 255, 255, 0.07)',
   },
-  cardLabel: { fontSize: 10, fontWeight: '800', color: '#10B981', letterSpacing: 1.3 },
+  cardLabel: { fontSize: 11, fontWeight: '700', color: '#10B981' },
   modeSubtitle: { color: '#94A3B8', fontSize: 12, marginTop: 4, marginBottom: 10 },
   modeRow: { flexDirection: 'row', gap: 8 },
   modeChip: {
@@ -681,7 +715,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: '#162033',
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: 'rgba(255, 255, 255, 0.08)',
     alignItems: 'center',
   },
   modeChipText: { color: '#CBD5E1', fontSize: 12, fontWeight: '700' },
@@ -694,7 +728,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   countdownTitle: { flex: 1, color: '#F8FAFC', fontSize: 13, fontWeight: '700' },
-  countdownBadge: { color: '#F59E0B', fontSize: 12, fontWeight: '800' },
+  countdownBadge: { color: '#F59E0B', fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
   hubGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -703,11 +737,11 @@ const styles = StyleSheet.create({
   },
   hubCard: {
     width: '48%',
-    backgroundColor: '#0F1829',
-    borderRadius: 18,
+    backgroundColor: '#0E1523',
+    borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: 'rgba(255, 255, 255, 0.07)',
     gap: 6,
   },
   hubIcon: {

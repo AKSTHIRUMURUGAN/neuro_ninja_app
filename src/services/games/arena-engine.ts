@@ -1,7 +1,5 @@
 import { getDatabase } from '../database/database';
 import { enqueueSyncItem } from '../sync/sync-engine';
-import { walletService } from '../wallet/wallet-service';
-import { villainEngine } from '../villains/villain-engine';
 import type {
   GameMetadata,
   GameScoreRecord,
@@ -32,6 +30,60 @@ export const GAME_REGISTRY: GameMetadata[] = [
     timeLimitSeconds: 120,
     difficulties: ['easy', 'medium', 'hard'],
     badge: 'DAILY HIT',
+  },
+  {
+    slug: 'sudoku',
+    name: 'Sudoku Classic 9×9',
+    description: 'Full 9x9 logic grid with pencil notes, hints, and seeded 2P/Room challenges',
+    category: 'logic',
+    icon: 'grid',
+    gradientColors: ['#10B981', '#059669'],
+    timeLimitSeconds: 300,
+    difficulties: ['easy', 'medium', 'hard'],
+    badge: 'MOST PLAYED',
+  },
+  {
+    slug: 'tile-1024',
+    name: '1024 / 2048 Merge',
+    description: 'Swipe & merge powers of 2 to reach 1024 and 2048 with Undo & seeded duels',
+    category: 'logic',
+    icon: 'apps',
+    gradientColors: ['#F59E0B', '#B45309'],
+    timeLimitSeconds: 240,
+    difficulties: ['easy', 'medium', 'hard'],
+    badge: 'CLASSIC HIT',
+  },
+  {
+    slug: 'memory-grid',
+    name: 'Memory Matrix 🧠',
+    description: 'Lumosity-style spatial pattern recall across escalating 3x3 to 5x5 grids',
+    category: 'memory',
+    icon: 'apps',
+    gradientColors: ['#00E699', '#059669'],
+    timeLimitSeconds: 120,
+    difficulties: ['easy', 'medium', 'hard'],
+    badge: 'BRAIN BOOST',
+  },
+  {
+    slug: 'codebreaker',
+    name: 'Codebreaker 🔐',
+    description: 'Crack the secret 4-digit code in 8 tries using exact & misplaced clues',
+    category: 'logic',
+    icon: 'key',
+    gradientColors: ['#38BDF8', '#0284C7'],
+    timeLimitSeconds: 150,
+    difficulties: ['easy', 'medium', 'hard'],
+  },
+  {
+    slug: 'dual-math',
+    name: '2P Split Math Duel ⚡',
+    description: 'Same-mobile 2-player split-screen race! Opposite ends, first to 10 wins',
+    category: 'math',
+    icon: 'people',
+    gradientColors: ['#EC4899', '#9333EA'],
+    timeLimitSeconds: 60,
+    difficulties: ['medium'],
+    badge: '2P SAME PHONE',
   },
   {
     slug: 'mini-sudoku',
@@ -175,20 +227,24 @@ export class ArenaEngine {
       [scoreId, gameSlug, score, stars, difficulty, durationSeconds, baseCoins, baseXp, now]
     );
 
-    // Credit coins & XP to wallet
     const game = this.getGameBySlug(gameSlug);
     const gameName = game ? game.name : 'Brain Arena';
-    await walletService.creditCoins(
-      baseCoins,
-      baseXp,
-      'game',
-      `Played ${gameName} (${stars}⭐, ${score} pts) 🎮`,
-      scoreId
-    );
 
     if (stars > 0) {
-      // Strike active Daily & Weekly Villains!
-      void villainEngine.dealDamage('brain_game', 60, gameName).catch(() => {});
+      const { realmEventEngine } = await import('../shinobi-realm/realm-event-engine');
+      void realmEventEngine
+        .emitAction({
+          dedupeKey: `brain_game:${scoreId}`,
+          source: 'brain_game',
+          sourceEntityId: scoreId,
+          actionKey: 'brain_game_complete',
+          actionLabel: gameName,
+          baseAmount: 60 + stars * 10,
+          domain: 'mind',
+          verification: 'system',
+          metadata: { stars, score, durationSeconds },
+        })
+        .catch(() => {});
     }
 
     try {

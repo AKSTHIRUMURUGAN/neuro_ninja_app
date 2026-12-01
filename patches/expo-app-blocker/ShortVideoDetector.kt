@@ -50,6 +50,10 @@ data class ReelSignature(
       return true
     }
 
+    if ((captionPrefix.isNotBlank() && other.captionPrefix.isBlank()) || (captionPrefix.isBlank() && other.captionPrefix.isNotBlank())) {
+      return true
+    }
+
     return false
   }
 }
@@ -180,17 +184,17 @@ object ShortVideoDetector {
     "reel_main_title"
   )
 
-  // NOTE: YouTube keeps engagement_panel_wrapper / bottom_sheet_container pre-mounted in the tree;
-  // only treat YouTube modals as open when comment-sheet / share-sheet content is actually visible.
+  // YouTube keeps engagement_panel_wrapper pre-mounted in the tree;
+  // only treat YouTube modals as open when the inner sheet has visible height (>= 28% screen).
   private val YOUTUBE_MODAL_SHEET_IDS = listOf(
+    "app_engagement_panel",
+    "engagement_panel_content",
+    "panel_content",
     "share_sheet_container"
   )
 
   private val YOUTUBE_SAFE_INDICATORS = listOf(
-    "browse_fragment_layout_coordinator_layout",
-    "pane_fragment_container",
     "results_recycler",
-    "watch_while_layout",
     "search_edit_text",
     "feed_filter_bar",
     "channel_header"
@@ -245,7 +249,11 @@ object ShortVideoDetector {
     "library",
     "search",
     "interested",
-    "not interested"
+    "not interested",
+    "please wait",
+    "loading",
+    "buffering",
+    "try again"
   )
 
   fun isInstagramCommentSheetActive(rootNode: AccessibilityNodeInfo?): Boolean =
@@ -289,7 +297,21 @@ object ShortVideoDetector {
           hasLargeVisibleViewId(rootNode, packageName, INSTAGRAM_MODAL_SHEET_IDS, 0.28f)
       }
       packageName.contains("youtube") -> {
-        hasLargeVisibleViewId(rootNode, packageName, YOUTUBE_MODAL_SHEET_IDS, 0.28f)
+        if (hasLargeVisibleViewId(rootNode, packageName, YOUTUBE_MODAL_SHEET_IDS, 0.28f)) {
+          return true
+        }
+        val titleNodes = rootNode.findAccessibilityNodeInfosByViewId("$packageName:id/modern_title")
+        if (!titleNodes.isNullOrEmpty()) {
+          val isPanelTitle = titleNodes.any { node ->
+            if (!node.isVisibleToUser) return@any false
+            val t = node.text?.toString()?.lowercase()?.trim() ?: ""
+            t == "comments" || t == "description" || t == "replies" || t == "transcript" || t == "chapters"
+          }
+          recycleNodes(titleNodes)
+          isPanelTitle
+        } else {
+          false
+        }
       }
       else -> false
     }
@@ -515,7 +537,8 @@ object ShortVideoDetector {
       sourceId.contains("message") || sourceId.contains("inbox") ||
       sourceId.contains("row_feed") || sourceId.contains("composer") ||
       sourceId.contains("comment") || sourceId.contains("share") ||
-      sourceId.contains("time_bar")
+      sourceId.contains("time_bar") || sourceId.contains("engagement_panel") ||
+      sourceId.endsWith(":id/results") || sourceId.contains("results_recycler")
     ) {
       return false
     }
@@ -530,9 +553,12 @@ object ShortVideoDetector {
 
     return when {
       packageName.contains("youtube") -> {
-        hasActiveShortsViewport(rootNode, packageName) &&
-          (sourceId.contains("reel") || sourceId.contains("shorts") ||
-            sourceClass.contains("recyclerview") || sourceClass.contains("viewpager"))
+        val hasViewport = hasActiveShortsViewport(rootNode, packageName)
+        val isScrollClass = sourceId.contains("reel") || sourceId.contains("shorts") ||
+          sourceClass.contains("recyclerview") || sourceClass.contains("viewpager") ||
+          sourceClass.contains("componenthost") || sourceClass.contains("viewgroup") ||
+          sourceClass.contains("framelayout") || sourceId.isBlank()
+        hasViewport && isScrollClass
       }
       packageName.contains("instagram") -> {
         val isReelsActive = activeShortVideoPackage == packageName ||
@@ -613,8 +639,8 @@ object ShortVideoDetector {
         hasAnyDirectViewId(rootNode, packageName, INSTAGRAM_SAFE_INDICATORS)
       }
       packageName.contains("youtube") -> {
-        hasAnyDirectViewId(rootNode, packageName, YOUTUBE_SAFE_INDICATORS) &&
-          !hasActiveShortsViewport(rootNode, packageName)
+        !hasAnyDirectViewId(rootNode, packageName, YOUTUBE_SHORTS_DIRECT_IDS.take(4)) &&
+          hasAnyDirectViewId(rootNode, packageName, YOUTUBE_SAFE_INDICATORS)
       }
       packageName.contains("snapchat") -> {
         hasAnyDirectViewId(rootNode, packageName, SNAPCHAT_SAFE_INDICATORS) ||
@@ -628,13 +654,13 @@ object ShortVideoDetector {
   fun hasActiveShortsViewport(rootNode: AccessibilityNodeInfo?, packageName: String): Boolean {
     if (rootNode == null) return false
     val tempRect = Rect()
-    for (id in YOUTUBE_SHORTS_DIRECT_IDS.take(4)) {
+    for (id in YOUTUBE_SHORTS_DIRECT_IDS.take(6)) {
       val nodes = rootNode.findAccessibilityNodeInfosByViewId("$packageName:id/$id")
       if (!nodes.isNullOrEmpty()) {
         for (node in nodes) {
           if (node.isVisibleToUser) {
             node.getBoundsInScreen(tempRect)
-            if (tempRect.height() >= screenHeight * 0.70 && tempRect.bottom > screenHeight / 2) {
+            if (tempRect.height() >= screenHeight * 0.50 && tempRect.bottom > screenHeight / 3) {
               recycleNodes(nodes)
               return true
             }
@@ -761,6 +787,24 @@ object ShortVideoDetector {
             }
           }
         }
+
+        // Extract SeekBar total duration as per-video fingerprint for Litho Shorts
+        val timeBars = rootNode.findAccessibilityNodeInfosByViewId("$packageName:id/reel_time_bar")
+        if (!timeBars.isNullOrEmpty()) {
+          val seekDesc = findSeekBarDescription(timeBars[0], 0)
+          recycleNodes(timeBars)
+          if (seekDesc.isNotBlank()) {
+            val match = SEEKBAR_DURATION_REGEX.find(seekDesc)
+            if (match != null) {
+              val mins = match.groupValues[1].toIntOrNull() ?: 0
+              val secs = match.groupValues[2].toIntOrNull() ?: 0
+              val totalSec = mins * 60 + secs
+              if (totalSec > 0) {
+                audioOrDesc = "dur_${totalSec}s"
+              }
+            }
+          }
+        }
       }
     }
 
@@ -877,6 +921,7 @@ object ShortVideoDetector {
 
     val compositeKey = when {
       author.isNotBlank() || caption.isNotBlank() -> "Hash_${(author + "|" + caption.take(24)).hashCode()}"
+      containerKey.isNotBlank() && audioOrDesc.isNotBlank() -> "${containerKey}_${audioOrDesc}"
       containerKey.isNotBlank() -> containerKey
       foundTextList.isNotEmpty() -> "TextHash_${foundTextList.take(5).joinToString().hashCode()}"
       else -> "Reel_${SystemClock.elapsedRealtime()}"
@@ -889,6 +934,23 @@ object ShortVideoDetector {
       containerKey = compositeKey,
       timestampMs = SystemClock.elapsedRealtime()
     )
+  }
+
+  private val SEEKBAR_DURATION_REGEX = Regex("""of\s+(\d+)\s+minutes?\s+(\d+)\s+seconds?""", RegexOption.IGNORE_CASE)
+
+  private fun findSeekBarDescription(node: AccessibilityNodeInfo?, depth: Int): String {
+    if (node == null || depth > 4) return ""
+    val cls = node.className?.toString() ?: ""
+    if (cls.contains("SeekBar")) {
+      return node.contentDescription?.toString()?.trim() ?: ""
+    }
+    for (i in 0 until node.childCount) {
+      val child = node.getChild(i) ?: continue
+      val found = findSeekBarDescription(child, depth + 1)
+      recycleNode(child)
+      if (found.isNotBlank()) return found
+    }
+    return ""
   }
 
   private fun hasAnyDirectViewId(

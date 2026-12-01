@@ -15,9 +15,17 @@ import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { useNinjaBack } from '../../../hooks/use-ninja-back';
 import { useNinjaAlert } from '../../../context/ninja-alert-context';
+import { ShinobiRealmNav } from '../../../components/gamification/ShinobiRealmNav';
 import { unifiedGamificationEngine } from '../../../services/gamification/unified-gamification-engine';
 import { villainEngine } from '../../../services/villains/villain-engine';
 import { FriendCastleDuelModal } from '../../../components/gamification/FriendCastleDuelModal';
+import { OnlinePlayerModal } from '../../../components/gamification/OnlinePlayerModal';
+import {
+  onlineArenaService,
+  type OnlineLeaderboardEntry,
+  type OnlineClan,
+  type OnlineBattleLog,
+} from '../../../services/gamification/online-arena-service';
 import type {
   NinjaFriend,
   ClanRaidContribution,
@@ -38,20 +46,47 @@ export default function FriendsClanScreen() {
   const [showDuelModal, setShowDuelModal] = useState<boolean>(false);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [friendTagInput, setFriendTagInput] = useState<string>('');
-  const [activeTab, setActiveTab] = useState<'clan' | 'raid' | 'buddies'>('clan');
+  const [clanNameInput, setClanNameInput] = useState<string>('');
+  const [activeTab, setActiveTab] = useState<'leaderboard' | 'clan' | 'raid' | 'defense' | 'buddies'>('leaderboard');
+  const [leaderboard, setLeaderboard] = useState<OnlineLeaderboardEntry[]>([]);
+  const [myLeagueInfo, setMyLeagueInfo] = useState<{ rank: number | null; trophies: number; league: string; isOnlineMode: boolean }>({
+    rank: 1,
+    trophies: 100,
+    league: 'Bronze League',
+    isOnlineMode: false,
+  });
+  const [clansData, setClansData] = useState<{ myClanId: string | null; clans: OnlineClan[] }>({
+    myClanId: null,
+    clans: [],
+  });
+  const [battleLogs, setBattleLogs] = useState<OnlineBattleLog[]>([]);
+  const [scoutUserId, setScoutUserId] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     try {
-      const [f, c, w, p] = await Promise.all([
+      void onlineArenaService.syncMyRpgProfile();
+      const [f, c, w, p, lb, cl, bl] = await Promise.all([
         unifiedGamificationEngine.getFriends(),
         unifiedGamificationEngine.getClanRaidContributions(),
         villainEngine.getActiveWeeklyVillain(),
         unifiedGamificationEngine.getPlayerRpgState(),
+        onlineArenaService.fetchLeaderboard('global'),
+        onlineArenaService.fetchClans(),
+        onlineArenaService.fetchBattleLogs(),
       ]);
       setFriends(f);
       setContributions(c);
       setWeeklyTitan(w);
       setPlayerState(p);
+      setLeaderboard(lb.entries);
+      setMyLeagueInfo({
+        rank: lb.myRank,
+        trophies: lb.myTrophies,
+        league: lb.myLeague,
+        isOnlineMode: lb.isOnlineMode,
+      });
+      setClansData(cl);
+      setBattleLogs(bl);
     } catch (e) {
       console.warn('[FriendsClanScreen] load error:', e);
     }
@@ -82,16 +117,17 @@ export default function FriendsClanScreen() {
     await loadData();
   };
 
-  const handleAddFriend = () => {
+  const handleAddFriend = async () => {
     if (!friendTagInput.trim()) return;
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    const res = await onlineArenaService.addFriendOnline(friendTagInput);
     showToast({
-      title: 'Clan Invite Dispatched! ✉️',
-      message: `Clan alliance request sent to ${friendTagInput.trim().toUpperCase()}`,
-      type: 'success',
+      title: res.ok ? 'Clan Invite Dispatched! ✉️' : 'Invite Info',
+      message: res.message,
+      type: res.ok ? 'success' : 'info',
       icon: 'account-plus',
     });
-    setFriendTagInput('');
+    if (res.ok) setFriendTagInput('');
   };
 
   const titanHpPercent =
@@ -115,36 +151,187 @@ export default function FriendsClanScreen() {
           onPress={() => router.push('/lifeos/profile' as any)}
           activeOpacity={0.7}
         >
-          <MaterialCommunityIcons name="shield-account" size={20} color="#00E699" />
+          <MaterialCommunityIcons name="shield-account" size={20} color="#10B981" />
         </TouchableOpacity>
       </View>
 
+      <ShinobiRealmNav active="friends" />
+
       {/* Tabs */}
-      <View style={styles.tabsRow}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ maxHeight: 54, borderBottomWidth: 1, borderBottomColor: '#1E293B' }}
+        contentContainerStyle={[styles.tabsRow, { borderBottomWidth: 0 }]}
+      >
         <TouchableOpacity
-          style={[styles.tabBtn, activeTab === 'clan' && styles.tabBtnActive]}
+          style={[styles.tabBtn, { flex: 0, paddingHorizontal: 12 }, activeTab === 'leaderboard' && styles.tabBtnActive]}
+          onPress={() => setActiveTab('leaderboard')}
+        >
+          <Text style={[styles.tabText, activeTab === 'leaderboard' && styles.tabTextActive]}>Leaderboard</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.tabBtn, { flex: 0, paddingHorizontal: 12 }, activeTab === 'clan' && styles.tabBtnActive]}
           onPress={() => setActiveTab('clan')}
         >
-          <Text style={[styles.tabText, activeTab === 'clan' && styles.tabTextActive]}>Clan Members</Text>
+          <Text style={[styles.tabText, activeTab === 'clan' && styles.tabTextActive]}>Clans</Text>
         </TouchableOpacity>
         <TouchableOpacity
-          style={[styles.tabBtn, activeTab === 'raid' && styles.tabBtnActive]}
+          style={[styles.tabBtn, { flex: 0, paddingHorizontal: 12 }, activeTab === 'raid' && styles.tabBtnActive]}
           onPress={() => setActiveTab('raid')}
         >
-          <Text style={[styles.tabText, activeTab === 'raid' && styles.tabTextActive]}>Co-Op Raid Titan</Text>
+          <Text style={[styles.tabText, activeTab === 'raid' && styles.tabTextActive]}>Raid Titan</Text>
         </TouchableOpacity>
         <TouchableOpacity
-          style={[styles.tabBtn, activeTab === 'buddies' && styles.tabBtnActive]}
+          style={[styles.tabBtn, { flex: 0, paddingHorizontal: 12 }, activeTab === 'defense' && styles.tabBtnActive]}
+          onPress={() => setActiveTab('defense')}
+        >
+          <Text style={[styles.tabText, activeTab === 'defense' && styles.tabTextActive]}>Defense Log</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.tabBtn, { flex: 0, paddingHorizontal: 12 }, activeTab === 'buddies' && styles.tabBtnActive]}
           onPress={() => setActiveTab('buddies')}
         >
           <Text style={[styles.tabText, activeTab === 'buddies' && styles.tabTextActive]}>Add Shinobi</Text>
         </TouchableOpacity>
-      </View>
+      </ScrollView>
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#00E699" />}
       >
+        {/* Global / League Leaderboard Tab */}
+        {activeTab === 'leaderboard' && (
+          <View style={{ marginBottom: 18 }}>
+            <View
+              style={{
+                backgroundColor: '#0F172A',
+                borderRadius: 16,
+                padding: 14,
+                borderWidth: 1,
+                borderColor: 'rgba(16,185,129,0.35)',
+                marginBottom: 12,
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+            >
+              <View>
+                <Text style={{ color: '#10B981', fontSize: 11, fontWeight: '800', letterSpacing: 1 }}>
+                  {myLeagueInfo.isOnlineMode ? 'LIVE GLOBAL LEAGUE' : 'LOCAL LEAGUE (SIGN IN FOR GLOBAL)'}
+                </Text>
+                <Text style={{ color: '#F8FAFC', fontSize: 17, fontWeight: '900', marginTop: 2 }}>
+                  🏆 {myLeagueInfo.trophies} Trophies · {myLeagueInfo.league}
+                </Text>
+              </View>
+              <View style={{ alignItems: 'flex-end' }}>
+                <Text style={{ color: '#FBBF24', fontSize: 18, fontWeight: '900' }}>
+                  #{myLeagueInfo.rank ?? '—'}
+                </Text>
+                <Text style={{ color: '#94A3B8', fontSize: 11 }}>Your Rank</Text>
+              </View>
+            </View>
+
+            {leaderboard.map((entry) => (
+              <TouchableOpacity
+                key={entry.userId}
+                activeOpacity={0.8}
+                onPress={() => setScoutUserId(entry.userId)}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 12,
+                  backgroundColor: entry.isSelf ? 'rgba(16,185,129,0.12)' : '#0F172A',
+                  borderRadius: 14,
+                  padding: 12,
+                  marginBottom: 8,
+                  borderWidth: 1,
+                  borderColor: entry.isSelf ? '#10B981' : '#1E293B',
+                }}
+              >
+                <Text style={{ color: entry.rank <= 3 ? '#FBBF24' : '#94A3B8', fontSize: 15, fontWeight: '900', width: 26 }}>
+                  #{entry.rank}
+                </Text>
+                <View style={{ flex: 1 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Text style={{ color: '#F8FAFC', fontSize: 14, fontWeight: '800' }} numberOfLines={1}>
+                      {entry.customName}
+                    </Text>
+                    <View
+                      style={{
+                        width: 7,
+                        height: 7,
+                        borderRadius: 4,
+                        backgroundColor: entry.isOnline ? '#10B981' : '#64748B',
+                      }}
+                    />
+                  </View>
+                  <Text style={{ color: '#94A3B8', fontSize: 11 }}>
+                    {entry.ninjaBelt} · Lv.{entry.playerLevel} · Keep T{entry.tenshuLevel}
+                  </Text>
+                </View>
+                <View style={{ alignItems: 'flex-end' }}>
+                  <Text style={{ color: '#FBBF24', fontSize: 13, fontWeight: '800' }}>🏆 {entry.trophies}</Text>
+                  <Text style={{ color: '#10B981', fontSize: 10, fontWeight: '700' }}>Scout / Raid →</Text>
+                </View>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
+
+        {/* Defense & Raid History Log */}
+        {activeTab === 'defense' && (
+          <View style={{ marginBottom: 18 }}>
+            <Text style={styles.sectionTitle}>Citadel Raid & Defense Log</Text>
+            {battleLogs.length === 0 ? (
+              <View style={styles.addFriendCard}>
+                <Text style={{ color: '#94A3B8', fontSize: 13, lineHeight: 19 }}>
+                  No online Citadel raids yet. Scout a rival on the Leaderboard to launch your first raid!
+                </Text>
+              </View>
+            ) : (
+              battleLogs.map((log) => (
+                <View
+                  key={log.id}
+                  style={{
+                    backgroundColor: '#0F172A',
+                    borderRadius: 14,
+                    padding: 12,
+                    marginBottom: 8,
+                    borderWidth: 1,
+                    borderColor: log.isDefense ? 'rgba(239,68,68,0.35)' : 'rgba(16,185,129,0.35)',
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                  }}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: '#F8FAFC', fontSize: 13, fontWeight: '800' }}>
+                      {log.isDefense ? `🛡️ Defended vs ${log.attackerName}` : `⚔️ Raided ${log.defenderName}`}
+                    </Text>
+                    <Text style={{ color: '#94A3B8', fontSize: 11, marginTop: 2 }}>
+                      {'★'.repeat(log.stars)} ({log.destructionPct}%) · 🪙 {log.coinsLooted} · 🏆 {log.trophiesDelta >= 0 ? `+${log.trophiesDelta}` : log.trophiesDelta}
+                    </Text>
+                  </View>
+                  {log.isDefense && (
+                    <TouchableOpacity
+                      onPress={() => setScoutUserId(log.attackerId)}
+                      style={{
+                        backgroundColor: '#EF4444',
+                        paddingHorizontal: 10,
+                        paddingVertical: 6,
+                        borderRadius: 8,
+                      }}
+                    >
+                      <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>Revenge</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              ))
+            )}
+          </View>
+        )}
+
         {/* Weekly Titan Raid Banner */}
         {weeklyTitan && (
           <View style={styles.raidHeroCard}>
@@ -178,9 +365,84 @@ export default function FriendsClanScreen() {
           </View>
         )}
 
-        {/* Tab 1: Clan Members */}
+        {/* Tab 1: Clan Members & Online Clans */}
         {activeTab === 'clan' && (
           <View>
+            <View style={styles.addFriendCard}>
+              <Text style={{ color: '#F8FAFC', fontSize: 16, fontWeight: '800' }}>Online Shadow Clans</Text>
+              <View style={{ flexDirection: 'row', gap: 8, marginTop: 8, marginBottom: 10 }}>
+                <TextInput
+                  style={[styles.tagInput, { flex: 1, marginBottom: 0 }]}
+                  placeholder="New Clan Name..."
+                  placeholderTextColor="#64748B"
+                  value={clanNameInput}
+                  onChangeText={setClanNameInput}
+                />
+                <TouchableOpacity
+                  style={[styles.sendInviteBtn, { paddingHorizontal: 14, justifyContent: 'center' }]}
+                  onPress={async () => {
+                    if (!clanNameInput.trim()) return;
+                    const ok = await onlineArenaService.createClan(clanNameInput, 'Focus Shinobi Clan');
+                    showToast({
+                      title: ok ? 'Clan Created!' : 'Sign In Required',
+                      message: ok
+                        ? `${clanNameInput} is now live online!`
+                        : 'Sign in to Cloud Sync in Settings to create online clans.',
+                      type: ok ? 'success' : 'info',
+                      icon: 'shield-account',
+                    });
+                    if (ok) {
+                      setClanNameInput('');
+                      await loadData();
+                    }
+                  }}
+                >
+                  <Text style={styles.sendInviteText}>CREATE</Text>
+                </TouchableOpacity>
+              </View>
+
+              {clansData.clans.map((c) => (
+                <View
+                  key={c.clanId}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingVertical: 8,
+                    borderTopWidth: 1,
+                    borderTopColor: 'rgba(255,255,255,0.06)',
+                  }}
+                >
+                  <View>
+                    <Text style={{ color: '#F8FAFC', fontSize: 13, fontWeight: '800' }}>
+                      {c.name} ({c.tag})
+                    </Text>
+                    <Text style={{ color: '#94A3B8', fontSize: 11 }}>
+                      {c.memberCount} members · 🏆 {c.totalTrophies} Trophies
+                    </Text>
+                  </View>
+                  {clansData.myClanId === c.clanId ? (
+                    <Text style={{ color: '#10B981', fontSize: 11, fontWeight: '800' }}>JOINED</Text>
+                  ) : (
+                    <TouchableOpacity
+                      onPress={async () => {
+                        const ok = await onlineArenaService.joinClan(c.clanId);
+                        if (ok) await loadData();
+                      }}
+                      style={{
+                        backgroundColor: 'rgba(16,185,129,0.16)',
+                        paddingHorizontal: 10,
+                        paddingVertical: 5,
+                        borderRadius: 8,
+                      }}
+                    >
+                      <Text style={{ color: '#10B981', fontSize: 11, fontWeight: '800' }}>Join</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              ))}
+            </View>
+
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>Shadow Dojo Clan ({friends.length})</Text>
               <Text style={styles.sectionSubtitle}>Companions sharing raid progress & mutual accountability</Text>
@@ -268,7 +530,7 @@ export default function FriendsClanScreen() {
             <MaterialCommunityIcons name="account-plus" size={40} color="#00E699" />
             <Text style={styles.addTitle}>Recruit Shinobi Ally</Text>
             <Text style={styles.addSub}>
-              Enter a friend's Ninja Tag (e.g. #NINJA-4821) to join forces in Clan Raids.
+              Enter a friend&apos;s Ninja Tag (e.g. #NINJA-4821) to join forces in Clan Raids.
             </Text>
 
             <TextInput
@@ -295,6 +557,24 @@ export default function FriendsClanScreen() {
         weaponName={playerState?.equippedWeapon.name || 'Bamboo Shinai'}
         onClose={() => setShowDuelModal(false)}
         onDuelComplete={() => void loadData()}
+      />
+
+      <OnlinePlayerModal
+        visible={Boolean(scoutUserId)}
+        userId={scoutUserId}
+        onClose={() => setScoutUserId(null)}
+        onRaidCompleted={() => void loadData()}
+        onStartBrainDuel={async (opp) => {
+          setScoutUserId(null);
+          await onlineArenaService.createBrainDuelRoom('memory_matrix');
+          showToast({
+            title: '1v1 Brain Duel Ready! 🧠',
+            message: `Challenge issued to ${opp.customName}. Entering Brain Arena!`,
+            type: 'success',
+            icon: 'brain',
+          });
+          router.push('/lifeos/arena' as any);
+        }}
       />
     </SafeAreaView>
   );

@@ -84,7 +84,7 @@ export function FinancialPlanningView({ currencySymbol }: FinancialPlanningViewP
       setRule5020(r50);
       setGoals(gList);
       setLiquidCash(nw.liquidCash);
-      setMonthlyExpense(prof.monthlyExpenses || 25000);
+      setMonthlyExpense(prof.monthlyExpenses ?? 0);
     } catch (e) {
       console.warn('[FinancialPlanning] Error loading data:', e);
     }
@@ -104,7 +104,7 @@ export function FinancialPlanningView({ currencySymbol }: FinancialPlanningViewP
           setRule5020(r50);
           setGoals(gList);
           setLiquidCash(nw.liquidCash);
-          setMonthlyExpense(prof.monthlyExpenses || 25000);
+          setMonthlyExpense(prof.monthlyExpenses ?? 0);
         }
       } catch (e) {
         console.warn('[FinancialPlanning] Error loading data:', e);

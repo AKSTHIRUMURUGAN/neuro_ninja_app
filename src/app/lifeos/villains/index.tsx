@@ -6,6 +6,8 @@ import {
   TouchableOpacity,
   ScrollView,
   RefreshControl,
+  Image,
+  Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons, Ionicons, FontAwesome5 } from '@expo/vector-icons';
@@ -16,14 +18,17 @@ import { unifiedGamificationEngine } from '../../../services/gamification/unifie
 import { gameAudio } from '../../../services/audio/game-audio-engine';
 import { BattleArenaView } from '../../../components/gamification/BattleArenaView';
 import { LevelUpCelebrationModal } from '../../../components/gamification/LevelUpCelebrationModal';
-import { getStoryChapterForLevel, UI_GAME_ICONS } from '../../../assets/game-asset-registry';
+import { getStoryChapterForLevel, UI_GAME_ICONS, getBossMasterSprite } from '../../../assets/game-asset-registry';
+import { ShinobiRealmNav } from '../../../components/gamification/ShinobiRealmNav';
 import type { PlayerChest } from '../../../services/gamification/gamification-types';
 import { useNinjaBack } from '../../../hooks/use-ninja-back';
+import { useNinjaAlert } from '../../../context/ninja-alert-context';
 import type {
   DailyVillain,
   WeeklyVillain,
   CombatLog,
   PlayerRpgProfile,
+  BestiaryEntry,
 } from '../../../services/villains/villain-types';
 
 export default function VillainsScreen() {
@@ -31,13 +36,26 @@ export default function VillainsScreen() {
     fallbackRoute: '/focus/ghost-launcher',
   });
   const router = useRouter();
+  const { showToast } = useNinjaAlert();
 
-  const [activeTab, setActiveTab] = useState<'daily' | 'weekly' | 'profile' | 'logs'>('daily');
+  const [activeTab, setActiveTab] = useState<'daily' | 'weekly' | 'bestiary' | 'profile' | 'logs'>('daily');
+  const [staminaInfo, setStaminaInfo] = useState<{ stamina: number; maxStamina: number }>({
+    stamina: 50,
+    maxStamina: 100,
+  });
   const [daily, setDaily] = useState<DailyVillain | null>(null);
   const [weekly, setWeekly] = useState<WeeklyVillain | null>(null);
   const [player, setPlayer] = useState<PlayerRpgProfile | null>(null);
   const [logs, setLogs] = useState<CombatLog[]>([]);
+  const [bestiary, setBestiary] = useState<BestiaryEntry[]>([]);
   const [refreshing, setRefreshing] = useState<boolean>(false);
+  const [victoryModal, setVictoryModal] = useState<{
+    visible: boolean;
+    bossName: string;
+    coins: number;
+    xp: number;
+    isWeekly: boolean;
+  }>({ visible: false, bossName: '', coins: 0, xp: 0, isWeekly: false });
   const [levelUpData, setLevelUpData] = useState<{
     visible: boolean;
     newLevel: number;
@@ -47,16 +65,20 @@ export default function VillainsScreen() {
 
   const loadVillainData = useCallback(async () => {
     try {
-      const [d, w, p, l] = await Promise.all([
+      const [d, w, p, l, b, rpg] = await Promise.all([
         villainEngine.getActiveDailyVillain(),
         villainEngine.getActiveWeeklyVillain(),
         villainEngine.getPlayerRpgProfile(),
         villainEngine.getCombatLogs(30),
+        villainEngine.getVanquishedBestiary(),
+        unifiedGamificationEngine.getPlayerRpgState(),
       ]);
       setDaily(d);
       setWeekly(w);
       setPlayer(p);
       setLogs(l);
+      setBestiary(b);
+      setStaminaInfo({ stamina: rpg.stamina, maxStamina: rpg.maxStamina });
     } catch (e) {
       console.warn('[VillainsScreen] Load error:', e);
     }
@@ -77,6 +99,17 @@ export default function VillainsScreen() {
 
   const handleDirectAttack = async (damage: number, isCrit: boolean) => {
     try {
+      const stamRes = await unifiedGamificationEngine.consumeStaminaForStrike(15);
+      if (!stamRes.ok) {
+        showToast({
+          title: 'Low Strike Stamina ⚡',
+          message: stamRes.message || 'Complete a Focus, Habit, Task, or Finance action to recharge.',
+          type: 'warning',
+          icon: 'flash-off',
+        });
+        return;
+      }
+      setStaminaInfo({ stamina: stamRes.stamina, maxStamina: stamRes.maxStamina });
       const baseDmg = Math.max(1, Math.round(damage / (player?.equippedWeapon.multiplier || 1)));
       const res = await unifiedGamificationEngine.dealActionDamage(
         'pomodoro',
@@ -86,6 +119,13 @@ export default function VillainsScreen() {
       if (res.dailyDefeated || res.weeklyDefeated) {
         void gameAudio.playBossDeath();
         void gameAudio.playFanfare();
+        setVictoryModal({
+          visible: true,
+          bossName: res.weeklyDefeated ? weekly?.name || 'Raid Titan' : daily?.name || 'Daily Villain',
+          coins: res.coinsEarned,
+          xp: res.xpEarned,
+          isWeekly: res.weeklyDefeated,
+        });
       }
       if (res.leveledUp && res.newLevel) {
         const updatedRpg = await unifiedGamificationEngine.getPlayerRpgState();
@@ -128,9 +168,11 @@ export default function VillainsScreen() {
           onPress={() => router.push('/lifeos/wallet' as any)}
           activeOpacity={0.7}
         >
-          <MaterialCommunityIcons name="wallet" size={18} color="#00E699" />
+          <MaterialCommunityIcons name="wallet" size={18} color="#10B981" />
         </TouchableOpacity>
       </View>
+
+      <ShinobiRealmNav active="villains" />
 
       {/* Player RPG HUD Card */}
       {player && (
@@ -147,15 +189,24 @@ export default function VillainsScreen() {
               </Text>
             </View>
             <View style={styles.shardBadge}>
-              <MaterialCommunityIcons name="rhombus-split" size={14} color="#38BDF8" />
-              <Text style={styles.shardText}>{player.soulShards} Soul Shards</Text>
+              <MaterialCommunityIcons name="flash" size={14} color="#FBBF24" />
+              <Text style={[styles.shardText, { color: '#FBBF24' }]}>
+                {staminaInfo.stamina}/{staminaInfo.maxStamina} ⚡
+              </Text>
+            </View>
+            <View style={styles.shardBadge}>
+              <Image source={UI_GAME_ICONS.icon_soul_shard} style={{ width: 16, height: 16 }} resizeMode="contain" />
+              <Text style={styles.shardText}>{player.soulShards} Shards</Text>
             </View>
           </View>
 
           {/* Shield HP */}
           <View style={styles.shieldRow}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
-              <Text style={styles.shieldTitle}>FOCUS SHIELD DURABILITY</Text>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Image source={UI_GAME_ICONS.icon_shield_aura} style={{ width: 16, height: 16 }} resizeMode="contain" />
+                <Text style={styles.shieldTitle}>FOCUS SHIELD DURABILITY</Text>
+              </View>
               <Text style={styles.shieldNumbers}>
                 {player.shieldHp} / {player.maxShieldHp} HP
               </Text>
@@ -171,6 +222,32 @@ export default function VillainsScreen() {
                 ]}
               />
             </View>
+            {player.shieldHp < player.maxShieldHp && (
+              <TouchableOpacity
+                onPress={async () => {
+                  const res = await villainEngine.repairShieldWithShards(2, 50);
+                  if (res.success) {
+                    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                    await loadVillainData();
+                  }
+                }}
+                disabled={player.soulShards < 2}
+                style={{
+                  marginTop: 8,
+                  alignSelf: 'flex-start',
+                  paddingHorizontal: 10,
+                  paddingVertical: 5,
+                  borderRadius: 8,
+                  backgroundColor: player.soulShards >= 2 ? 'rgba(0, 230, 153, 0.14)' : 'rgba(100, 116, 139, 0.14)',
+                  borderWidth: 1,
+                  borderColor: player.soulShards >= 2 ? 'rgba(0, 230, 153, 0.4)' : 'rgba(100, 116, 139, 0.25)',
+                }}
+              >
+                <Text style={{ color: player.soulShards >= 2 ? '#00E699' : '#64748B', fontSize: 11, fontWeight: '700' }}>
+                  {player.soulShards >= 2 ? 'Repair Shield (+50 HP · 2 Shards)' : 'Need 2 Soul Shards to Repair'}
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
         </View>
       )}
@@ -255,6 +332,19 @@ export default function VillainsScreen() {
         </TouchableOpacity>
 
         <TouchableOpacity
+          style={[styles.tabItem, activeTab === 'bestiary' && styles.tabItemActive]}
+          onPress={() => {
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            setActiveTab('bestiary');
+          }}
+          activeOpacity={0.7}
+        >
+          <Text style={[styles.tabText, activeTab === 'bestiary' && styles.tabTextActive]}>
+            Bestiary
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
           style={[styles.tabItem, activeTab === 'profile' && styles.tabItemActive]}
           onPress={() => {
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -332,6 +422,7 @@ export default function VillainsScreen() {
             <BattleArenaView
               bossName={daily.name}
               bossTitle={daily.title}
+              bossElement={daily.element}
               currentHp={daily.currentHp}
               maxHp={daily.maxHp}
               themeColor={daily.themeColor}
@@ -340,6 +431,8 @@ export default function VillainsScreen() {
               isDefeated={daily.status === 'defeated'}
               playerWeaponName={player?.equippedWeapon.name}
               playerWeaponMultiplier={player?.equippedWeapon.multiplier}
+              stamina={staminaInfo.stamina}
+              maxStamina={staminaInfo.maxStamina}
               onAttack={handleDirectAttack}
             />
 
@@ -437,6 +530,8 @@ export default function VillainsScreen() {
               isDefeated={weekly.status === 'defeated'}
               playerWeaponName={player?.equippedWeapon.name}
               playerWeaponMultiplier={player?.equippedWeapon.multiplier}
+              stamina={staminaInfo.stamina}
+              maxStamina={staminaInfo.maxStamina}
               onAttack={handleDirectAttack}
             />
 
@@ -524,6 +619,66 @@ export default function VillainsScreen() {
           </View>
         )}
 
+        {/* Bestiary & Trophy Hall */}
+        {activeTab === 'bestiary' && (
+          <View>
+            <View style={styles.inboxHeader}>
+              <Text style={styles.inboxTitle}>Vanquished Bestiary ({bestiary.length})</Text>
+            </View>
+            {bestiary.length > 0 ? (
+              bestiary.map((entry) => (
+                <View
+                  key={entry.name}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 12,
+                    backgroundColor: '#0F1829',
+                    borderRadius: 14,
+                    padding: 12,
+                    marginBottom: 10,
+                    borderWidth: 1,
+                    borderColor: `${entry.themeColor}44`,
+                  }}
+                >
+                  <Image
+                    source={getBossMasterSprite(entry.name, entry.isWeekly)}
+                    style={{ width: 54, height: 54 }}
+                    resizeMode="contain"
+                  />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: '#F8FAFC', fontSize: 15, fontWeight: '800' }}>{entry.name}</Text>
+                    <Text style={{ color: '#94A3B8', fontSize: 12 }}>{entry.title}</Text>
+                    {entry.trophyTitle ? (
+                      <Text style={{ color: '#F59E0B', fontSize: 11, fontWeight: '700', marginTop: 3 }}>
+                        🏆 {entry.trophyTitle}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <View
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 5,
+                      borderRadius: 999,
+                      backgroundColor: 'rgba(0, 230, 153, 0.14)',
+                    }}
+                  >
+                    <Text style={{ color: '#00E699', fontSize: 12, fontWeight: '800' }}>
+                      {entry.defeatsCount}× Slain
+                    </Text>
+                  </View>
+                </View>
+              ))
+            ) : (
+              <View style={styles.emptyCard}>
+                <MaterialCommunityIcons name="trophy-outline" size={40} color="#334155" />
+                <Text style={styles.emptyTitle}>No Vanquished Bosses Yet</Text>
+                <Text style={styles.emptySub}>Defeat today&apos;s Villain or the Weekly Raid Titan to unlock its Bestiary Trophy!</Text>
+              </View>
+            )}
+          </View>
+        )}
+
         {/* Combat History Logs */}
         {activeTab === 'logs' && (
           <View>
@@ -566,6 +721,69 @@ export default function VillainsScreen() {
         chestAwarded={levelUpData.chestAwarded}
         onClose={() => setLevelUpData((prev) => ({ ...prev, visible: false }))}
       />
+
+      <Modal
+        visible={victoryModal.visible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setVictoryModal((p) => ({ ...p, visible: false }))}
+      >
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: 'rgba(4, 7, 13, 0.85)',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 24,
+          }}
+        >
+          <View
+            style={{
+              width: '100%',
+              backgroundColor: '#0F1829',
+              borderRadius: 24,
+              padding: 24,
+              alignItems: 'center',
+              borderWidth: 1.5,
+              borderColor: '#00E699',
+            }}
+          >
+            <Image
+              source={require('../../../../assets/game/items/chest_jade.png')}
+              style={{ width: 92, height: 92, marginBottom: 12 }}
+              resizeMode="contain"
+            />
+            <Text style={{ color: '#00E699', fontSize: 12, fontWeight: '800', letterSpacing: 1.2 }}>
+              {victoryModal.isWeekly ? 'RAID TITAN VANQUISHED!' : 'DAILY VILLAIN DEFEATED!'}
+            </Text>
+            <Text style={{ color: '#F8FAFC', fontSize: 20, fontWeight: '900', marginTop: 4, textAlign: 'center' }}>
+              {victoryModal.bossName}
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 14, marginTop: 16, marginBottom: 20 }}>
+              <Text style={{ color: '#FBBF24', fontSize: 14, fontWeight: '800' }}>
+                +{victoryModal.coins} Coins
+              </Text>
+              <Text style={{ color: '#818CF8', fontSize: 14, fontWeight: '800' }}>
+                +{victoryModal.xp} XP
+              </Text>
+              <Text style={{ color: '#38BDF8', fontSize: 14, fontWeight: '800' }}>
+                +1 Soul Shard
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => setVictoryModal((p) => ({ ...p, visible: false }))}
+              style={{
+                backgroundColor: '#00E699',
+                paddingHorizontal: 28,
+                paddingVertical: 12,
+                borderRadius: 12,
+              }}
+            >
+              <Text style={{ color: '#060A13', fontSize: 14, fontWeight: '900' }}>CLAIM BOUNTY</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }

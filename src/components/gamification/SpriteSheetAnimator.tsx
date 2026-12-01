@@ -23,17 +23,22 @@ export function SpriteSheetAnimator({
   style,
 }: SpriteSheetAnimatorProps) {
   const [frameIndex, setFrameIndex] = useState(0);
+  const [prevFrames, setPrevFrames] = useState(frames);
   const [reduceMotion, setReduceMotion] = useState(false);
   const onCompleteRef = useRef(onComplete);
-  onCompleteRef.current = onComplete;
+
+  if (frames !== prevFrames) {
+    setPrevFrames(frames);
+    setFrameIndex(0);
+  }
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion).catch(() => {});
   }, []);
-
-  useEffect(() => {
-    setFrameIndex(0);
-  }, [frames]);
 
   useEffect(() => {
     if (paused || reduceMotion || frames.length <= 1) {

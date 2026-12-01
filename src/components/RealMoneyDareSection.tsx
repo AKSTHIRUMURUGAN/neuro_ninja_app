@@ -28,7 +28,7 @@ export default function RealMoneyDareSection() {
   const [customLimitText, setCustomLimitText] = useState<string>('');
   const [autoRenew, setAutoRenew] = useState<boolean>(false);
   const [walletBalance, setWalletBalance] = useState<{ balance: number; escrowBalance: number }>({
-    balance: 500,
+    balance: 0,
     escrowBalance: 0,
   });
   const [isSubmitting, setIsSubmitting] = useState(false);

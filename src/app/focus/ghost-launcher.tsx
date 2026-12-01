@@ -1,47 +1,48 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Haptics from 'expo-haptics';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ScrollView,
-  TextInput,
+  ActivityIndicator,
+  AppState,
+  BackHandler,
+  Image,
+  Linking,
   Modal,
   Platform,
-  Image,
-  AppState,
+  ScrollView,
+  StyleSheet,
   Switch,
-  ActivityIndicator,
-  BackHandler,
-  Linking,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { useRouter, useFocusEffect } from 'expo-router';
-import * as Haptics from 'expo-haptics';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { useNinja } from '../../context/ninja-context';
+import { BrandLogo } from '../../components/ui/brand-logo';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
+import { useNinja } from '../../context/ninja-context';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
-import { assistantController } from '../../services/voice/assistant-controller';
 import {
-  checkLauncherStatus,
-  promptSetDefaultLauncher,
-  openNormalLauncherSettings,
-  launchApplication,
-  getRealtimeInstalledLauncherApps,
-  subscribeToPackageChanges,
-} from '../../services/launcher/launcher-service';
-import {
-  searchContacts,
   callContact,
-  openWhatsAppChat,
-  sendSmsToContact,
   isContactPermissionGranted,
+  openWhatsAppChat,
   requestContactsPermission,
+  searchContacts,
+  sendSmsToContact,
   type QuickContact,
 } from '../../services/launcher/contact-search-service';
+import {
+  checkLauncherStatus,
+  getRealtimeInstalledLauncherApps,
+  launchApplication,
+  openNormalLauncherSettings,
+  promptSetDefaultLauncher,
+  subscribeToPackageChanges,
+} from '../../services/launcher/launcher-service';
+import { assistantController } from '../../services/voice/assistant-controller';
 
 export interface GhostApp {
   id: string;
@@ -136,6 +137,38 @@ export default function GhostLauncherScreen() {
   const [matchedContacts, setMatchedContacts] = useState<QuickContact[]>([]);
   const [hasContactsPermission, setHasContactsPermission] = useState<boolean>(true);
   const [wakeWordActive, setWakeWordActive] = useState(false);
+  const [eyeShieldActive, setEyeShieldActive] = useState<boolean>(() => {
+    if (Platform.OS !== 'android') return false;
+    try {
+      return blockerEngine.getEyeShieldConfig().enabled;
+    } catch {
+      return false;
+    }
+  });
+
+  const handleToggleEyeShield = () => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (Platform.OS !== 'android') return;
+    try {
+      const current = blockerEngine.getEyeShieldConfig();
+      const next = !current.enabled;
+      blockerEngine.setEyeShieldConfig({
+        ...current,
+        enabled: next,
+      });
+      setEyeShieldActive(next);
+      showToast({
+        title: 'Eye Protection',
+        message: next ? 'Grayscale overlay enabled' : 'Grayscale overlay disabled',
+        type: next ? 'success' : 'info',
+      });
+    } catch {
+      showAlert({
+        title: 'Eye Protection',
+        message: 'Unable to toggle Eye Protection overlay right now.',
+      });
+    }
+  };
 
   // Check initial contact permission
   useEffect(() => {
@@ -225,8 +258,17 @@ export default function GhostLauncherScreen() {
         return true;
       }
 
+      // If NeuroNinja is NOT the active home launcher, allow Back to return to Dojo/tabs
+      if (!isDefaultLauncher && !settings.ghostLauncherAsHome) {
+        if (router.canGoBack()) {
+          router.back();
+        } else {
+          router.replace('/(tabs)' as any);
+        }
+        return true;
+      }
+
       // Sitting on Minimal Home Desktop: a true launcher NEVER exits on Back press!
-      // In NeuroNinja, Ghost Launcher is the home screen desktop.
       return true;
     };
 
@@ -243,6 +285,7 @@ export default function GhostLauncherScreen() {
     profile,
     isDefaultLauncher,
     settings.ghostLauncherAsHome,
+    router,
   ]);
 
   // Mindful Delay Countdown Timer
@@ -273,7 +316,7 @@ export default function GhostLauncherScreen() {
               setApps(cachedList);
               setIsLoadingApps(false);
             }
-          } catch {}
+          } catch { }
         }
       }
 
@@ -332,7 +375,10 @@ export default function GhostLauncherScreen() {
   }, []);
 
   useEffect(() => {
-    void loadInstalledApps(false);
+    const t = setTimeout(() => {
+      void loadInstalledApps(false);
+    }, 0);
+    return () => clearTimeout(t);
   }, [loadInstalledApps]);
 
   // Clock tick
@@ -434,8 +480,8 @@ export default function GhostLauncherScreen() {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
     // 0ms PRE-FLIGHT BLOCK CHECK:
-    // Intercept immediately before launching so sealed apps never open freely!
-    if (app.packageName && Platform.OS === 'android') {
+    // Intercept immediately before launching so sealed apps never open freely when Shield is armed!
+    if (app.packageName && Platform.OS === 'android' && (settings.shieldActive || blockerEngine.isCurfewActive())) {
       const isBlocked = blockerEngine.isPackageBlocked(app.packageName);
       if (isBlocked) {
         router.push({
@@ -486,8 +532,6 @@ export default function GhostLauncherScreen() {
 
       if (isShortVideo) {
         blockerEngine.setAccessibilityServiceEnabled(true);
-      } else {
-        blockerEngine.setAccessibilityServiceEnabled(false);
       }
 
       const success = launchApplication(app.packageName);
@@ -699,11 +743,7 @@ export default function GhostLauncherScreen() {
         {/* Brand & Default Launcher Header */}
         <View style={styles.brandRow}>
           <View style={styles.brandLeft}>
-            <Image
-              source={require('@/assets/images/logo.png')}
-              style={styles.brandLogo}
-              resizeMode="contain"
-            />
+            <BrandLogo size={38} />
             <View>
               <Text style={[styles.brandTitle, { color: themeStyles.text }]}>NeuroNinja Ghost</Text>
               <TouchableOpacity
@@ -725,6 +765,23 @@ export default function GhostLauncherScreen() {
           </View>
 
           <View style={styles.brandRight}>
+            <TouchableOpacity
+              style={[
+                styles.settingsIconBtn,
+                {
+                  borderColor: eyeShieldActive ? themeStyles.accent : themeStyles.border,
+                  backgroundColor: eyeShieldActive ? `${themeStyles.accent}22` : 'transparent',
+                },
+              ]}
+              onPress={handleToggleEyeShield}
+              accessibilityLabel={eyeShieldActive ? 'Disable Eye Protection' : 'Enable Eye Protection'}
+            >
+              <Ionicons
+                name={eyeShieldActive ? 'eye' : 'eye-outline'}
+                size={18}
+                color={eyeShieldActive ? themeStyles.accent : themeStyles.subtext}
+              />
+            </TouchableOpacity>
             <TouchableOpacity
               style={[styles.settingsIconBtn, { borderColor: themeStyles.border }]}
               onPress={() => setShowSettingsModal(true)}
@@ -1129,15 +1186,31 @@ export default function GhostLauncherScreen() {
                     borderRadius: 8,
                     alignItems: 'center',
                   }}
-                  onPress={async () => {
-                    const granted = await requestContactsPermission();
-                    setHasContactsPermission(granted);
-                    if (granted) {
-                      const res = await searchContacts(searchQuery);
-                      setMatchedContacts(res);
-                    } else {
-                      await Linking.openSettings();
-                    }
+                  onPress={() => {
+                    showAlert({
+                      title: 'Contacts Access Disclosure',
+                      message:
+                        'NeuroNinja reads your contact names and phone numbers locally on your device solely to let you search and call contacts from Ghost Launcher. Your contacts are never uploaded or shared with any server.',
+                      type: 'info',
+                      buttons: [
+                        { text: 'Not Now', style: 'cancel' },
+                        {
+                          text: 'Continue',
+                          onPress: () => {
+                            void (async () => {
+                              const granted = await requestContactsPermission();
+                              setHasContactsPermission(granted);
+                              if (granted) {
+                                const res = await searchContacts(searchQuery);
+                                setMatchedContacts(res);
+                              } else {
+                                await Linking.openSettings();
+                              }
+                            })();
+                          },
+                        },
+                      ],
+                    });
                   }}
                 >
                   <Text style={{ color: '#000000', fontSize: 12, fontWeight: '800' }}>
@@ -1332,11 +1405,7 @@ export default function GhostLauncherScreen() {
           >
             <View style={styles.settingsModalHeader}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Image
-                  source={require('@/assets/images/logo.png')}
-                  style={{ width: 28, height: 28, borderRadius: 14 }}
-                  resizeMode="contain"
-                />
+                <BrandLogo size={30} />
                 <Text style={[styles.modalTitle, { color: themeStyles.text }]}>
                   Launcher Settings
                 </Text>
@@ -1715,12 +1784,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  brandLogo: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1,
+  brandLogoWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#E6FFF5',
+    borderWidth: 1.5,
     borderColor: '#10B981',
+    padding: 5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  brandLogo: {
+    width: '100%',
+    height: '100%',
   },
   brandTitle: {
     fontSize: 16,
@@ -2079,7 +2157,7 @@ const styles = StyleSheet.create({
   },
   settingsModalBox: {
     width: '100%',
-    borderRadius: 20,
+    borderRadius: 16,
     borderWidth: 1,
     padding: 20,
   },
@@ -2095,9 +2173,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   settingSectionTitle: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '700',
-    letterSpacing: 1,
     marginBottom: 6,
   },
   settingDesc: {

@@ -19,6 +19,7 @@ import { unifiedGamificationEngine } from '../../../services/gamification/unifie
 import { walletService } from '../../../services/wallet/wallet-service';
 import ChestOpeningModal from '../../../components/gamification/ChestOpeningModal';
 import { CitadelDomainCanvas } from '../../../components/gamification/CitadelDomainCanvas';
+import { ShinobiRealmNav } from '../../../components/gamification/ShinobiRealmNav';
 import { getChestSpriteForTier } from '../../../assets/game-asset-registry';
 import type {
   PlayerRpgState,
@@ -150,6 +151,8 @@ export default function NinjaCastleScreen() {
           </TouchableOpacity>
         </View>
       </View>
+
+      <ShinobiRealmNav active="castle" />
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}

@@ -26,6 +26,10 @@ class ReelDetectionWorker(
   private var isWatcherActive = false
   private var consecutiveSafeCount = 0
   private var wasModalOpen = false
+  @Volatile
+  private var lastContentInspectPostMs = 0L
+
+  fun isModalCurrentlyOpen(): Boolean = wasModalOpen
 
   private val inspectRunnable = Runnable {
     processCurrentWindow()
@@ -42,6 +46,16 @@ class ReelDetectionWorker(
   }
 
   fun scheduleInspect(packageName: String) {
+    pendingPackageName = packageName
+    startWatcherIfNeeded(packageName)
+    backgroundHandler.removeCallbacks(inspectRunnable)
+    backgroundHandler.postDelayed(inspectRunnable, SCROLL_SETTLE_DEBOUNCE_MS)
+  }
+
+  fun scheduleContentChangedInspect(packageName: String) {
+    val now = android.os.SystemClock.elapsedRealtime()
+    if (now - lastContentInspectPostMs < 350L) return
+    lastContentInspectPostMs = now
     pendingPackageName = packageName
     startWatcherIfNeeded(packageName)
     backgroundHandler.removeCallbacks(inspectRunnable)
@@ -116,12 +130,16 @@ class ReelDetectionWorker(
       } else {
         val isExplicitSafe = ShortVideoDetector.isExplicitSafeSurface(pkg, root)
         if (isExplicitSafe) {
-          consecutiveSafeCount = 0
-          stopWatcher()
-          onSafeSurfaceDetected(pkg)
+          consecutiveSafeCount++
+          if (consecutiveSafeCount >= 3) {
+            consecutiveSafeCount = 0
+            stopWatcher()
+            onSafeSurfaceDetected(pkg)
+          }
         } else {
           consecutiveSafeCount++
           if (consecutiveSafeCount >= 5) {
+            consecutiveSafeCount = 0
             stopWatcher()
             onSafeSurfaceDetected(pkg)
           }

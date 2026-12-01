@@ -16,6 +16,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NinjaPalette } from '../../constants/theme';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
 
+import { socialService } from '../../services/social/social-service';
+
 interface StudyRoom {
   id: string;
   title: string;
@@ -26,58 +28,10 @@ interface StudyRoom {
   badgeColor: string;
 }
 
-const INITIAL_ROOMS: StudyRoom[] = [
-  {
-    id: 'room_jee',
-    title: 'JEE Advanced Rankers Sprint',
-    category: 'exam',
-    activeParticipants: 312,
-    currentCycle: '19m in 50m Study Sprint',
-    hostName: 'Kota Sensei',
-    badgeColor: '#EF4444',
-  },
-  {
-    id: 'room_neet',
-    title: 'NEET Medical Cadre Focus',
-    category: 'exam',
-    activeParticipants: 284,
-    currentCycle: '12m in 25m Pomodoro',
-    hostName: 'Dr. Arya',
-    badgeColor: '#00E699',
-  },
-  {
-    id: 'room_upsc',
-    title: 'UPSC Civil Services 2026',
-    category: 'exam',
-    activeParticipants: 420,
-    currentCycle: '45m in 60m Deep Detox',
-    hostName: 'Dharma Ninja',
-    badgeColor: '#F59E0B',
-  },
-  {
-    id: 'room_code',
-    title: 'Fullstack Devs Flow State',
-    category: 'craft',
-    activeParticipants: 195,
-    currentCycle: '22m in 50m Sprint',
-    hostName: 'Kernel Kage',
-    badgeColor: '#60A5FA',
-  },
-  {
-    id: 'room_gate',
-    title: 'GATE CS & Algorithms',
-    category: 'exam',
-    activeParticipants: 140,
-    currentCycle: '8m in 25m Pomodoro',
-    hostName: 'Turing Dojo',
-    badgeColor: '#A855F7',
-  },
-];
-
 export default function StudyRoomsScreen() {
   const router = useRouter();
   const { showAlert, showToast } = useNinjaAlert();
-  const [rooms, setRooms] = useState<StudyRoom[]>(INITIAL_ROOMS);
+  const [rooms, setRooms] = useState<StudyRoom[]>([]);
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'exam' | 'craft'>('all');
   const [joinedRoomId, setJoinedRoomId] = useState<string | null>(null);
 
@@ -90,11 +44,26 @@ export default function StudyRoomsScreen() {
   useEffect(() => {
     void (async () => {
       try {
-        const stored = await AsyncStorage.getItem('@study_rooms_custom_v1');
-        if (stored) {
-          const parsed: StudyRoom[] = JSON.parse(stored);
-          setRooms([...parsed, ...INITIAL_ROOMS]);
-        }
+        const [stored, remoteRes] = await Promise.all([
+          AsyncStorage.getItem('@study_rooms_custom_v1'),
+          socialService.getRooms(),
+        ]);
+        const localRooms: StudyRoom[] = stored ? JSON.parse(stored) : [];
+        const liveRemote: StudyRoom[] =
+          remoteRes.ok && remoteRes.data?.rooms
+            ? remoteRes.data.rooms
+                .filter((r) => r.timing === 'live')
+                .map((r) => ({
+                  id: r.roomId,
+                  title: r.title,
+                  category: 'craft' as const,
+                  activeParticipants: r.participantIds?.length ?? 1,
+                  currentCycle: `${r.template.replace('_', ' ')} (${r.status})`,
+                  hostName: 'Friend Host',
+                  badgeColor: '#10B981',
+                }))
+            : [];
+        setRooms([...liveRemote, ...localRooms]);
       } catch (e) {
         console.warn('Failed to load study rooms:', e);
       }

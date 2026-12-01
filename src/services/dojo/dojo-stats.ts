@@ -18,17 +18,17 @@ export interface DojoStats {
 }
 
 const DEFAULT_STATS: DojoStats = {
-  totalXp: 1250,
-  streakDays: 3,
+  totalXp: 0,
+  streakDays: 0,
   lastPlayedDate: null,
-  cognitiveElo: 1150,
+  cognitiveElo: 1000,
   highScores: {
-    matiks: 1800,
-    chessTactics: 5,
-    crossMath: 600,
-    schulte: 18.4,
-    patternMatrix: 5,
-    stroop: 1200,
+    matiks: 0,
+    chessTactics: 0,
+    crossMath: 0,
+    schulte: 0,
+    patternMatrix: 0,
+    stroop: 0,
   },
 };
 

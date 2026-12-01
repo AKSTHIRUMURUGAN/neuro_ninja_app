@@ -80,13 +80,21 @@ export function FriendCastleDuelModal({
     timersRef.current = [];
   };
 
-  useEffect(() => {
+  const [prevVisible, setPrevVisible] = useState(visible);
+
+  if (visible !== prevVisible) {
+    setPrevVisible(visible);
     if (visible) {
       setPhase('scout');
       setDuelResult(null);
       setGateBreached(false);
       setActivePopup(null);
       setDestructionDisplay(0);
+    }
+  }
+
+  useEffect(() => {
+    if (visible) {
       shinobiX.value = 0;
       castleShakeX.value = 0;
       slashOpacity.value = 0;

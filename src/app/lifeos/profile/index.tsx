@@ -7,6 +7,9 @@ import {
   ScrollView,
   RefreshControl,
   Share,
+  Image,
+  Modal,
+  TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
@@ -17,8 +20,17 @@ import { useNinjaBack } from '../../../hooks/use-ninja-back';
 import { useNinjaAlert } from '../../../context/ninja-alert-context';
 import { unifiedGamificationEngine } from '../../../services/gamification/unified-gamification-engine';
 import { walletService } from '../../../services/wallet/wallet-service';
-import type { PlayerRpgState } from '../../../services/gamification/gamification-types';
+import type { PlayerRpgState, DomainMastery, NinjaBadge } from '../../../services/gamification/gamification-types';
 import type { WalletBalance } from '../../../services/wallet/wallet-types';
+import { ShinobiRealmNav } from '../../../components/gamification/ShinobiRealmNav';
+import { NINJA_ANIMATIONS } from '../../../assets/game-asset-registry';
+
+const AVATAR_OPTIONS = [
+  { id: 'ninja_master', label: 'Shadow Shinobi', source: NINJA_ANIMATIONS.master },
+  { id: 'ninja_avatar', label: 'Dojo Ronin', source: require('../../../../assets/game/characters/ninja_avatar.png') },
+  { id: 'wpn_golden', label: 'Golden Blade', source: require('../../../../assets/game/v2/weapons/wpn_golden_katana_sparkle.png') },
+  { id: 'wpn_dragon', label: 'Dragon Spirit', source: require('../../../../assets/game/v2/weapons/wpn_dragon_katana.png') },
+];
 
 export default function NinjaProfileScreen() {
   const router = useRouter();
@@ -27,18 +39,29 @@ export default function NinjaProfileScreen() {
 
   const [player, setPlayer] = useState<PlayerRpgState | null>(null);
   const [balance, setBalance] = useState<WalletBalance | null>(null);
+  const [domains, setDomains] = useState<DomainMastery[]>([]);
+  const [badges, setBadges] = useState<NinjaBadge[]>([]);
   const [refreshing, setRefreshing] = useState<boolean>(false);
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [draftName, setDraftName] = useState('Shadow Disciple');
+  const [draftAvatar, setDraftAvatar] = useState('ninja_master');
 
   const ninjaTag = '#NINJA-8492';
 
   const loadData = useCallback(async () => {
     try {
-      const [p, b] = await Promise.all([
+      const [p, b, d, bg] = await Promise.all([
         unifiedGamificationEngine.getPlayerRpgState(),
         walletService.getBalance(),
+        unifiedGamificationEngine.getDomainMasteries(),
+        unifiedGamificationEngine.getNinjaBadges(),
       ]);
       setPlayer(p);
       setBalance(b);
+      setDomains(d);
+      setBadges(bg);
+      setDraftName(p.customName || 'Shadow Disciple');
+      setDraftAvatar(p.customAvatar || 'ninja_master');
     } catch (e) {
       console.warn('[NinjaProfileScreen] load error:', e);
     }
@@ -71,9 +94,26 @@ export default function NinjaProfileScreen() {
   const handleShareProfile = async () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
-      await Share.share({
-        message: `Join my Ninja Clan on NeuroNinja! My tag is ${ninjaTag}. Let's slay distraction bosses together: https://neuroninja.app/join/${ninjaTag}`,
+      const name = player?.customName || 'Shadow Disciple';
+      const lv = player?.playerLevel || 1;
+      const belt = player?.ninjaBelt || 'White Belt';
+      const bosses = (player?.dailyDefeatedCount || 0) + (player?.weeklyDefeatedCount || 0);
+      const res = await Share.share({
+        message: `🥷 ${name} (${belt} · Lv.${lv}) on NeuroNinja!\n⚔️ ${bosses} Bosses Slain | 🏅 ${badges.length} Badges\nJoin my Ninja Clan (${ninjaTag}): https://neuroninja.app/join/${ninjaTag}`,
       });
+      if (res.action === Share.sharedAction) {
+        const pulse = await unifiedGamificationEngine.claimSocialShareReward();
+        if (pulse.awarded) {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          showToast({
+            title: 'Share Reward Pulse! ⚡',
+            message: `+${pulse.xp} XP and +${pulse.coins} Coins earned for sharing your Shinobi Passport!`,
+            type: 'success',
+            icon: 'share-variant',
+          });
+          await loadData();
+        }
+      }
     } catch (e) {
       console.warn('Share error:', e);
     }
@@ -103,16 +143,34 @@ export default function NinjaProfileScreen() {
         </TouchableOpacity>
       </View>
 
+      <ShinobiRealmNav active="profile" />
+
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#00E699" />}
       >
         {/* Avatar Hero Card */}
         <View style={styles.avatarCard}>
-          <View style={styles.avatarRing}>
-            <MaterialCommunityIcons name="ninja" size={54} color="#00E699" />
+          <TouchableOpacity
+            style={styles.avatarRing}
+            onPress={() => setEditModalOpen(true)}
+            activeOpacity={0.8}
+          >
+            <Image
+              source={
+                (AVATAR_OPTIONS.find((a) => a.id === (player?.customAvatar || 'ninja_master')) ??
+                  AVATAR_OPTIONS[0]).source
+              }
+              style={{ width: 68, height: 68, borderRadius: 34 }}
+              resizeMode="contain"
+            />
+          </TouchableOpacity>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Text style={styles.playerName}>{player?.customName || 'Shadow Disciple'}</Text>
+            <TouchableOpacity onPress={() => setEditModalOpen(true)}>
+              <Ionicons name="create-outline" size={18} color="#10B981" />
+            </TouchableOpacity>
           </View>
-          <Text style={styles.playerName}>Shadow Disciple</Text>
           <Text style={styles.playerTitle}>{player?.equippedTitle || 'Dojo Initiate'}</Text>
 
           {/* Ninja Tag Pill */}
@@ -201,7 +259,103 @@ export default function NinjaProfileScreen() {
           </TouchableOpacity>
         </View>
 
+        <View style={[styles.navTilesRow, { marginTop: -4 }]}>
+          <TouchableOpacity
+            style={styles.navTile}
+            onPress={() => router.push('/lifeos/villains' as any)}
+            activeOpacity={0.8}
+          >
+            <MaterialCommunityIcons name="sword-cross" size={24} color="#EF4444" />
+            <Text style={styles.navTileTitle}>Bosses</Text>
+            <Text style={styles.navTileSub}>Live Battle</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.navTile}
+            onPress={() => router.push('/lifeos/wallet' as any)}
+            activeOpacity={0.8}
+          >
+            <MaterialCommunityIcons name="cash-multiple" size={24} color="#10B981" />
+            <Text style={styles.navTileTitle}>Wallet</Text>
+            <Text style={styles.navTileSub}>{balance?.coins ?? 0} Coins</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.navTile}
+            onPress={() => router.push('/lifeos/billing' as any)}
+            activeOpacity={0.8}
+          >
+            <MaterialCommunityIcons name="crown-outline" size={24} color="#F59E0B" />
+            <Text style={styles.navTileTitle}>Pro Plan</Text>
+            <Text style={styles.navTileSub}>Membership</Text>
+          </TouchableOpacity>
+        </View>
+
         {/* Lifetime Shinobi Battle Record */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Domain Mastery & Badges</Text>
+          <Text style={styles.sectionSubtitle}>Finance, Health, Mind & Focus progression</Text>
+        </View>
+
+        <View style={{ gap: 8, marginBottom: 16 }}>
+          {domains.map((d) => (
+            <View
+              key={d.domain}
+              style={{
+                backgroundColor: '#0F1829',
+                borderRadius: 14,
+                padding: 12,
+                borderWidth: 1,
+                borderColor: 'rgba(255,255,255,0.06)',
+              }}
+            >
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
+                <Text style={{ color: '#F8FAFC', fontSize: 13, fontWeight: '800', textTransform: 'capitalize' }}>
+                  {d.domain} · {d.rankTitle}
+                </Text>
+                <Text style={{ color: '#10B981', fontSize: 12, fontWeight: '700' }}>
+                  Lv.{d.level} ({d.xp}/{d.xpToNext} XP)
+                </Text>
+              </View>
+              <View style={styles.barBg}>
+                <View
+                  style={[
+                    styles.barFill,
+                    {
+                      width: `${Math.min(100, Math.round((d.xp / Math.max(1, d.xpToNext)) * 100))}%`,
+                      backgroundColor: '#10B981',
+                    },
+                  ]}
+                />
+              </View>
+            </View>
+          ))}
+        </View>
+
+        {badges.length > 0 && (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 18 }}>
+            {badges.map((b) => (
+              <View
+                key={b.badgeId}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  paddingHorizontal: 10,
+                  paddingVertical: 6,
+                  borderRadius: 999,
+                  backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                  borderWidth: 1,
+                  borderColor: 'rgba(16, 185, 129, 0.35)',
+                }}
+              >
+                <MaterialCommunityIcons name={(b.icon as any) || 'medal'} size={14} color="#10B981" />
+                <Text style={{ color: '#F8FAFC', fontSize: 12, fontWeight: '700' }}>{b.title}</Text>
+              </View>
+            ))}
+          </View>
+        )}
+
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Combat & Life Record</Text>
           <Text style={styles.sectionSubtitle}>Lifetime milestones achieved in NeuroNinja</Text>
@@ -245,6 +399,108 @@ export default function NinjaProfileScreen() {
           </View>
         </View>
       </ScrollView>
+
+      <Modal
+        visible={editModalOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setEditModalOpen(false)}
+      >
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: 'rgba(4,7,13,0.85)',
+            justifyContent: 'center',
+            padding: 20,
+          }}
+        >
+          <View
+            style={{
+              backgroundColor: '#0F1829',
+              borderRadius: 20,
+              padding: 20,
+              borderWidth: 1,
+              borderColor: 'rgba(16,185,129,0.35)',
+            }}
+          >
+            <Text style={{ color: '#F8FAFC', fontSize: 18, fontWeight: '800', marginBottom: 12 }}>
+              Customize Shinobi Passport
+            </Text>
+            <Text style={{ color: '#94A3B8', fontSize: 12, marginBottom: 6 }}>Ninja Name</Text>
+            <TextInput
+              value={draftName}
+              onChangeText={setDraftName}
+              placeholder="Enter Ninja Name"
+              placeholderTextColor="#64748B"
+              style={{
+                backgroundColor: '#070A11',
+                color: '#F8FAFC',
+                borderRadius: 12,
+                paddingHorizontal: 14,
+                paddingVertical: 10,
+                borderWidth: 1,
+                borderColor: 'rgba(255,255,255,0.1)',
+                marginBottom: 14,
+                fontSize: 15,
+                fontWeight: '700',
+              }}
+            />
+            <Text style={{ color: '#94A3B8', fontSize: 12, marginBottom: 8 }}>Select Avatar</Text>
+            <View style={{ flexDirection: 'row', gap: 10, marginBottom: 18 }}>
+              {AVATAR_OPTIONS.map((av) => {
+                const selected = draftAvatar === av.id;
+                return (
+                  <TouchableOpacity
+                    key={av.id}
+                    onPress={() => setDraftAvatar(av.id)}
+                    style={{
+                      flex: 1,
+                      alignItems: 'center',
+                      padding: 8,
+                      borderRadius: 12,
+                      backgroundColor: selected ? 'rgba(16,185,129,0.15)' : '#070A11',
+                      borderWidth: 1.5,
+                      borderColor: selected ? '#10B981' : 'rgba(255,255,255,0.08)',
+                    }}
+                  >
+                    <Image source={av.source} style={{ width: 44, height: 44 }} resizeMode="contain" />
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <TouchableOpacity
+                onPress={() => setEditModalOpen(false)}
+                style={{
+                  flex: 1,
+                  paddingVertical: 12,
+                  borderRadius: 12,
+                  backgroundColor: '#1E293B',
+                  alignItems: 'center',
+                }}
+              >
+                <Text style={{ color: '#CBD5E1', fontWeight: '700' }}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={async () => {
+                  await unifiedGamificationEngine.updateCustomProfile(draftName, draftAvatar);
+                  setEditModalOpen(false);
+                  await loadData();
+                }}
+                style={{
+                  flex: 1,
+                  paddingVertical: 12,
+                  borderRadius: 12,
+                  backgroundColor: '#10B981',
+                  alignItems: 'center',
+                }}
+              >
+                <Text style={{ color: '#070A11', fontWeight: '800' }}>Save Passport</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }

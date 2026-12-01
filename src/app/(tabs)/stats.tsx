@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -8,14 +8,19 @@ import {
   Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialCommunityIcons, Ionicons, FontAwesome5 } from '@expo/vector-icons';
+import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 
 import { useNinja } from '../../context/ninja-context';
 import { NinjaPalette } from '../../constants/theme';
 import { getTodayKey } from '../../services/storage';
+import { blockerEngine } from '../../services/blocker/blocker-engine';
 import { UsageTimeline } from '../../components/usage-timeline';
 import { DoomscrollCard } from '../../components/doomscroll-card';
 import { AppQuotaModal } from '../../components/wellbeing/app-quota-modal';
+import { WellbeingDonutChart } from '../../components/analytics/WellbeingDonutChart';
+import { upsertWellbeingDays } from '../../services/database/wellbeing-store';
+import { syncEngine } from '../../services/sync/sync-engine';
 
 function getNinjaRank(intercepts: number): { title: string; color: string; desc: string; tier: number } {
   if (intercepts >= 300) {
@@ -48,106 +53,215 @@ interface CognitivePillar {
 }
 
 export default function StatsScreen() {
-  const { settings, syncIntercepts, updateQuotaPolicy } = useNinja();
+  const router = useRouter();
+  const { settings, isArmed, syncIntercepts, updateQuotaPolicy } = useNinja();
   const [syncing, setSyncing] = useState(false);
   const [selectedApp, setSelectedApp] = useState<{ pkg: string; name: string } | null>(null);
   const [activeCognitiveTab, setActiveCognitiveTab] = useState<'overview' | 'breakdown' | 'benchmark'>('overview');
+  const [weeklyUsage, setWeeklyUsage] = useState<
+    {
+      dateKey: string;
+      dayLabel: string;
+      totalMinutes: number;
+      unlocksCount: number;
+      totalOpens: number;
+      notificationsCount?: number;
+      apps: { packageName: string; name: string; minutes: number; opens: number; notifications?: number }[];
+    }[]
+  >([]);
+  const [selectedDayIdx, setSelectedDayIdx] = useState<number>(6);
+  const [notifListenerGranted, setNotifListenerGranted] = useState<boolean>(true);
+
+  const loadWeekly = useCallback(async () => {
+    if (Platform.OS !== 'android') return;
+    const [weekly, realToday, notifOk] = await Promise.all([
+      blockerEngine.getWeeklyUsageStats(),
+      blockerEngine.getRealUsageStats().catch(() => null),
+      blockerEngine.isNotificationListenerGranted().catch(() => false),
+    ]);
+    setNotifListenerGranted(notifOk);
+    if (weekly.length > 0 && weekly.some((d) => d.totalMinutes > 0 || d.totalOpens > 0)) {
+      setWeeklyUsage(weekly);
+      setSelectedDayIdx(weekly.length - 1);
+      void upsertWellbeingDays(weekly).then(() =>
+        syncEngine.syncWellbeingData(settings.appQuotaPolicies).catch(() => {})
+      );
+      return;
+    }
+    // Fallback: construct 7-day array with realToday for Today + dailyStats for prior days
+    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const fallback = [];
+    for (let offset = 6; offset >= 0; offset--) {
+      const d = new Date();
+      d.setDate(d.getDate() - offset);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const dn = String(d.getDate()).padStart(2, '0');
+      const key = `${y}-${m}-${dn}`;
+      const isToday = offset === 0;
+      const appMap = isToday ? realToday?.appUsageMinutes ?? {} : {};
+      const labelMap = isToday ? realToday?.appLabels ?? {} : {};
+      const launchMap = isToday ? realToday?.appLaunchCounts ?? {} : {};
+      const apps = Object.entries(appMap)
+        .filter(([pkg]) => pkg !== 'com.neuroninja.app' && pkg !== 'com.android.systemui')
+        .map(([pkg, mins]) => ({
+          packageName: pkg,
+          name: labelMap[pkg] || pkg.split('.').pop() || pkg,
+          minutes: Number(mins) || 0,
+          opens: Number(launchMap[pkg]) || 0,
+        }))
+        .sort((a, b) => b.minutes - a.minutes)
+        .slice(0, 30);
+      const totalOpens = apps.reduce((s, a) => s + a.opens, 0);
+      fallback.push({
+        dateKey: key,
+        dayLabel: dayNames[d.getDay()],
+        totalMinutes: isToday
+          ? realToday?.totalScreenTimeMinutes ?? 0
+          : settings.dailyStats[key]?.minutesEarned ?? 0,
+        unlocksCount: isToday ? realToday?.phoneUnlocksCount ?? 0 : 0,
+        totalOpens,
+        apps,
+      });
+    }
+    setWeeklyUsage(fallback);
+    setSelectedDayIdx(6);
+  }, [settings.dailyStats, settings.appQuotaPolicies]);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      void loadWeekly();
+    }, 0);
+    return () => clearTimeout(t);
+  }, [loadWeekly]);
 
   const totalIntercepts = settings.totalInterceptsCount || 0;
-  const hoursSaved = ((totalIntercepts * 15) / 60).toFixed(1);
 
   const todayKey = getTodayKey();
-  const todayStat = settings.dailyStats[todayKey] ?? {
-    intercepts: 0,
-    minutesEarned: 0,
-    sessionsCompleted: 0,
-  };
+  const todayStat = useMemo(
+    () =>
+      settings.dailyStats[todayKey] ?? {
+        intercepts: 0,
+        minutesEarned: 0,
+        sessionsCompleted: 0,
+      },
+    [settings.dailyStats, todayKey]
+  );
 
   const rank = getNinjaRank(totalIntercepts);
 
-  // MindPal-Inspired Overall Cognitive Performance Score (0 - 100)
+  // Honest Local Readiness Score (0 - 100, starts at 0 when no activity yet)
   const cognitiveScore = useMemo(() => {
-    const interceptsScore = Math.min(100, (todayStat.intercepts * 12) + (totalIntercepts > 20 ? 40 : 15));
-    const focusPassScore = Math.min(100, (todayStat.minutesEarned * 2) + 50);
-    const sessionScore = Math.min(100, (todayStat.sessionsCompleted * 25) + 40);
-    const base = Math.round((interceptsScore * 0.4) + (focusPassScore * 0.35) + (sessionScore * 0.25));
-    return Math.max(65, Math.min(99, base));
+    if (totalIntercepts === 0 && todayStat.minutesEarned === 0 && todayStat.sessionsCompleted === 0) {
+      return 0;
+    }
+    const interceptsScore = Math.min(100, todayStat.intercepts * 14 + Math.min(40, totalIntercepts * 2));
+    const focusPassScore = Math.min(100, todayStat.minutesEarned * 2);
+    const sessionScore = Math.min(100, todayStat.sessionsCompleted * 25);
+    return Math.min(100, Math.round(interceptsScore * 0.4 + focusPassScore * 0.35 + sessionScore * 0.25));
   }, [todayStat, totalIntercepts]);
 
-  // Star Rating (1 to 3 stars like MindPal)
-  const starCount = cognitiveScore >= 88 ? 3 : cognitiveScore >= 75 ? 2 : 1;
-  const percentileText = cognitiveScore >= 90 ? 'Top 5%' : cognitiveScore >= 80 ? 'Top 12%' : 'Top 25%';
+  const starCount = cognitiveScore >= 80 ? 3 : cognitiveScore >= 40 ? 2 : cognitiveScore > 0 ? 1 : 0;
+  const activeDaysCount = Object.keys(settings.dailyStats).length;
+  const percentileText =
+    cognitiveScore === 0
+      ? 'Estimated: No Data Yet'
+      : cognitiveScore >= 85
+      ? 'Estimated: High Focus'
+      : cognitiveScore >= 45
+      ? 'Estimated: Building'
+      : 'Estimated: Starter';
 
-  // 5-Pillar Cognitive Scorecard
+  // 5-Pillar Scorecard grounded in real device stats & active guard flags
   const cognitivePillars: CognitivePillar[] = useMemo(() => [
     {
       id: 'impulse',
       name: 'Impulse Control',
-      score: Math.min(98, 70 + (todayStat.intercepts * 4)),
-      metricLabel: 'Urges Defeated',
+      score: Math.min(100, todayStat.intercepts * 12 + Math.min(40, totalIntercepts)),
+      metricLabel: 'Live Intercepts',
       metricValue: `${totalIntercepts} blocked`,
       icon: 'shield-check',
-      color: '#00E699',
-      description: 'Ability to halt reflexive autopilot app taps and dopamine loops.',
+      color: '#10B981',
+      description: 'Real-time blocks recorded when shielded apps are intercepted.',
     },
     {
       id: 'deep_work',
       name: 'Deep Work Focus',
-      score: Math.min(96, 65 + (todayStat.minutesEarned * 1.5)),
+      score: Math.min(100, todayStat.minutesEarned * 2),
       metricLabel: 'Focus Passes',
-      metricValue: `${todayStat.minutesEarned}m earned`,
+      metricValue: `${todayStat.minutesEarned}m today`,
       icon: 'brain',
       color: '#06B6D4',
-      description: 'Sustained cognitive endurance without context switching.',
+      description: 'Minutes earned from completed focus passes and challenges today.',
     },
     {
       id: 'dopamine_res',
-      name: 'Dopamine Resistance',
-      score: Math.min(95, 82 + (totalIntercepts > 10 ? 10 : 0)),
-      metricLabel: 'Short Video Seal',
-      metricValue: 'Guarded',
+      name: 'Shield & Sealed Apps',
+      score: Math.min(100, (isArmed ? 50 : 0) + Math.min(50, settings.androidBlockedPackages.length * 10)),
+      metricLabel: 'Sealed Targets',
+      metricValue: `${settings.androidBlockedPackages.length} sealed`,
       icon: 'lightning-bolt',
       color: '#F59E0B',
-      description: 'Defense against infinite vertical short video feeds (Reels/Shorts).',
+      description: 'Reflects active Focus Shield status and number of sealed apps.',
     },
     {
       id: 'consistency',
       name: 'Habit Consistency',
-      score: Math.min(99, 75 + Math.min(20, Object.keys(settings.dailyStats).length * 3)),
-      metricLabel: 'Active Streak',
-      metricValue: `${Math.max(1, Object.keys(settings.dailyStats).length)} Days`,
+      score: Math.min(100, activeDaysCount * 14),
+      metricLabel: 'Recorded Days',
+      metricValue: `${activeDaysCount} Days`,
       icon: 'calendar-check',
       color: '#8B5CF6',
-      description: 'Daily recurring discipline in the Dojo and habit protocols.',
+      description: 'Number of distinct days with recorded Dojo activity on this device.',
     },
     {
       id: 'mental_velocity',
-      name: 'Mental Velocity',
-      score: Math.min(94, 78 + (todayStat.sessionsCompleted * 5)),
-      metricLabel: 'Dojo Sessions',
+      name: 'Dojo Sessions',
+      score: Math.min(100, todayStat.sessionsCompleted * 25),
+      metricLabel: 'Today Sessions',
       metricValue: `${todayStat.sessionsCompleted} done`,
       icon: 'fire',
       color: '#EF4444',
-      description: 'Swift task completion and quick challenge breakthrough speed.',
+      description: 'Focus & challenge sessions completed today.',
     },
-  ], [todayStat, totalIntercepts, settings.dailyStats]);
+  ], [todayStat, totalIntercepts, activeDaysCount, isArmed, settings.androidBlockedPackages.length]);
 
-  // 7-Day Focus vs Dopamine Wave Data
+  // Real 7-Day Trend directly from settings.dailyStats (no synthetic mock formula)
   const weeklyData = useMemo(() => {
-    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    return days.map((day, idx) => {
-      const isPastOrToday = idx <= 4;
-      const focusMin = isPastOrToday ? Math.round(45 + (idx * 14) + (idx % 2 === 0 ? 18 : -10)) : 0;
-      const scrollMin = isPastOrToday ? Math.max(10, Math.round(35 - (idx * 5))) : 0;
-      return { day, focusMin, scrollMin, active: idx === 4 };
-    });
-  }, []);
+    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const result = [];
+    for (let offset = 6; offset >= 0; offset--) {
+      const d = new Date();
+      d.setDate(d.getDate() - offset);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const dayNum = String(d.getDate()).padStart(2, '0');
+      const key = `${y}-${m}-${dayNum}`;
+      const stat = settings.dailyStats[key];
+      result.push({
+        day: dayNames[d.getDay()],
+        focusMin: stat?.minutesEarned ?? 0,
+        scrollMin: (stat?.intercepts ?? 0) * 5,
+        active: offset === 0,
+      });
+    }
+    return result;
+  }, [settings.dailyStats]);
 
   const handleManualSync = async () => {
     setSyncing(true);
-    await syncIntercepts();
+    await Promise.all([syncIntercepts(), loadWeekly()]);
     setSyncing(false);
   };
+
+  const activeDay = weeklyUsage[selectedDayIdx] ?? null;
+  const ringColors = ['#10B981', '#38BDF8', '#F59E0B', '#A855F7'];
+  const donutTopApps = (activeDay?.apps ?? []).slice(0, 4).map((a, i) => ({
+    name: a.name,
+    minutes: a.minutes,
+    opens: a.opens,
+    color: ringColors[i % ringColors.length],
+  }));
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -173,17 +287,116 @@ export default function StatsScreen() {
           </View>
         </View>
 
-        {/* MindPal-Inspired Hero Cognitive Score Card */}
+        {/* Screen 1: Digital Wellbeing Main Donut Dashboard */}
+        <View style={styles.mindPalHeroCard}>
+          <View style={styles.heroTopRow}>
+            <View style={styles.heroBadgeBox}>
+              <MaterialCommunityIcons name="chart-donut" size={14} color="#10B981" />
+              <Text style={styles.heroBadgeText}>DIGITAL WELLBEING · LIVE</Text>
+            </View>
+            <TouchableOpacity onPress={() => router.push('/analytics/activity' as any)}>
+              <Text style={{ color: '#10B981', fontSize: 12, fontWeight: '700' }}>Details →</Text>
+            </TouchableOpacity>
+          </View>
+
+          <WellbeingDonutChart
+            totalMinutes={activeDay?.totalMinutes ?? 0}
+            totalOpens={activeDay?.totalOpens ?? 0}
+            unlocksCount={activeDay?.unlocksCount ?? 0}
+            dayLabel="Today"
+            topApps={donutTopApps}
+            metricMode="time"
+            onPressRing={() => router.push('/analytics/activity' as any)}
+          />
+
+          {/* Unlocks & Notifications Row */}
+          <View
+            style={{
+              flexDirection: 'row',
+              marginTop: 18,
+              paddingTop: 14,
+              borderTopWidth: 1,
+              borderTopColor: 'rgba(255,255,255,0.07)',
+            }}
+          >
+            <View style={{ flex: 1, alignItems: 'center' }}>
+              <Text style={{ color: '#F8FAFC', fontSize: 22, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
+                {activeDay?.unlocksCount ?? 0}
+              </Text>
+              <Text style={{ color: '#94A3B8', fontSize: 12, fontWeight: '600', marginTop: 2 }}>
+                Unlocks
+              </Text>
+            </View>
+            <View style={{ width: 1, backgroundColor: 'rgba(255,255,255,0.07)' }} />
+            <TouchableOpacity
+              style={{ flex: 1, alignItems: 'center' }}
+              disabled={notifListenerGranted}
+              onPress={() => blockerEngine.openNotificationListenerSettings()}
+            >
+              <Text style={{ color: '#F8FAFC', fontSize: 22, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
+                {activeDay?.notificationsCount ?? 0}
+              </Text>
+              <Text style={{ color: '#94A3B8', fontSize: 12, fontWeight: '600', marginTop: 2 }}>
+                {notifListenerGranted ? 'Notifications' : 'Enable Notifications →'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Digital Wellbeing Action Rows */}
+          <View style={{ marginTop: 14, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.07)' }}>
+            <TouchableOpacity
+              onPress={() => router.push('/analytics/activity' as any)}
+              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 13 }}
+            >
+              <Text style={{ color: '#F8FAFC', fontSize: 14.5, fontWeight: '700' }}>
+                View app activity details
+              </Text>
+              <Ionicons name="chevron-forward" size={18} color="#64748B" />
+            </TouchableOpacity>
+
+            <View style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.05)' }} />
+
+            <TouchableOpacity
+              onPress={() => router.push('/analytics/activity' as any)}
+              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 13 }}
+            >
+              <View>
+                <Text style={{ color: '#F8FAFC', fontSize: 14.5, fontWeight: '700' }}>App timers</Text>
+                <Text style={{ color: '#94A3B8', fontSize: 12, marginTop: 1 }}>
+                  {Object.values(settings.appQuotaPolicies || {}).filter((p) => p.dailyLimitMinutes > 0).length > 0
+                    ? `${Object.values(settings.appQuotaPolicies || {}).filter((p) => p.dailyLimitMinutes > 0).length} timers set`
+                    : 'No timers set'}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color="#64748B" />
+            </TouchableOpacity>
+
+            <View style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.05)' }} />
+
+            <TouchableOpacity
+              onPress={() => router.push('/lifeos/sleep' as any)}
+              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 13 }}
+            >
+              <View>
+                <Text style={{ color: '#F8FAFC', fontSize: 14.5, fontWeight: '700' }}>Bedtime mode</Text>
+                <Text style={{ color: '#94A3B8', fontSize: 12, marginTop: 1 }}>Wind-down &amp; sleep schedule</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color="#64748B" />
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Honest Hero Readiness Card */}
         <View style={styles.mindPalHeroCard}>
           <View style={styles.heroGlowBackdrop} />
           <View style={styles.heroTopRow}>
             <View style={styles.heroBadgeBox}>
-              <MaterialCommunityIcons name="lightning-bolt" size={14} color="#00E699" />
-              <Text style={styles.heroBadgeText}>MINDPAL COGNITIVE INDEX</Text>
+              <MaterialCommunityIcons name="lightning-bolt" size={14} color="#10B981" />
+              <Text style={styles.heroBadgeText}>LOCAL READINESS INDEX</Text>
             </View>
             <View style={styles.percentilePill}>
-              <Ionicons name="trending-up" size={13} color="#00E699" />
-              <Text style={styles.percentileText}>{percentileText} Peers</Text>
+              <Ionicons name="analytics-outline" size={13} color="#10B981" />
+              <Text style={styles.percentileText}>{percentileText}</Text>
             </View>
           </View>
 
@@ -204,13 +417,40 @@ export default function StatsScreen() {
                   />
                 ))}
                 <Text style={styles.starRatingLabel}>
-                  {starCount === 3 ? 'ELITE FOCUS' : starCount === 2 ? 'STRONG WILL' : 'BUILDING MOMENTUM'}
+                  {starCount === 3 ? 'ELITE FOCUS' : starCount === 2 ? 'STRONG WILL' : starCount === 1 ? 'BUILDING' : 'START A SESSION'}
                 </Text>
               </View>
               <Text style={styles.heroInsightQuote}>
-                &ldquo;Exceptional impulse suppression. Autopilot dopamine loops actively shattered.&rdquo;
+                {cognitiveScore > 0
+                  ? `${totalIntercepts} real intercepts · ${todayStat.minutesEarned}m earned today.`
+                  : 'Complete a focus sprint or seal an app in Armory to build live stats.'}
               </Text>
             </View>
+          </View>
+
+          {/* Quick Action Connections */}
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, marginBottom: 4 }}>
+            {[
+              { label: 'Seal Apps', route: '/(tabs)/blocklist' },
+              { label: 'Start Focus', route: '/focus/pomodoro' },
+              { label: 'Shinobi Profile', route: '/lifeos/profile' },
+            ].map((lnk) => (
+              <TouchableOpacity
+                key={lnk.route}
+                onPress={() => router.push(lnk.route as any)}
+                style={{
+                  flex: 1,
+                  backgroundColor: '#162033',
+                  borderRadius: 10,
+                  paddingVertical: 8,
+                  alignItems: 'center',
+                  borderWidth: 1,
+                  borderColor: 'rgba(255,255,255,0.08)',
+                }}
+              >
+                <Text style={{ color: '#F8FAFC', fontSize: 11.5, fontWeight: '700' }}>{lnk.label}</Text>
+              </TouchableOpacity>
+            ))}
           </View>
 
           {/* Quick Pillar Summary Bars */}
@@ -795,10 +1035,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: 'rgba(0, 230, 153, 0.08)',
-    borderRadius: 14,
+    backgroundColor: 'rgba(16, 185, 129, 0.08)',
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(0, 230, 153, 0.2)',
+    borderColor: 'rgba(16, 185, 129, 0.2)',
     padding: 12,
   },
   chartInsightText: {
@@ -808,17 +1048,17 @@ const styles = StyleSheet.create({
     lineHeight: 17,
   },
   benchmarkCard: {
-    backgroundColor: '#0D111D',
-    borderRadius: 22,
+    backgroundColor: '#0E1523',
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#1E293B',
-    padding: 20,
-    marginBottom: 20,
+    borderColor: 'rgba(255, 255, 255, 0.07)',
+    padding: 18,
+    marginBottom: 18,
   },
   benchmarkHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 18,
+    marginBottom: 16,
   },
   benchmarkTitle: {
     color: '#F8FAFC',
@@ -833,20 +1073,21 @@ const styles = StyleSheet.create({
   benchmarkStatsRow: {
     flexDirection: 'row',
     gap: 12,
-    marginBottom: 20,
+    marginBottom: 18,
   },
   benchmarkMetricBox: {
     flex: 1,
-    backgroundColor: '#151B28',
-    borderRadius: 16,
+    backgroundColor: '#162033',
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: 'rgba(255, 255, 255, 0.07)',
     padding: 14,
   },
   benchmarkBigVal: {
-    color: '#06B6D4',
+    color: '#10B981',
     fontSize: 22,
-    fontWeight: '900',
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
     marginBottom: 4,
   },
   benchmarkLabel: {

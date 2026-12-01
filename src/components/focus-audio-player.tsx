@@ -152,8 +152,8 @@ export function FocusAudioPlayer({ isTimerRunning = false }: Props) {
   };
 
   const unlockedTracks = tracks.filter((t) => t.isUnlocked);
-  const totalCount = tracks.length || 16;
-  const unlockedCount = unlockedTracks.length || 3;
+  const totalCount = tracks.length;
+  const unlockedCount = unlockedTracks.length;
 
   return (
     <View style={styles.card}>

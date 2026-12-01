@@ -12,7 +12,18 @@ import type {
   CombatEventResult,
   BreachPenaltyResult,
   ChestTier,
+  DomainKey,
+  DomainMastery,
+  NinjaBadge,
+  CitadelBuffs,
 } from './gamification-types';
+
+const DOMAIN_RANKS: Record<DomainKey, string[]> = {
+  finance: ['Finance Newbie', 'Budget Ronin', 'Vault Tactician', 'Treasury Shogun'],
+  health: ['Vitality Initiate', 'Iron Shinobi', 'Endurance Monk', 'Immortal Sage'],
+  mind: ['Mindful Pupil', 'Zen Tactician', 'Mental Ronin', 'Awakened Kage'],
+  focus: ['Gate Watcher', 'Scroll Slayer', 'Shadow Sentinel', 'Dojo Grandmaster'],
+};
 
 const BELT_THRESHOLDS = [
   { belt: 'White Belt', minLevel: 1 },
@@ -45,8 +56,13 @@ class UnifiedGamificationEngine {
       tenshu_level: number;
       sentry_gate_durability: number;
       sentry_gate_max: number;
+      stamina?: number;
+      max_stamina?: number;
+      custom_name?: string;
+      custom_avatar?: string;
     }>('SELECT * FROM player_rpg_state WHERE id = ?', ['current_player']);
 
+    const citadelBuffs = await this.getCitadelBuffs();
     const playerLevel = row?.player_level ?? 1;
     const currentXp = row?.current_xp ?? 0;
     const currentHp = row?.current_hp ?? 100;
@@ -57,6 +73,10 @@ class UnifiedGamificationEngine {
     const tenshuLevel = row?.tenshu_level ?? 1;
     const sentryGateDurability = row?.sentry_gate_durability ?? 100;
     const sentryGateMax = row?.sentry_gate_max ?? 100;
+    const maxStamina = (row?.max_stamina ?? 100) + citadelBuffs.bonusMaxStamina;
+    const stamina = Math.min(maxStamina, row?.stamina ?? 50);
+    const customName = row?.custom_name?.trim() || 'Shadow Disciple';
+    const customAvatar = row?.custom_avatar?.trim() || 'ninja_master';
 
     // Determine current belt by level
     let ninjaBelt = 'White Belt';
@@ -115,7 +135,175 @@ class UnifiedGamificationEngine {
       soulShards,
       dailyDefeatedCount: dailyRow?.count ?? 0,
       weeklyDefeatedCount: weeklyRow?.count ?? 0,
+      stamina,
+      maxStamina,
+      customName,
+      customAvatar,
+      citadelBuffs,
     };
+  }
+
+  async getCitadelBuffs(): Promise<CitadelBuffs> {
+    try {
+      const db = await getDatabase();
+      const rows = await db.getAllAsync<{ building_id: string; level: number }>(
+        'SELECT building_id, level FROM castle_buildings'
+      );
+      let defenseReductionPct = 0;
+      let bonusMaxStamina = 0;
+      let critBonusPct = 0;
+      let coinBonusPct = 0;
+      for (const r of rows) {
+        const extra = Math.max(0, (r.level ?? 1) - 1);
+        if (r.building_id.includes('watchtower') || r.building_id.includes('gate')) {
+          defenseReductionPct = Math.min(45, defenseReductionPct + extra * 8);
+        } else if (r.building_id.includes('habit') || r.building_id.includes('dojo')) {
+          bonusMaxStamina += extra * 15;
+        } else if (r.building_id.includes('forge') || r.building_id.includes('training')) {
+          critBonusPct += extra * 5;
+        } else if (r.building_id.includes('store') || r.building_id.includes('resource')) {
+          coinBonusPct += extra * 10;
+        }
+      }
+      return { defenseReductionPct, bonusMaxStamina, critBonusPct, coinBonusPct };
+    } catch {
+      return { defenseReductionPct: 0, bonusMaxStamina: 0, critBonusPct: 0, coinBonusPct: 0 };
+    }
+  }
+
+  async consumeStaminaForStrike(
+    cost: number = 15
+  ): Promise<{ ok: boolean; stamina: number; maxStamina: number; message?: string }> {
+    const db = await getDatabase();
+    const player = await this.getPlayerRpgState();
+    if (player.stamina < cost) {
+      return {
+        ok: false,
+        stamina: player.stamina,
+        maxStamina: player.maxStamina,
+        message: `Need ${cost} Stamina (have ${player.stamina}). Complete a Focus, Habit, Task, Finance, or Health action to recharge!`,
+      };
+    }
+    const next = Math.max(0, player.stamina - cost);
+    await db.runAsync(
+      "UPDATE player_rpg_state SET stamina = ?, updated_at = ? WHERE id = 'current_player'",
+      [next, new Date().toISOString()]
+    );
+    return { ok: true, stamina: next, maxStamina: player.maxStamina };
+  }
+
+  async awardDomainMastery(
+    domain: DomainKey,
+    xpGain: number,
+    staminaGain: number = 15,
+    badgeHint?: { id: string; title: string; description: string; icon: string }
+  ): Promise<void> {
+    try {
+      const db = await getDatabase();
+      const now = new Date().toISOString();
+      const row = await db.getFirstAsync<{ xp: number; level: number; rank_title: string }>(
+        'SELECT xp, level, rank_title FROM domain_mastery WHERE domain = ?',
+        [domain]
+      );
+      let xp = (row?.xp ?? 0) + xpGain;
+      let level = row?.level ?? 1;
+      while (xp >= level * 200) {
+        xp -= level * 200;
+        level += 1;
+      }
+      const ranks = DOMAIN_RANKS[domain];
+      const rankTitle = ranks[Math.min(ranks.length - 1, level - 1)] || ranks[0];
+
+      await db.runAsync(
+        `INSERT INTO domain_mastery (domain, xp, level, rank_title, updated_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(domain) DO UPDATE SET xp = excluded.xp, level = excluded.level, rank_title = excluded.rank_title, updated_at = excluded.updated_at`,
+        [domain, xp, level, rankTitle, now]
+      );
+
+      if (staminaGain > 0) {
+        const player = await this.getPlayerRpgState();
+        const nextStam = Math.min(player.maxStamina, player.stamina + staminaGain);
+        await db.runAsync(
+          "UPDATE player_rpg_state SET stamina = ?, updated_at = ? WHERE id = 'current_player'",
+          [nextStam, now]
+        );
+      }
+
+      if (badgeHint) {
+        await db.runAsync(
+          `INSERT OR IGNORE INTO ninja_badges (badge_id, domain, title, description, icon, unlocked_at)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+          [badgeHint.id, domain, badgeHint.title, badgeHint.description, badgeHint.icon, now]
+        );
+      }
+    } catch (e) {
+      console.warn('[UnifiedGamification] awardDomainMastery error:', e);
+    }
+  }
+
+  async getDomainMasteries(): Promise<DomainMastery[]> {
+    const db = await getDatabase();
+    const rows = await db.getAllAsync<{ domain: DomainKey; xp: number; level: number; rank_title: string }>(
+      'SELECT domain, xp, level, rank_title FROM domain_mastery'
+    );
+    return rows.map((r) => ({
+      domain: r.domain,
+      xp: r.xp,
+      level: r.level,
+      rankTitle: r.rank_title,
+      xpToNext: r.level * 200,
+    }));
+  }
+
+  async getNinjaBadges(): Promise<NinjaBadge[]> {
+    const db = await getDatabase();
+    const rows = await db.getAllAsync<{
+      badge_id: string;
+      domain: DomainKey | 'combat';
+      title: string;
+      description: string;
+      icon: string;
+      unlocked_at: string;
+    }>('SELECT * FROM ninja_badges ORDER BY unlocked_at DESC');
+    return rows.map((r) => ({
+      badgeId: r.badge_id,
+      domain: r.domain,
+      title: r.title,
+      description: r.description,
+      icon: r.icon,
+      unlockedAt: r.unlocked_at,
+    }));
+  }
+
+  async updateCustomProfile(customName: string, customAvatar: string): Promise<void> {
+    const db = await getDatabase();
+    await db.runAsync(
+      "UPDATE player_rpg_state SET custom_name = ?, custom_avatar = ?, updated_at = ? WHERE id = 'current_player'",
+      [customName.trim() || 'Shadow Disciple', customAvatar || 'ninja_master', new Date().toISOString()]
+    );
+  }
+
+  async claimSocialShareReward(): Promise<{ awarded: boolean; xp: number; coins: number }> {
+    const db = await getDatabase();
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const row = await db.getFirstAsync<{ value_json: string }>(
+      "SELECT value_json FROM lifeos_state WHERE key = 'last_share_reward_date'"
+    );
+    if (row?.value_json === todayKey) {
+      return { awarded: false, xp: 0, coins: 0 };
+    }
+    const now = new Date().toISOString();
+    await db.runAsync(
+      "INSERT OR REPLACE INTO lifeos_state (key, value_json, updated_at) VALUES ('last_share_reward_date', ?, ?)",
+      [todayKey, now]
+    );
+    await walletService.creditCoins(25, 50, 'goal', 'Shinobi Passport Share Pulse 📣', todayKey);
+    await db.runAsync(
+      "UPDATE player_rpg_state SET current_xp = current_xp + 50, updated_at = ? WHERE id = 'current_player'",
+      [now]
+    );
+    return { awarded: true, xp: 50, coins: 25 };
   }
 
   /**
@@ -142,13 +330,44 @@ class UnifiedGamificationEngine {
       weaponMultiplier += 0.2;
     }
 
+    // Elemental Weakness 1.5x Crit
+    const actionElement: 'focus' | 'vitality' | 'discipline' | 'mind' =
+      source === 'pomodoro' || source === 'mindful_gate'
+        ? 'focus'
+        : source === 'habit' || source === 'vitality_log'
+        ? 'vitality'
+        : source === 'task'
+        ? 'discipline'
+        : 'mind';
+    const isElementalCrit =
+      (daily?.status === 'active' && daily.element === actionElement) ||
+      (weekly?.status === 'active' && weekly.element === actionElement);
+    if (isElementalCrit) {
+      weaponMultiplier *= 1.5;
+    }
+    if (player.citadelBuffs?.critBonusPct) {
+      weaponMultiplier *= 1 + player.citadelBuffs.critBonusPct / 100;
+    }
+
     const finalDamage = Math.round(baseAmount * weaponMultiplier);
 
     let dailyDefeated = false;
     let weeklyDefeated = false;
-    let coinsEarned = Math.round(baseAmount * 0.35);
+    let coinsEarned = Math.round(
+      baseAmount * 0.35 * (1 + (player.citadelBuffs?.coinBonusPct ?? 0) / 100)
+    );
     let xpEarned = Math.round(baseAmount * 0.85);
     let castleStoneEarned = Math.max(5, Math.round(baseAmount * 0.25));
+
+    // Award Domain Mastery & recharge Stamina for non-manual real actions
+    const domainForSource: DomainKey =
+      source === 'vitality_log' || source === 'habit'
+        ? 'health'
+        : source === 'brain_game'
+        ? 'mind'
+        : 'focus';
+    const staminaReward = actionName.includes('Strike') ? 0 : 15;
+    void this.awardDomainMastery(domainForSource, Math.max(10, Math.round(baseAmount * 0.4)), staminaReward);
 
     // Weapon passive: coin boost
     if (player.equippedWeapon.passiveEffectType === 'coin_boost') {
@@ -295,6 +514,7 @@ class UnifiedGamificationEngine {
     return {
       damageDealt: finalDamage,
       weaponMultiplier,
+      isElementalCrit,
       dailyDefeated,
       weeklyDefeated,
       dailyRemainingHp: dailyRemaining,
@@ -317,7 +537,13 @@ class UnifiedGamificationEngine {
     const now = new Date().toISOString();
     const player = await this.getPlayerRpgState();
 
-    const baseCounter = 20;
+    const rawCounter =
+      violationReason.toLowerCase().includes('doomscroll') ||
+      violationReason.toLowerCase().includes('quota')
+        ? 45
+        : 30;
+    const defensePct = player.citadelBuffs?.defenseReductionPct ?? 0;
+    const baseCounter = Math.max(12, Math.round(rawCounter * (1 - defensePct / 100)));
 
     // Sentry Gates absorb half of breach damage
     const gateAbsorb = Math.min(player.sentryGateDurability, Math.round(baseCounter * 0.5));
@@ -326,6 +552,11 @@ class UnifiedGamificationEngine {
     const remainingDamage = baseCounter - gateAbsorb;
     const nextPlayerHp = Math.max(0, player.currentHp - remainingDamage);
     const isShieldBroken = nextPlayerHp === 0;
+
+    // App breaches empower/heal the active Daily Villain (+30 HP)
+    await db.runAsync(
+      "UPDATE daily_villains SET current_hp = MIN(max_hp, current_hp + 30) WHERE status = 'active'"
+    );
 
     await db.runAsync(
       `UPDATE player_rpg_state

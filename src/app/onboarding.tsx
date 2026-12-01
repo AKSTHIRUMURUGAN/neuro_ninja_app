@@ -18,6 +18,7 @@ import * as Haptics from 'expo-haptics';
 import { useNinja } from '../context/ninja-context';
 import { NinjaPalette } from '../constants/theme';
 import { blockerEngine } from '../services/blocker/blocker-engine';
+import { BrandLogo } from '../components/ui/brand-logo';
 import { ProminentDisclosureModal } from '../components/ProminentDisclosureModal';
 
 export default function OnboardingScreen() {
@@ -107,13 +108,7 @@ export default function OnboardingScreen() {
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View style={styles.header}>
-          <View style={styles.logoBadge}>
-            <Image
-              source={require('@/assets/images/logo.png')}
-              style={{ width: 60, height: 60, borderRadius: 30 }}
-              resizeMode="contain"
-            />
-          </View>
+          <BrandLogo size={68} style={{ marginBottom: 14 }} />
           <Text style={styles.title}>NeuroNinja</Text>
           <Text style={styles.tagline}>Train your brain. Slay distractions.</Text>
 
@@ -426,18 +421,17 @@ const styles = StyleSheet.create({
   },
   card: {
     width: '100%',
-    backgroundColor: '#0F1829',
-    borderRadius: 22,
+    backgroundColor: '#0E1523',
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: 'rgba(255, 255, 255, 0.07)',
     padding: 18,
     marginBottom: 24,
   },
   cardHeading: {
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
     color: NinjaPalette.emerald,
-    letterSpacing: 1.5,
     marginBottom: 6,
   },
   cardDescription: {
@@ -535,23 +529,16 @@ const styles = StyleSheet.create({
   continueButton: {
     width: '100%',
     backgroundColor: NinjaPalette.emerald,
-    paddingVertical: 16,
-    borderRadius: 16,
+    paddingVertical: 15,
+    borderRadius: 14,
     alignItems: 'center',
-    shadowColor: NinjaPalette.emerald,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    elevation: 4,
   },
   continueButtonDisabled: {
     backgroundColor: 'rgba(255, 255, 255, 0.08)',
-    shadowOpacity: 0,
-    elevation: 0,
   },
   continueButtonText: {
-    color: '#070A11',
+    color: '#06120E',
     fontWeight: '800',
-    fontSize: 16,
+    fontSize: 15.5,
   },
 });

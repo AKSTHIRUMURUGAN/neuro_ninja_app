@@ -39,8 +39,8 @@ export async function scheduleDareExpiryWarning(
       await Notifications.scheduleNotificationAsync({
         identifier: PRE_DEADLINE_ID,
         content: {
-          title: `⚠️ 2 Hours Left on Your ₹${stakeRupees} Dare!`,
-          body: `Keep your shield up! Avoid Reels & Shorts before midnight to claim back your ₹${stakeRupees}.`,
+          title: `2 Hours Left on Your ₹${stakeRupees} Dare`,
+          body: `Keep your shield up. Avoid Reels & Shorts before midnight to claim back your ₹${stakeRupees}.`,
           sound: true,
           data: { type: 'DARE_WARNING', dareTitle, stakeRupees },
         },
@@ -75,8 +75,8 @@ export async function scheduleMorningDarePrompt() {
     await Notifications.scheduleNotificationAsync({
       identifier: MORNING_PROMPT_ID,
       content: {
-        title: '⚡ Are You Dare Today?',
-        body: 'Put a stake on your discipline today. Stay intentional with your focus!',
+        title: 'Are You Ready for Today\'s Dare?',
+        body: 'Put a stake on your discipline today. Stay intentional with your focus.',
         sound: true,
         data: { type: 'MORNING_PROMPT' },
       },

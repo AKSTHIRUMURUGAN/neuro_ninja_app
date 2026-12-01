@@ -1,0 +1,242 @@
+import React, { useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import { realmEngine, type BattleMatchData } from '@/services/shinobi-realm/realm-engine';
+
+export default function RealmBattleScreen() {
+  const [loading, setLoading] = useState(false);
+  const [match, setMatch] = useState<BattleMatchData | null>(null);
+  const [log, setLog] = useState<string[]>([]);
+  const [replayEvents, setReplayEvents] = useState<Record<string, unknown>[] | null>(null);
+
+  const start = async (mode: 'pve' | 'ranked_pvp' | 'friend_duel') => {
+    setLoading(true);
+    setReplayEvents(null);
+    try {
+      const res = await realmEngine.startMatch(mode);
+      if (!res.ok || !res.data) {
+        Alert.alert('Battle', res.error || 'Could not start match');
+        return;
+      }
+      setMatch(res.data);
+      setLog([`Match ${res.data.matchId.slice(-6)} started (${mode.toUpperCase()})`]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadReplay = async () => {
+    if (!match) return;
+    const res = await realmEngine.getMatchReplay(match.matchId);
+    if (res.ok && res.data) {
+      setReplayEvents(res.data);
+    }
+  };
+
+  const act = async (type: 'basic_attack' | 'skill' | 'defend', skillId?: string) => {
+    if (!match || match.status !== 'active') return;
+    setLoading(true);
+    try {
+      const res = await realmEngine.submitBattleAction(match.matchId, type, skillId);
+      if (!res.ok || !res.data) {
+        Alert.alert('Action', res.error || 'Turn failed');
+        return;
+      }
+      setMatch(res.data);
+      const newLines = (res.data.events ?? []).map((ev) => {
+        if (ev.type === 'ATTACK') return `${ev.actorId === match.attacker.userId ? 'You' : 'Enemy'} dealt ${ev.damage} DMG`;
+        if (ev.type === 'DEFEND') return `${ev.actorId === match.attacker.userId ? 'You' : 'Enemy'} raised Guard`;
+        if (ev.type === 'HEAL') return `Restored ${ev.amount} HP`;
+        if (ev.type === 'MATCH_ENDED') return `Match Ended! Winner: ${ev.winnerId === match.attacker.userId ? 'YOU' : 'OPPONENT'}`;
+        return String(ev.type);
+      });
+      setLog((prev) => [...newLines, ...prev].slice(0, 14));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <ScrollView contentContainerStyle={styles.container}>
+        <View style={styles.header}>
+          <Pressable onPress={() => router.back()} style={styles.backBtn}>
+            <MaterialCommunityIcons name="arrow-left" size={22} color="#F8FAFC" />
+          </Pressable>
+          <View>
+            <Text style={styles.eyebrow}>TACTICAL COMBAT</Text>
+            <Text style={styles.title}>PvE & Normalized Ranked PvP</Text>
+          </View>
+        </View>
+
+        {!match ? (
+          <View style={styles.modeBox}>
+            <Pressable style={styles.pveBtn} onPress={() => void start('pve')} disabled={loading}>
+              <Text style={styles.modeTitle}>Shadow Boss Encounter (PvE)</Text>
+              <Text style={styles.modeSub}>Server-validated turn combat & replay</Text>
+            </Pressable>
+            <Pressable style={styles.pvpBtn} onPress={() => void start('ranked_pvp')} disabled={loading}>
+              <Text style={styles.modeTitle}>Normalized Ranked PvP</Text>
+              <Text style={styles.modeSub}>Fair stat bands, trophies & deterministic seed</Text>
+            </Pressable>
+            <Pressable
+              style={[styles.pvpBtn, { borderColor: '#10B981' }]}
+              onPress={() => void start('friend_duel')}
+              disabled={loading}
+            >
+              <Text style={styles.modeTitle}>Friend Duel v2 (No Penalty)</Text>
+              <Text style={styles.modeSub}>Async tactical duel with full replay</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <View style={styles.arena}>
+            <View style={styles.fighters}>
+              <View style={styles.fighterCard}>
+                <Text style={styles.fName}>{match.attacker.name}</Text>
+                <Text style={styles.fHp}>
+                  HP {match.attacker.hp}/{match.attacker.maxHp}
+                </Text>
+              </View>
+              <Text style={styles.vs}>VS</Text>
+              <View style={styles.fighterCard}>
+                <Text style={styles.fName}>{match.defender.name}</Text>
+                <Text style={styles.fHp}>
+                  HP {match.defender.hp}/{match.defender.maxHp}
+                </Text>
+              </View>
+            </View>
+
+            {match.status === 'active' ? (
+              <View style={styles.actions}>
+                <Pressable style={styles.actBtn} onPress={() => void act('basic_attack')} disabled={loading}>
+                  <Text style={styles.actText}>Strike</Text>
+                </Pressable>
+                <Pressable
+                  style={[styles.actBtn, { backgroundColor: '#7C3AED' }]}
+                  onPress={() => void act('skill', 'skill_shadow_dash')}
+                  disabled={loading}
+                >
+                  <Text style={styles.actText}>Shadow Dash</Text>
+                </Pressable>
+                <Pressable
+                  style={[styles.actBtn, { backgroundColor: '#0D9488' }]}
+                  onPress={() => void act('defend')}
+                  disabled={loading}
+                >
+                  <Text style={styles.actText}>Defend</Text>
+                </Pressable>
+              </View>
+            ) : (
+              <View style={{ gap: 8 }}>
+                <Pressable style={styles.pveBtn} onPress={() => setMatch(null)}>
+                  <Text style={styles.modeTitle}>
+                    {match.winnerId === match.attacker.userId ? 'Victory!' : 'Defeat'} — New Match
+                  </Text>
+                </Pressable>
+                <Pressable
+                  style={[styles.pvpBtn, { borderColor: '#A855F7' }]}
+                  onPress={() => void loadReplay()}
+                >
+                  <Text style={styles.modeTitle}>View Deterministic Replay</Text>
+                  <Text style={styles.modeSub}>Fetch canonical turn-by-turn server log</Text>
+                </Pressable>
+                {replayEvents ? (
+                  <View style={styles.logBox}>
+                    {replayEvents.map((ev, idx) => (
+                      <Text key={idx} style={styles.logLine}>
+                        #{String(ev.sequence ?? idx + 1)} {String(ev.type)}
+                        {ev.damage ? ` (${ev.damage} DMG)` : ''}
+                      </Text>
+                    ))}
+                  </View>
+                ) : null}
+              </View>
+            )}
+
+            {loading ? <ActivityIndicator color="#EF4444" /> : null}
+
+            <View style={styles.logBox}>
+              {log.map((line, i) => (
+                <Text key={i} style={styles.logLine}>
+                  • {line}
+                </Text>
+              ))}
+            </View>
+          </View>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: '#090D16' },
+  container: { padding: 16, gap: 14 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  backBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#131A2A',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  eyebrow: { color: '#EF4444', fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
+  title: { color: '#F8FAFC', fontSize: 20, fontWeight: '800' },
+  modeBox: { gap: 12, marginTop: 10 },
+  pveBtn: {
+    backgroundColor: '#1E293B',
+    padding: 18,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#EF4444',
+  },
+  pvpBtn: {
+    backgroundColor: '#1E293B',
+    padding: 18,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#3B82F6',
+  },
+  modeTitle: { color: '#F8FAFC', fontSize: 16, fontWeight: '800' },
+  modeSub: { color: '#94A3B8', fontSize: 12, marginTop: 4 },
+  arena: { gap: 14 },
+  fighters: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  fighterCard: {
+    flex: 1,
+    backgroundColor: '#111827',
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#1F2937',
+  },
+  fName: { color: '#F8FAFC', fontSize: 14, fontWeight: '800' },
+  fHp: { color: '#38BDF8', fontSize: 13, fontWeight: '700', marginTop: 4 },
+  vs: { color: '#F59E0B', fontWeight: '900', fontSize: 16 },
+  actions: { flexDirection: 'row', gap: 8 },
+  actBtn: {
+    flex: 1,
+    backgroundColor: '#DC2626',
+    paddingVertical: 12,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  actText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13 },
+  logBox: {
+    backgroundColor: '#0F172A',
+    borderRadius: 12,
+    padding: 12,
+    gap: 4,
+  },
+  logLine: { color: '#CBD5E1', fontSize: 12 },
+});

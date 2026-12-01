@@ -182,8 +182,10 @@ class ChallengeEngine {
         progress = Math.min(100, Math.round((count / item.target_value) * 100));
         completed = count >= item.target_value;
       } else if (item.target_metric === 'pomodoro_mins') {
-        // Compute from combat logs or default progress calculation
-        const count = 45; // baseline focus minutes
+        const res = await db.getFirstAsync<{ mins: number }>(
+          `SELECT COALESCE(SUM(actual_seconds), 0) / 60 AS mins FROM deep_work_sessions WHERE date(started_at) = date('now')`
+        );
+        const count = Math.round(res?.mins ?? 0);
         progress = Math.min(100, Math.round((count / item.target_value) * 100));
         completed = count >= item.target_value;
       } else {

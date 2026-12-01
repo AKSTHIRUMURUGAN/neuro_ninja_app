@@ -55,15 +55,16 @@ object PaymentAppSecurityController {
   }
 
   fun setAccessibilityEnabled(context: Context, enabled: Boolean): Boolean {
+    if (!hasWriteSecureSettings(context)) {
+      // Never call disableSelf() without WRITE_SECURE_SETTINGS, because we cannot re-enable it programmatically.
+      return !enabled
+    }
     if (!enabled) {
       try {
         NinjaAccessibilityService.activeInstance?.disableSelf()
       } catch (e: Exception) {
         Log.w(TAG, "Failed calling disableSelf()", e)
       }
-    }
-    if (!hasWriteSecureSettings(context)) {
-      return !enabled
     }
     return try {
       val resolver = context.contentResolver
@@ -181,40 +182,46 @@ object PaymentAppSecurityController {
     createChannelIfNeeded(context)
     val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
 
-    val iconRes = context.resources.getIdentifier("ic_notification_ninja", "drawable", context.packageName)
-    val smallIcon = if (iconRes != 0) iconRes else context.applicationInfo.icon
+    val smallIcon = NotificationBrandHelper.getSmallIconRes(context)
+    val largeIcon = NotificationBrandHelper.getLargeLogoBitmap(context)
 
-    val notification = NotificationCompat.Builder(context, PAYMENT_NOTIFICATION_CHANNEL)
-      .setContentTitle("💳 Secure Payment Mode Active")
+    val builder = NotificationCompat.Builder(context, PAYMENT_NOTIFICATION_CHANNEL)
+      .setContentTitle("Secure Payment Mode Active")
       .setContentText("Focus Guard paused for safe transactions. Tap when done to resume.")
       .setSmallIcon(smallIcon)
       .setColor(android.graphics.Color.parseColor("#00E699"))
       .setOngoing(true)
       .setPriority(NotificationCompat.PRIORITY_HIGH)
       .setContentIntent(getSettingsPendingIntent(context))
-      .build()
 
-    manager.notify(NOTIFICATION_ID, notification)
+    if (largeIcon != null) {
+      builder.setLargeIcon(largeIcon)
+    }
+
+    manager.notify(NOTIFICATION_ID, builder.build())
   }
 
   private fun showPaymentDoneNotification(context: Context) {
     createChannelIfNeeded(context)
     val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
 
-    val iconRes = context.resources.getIdentifier("ic_notification_ninja", "drawable", context.packageName)
-    val smallIcon = if (iconRes != 0) iconRes else context.applicationInfo.icon
+    val smallIcon = NotificationBrandHelper.getSmallIconRes(context)
+    val largeIcon = NotificationBrandHelper.getLargeLogoBitmap(context)
 
-    val notification = NotificationCompat.Builder(context, PAYMENT_NOTIFICATION_CHANNEL)
-      .setContentTitle("✅ Payment Complete")
+    val builder = NotificationCompat.Builder(context, PAYMENT_NOTIFICATION_CHANNEL)
+      .setContentTitle("Payment Complete")
       .setContentText("Tap here to resume NeuroNinja Focus Guard.")
       .setSmallIcon(smallIcon)
       .setColor(android.graphics.Color.parseColor("#00E699"))
       .setAutoCancel(true)
       .setPriority(NotificationCompat.PRIORITY_HIGH)
       .setContentIntent(getSettingsPendingIntent(context))
-      .build()
 
-    manager.notify(NOTIFICATION_ID, notification)
+    if (largeIcon != null) {
+      builder.setLargeIcon(largeIcon)
+    }
+
+    manager.notify(NOTIFICATION_ID, builder.build())
   }
 
   private fun cancelNotification(context: Context) {

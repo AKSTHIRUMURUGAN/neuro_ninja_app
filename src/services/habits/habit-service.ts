@@ -1,6 +1,5 @@
 import { getDatabase, generateUuid } from '../database/database';
 import { addFocusCoins, getTodayKey } from '../storage';
-import { villainEngine } from '../villains/villain-engine';
 import {
   HabitCategory,
   HabitItemV3,
@@ -280,8 +279,20 @@ export async function cycleHabitStatus(
 
       await addFocusCoins(habit?.coin_reward ?? 5);
 
-      // Strike active Daily & Weekly Villains!
-      void villainEngine.dealDamage('habit', 50, habit?.title || 'Daily Habit').catch(() => {});
+      // Strike active Daily & Weekly Villains + queue canonical Realm event!
+      const { realmEventEngine } = await import('../shinobi-realm/realm-event-engine');
+      void realmEventEngine
+        .emitAction({
+          dedupeKey: `habit:${habitId}:${dateStr}`,
+          source: 'habit',
+          sourceEntityId: habitId,
+          actionKey: 'habit_complete',
+          actionLabel: habit?.title || 'Daily Habit',
+          baseAmount: 50,
+          domain: 'discipline',
+          verification: 'self',
+        })
+        .catch(() => {});
 
       // If accountability verifier exists, dispatch verification request!
       if (habit && habit.verifier_type && habit.verifier_type !== 'self' && habit.verifier_id) {
@@ -454,7 +465,19 @@ export async function incrementHabitProgress(
 
     if (nextStatus === 'completed' && existingCheckin?.status !== 'completed') {
       await addFocusCoins(habit.coinReward ?? 5);
-      void villainEngine.dealDamage('habit', 50, habit.title).catch(() => {});
+      const { realmEventEngine } = await import('../shinobi-realm/realm-event-engine');
+      void realmEventEngine
+        .emitAction({
+          dedupeKey: `habit:${habitId}:${dateStr}`,
+          source: 'habit',
+          sourceEntityId: habitId,
+          actionKey: 'habit_complete',
+          actionLabel: habit.title,
+          baseAmount: 50,
+          domain: 'discipline',
+          verification: 'self',
+        })
+        .catch(() => {});
     }
   });
 

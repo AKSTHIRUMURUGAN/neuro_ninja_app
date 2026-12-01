@@ -2,7 +2,6 @@
 // Parity with neuro_ninja_web & industry leaders (Flo, Clue, Zero, Waterllama, MyFitnessPal, Whoop, Oura)
 
 import { getDatabase } from '../database/database';
-import { villainEngine } from '../villains/villain-engine';
 import { walletService } from '../wallet/wallet-service';
 import { womensHealthEngine } from './womens-health-engine';
 import type {
@@ -114,8 +113,16 @@ export class NeuroBodyEngine {
     // Gamification Hook: Did user reach target just now?
     if (current.totalMl < current.targetMl && newTotal >= current.targetMl) {
       try {
-        await villainEngine.dealDamage('habit', 50, 'Aqua Blade: 100% Hydration Strike! 💧');
-        await walletService.creditCoins(35, 70, 'habit', 'Hydration Target Achieved (+35 Coins 💧)');
+        const { realmEventEngine } = await import('../shinobi-realm/realm-event-engine');
+        await realmEventEngine.emitAction({
+          dedupeKey: `hydration_target:${targetDate}`,
+          source: 'vitality_log',
+          actionKey: 'hydration_target',
+          actionLabel: 'Aqua Blade: 100% Hydration Strike! 💧',
+          baseAmount: 60,
+          domain: 'health',
+          verification: 'self',
+        });
       } catch (err) {
         console.warn('[NeuroBodyEngine] Water gamification reward error:', err);
       }
@@ -220,8 +227,18 @@ export class NeuroBodyEngine {
     // Gamification Hook: Successfully completed target fast!
     if (completed) {
       try {
-        await villainEngine.dealDamage('habit', 70, `Slayed Cravings Demon (${current.target_hours}h Fast) 🔥`);
-        await walletService.creditCoins(50, 100, 'habit', `Completed ${current.target_hours}h Fast Protocol (+50 Coins 🔥)`);
+        const { realmEventEngine } = await import('../shinobi-realm/realm-event-engine');
+        await realmEventEngine.emitAction({
+          dedupeKey: `fasting_complete:${sessionId}`,
+          source: 'vitality_log',
+          sourceEntityId: sessionId,
+          actionKey: 'fasting_complete',
+          actionLabel: `Slayed Cravings Demon (${current.target_hours}h Fast) 🔥`,
+          baseAmount: 80,
+          domain: 'health',
+          verification: 'system',
+          metadata: { targetHours: current.target_hours },
+        });
       } catch (err) {
         console.warn('[NeuroBodyEngine] Fast gamification reward error:', err);
       }
@@ -306,8 +323,16 @@ export class NeuroBodyEngine {
       const totalProtein = allMeals.reduce((acc, m) => acc + m.protein, 0);
       const profile = await this.getBodyProfile();
       if (totalProtein >= profile.proteinGoal && totalProtein - meal.protein < profile.proteinGoal) {
-        await villainEngine.dealDamage('habit', 50, 'Muscle Forge Activated! (+15% Damage) 💪');
-        await walletService.creditCoins(40, 80, 'habit', 'Reached Daily Protein Goal (+40 Coins 🥩)');
+        const { realmEventEngine } = await import('../shinobi-realm/realm-event-engine');
+        await realmEventEngine.emitAction({
+          dedupeKey: `protein_target:${fullMeal.date}`,
+          source: 'vitality_log',
+          actionKey: 'protein_target',
+          actionLabel: 'Muscle Forge Activated! (+15% Damage) 💪',
+          baseAmount: 65,
+          domain: 'health',
+          verification: 'self',
+        });
       }
     } catch (err) {
       console.warn('[NeuroBodyEngine] Protein reward error:', err);

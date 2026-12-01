@@ -24,7 +24,7 @@ import type { PlayerChest } from '../../services/gamification/gamification-types
 import { unifiedGamificationEngine } from '../../services/gamification/unified-gamification-engine';
 import { gameAudio } from '../../services/audio/game-audio-engine';
 import { SpriteSheetAnimator } from './SpriteSheetAnimator';
-import { CHEST_ASSETS, UI_GAME_ICONS } from '../../assets/game-asset-registry';
+import { CHEST_ASSETS, CHEST_COLLECTION_V2, UI_GAME_ICONS } from '../../assets/game-asset-registry';
 
 interface ChestOpeningModalProps {
   visible: boolean;
@@ -36,10 +36,10 @@ interface ChestOpeningModalProps {
 const { width } = Dimensions.get('window');
 
 const CHEST_SPRITES = {
-  bamboo: CHEST_ASSETS.wooden_closed,
-  jade: CHEST_ASSETS.gold_closed,
-  shadow: CHEST_ASSETS.magic_closed,
-  mythic: CHEST_ASSETS.legendary_closed,
+  bamboo: CHEST_COLLECTION_V2.tiers.common,
+  jade: CHEST_COLLECTION_V2.tiers.rare,
+  shadow: CHEST_COLLECTION_V2.tiers.epic,
+  mythic: CHEST_COLLECTION_V2.tiers.mythical,
 };
 
 const COIN_GOLD_IMG = UI_GAME_ICONS.res_gold;
@@ -85,10 +85,13 @@ export default function ChestOpeningModal({
 
   useEffect(() => {
     if (visible) {
-      setLoot(null);
-      setIsOpening(false);
-      chestScale.value = 1;
-      chestShakeX.value = 0;
+      const t = setTimeout(() => {
+        setLoot(null);
+        setIsOpening(false);
+      }, 0);
+      chestScale.set(1);
+      chestShakeX.set(0);
+      return () => clearTimeout(t);
     }
   }, [visible, chestScale, chestShakeX]);
 
@@ -104,24 +107,28 @@ export default function ChestOpeningModal({
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
 
     // Chest rumble animation
-    chestShakeX.value = withRepeat(
-      withSequence(
-        withTiming(-8, { duration: 40 }),
-        withTiming(8, { duration: 40 })
-      ),
-      10,
-      true
+    chestShakeX.set(
+      withRepeat(
+        withSequence(
+          withTiming(-8, { duration: 40 }),
+          withTiming(8, { duration: 40 })
+        ),
+        10,
+        true
+      )
     );
-    chestScale.value = withSequence(
-      withTiming(0.9, { duration: 200 }),
-      withTiming(1.15, { duration: 400 })
+    chestScale.set(
+      withSequence(
+        withTiming(0.9, { duration: 200 }),
+        withTiming(1.15, { duration: 400 })
+      )
     );
 
     try {
       const result = await unifiedGamificationEngine.openChest(chest.chestId);
 
       // Stop rumble
-      chestShakeX.value = 0;
+      chestShakeX.set(0);
 
       // Play reveal sound & coin chime
       void gameAudio.playChestReveal();
@@ -193,8 +200,8 @@ export default function ChestOpeningModal({
                 <Animated.View style={chestAnimStyle}>
                   {isOpening ? (
                     <SpriteSheetAnimator
-                      frames={CHEST_ASSETS.openingFrames}
-                      fps={12}
+                      frames={CHEST_COLLECTION_V2.openingFrames}
+                      fps={10}
                       loop={false}
                       size={130}
                     />
@@ -236,6 +243,20 @@ export default function ChestOpeningModal({
               </Animated.View>
 
               <Text style={styles.lootCelebration}>🎉 TREASURE UNLOCKED! 🎉</Text>
+
+              <View style={{ alignItems: 'center', marginBottom: 8 }}>
+                <SpriteSheetAnimator
+                  frames={CHEST_ASSETS.burstFrames}
+                  fps={14}
+                  loop={false}
+                  size={68}
+                />
+                <Image
+                  source={CHEST_ASSETS.wooden_open}
+                  style={{ width: 52, height: 52, marginTop: -54 }}
+                  resizeMode="contain"
+                />
+              </View>
 
               {/* Focus Coins with 3D Coin Asset */}
               <View style={styles.lootItemRow}>

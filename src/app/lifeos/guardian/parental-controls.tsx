@@ -1067,6 +1067,7 @@ const styles = StyleSheet.create({
   logTime: {
     color: '#64748B',
     fontSize: 11,
+    fontVariant: ['tabular-nums'],
     marginTop: 2,
   },
   noLogsText: {
@@ -1084,11 +1085,11 @@ const styles = StyleSheet.create({
   },
   modalCard: {
     width: '100%',
-    backgroundColor: '#0F1829',
-    borderRadius: 20,
+    backgroundColor: '#0E1523',
+    borderRadius: 16,
     padding: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: 'rgba(255, 255, 255, 0.08)',
   },
   modalHeader: {
     flexDirection: 'row',
@@ -1139,8 +1140,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.08)',
   },
   presetBtnActive: {
-    borderColor: '#00E699',
-    backgroundColor: 'rgba(0, 230, 153, 0.1)',
+    borderColor: '#10B981',
+    backgroundColor: 'rgba(16, 185, 129, 0.1)',
   },
   presetBtnText: {
     color: '#94A3B8',
@@ -1148,11 +1149,11 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   presetBtnTextActive: {
-    color: '#00E699',
+    color: '#10B981',
     fontWeight: '800',
   },
   modalSubmitBtn: {
-    backgroundColor: '#00E699',
+    backgroundColor: '#10B981',
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
@@ -1160,7 +1161,7 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   modalSubmitText: {
-    color: '#070A11',
+    color: '#06120E',
     fontSize: 15,
     fontWeight: '800',
   },

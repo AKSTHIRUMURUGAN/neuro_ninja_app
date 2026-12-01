@@ -601,22 +601,22 @@ const styles = StyleSheet.create({
   },
   kpiPill: {
     flex: 1,
-    backgroundColor: '#0F1829',
+    backgroundColor: '#0E1523',
     borderRadius: 12,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: 'rgba(255, 255, 255, 0.07)',
   },
   kpiPillLabel: {
-    fontSize: 8.5,
-    fontWeight: '800',
+    fontSize: 9.5,
+    fontWeight: '700',
     color: '#64748B',
-    letterSpacing: 0.6,
   },
   kpiPillValue: {
     fontSize: 12,
     fontWeight: '800',
+    fontVariant: ['tabular-nums'],
     marginTop: 2,
   },
   captureBar: {
@@ -659,17 +659,17 @@ const styles = StyleSheet.create({
   tabBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0F1829',
-    borderRadius: 16,
+    backgroundColor: '#0E1523',
+    borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: 'rgba(255, 255, 255, 0.07)',
     gap: 6,
   },
   tabBtnActive: {
-    backgroundColor: '#00E699',
-    borderColor: '#00E699',
+    backgroundColor: '#10B981',
+    borderColor: '#10B981',
   },
   tabText: {
     fontSize: 12,
@@ -677,7 +677,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   tabTextActive: {
-    color: '#070A11',
+    color: '#06120E',
     fontWeight: '800',
   },
   body: {

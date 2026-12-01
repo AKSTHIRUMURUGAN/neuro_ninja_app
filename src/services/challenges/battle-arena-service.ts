@@ -1,207 +1,38 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BattleArena, ArenaTask, ArenaHabit } from './battle-arena-types';
+import { syncEngine } from '../sync/sync-engine';
 
-const STORAGE_KEY = '@neuroninja_battle_arenas_v2';
-
-const INITIAL_ARENAS: BattleArena[] = [
-  {
-    id: 'arena_test_completed',
-    creatorId: 'user_self',
-    title: 'test',
-    description: 'test',
-    type: 'collection',
-    targetValue: 100,
-    duration: 7,
-    stakeAmount: 10,
-    status: 'completed',
-    visibility: 'public',
-    isCreator: true,
-    createdAt: new Date(Date.now() - 7 * 86400000).toISOString(),
-    participants: [
-      {
-        userId: 'user_self',
-        name: 'THIRUMURUGAN A.K.S',
-        score: 120,
-        status: 'completed',
-        rank: 1,
-        level: 13,
-      },
-      {
-        userId: 'user_alex',
-        name: 'Alex Hunter',
-        score: 95,
-        status: 'completed',
-        rank: 2,
-        level: 11,
-      },
-    ],
-    tasks: [
-      { id: 't1', title: 'Complete Deep Work Sprint', points: 20, completed: true },
-      { id: 't2', title: 'Zero Doomscroll Day', points: 30, completed: true },
-    ],
-    habits: [
-      { id: 'h1', title: 'Morning Exercise', points: 15, frequency: 'daily', targetDays: 7, completedDays: 7 },
-      { id: 'h2', title: 'Read 20 mins', points: 10, frequency: 'daily', targetDays: 7, completedDays: 7 },
-    ],
-    userProgress: {
-      completedTasks: 2,
-      totalTasks: 2,
-      completedHabits: 2,
-      totalHabits: 2,
-      currentScore: 120,
-    },
-  },
-  {
-    id: 'arena_dare_completed',
-    creatorId: 'user_self',
-    title: 'are you dare',
-    description: 'dare to take challange',
-    type: 'collection',
-    targetValue: 150,
-    duration: 7,
-    stakeAmount: 25,
-    status: 'completed',
-    visibility: 'public',
-    isCreator: true,
-    createdAt: new Date(Date.now() - 8 * 86400000).toISOString(),
-    participants: [
-      {
-        userId: 'user_self',
-        name: 'THIRUMURUGAN A.K.S',
-        score: 150,
-        status: 'completed',
-        rank: 1,
-        level: 13,
-      },
-      {
-        userId: 'user_kage',
-        name: 'Dharma Ninja',
-        score: 130,
-        status: 'completed',
-        rank: 2,
-        level: 14,
-      },
-    ],
-    tasks: [
-      { id: 't3', title: 'Solve 3 Hard Problems', points: 50, completed: true },
-    ],
-    habits: [
-      { id: 'h3', title: 'Digital Curfew at 10 PM', points: 25, frequency: 'daily', targetDays: 7, completedDays: 7 },
-    ],
-    userProgress: {
-      completedTasks: 1,
-      totalTasks: 1,
-      completedHabits: 1,
-      totalHabits: 1,
-      currentScore: 150,
-    },
-  },
-  {
-    id: 'arena_active_sprint',
-    creatorId: 'user_self',
-    title: 'IIT/NEET Top 100 Focus Sprint',
-    description: 'Crush 4 hours of daily deep problem solving with zero distraction.',
-    type: 'collection',
-    targetValue: 200,
-    duration: 14,
-    stakeAmount: 50,
-    status: 'active',
-    visibility: 'public',
-    isCreator: true,
-    createdAt: new Date(Date.now() - 2 * 86400000).toISOString(),
-    participants: [
-      {
-        userId: 'user_self',
-        name: 'THIRUMURUGAN A.K.S',
-        score: 65,
-        status: 'accepted',
-        rank: 2,
-        level: 13,
-      },
-      {
-        userId: 'user_arya',
-        name: 'Dr. Arya',
-        score: 80,
-        status: 'accepted',
-        rank: 1,
-        level: 12,
-      },
-      {
-        userId: 'user_kota',
-        name: 'Kota Sensei',
-        score: 45,
-        status: 'accepted',
-        rank: 3,
-        level: 15,
-      },
-    ],
-    tasks: [
-      { id: 't4', title: 'Solve 20 Advanced Physics MCQs', points: 30, completed: true },
-      { id: 't5', title: 'Formula Review & Active Recall', points: 20, completed: false },
-    ],
-    habits: [
-      { id: 'h4', title: 'Wake Up at 5:30 AM', points: 15, frequency: 'daily', targetDays: 14, completedDays: 2 },
-      { id: 'h5', title: 'No Social Media Before Noon', points: 20, frequency: 'daily', targetDays: 14, completedDays: 2 },
-    ],
-    userProgress: {
-      completedTasks: 1,
-      totalTasks: 2,
-      completedHabits: 0,
-      totalHabits: 2,
-      currentScore: 65,
-    },
-  },
-  {
-    id: 'arena_lobby_open',
-    creatorId: 'user_zen',
-    title: 'Fullstack Devs 100-Commit Arena',
-    description: 'Ship 1 meaningful PR every single day for 7 days straight. Stake 20 coins.',
-    type: 'streak',
-    targetValue: 7,
-    duration: 7,
-    stakeAmount: 20,
-    status: 'pending',
-    visibility: 'public',
-    isCreator: false,
-    createdAt: new Date().toISOString(),
-    participants: [
-      {
-        userId: 'user_zen',
-        name: 'Kernel Kage',
-        score: 0,
-        status: 'accepted',
-        rank: 1,
-        level: 16,
-      },
-    ],
-    tasks: [
-      { id: 't6', title: 'Merge 1 Production PR', points: 25, completed: false },
-    ],
-    habits: [
-      { id: 'h6', title: 'Review 2 Pull Requests', points: 15, frequency: 'daily', targetDays: 7, completedDays: 0 },
-    ],
-    userProgress: {
-      completedTasks: 0,
-      totalTasks: 1,
-      completedHabits: 0,
-      totalHabits: 1,
-      currentScore: 0,
-    },
-  },
-];
+const STORAGE_KEY = '@neuroninja_battle_arenas_v3';
 
 export async function getBattleArenas(): Promise<BattleArena[]> {
   try {
-    const raw = await AsyncStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_ARENAS));
-      return INITIAL_ARENAS;
+    const [token, apiUrl] = await Promise.all([syncEngine.getAuthToken(), syncEngine.getApiUrl()]);
+    if (token && apiUrl) {
+      const res = await fetch(`${apiUrl}/api/challenges`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const json = (await res.json()) as
+          | { challenges?: BattleArena[]; data?: BattleArena[] }
+          | BattleArena[];
+        const remote = Array.isArray(json) ? json : json.challenges ?? json.data ?? [];
+        if (Array.isArray(remote)) {
+          await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(remote));
+          return remote;
+        }
+      }
     }
-    const parsed: BattleArena[] = JSON.parse(raw);
-    return parsed;
+  } catch {
+    // Fall through to locally cached real arenas
+  }
+
+  try {
+    const raw = await AsyncStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    return JSON.parse(raw) as BattleArena[];
   } catch (e) {
     console.warn('Failed to load battle arenas:', e);
-    return INITIAL_ARENAS;
+    return [];
   }
 }
 
@@ -240,16 +71,16 @@ export async function createBattleArena(params: {
     participants: [
       {
         userId: 'user_self',
-        name: 'THIRUMURUGAN A.K.S',
+        name: 'You',
         score: 0,
         status: 'accepted',
         rank: 1,
-        level: 13,
+        level: 1,
       },
       ...(params.participantEmails || []).map((email) => ({
-        userId: `invited_${Math.random().toString(36).substring(2, 7)}`,
+        userId: email.trim().toLowerCase(),
         name: email.split('@')[0],
-        email,
+        email: email.trim().toLowerCase(),
         score: 0,
         status: 'invited' as const,
       })),
@@ -264,6 +95,22 @@ export async function createBattleArena(params: {
       currentScore: 0,
     },
   };
+
+  try {
+    const [token, apiUrl] = await Promise.all([syncEngine.getAuthToken(), syncEngine.getApiUrl()]);
+    if (token && apiUrl) {
+      await fetch(`${apiUrl}/api/challenges`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(newArena),
+      });
+    }
+  } catch {
+    // Non-fatal; persisted locally
+  }
 
   const current = await getBattleArenas();
   const updated = [newArena, ...current];
@@ -284,11 +131,11 @@ export async function joinArena(arenaId: string): Promise<BattleArena[]> {
             ...a.participants,
             {
               userId: 'user_self',
-              name: 'THIRUMURUGAN A.K.S',
+              name: 'You',
               score: 0,
               status: 'accepted' as const,
               rank: a.participants.length + 1,
-              level: 13,
+              level: 1,
             },
           ],
         };

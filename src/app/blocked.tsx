@@ -305,7 +305,7 @@ export default function BlockedScreen() {
               : isVaultApp
               ? `Confidential app protected. Verify security credentials to unlock ${appName}.`
               : reason === 'quota'
-              ? 'Daily quota exhausted. Complete a Dojo Gate to earn a 5m bonus.'
+              ? `Your time for ${appName} has ended. Close ${appName} or take +5 min extra.`
               : reason === 'curfew'
               ? 'Bedtime curfew active. Scheduled rest period is in effect.'
               : reason === 'session_limit'
@@ -655,8 +655,35 @@ export default function BlockedScreen() {
                 )}
               </View>
             ) : (
-              /* GENERIC UNCLASSIFIED APP: STANDARD TABS */
-              <>
+              /* GENERIC UNCLASSIFIED APP: TIMER ENDED OR STANDARD TABS */
+              reason === 'quota' ? (
+                <View style={styles.bioCard}>
+                  <MaterialCommunityIcons name="timer-sand-empty" size={52} color="#F59E0B" />
+                  <Text style={styles.bioTitle}>Time&apos;s up for {appName}</Text>
+                  <Text style={styles.bioSub}>
+                    Your daily app timer limit has ended. Close the app to protect your focus, or add 5 extra minutes.
+                  </Text>
+                  <TouchableOpacity style={styles.leaveAppBtnPrimary} onPress={handleExit}>
+                    <Ionicons name="close-circle-outline" size={18} color="#070A11" />
+                    <Text style={styles.leaveAppBtnPrimaryText}>Close {appName}</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.bioScanBtn, { marginTop: 12, backgroundColor: 'rgba(245, 158, 11, 0.16)', borderColor: 'rgba(245, 158, 11, 0.4)' }]}
+                    onPress={async () => {
+                      await grantUnlock(5, pkgName);
+                      if (Platform.OS === 'android' && pkgName && pkgName !== 'unknown.app') {
+                        launchApplication(pkgName);
+                        router.replace('/focus/ghost-launcher' as any);
+                      } else {
+                        handleExit();
+                      }
+                    }}
+                  >
+                    <Ionicons name="add-circle-outline" size={18} color="#FBBF24" />
+                    <Text style={[styles.bioScanBtnText, { color: '#FBBF24' }]}>+5 min Extra</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : <>
             {/* Pattern Lock Screen */}
             {activeUnlockTab === 'pattern' && (
               <PatternLock
@@ -1076,6 +1103,7 @@ const styles = StyleSheet.create({
     color: '#EF4444',
     fontSize: 28,
     fontWeight: 'bold',
+    fontVariant: ['tabular-nums'],
   },
   cooldownSub: {
     color: '#94A3B8',
@@ -1101,13 +1129,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#00E699',
+    backgroundColor: '#10B981',
     width: '100%',
     paddingVertical: 14,
     borderRadius: 12,
   },
   leaveAppBtnPrimaryText: {
-    color: '#070A11',
+    color: '#06120E',
     fontSize: 14,
     fontWeight: 'bold',
   },
@@ -1191,16 +1219,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#0F172A',
+    backgroundColor: '#0E1523',
     borderWidth: 1,
-    borderColor: 'rgba(0, 230, 153, 0.3)',
+    borderColor: 'rgba(16, 185, 129, 0.3)',
     paddingVertical: 12,
     paddingHorizontal: 20,
     borderRadius: 12,
     marginTop: 16,
   },
   vaultBioScanBtnText: {
-    color: '#00E699',
+    color: '#10B981',
     fontSize: 13,
     fontWeight: '700',
   },

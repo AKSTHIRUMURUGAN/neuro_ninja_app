@@ -1423,12 +1423,12 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalBox: {
-    backgroundColor: '#0F1829',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    backgroundColor: '#0E1523',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
     padding: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: 'rgba(255, 255, 255, 0.08)',
   },
   modalHeader: {
     flexDirection: 'row',
@@ -1465,7 +1465,7 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   chipActive: {
-    backgroundColor: '#00E699',
+    backgroundColor: '#10B981',
   },
   chipText: {
     fontSize: 12,
@@ -1481,15 +1481,15 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#1E293B',
+    backgroundColor: '#162033',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.08)',
   },
   weekdayCircleActive: {
-    backgroundColor: '#00E699',
-    borderColor: '#00E699',
+    backgroundColor: '#10B981',
+    borderColor: '#10B981',
   },
   weekdayCircleText: {
     fontSize: 12,
@@ -1497,7 +1497,7 @@ const styles = StyleSheet.create({
     color: '#94A3B8',
   },
   weekdayCircleTextActive: {
-    color: '#070A11',
+    color: '#06120E',
   },
   inlineConfigRow: {
     flexDirection: 'row',
@@ -1511,19 +1511,20 @@ const styles = StyleSheet.create({
   },
   inlineInput: {
     width: 50,
-    backgroundColor: '#1E293B',
+    backgroundColor: '#162033',
     borderRadius: 8,
     paddingVertical: 6,
     paddingHorizontal: 8,
     textAlign: 'center',
-    color: '#00E699',
+    color: '#10B981',
     fontWeight: '800',
+    fontVariant: ['tabular-nums'],
     fontSize: 14,
   },
   verifierSelectBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1E293B',
+    backgroundColor: '#162033',
     borderRadius: 12,
     padding: 12,
     marginBottom: 16,
@@ -1536,8 +1537,8 @@ const styles = StyleSheet.create({
     color: '#F8FAFC',
   },
   submitBtn: {
-    backgroundColor: '#00E699',
-    borderRadius: 14,
+    backgroundColor: '#10B981',
+    borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 8,
@@ -1546,6 +1547,6 @@ const styles = StyleSheet.create({
   submitBtnText: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#070A11',
+    color: '#06120E',
   },
 });

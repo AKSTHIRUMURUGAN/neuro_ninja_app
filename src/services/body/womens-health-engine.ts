@@ -2,8 +2,6 @@
 // Parity with Flo, Clue, Natural Cycles, and neuro_ninja_web
 
 import { getDatabase } from '../database/database';
-import { villainEngine } from '../villains/villain-engine';
-import { walletService } from '../wallet/wallet-service';
 import type {
   WomensHealthProfile,
   WomensHealthLog,
@@ -209,10 +207,18 @@ export class WomensHealthEngine {
       await this.saveProfile({ lastPeriodStartDate: targetDate });
     }
 
-    // Gamification Hook: Logging cycle symptoms/period awards coins & deals combat damage!
+    // Gamification Hook: Logging cycle symptoms/period awards coins & deals combat damage once!
     try {
-      await walletService.creditCoins(30, 60, 'habit', 'Logged Cycle & Vitality Health check-in');
-      await villainEngine.dealDamage('habit', 40, 'Balanced Hormonal Energy — Struck the Villain!');
+      const { realmEventEngine } = await import('../shinobi-realm/realm-event-engine');
+      await realmEventEngine.emitAction({
+        dedupeKey: `womens_health:${targetDate}`,
+        source: 'vitality_log',
+        actionKey: 'womens_health_checkin',
+        actionLabel: 'Balanced Hormonal Energy — Struck the Villain!',
+        baseAmount: 50,
+        domain: 'health',
+        verification: 'self',
+      });
     } catch (err) {
       console.warn('[WomensHealthEngine] Combat reward error:', err);
     }

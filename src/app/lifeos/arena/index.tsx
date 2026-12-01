@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
+  Modal,
   View,
   Text,
   StyleSheet,
@@ -8,8 +9,24 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useNinjaBack } from '../../../hooks/use-ninja-back';
+import { QrCodeMatrix } from '../../../components/guardian/QrCodeMatrix';
+import { QrScannerModal } from '../../../components/guardian/QrScannerModal';
 import { arenaEngine, GAME_REGISTRY } from '../../../services/games/arena-engine';
+import {
+  arenaMultiplayerService,
+  type ArenaRoomState,
+} from '../../../services/games/arena-multiplayer-service';
+import { randomSeed } from '../../../services/games/seeded-rng';
 import type { GameCategory } from '../../../services/games/game-types';
+
+const DUAL_SUPPORTED_SLUGS = new Set([
+  'sudoku',
+  'mini-sudoku',
+  'tile-1024',
+  'memory-grid',
+  'codebreaker',
+]);
 
 const CATEGORIES: { label: string; value: GameCategory | 'all' }[] = [
   { label: 'All Games', value: 'all' },
@@ -22,8 +39,13 @@ const CATEGORIES: { label: string; value: GameCategory | 'all' }[] = [
 
 export default function ArenaIndexScreen() {
   const router = useRouter();
+  const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/(tabs)/lifeos' });
   const [selectedCat, setSelectedCat] = useState<GameCategory | 'all'>('all');
   const [statsMap, setStatsMap] = useState<Record<string, { highScore: number; bestStars: number }>>({});
+  const [roomModalOpen, setRoomModalOpen] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [activeRoom, setActiveRoom] = useState<ArenaRoomState | null>(null);
+  const [roomGameSlug, setRoomGameSlug] = useState('sudoku');
 
   useEffect(() => {
     let isMounted = true;
@@ -53,7 +75,7 @@ export default function ArenaIndexScreen() {
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
+        <TouchableOpacity style={styles.backBtn} onPress={handleSmartBack} activeOpacity={0.7}>
           <Ionicons name="arrow-back" size={20} color="#F8FAFC" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Neuro Arena</Text>
@@ -65,11 +87,43 @@ export default function ArenaIndexScreen() {
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Arena Banner */}
         <View style={styles.heroCard}>
-          <Text style={styles.heroSub}>COGNITIVE EXCELLENCE</Text>
-          <Text style={styles.heroHeadline}>Daily Brain Sprints</Text>
+          <Text style={styles.heroHeadline}>Daily Brain Sprints &amp; 2P Duels</Text>
           <Text style={styles.heroDesc}>
-            Sharpen attention, reflex processing speed, and deduction. Every completed round rewards Focus Coins & XP.
+            Play Sudoku, 1024, Memory Matrix &amp; Codebreaker solo, 2-player on one phone, or challenge friends via QR/Wi-Fi &amp; Online Rooms.
           </Text>
+
+          <View style={styles.heroActions}>
+            <TouchableOpacity
+              style={[styles.playBtn, styles.heroPrimaryBtn]}
+              activeOpacity={0.82}
+              onPress={() => router.push('/lifeos/arena/dual-math' as any)}
+            >
+              <Ionicons name="people" size={14} color="#06120E" style={{ marginRight: 5 }} />
+              <Text style={styles.playBtnText}>2P Split Duel</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.playBtn, styles.heroSecondaryBtn]}
+              activeOpacity={0.82}
+              onPress={async () => {
+                const room = await arenaMultiplayerService.createRoom(roomGameSlug);
+                setActiveRoom(room);
+                setRoomModalOpen(true);
+              }}
+            >
+              <Ionicons name="qr-code" size={14} color="#F8FAFC" style={{ marginRight: 5 }} />
+              <Text style={styles.heroSecondaryBtnText}>Create Room</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.playBtn, styles.heroSecondaryBtn]}
+              activeOpacity={0.82}
+              onPress={() => setScannerOpen(true)}
+            >
+              <Ionicons name="scan" size={14} color="#F8FAFC" style={{ marginRight: 5 }} />
+              <Text style={styles.heroSecondaryBtnText}>Join Room</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Category Filter Chips */}
@@ -139,20 +193,116 @@ export default function ArenaIndexScreen() {
                     )}
                   </View>
 
-                  <TouchableOpacity
-                    style={styles.playBtn}
-                    onPress={() => router.push(`/lifeos/arena/${game.slug}` as any)}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons name="play" size={14} color="#070A11" style={{ marginRight: 4 }} />
-                    <Text style={styles.playBtnText}>Play</Text>
-                  </TouchableOpacity>
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    {DUAL_SUPPORTED_SLUGS.has(game.slug) ? (
+                      <TouchableOpacity
+                        style={[styles.playBtn, { backgroundColor: '#1E293B' }]}
+                        onPress={() =>
+                          router.push(
+                            `/lifeos/arena/${game.slug}?mode=2p_local&seed=${randomSeed()}` as any
+                          )
+                        }
+                        activeOpacity={0.8}
+                      >
+                        <Ionicons name="people" size={13} color="#38BDF8" style={{ marginRight: 4 }} />
+                        <Text style={[styles.playBtnText, { color: '#38BDF8' }]}>2P</Text>
+                      </TouchableOpacity>
+                    ) : null}
+
+                    <TouchableOpacity
+                      style={styles.playBtn}
+                      onPress={() => router.push(`/lifeos/arena/${game.slug}` as any)}
+                      activeOpacity={0.8}
+                    >
+                      <Ionicons name="play" size={14} color="#070A11" style={{ marginRight: 4 }} />
+                      <Text style={styles.playBtnText}>Play</Text>
+                    </TouchableOpacity>
+                  </View>
                 </View>
               </View>
             );
           })}
         </View>
       </ScrollView>
+
+      {/* Create Challenge Room QR Modal */}
+      <Modal
+        visible={roomModalOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setRoomModalOpen(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalSheet}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <Text style={styles.headerTitle}>Challenge Room (Same Wi-Fi / Online)</Text>
+              <TouchableOpacity onPress={() => setRoomModalOpen(false)}>
+                <Ionicons name="close" size={22} color="#94A3B8" />
+              </TouchableOpacity>
+            </View>
+
+            <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
+              {[
+                { slug: 'sudoku', label: 'Sudoku' },
+                { slug: 'tile-1024', label: '1024' },
+                { slug: 'memory-grid', label: 'Memory' },
+                { slug: 'codebreaker', label: 'Codebreaker' },
+              ].map((g) => (
+                <TouchableOpacity
+                  key={g.slug}
+                  style={[styles.filterChip, roomGameSlug === g.slug && styles.filterChipActive]}
+                  onPress={async () => {
+                    setRoomGameSlug(g.slug);
+                    setActiveRoom(await arenaMultiplayerService.createRoom(g.slug));
+                  }}
+                >
+                  <Text style={[styles.filterText, roomGameSlug === g.slug && styles.filterTextActive]}>
+                    {g.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            {activeRoom ? (
+              <View style={{ alignItems: 'center', gap: 10 }}>
+                <QrCodeMatrix
+                  value={arenaMultiplayerService.buildRoomQrPayload(activeRoom)}
+                  size={165}
+                />
+                <Text style={{ color: '#00E699', fontSize: 20, fontWeight: '900', letterSpacing: 1.5 }}>
+                  {activeRoom.roomCode}
+                </Text>
+                <Text style={{ color: '#94A3B8', fontSize: 12, textAlign: 'center' }}>
+                  Seed #{activeRoom.seed} · Friend scans QR or enters {activeRoom.roomCode} to play the exact same puzzle!
+                </Text>
+                <TouchableOpacity
+                  style={[styles.playBtn, { width: '100%', justifyContent: 'center', paddingVertical: 13 }]}
+                  onPress={() => {
+                    setRoomModalOpen(false);
+                    router.push(
+                      `/lifeos/arena/${activeRoom.gameSlug}?mode=room&seed=${activeRoom.seed}&roomId=${activeRoom.roomId}&roomCode=${activeRoom.roomCode}` as any
+                    );
+                  }}
+                >
+                  <Text style={styles.playBtnText}>Start Room Match</Text>
+                </TouchableOpacity>
+              </View>
+            ) : null}
+          </View>
+        </View>
+      </Modal>
+
+      <QrScannerModal
+        visible={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        onScanned={async (raw) => {
+          setScannerOpen(false);
+          const room = await arenaMultiplayerService.joinRoom(raw, roomGameSlug);
+          router.push(
+            `/lifeos/arena/${room.gameSlug}?mode=room&seed=${room.seed}&roomId=${room.roomId}&roomCode=${room.roomCode}` as any
+          );
+        }}
+      />
     </View>
   );
 }
@@ -187,64 +337,79 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   headerBadge: {
-    backgroundColor: 'rgba(0, 230, 153, 0.12)',
+    backgroundColor: 'rgba(16, 185, 129, 0.12)',
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: 'rgba(0, 230, 153, 0.25)',
+    borderColor: 'rgba(16, 185, 129, 0.25)',
   },
   headerBadgeText: {
-    color: '#00E699',
+    color: '#10B981',
     fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.5,
+    fontWeight: '700',
   },
   scrollContent: {
-    padding: 20,
+    padding: 18,
     paddingBottom: 60,
   },
   heroCard: {
-    backgroundColor: '#0F1829',
-    borderRadius: 20,
-    padding: 20,
+    backgroundColor: '#0E1523',
+    borderRadius: 16,
+    padding: 18,
     borderWidth: 1,
-    borderColor: 'rgba(99, 102, 241, 0.3)',
-    marginBottom: 20,
-  },
-  heroSub: {
-    color: '#818CF8',
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 1,
-    marginBottom: 4,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+    marginBottom: 18,
   },
   heroHeadline: {
     color: '#F8FAFC',
-    fontSize: 20,
-    fontWeight: '900',
+    fontSize: 19,
+    fontWeight: '800',
     marginBottom: 6,
   },
   heroDesc: {
     color: '#94A3B8',
     fontSize: 13,
-    lineHeight: 18,
+    lineHeight: 19,
+  },
+  heroActions: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 14,
+    flexWrap: 'wrap',
+  },
+  heroPrimaryBtn: {
+    flex: 1,
+    justifyContent: 'center',
+    backgroundColor: '#10B981',
+  },
+  heroSecondaryBtn: {
+    flex: 1,
+    justifyContent: 'center',
+    backgroundColor: '#162033',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  heroSecondaryBtnText: {
+    color: '#F8FAFC',
+    fontSize: 12.5,
+    fontWeight: '700',
   },
   filterRow: {
     gap: 8,
-    marginBottom: 20,
+    marginBottom: 18,
   },
   filterChip: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: '#0F1829',
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 10,
+    backgroundColor: '#0E1523',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: 'rgba(255, 255, 255, 0.07)',
   },
   filterChipActive: {
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
-    borderColor: '#00E699',
+    backgroundColor: 'rgba(16, 185, 129, 0.14)',
+    borderColor: '#10B981',
   },
   filterText: {
     color: '#94A3B8',
@@ -252,18 +417,18 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   filterTextActive: {
-    color: '#00E699',
+    color: '#10B981',
     fontWeight: '700',
   },
   gamesGrid: {
-    gap: 14,
+    gap: 12,
   },
   gameCard: {
-    backgroundColor: '#0F1829',
-    borderRadius: 20,
-    padding: 18,
+    backgroundColor: '#0E1523',
+    borderRadius: 16,
+    padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: 'rgba(255, 255, 255, 0.07)',
   },
   gameTopRow: {
     flexDirection: 'row',
@@ -326,23 +491,39 @@ const styles = StyleSheet.create({
   metaText: {
     color: '#64748B',
     fontSize: 12,
+    fontVariant: ['tabular-nums'],
   },
   highScoreText: {
     color: '#F59E0B',
     fontSize: 12,
     fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   playBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#00E699',
-    paddingHorizontal: 16,
+    backgroundColor: '#10B981',
+    paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 10,
   },
   playBtnText: {
-    color: '#070A11',
-    fontSize: 13,
-    fontWeight: '800',
+    color: '#06120E',
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(2, 6, 23, 0.85)',
+    justifyContent: 'flex-end',
+  },
+  modalSheet: {
+    backgroundColor: '#0F1829',
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    padding: 20,
+    paddingBottom: 32,
+    borderTopWidth: 1,
+    borderColor: 'rgba(0,230,153,0.22)',
   },
 });

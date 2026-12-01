@@ -55,6 +55,7 @@ class AppBlockerService : Service() {
       currentForeground = packageName
       lastForegroundPackage = packageName
       floatingHudManager.hide()
+      EyeProtectionOverlayManager.syncForForegroundPackage(this, packageName)
       clearBlock()
       return
     }
@@ -69,6 +70,7 @@ class AppBlockerService : Service() {
 
     if (foreground == packageName || foreground == "com.neuroninja.app" || foreground?.contains("neuroninja") == true) {
       floatingHudManager.hide()
+      EyeProtectionOverlayManager.syncForForegroundPackage(this, foreground)
       clearBlock()
       lastForegroundPackage = foreground
       return
@@ -97,6 +99,7 @@ class AppBlockerService : Service() {
         floatingHudManager.show(foreground!!)
       } else {
         floatingHudManager.hide()
+        EyeProtectionOverlayManager.syncForForegroundPackage(this, foreground)
       }
 
       lastForegroundPackage = foreground
@@ -193,6 +196,7 @@ class AppBlockerService : Service() {
 
     if (packageName == this.packageName) {
       floatingHudManager.hide()
+      EyeProtectionOverlayManager.syncForForegroundPackage(this, packageName)
       currentForeground = packageName
       lastForegroundPackage = packageName
       return
@@ -206,10 +210,12 @@ class AppBlockerService : Service() {
     if (!isBlocked(packageName)) {
       consumingSinceMs = 0L
       clearBlock()
+      currentForeground = packageName
       if (hudEnabled && isShortVideo) {
         floatingHudManager.show(packageName)
       } else {
         floatingHudManager.hide()
+        EyeProtectionOverlayManager.syncForForegroundPackage(this, packageName)
       }
       lastForegroundPackage = packageName
       return
@@ -293,10 +299,10 @@ class AppBlockerService : Service() {
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 
-    val iconRes = resources.getIdentifier("ic_notification_ninja", "drawable", packageName)
-    val smallIcon = if (iconRes != 0) iconRes else applicationInfo.icon
+    val smallIcon = NotificationBrandHelper.getSmallIconRes(this)
+    val largeIcon = NotificationBrandHelper.getLargeLogoBitmap(this)
 
-    val notification = NotificationCompat.Builder(this, BLOCKED_CHANNEL_ID)
+    val builder = NotificationCompat.Builder(this, BLOCKED_CHANNEL_ID)
       .setContentTitle(title)
       .setContentText(text)
       .setSmallIcon(smallIcon)
@@ -305,10 +311,13 @@ class AppBlockerService : Service() {
       .setTimeoutAfter(4000L)
       .setPriority(NotificationCompat.PRIORITY_HIGH)
       .setContentIntent(pendingIntent)
-      .build()
+
+    if (largeIcon != null) {
+      builder.setLargeIcon(largeIcon)
+    }
 
     val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-    manager.notify(BLOCKED_NOTIFICATION_ID, notification)
+    manager.notify(BLOCKED_NOTIFICATION_ID, builder.build())
   }
 
   private fun getAppScheme(): String {
@@ -421,13 +430,12 @@ class AppBlockerService : Service() {
   }
 
   private fun buildNotification(): Notification {
-    val iconRes = resources.getIdentifier("ic_notification_ninja", "drawable", packageName)
-    val smallIcon = if (iconRes != 0) iconRes else applicationInfo.icon
+    val smallIcon = NotificationBrandHelper.getSmallIconRes(this)
 
     val heldItems = SuppressedNotificationStore.getNotifications(this)
     val hasHeld = heldItems.isNotEmpty()
 
-    val title = "🛡️ NeuroNinja Focus Guard"
+    val title = "NeuroNinja Focus Guard"
     val text: String
     val pendingIntent: PendingIntent?
 
@@ -464,24 +472,7 @@ class AppBlockerService : Service() {
       } else null
     }
 
-    val largeIcon = try {
-      val drawable = packageManager.getApplicationIcon(packageName)
-      if (drawable is android.graphics.drawable.BitmapDrawable) {
-        drawable.bitmap
-      } else {
-        val bmp = android.graphics.Bitmap.createBitmap(
-          drawable.intrinsicWidth.coerceAtLeast(48),
-          drawable.intrinsicHeight.coerceAtLeast(48),
-          android.graphics.Bitmap.Config.ARGB_8888
-        )
-        val canvas = android.graphics.Canvas(bmp)
-        drawable.setBounds(0, 0, canvas.width, canvas.height)
-        drawable.draw(canvas)
-        bmp
-      }
-    } catch (e: Exception) {
-      null
-    }
+    val largeIcon = NotificationBrandHelper.getLargeLogoBitmap(this)
 
     val builder = NotificationCompat.Builder(this, CHANNEL_ID)
       .setContentTitle(title)

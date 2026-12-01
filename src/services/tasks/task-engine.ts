@@ -1,5 +1,4 @@
 import * as Notifications from 'expo-notifications';
-import { villainEngine } from '../villains/villain-engine';
 import { enqueueSyncItem } from '../sync/sync-engine';
 import {
   getDatabase,
@@ -436,8 +435,21 @@ export async function toggleTaskComplete(taskId: string): Promise<{
   });
 
   if (completing) {
-    // Strike active Daily & Weekly Villains!
-    void villainEngine.dealDamage('task', 40, existing.title).catch(() => {});
+    // Strike active Daily & Weekly Villains + queue canonical Realm event!
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const { realmEventEngine } = await import('../shinobi-realm/realm-event-engine');
+    void realmEventEngine
+      .emitAction({
+        dedupeKey: `task:${taskId}:${todayKey}`,
+        source: 'task',
+        sourceEntityId: taskId,
+        actionKey: 'task_complete',
+        actionLabel: existing.title,
+        baseAmount: 40,
+        domain: 'discipline',
+        verification: 'self',
+      })
+      .catch(() => {});
   }
 
   if (completing && existing.verifierType && existing.verifierType !== 'self' && existing.verifierId) {

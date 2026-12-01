@@ -1,5 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getDatabase } from '../database/database';
+import {
+  getUnsyncedWellbeingDays,
+  markWellbeingDaysSynced,
+  upsertWellbeingDays,
+  type WellbeingDayRecord,
+} from '../database/wellbeing-store';
 
 export interface CloudUserProfile {
   id: string;
@@ -297,6 +303,42 @@ class SyncEngine {
     this.currentState = 'idle';
     this.lastErrorMessage = undefined;
     this.notify();
+  }
+
+  public async deleteAccount(): Promise<{ success: boolean; error?: string }> {
+    const token = await AsyncStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+    const apiUrl = await this.getApiUrl();
+    let serverDeleted = false;
+    let errorMsg: string | undefined;
+
+    if (token) {
+      try {
+        const res = await fetch(`${apiUrl}/api/account/delete`, {
+          method: 'DELETE',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        });
+        serverDeleted = res.ok;
+        if (!res.ok) {
+          errorMsg = `Server returned ${res.status}`;
+        }
+      } catch (e: any) {
+        errorMsg = e?.message || 'Network unavailable';
+      }
+    }
+
+    await AsyncStorage.multiRemove([
+      STORAGE_KEYS.AUTH_TOKEN,
+      STORAGE_KEYS.USER_PROFILE,
+      STORAGE_KEYS.LAST_SYNCED_AT,
+    ]);
+    this.currentState = 'idle';
+    this.lastErrorMessage = undefined;
+    this.notify();
+
+    return { success: serverDeleted || !token, error: errorMsg };
   }
 
   // ─────────────────────────────────────────────────────────────
@@ -741,6 +783,58 @@ class SyncEngine {
       }
     } catch (err) {
       console.warn('[SyncEngine] Pull notes failed:', err);
+    }
+
+    await this.syncWellbeingData().catch(() => {});
+
+    try {
+      const { realmSyncService } = await import('../shinobi-realm/realm-sync-service');
+      await realmSyncService.flushPendingActions();
+    } catch {
+      // Non-fatal
+    }
+  }
+
+  /**
+   * Bidirectional sync of Digital Wellbeing daily stats & app timers with neuro_ninja_web.
+   */
+  public async syncWellbeingData(appTimers?: Record<string, unknown>): Promise<boolean> {
+    try {
+      const [token, apiUrl] = await Promise.all([this.getAuthToken(), this.getApiUrl()]);
+      if (!token || !apiUrl) return false;
+
+      const unsynced = await getUnsyncedWellbeingDays();
+      const headers = {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      };
+
+      if (unsynced.length > 0 || appTimers) {
+        const pushRes = await fetch(`${apiUrl}/api/wellbeing/sync`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            days: unsynced,
+            ...(appTimers ? { appTimers } : {}),
+          }),
+        });
+        if (pushRes.ok) {
+          await markWellbeingDaysSynced(unsynced.map((d) => d.dateKey));
+        }
+      }
+
+      const pullRes = await fetch(`${apiUrl}/api/wellbeing/sync`, { headers });
+      if (pullRes.ok) {
+        const json = await pullRes.json();
+        const remoteDays = (json?.data?.days ?? []) as WellbeingDayRecord[];
+        if (remoteDays.length > 0) {
+          await upsertWellbeingDays(remoteDays);
+        }
+      }
+      return true;
+    } catch (err) {
+      console.warn('[SyncEngine] syncWellbeingData failed:', err);
+      return false;
     }
   }
 }

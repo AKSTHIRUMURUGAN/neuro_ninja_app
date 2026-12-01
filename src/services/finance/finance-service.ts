@@ -464,6 +464,18 @@ export async function saveTransactionV2(t: Partial<FinanceTransaction>): Promise
       // ignore legacy mirror error
     }
 
+    try {
+      const { unifiedGamificationEngine } = await import('../gamification/unified-gamification-engine');
+      await unifiedGamificationEngine.awardDomainMastery('finance', 20, 15, {
+        id: 'badge_finance_newbie',
+        title: 'Finance Newbie',
+        description: 'Logged your first disciplined financial transaction.',
+        icon: 'cash-check',
+      });
+    } catch {
+      // ignore
+    }
+
     await db.runAsync(
       `INSERT INTO sync_outbox (outbox_id, entity_type, entity_id, action, payload_json, created_at, status)
        VALUES (?, 'finance_transaction', ?, 'UPSERT', ?, ?, 'pending')`,
@@ -1549,6 +1561,18 @@ export async function saveProfileV2(p: Partial<FinancialProfile>): Promise<Finan
       now
     );
   });
+
+  try {
+    const { unifiedGamificationEngine } = await import('../gamification/unified-gamification-engine');
+    await unifiedGamificationEngine.awardDomainMastery('finance', 30, 20, {
+      id: 'badge_budget_architect',
+      title: 'Budget Architect',
+      description: 'Configured your monthly financial guardrails.',
+      icon: 'shield-account',
+    });
+  } catch {
+    // ignore
+  }
 
   return updated;
 }

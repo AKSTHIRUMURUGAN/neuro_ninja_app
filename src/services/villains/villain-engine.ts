@@ -65,6 +65,17 @@ const DAILY_BOSS_ROSTER = [
     coinsBounty: 190,
     xpBounty: 420,
   },
+  {
+    name: 'Shadow Beast of Impulse',
+    title: 'Stalker of Midnight Feeds',
+    description: 'Strikes when willpower is tired, lunging with dark-rush dopamine cravings.',
+    avatarSymbol: 'wolf',
+    themeColor: '#9333EA',
+    element: 'focus' as const,
+    maxHp: 540,
+    coinsBounty: 185,
+    xpBounty: 410,
+  },
 ];
 
 class VillainEngine {
@@ -314,6 +325,7 @@ class VillainEngine {
     return {
       damageDealt: res.damageDealt,
       weaponMultiplier: res.weaponMultiplier,
+      isElementalCrit: res.isElementalCrit,
       dailyDefeated: res.dailyDefeated,
       weeklyDefeated: res.weeklyDefeated,
       dailyRemainingHp: daily?.currentHp ?? 0,
@@ -351,6 +363,131 @@ class VillainEngine {
     );
 
     return nextShield;
+  }
+
+  /**
+   * Repair Focus Shield using Soul Shards (2 shards -> +50 HP).
+   */
+  async repairShieldWithShards(
+    shardCost: number = 2,
+    restoreAmount: number = 50
+  ): Promise<{ success: boolean; shieldHp: number; soulShards: number }> {
+    const db = await getDatabase();
+    const player = await this.getPlayerRpgProfile();
+    if (player.soulShards < shardCost || player.shieldHp >= player.maxShieldHp) {
+      return {
+        success: false,
+        shieldHp: player.shieldHp,
+        soulShards: player.soulShards,
+      };
+    }
+
+    const nextShards = Math.max(0, player.soulShards - shardCost);
+    const nextShield = Math.min(player.maxShieldHp, player.shieldHp + restoreAmount);
+    const now = new Date().toISOString();
+
+    await db.withTransactionAsync(async () => {
+      await db.runAsync(
+        "INSERT OR REPLACE INTO lifeos_state (key, value_json, updated_at) VALUES ('player_soul_shards', ?, ?)",
+        [nextShards.toString(), now]
+      );
+      await db.runAsync(
+        "INSERT OR REPLACE INTO lifeos_state (key, value_json, updated_at) VALUES ('player_shield_hp', ?, ?)",
+        [nextShield.toString(), now]
+      );
+    });
+
+    return {
+      success: true,
+      shieldHp: nextShield,
+      soulShards: nextShards,
+    };
+  }
+
+  /**
+   * Fetch vanquished bosses & raid titans grouped for the Bestiary & Trophy Hall.
+   */
+  async getVanquishedBestiary(): Promise<
+    {
+      name: string;
+      title: string;
+      element: 'focus' | 'discipline' | 'mind' | 'vitality';
+      themeColor: string;
+      defeatsCount: number;
+      lastDefeatedAt: string;
+      trophyTitle?: string;
+      isWeekly: boolean;
+    }[]
+  > {
+    const db = await getDatabase();
+    const [dailyRows, weeklyRows] = await Promise.all([
+      db.getAllAsync<{
+        name: string;
+        title: string;
+        element: string;
+        theme_color: string;
+        created_at: string;
+      }>("SELECT name, title, element, theme_color, created_at FROM daily_villains WHERE status = 'defeated' ORDER BY created_at DESC"),
+      db.getAllAsync<{
+        name: string;
+        title: string;
+        element: string;
+        theme_color: string;
+        trophy_title: string;
+        created_at: string;
+      }>("SELECT name, title, element, theme_color, trophy_title, created_at FROM weekly_villains WHERE status = 'defeated' ORDER BY created_at DESC"),
+    ]);
+
+    const map = new Map<
+      string,
+      {
+        name: string;
+        title: string;
+        element: 'focus' | 'discipline' | 'mind' | 'vitality';
+        themeColor: string;
+        defeatsCount: number;
+        lastDefeatedAt: string;
+        trophyTitle?: string;
+        isWeekly: boolean;
+      }
+    >();
+
+    for (const r of weeklyRows) {
+      const existing = map.get(r.name);
+      if (existing) {
+        existing.defeatsCount += 1;
+      } else {
+        map.set(r.name, {
+          name: r.name,
+          title: r.title,
+          element: (r.element as any) || 'discipline',
+          themeColor: r.theme_color || '#DC2626',
+          defeatsCount: 1,
+          lastDefeatedAt: r.created_at,
+          trophyTitle: r.trophy_title,
+          isWeekly: true,
+        });
+      }
+    }
+
+    for (const r of dailyRows) {
+      const existing = map.get(r.name);
+      if (existing) {
+        existing.defeatsCount += 1;
+      } else {
+        map.set(r.name, {
+          name: r.name,
+          title: r.title,
+          element: (r.element as any) || 'focus',
+          themeColor: r.theme_color || '#EF4444',
+          defeatsCount: 1,
+          lastDefeatedAt: r.created_at,
+          isWeekly: false,
+        });
+      }
+    }
+
+    return Array.from(map.values());
   }
 
   /**

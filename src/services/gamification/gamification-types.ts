@@ -1,5 +1,30 @@
 export type ChestTier = 'bamboo' | 'jade' | 'shadow' | 'mythic';
 export type ChestStatus = 'unopened' | 'opened';
+export type DomainKey = 'finance' | 'health' | 'mind' | 'focus';
+
+export interface DomainMastery {
+  domain: DomainKey;
+  xp: number;
+  level: number;
+  rankTitle: string;
+  xpToNext: number;
+}
+
+export interface NinjaBadge {
+  badgeId: string;
+  domain: DomainKey | 'combat';
+  title: string;
+  description: string;
+  icon: string;
+  unlockedAt: string;
+}
+
+export interface CitadelBuffs {
+  defenseReductionPct: number;
+  bonusMaxStamina: number;
+  critBonusPct: number;
+  coinBonusPct: number;
+}
 
 export interface WeaponItem {
   weaponId: string;
@@ -33,6 +58,11 @@ export interface PlayerRpgState {
   soulShards: number;
   dailyDefeatedCount: number;
   weeklyDefeatedCount: number;
+  stamina: number;
+  maxStamina: number;
+  customName: string;
+  customAvatar: string;
+  citadelBuffs?: CitadelBuffs;
 }
 
 export interface PlayerChest {
@@ -92,6 +122,7 @@ export interface ClanRaidContribution {
 export interface CombatEventResult {
   damageDealt: number;
   weaponMultiplier: number;
+  isElementalCrit?: boolean;
   dailyDefeated: boolean;
   weeklyDefeated: boolean;
   dailyRemainingHp: number;

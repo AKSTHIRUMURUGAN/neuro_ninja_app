@@ -1,0 +1,102 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import { socialService, type SocialFeedItem } from '@/services/social/social-service';
+
+const REACTIONS: { type: 'cheer' | 'clap' | 'fire'; label: string }[] = [
+  { type: 'cheer', label: '🙌 Cheer' },
+  { type: 'fire', label: '🔥 Fire' },
+  { type: 'clap', label: '👏 Clap' },
+];
+
+export default function SocialActivityFeedScreen() {
+  const [loading, setLoading] = useState(true);
+  const [items, setItems] = useState<SocialFeedItem[]>([]);
+
+  const load = useCallback(async () => {
+    try {
+      const res = await socialService.getFeed();
+      if (res.ok && res.data?.items) setItems(res.data.items);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const react = async (activityId: string, type: 'cheer' | 'clap' | 'fire') => {
+    await socialService.sendReaction(activityId, type);
+    await load();
+  };
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <ScrollView contentContainerStyle={styles.container}>
+        <View style={styles.header}>
+          <Pressable onPress={() => router.back()} style={styles.backBtn}>
+            <MaterialCommunityIcons name="arrow-left" size={22} color="#F8FAFC" />
+          </Pressable>
+          <View>
+            <Text style={styles.eyebrow}>FRIEND ACTIVITY</Text>
+            <Text style={styles.title}>Privacy-Safe Feed</Text>
+          </View>
+        </View>
+
+        {loading ? (
+          <ActivityIndicator color="#38BDF8" style={{ marginTop: 32 }} />
+        ) : items.length === 0 ? (
+          <Text style={styles.sub}>No friend activity yet. Reactions never farm score.</Text>
+        ) : (
+          items.map((it) => (
+            <View key={it.activityId} style={styles.card}>
+              <Text style={styles.actor}>{it.actorName}</Text>
+              <Text style={styles.event}>
+                Completed {it.eventType.replace(/_/g, ' ')} ({String(it.safePayload?.category ?? 'focus')})
+              </Text>
+              <View style={styles.reactRow}>
+                {REACTIONS.map((r) => (
+                  <Pressable
+                    key={r.type}
+                    onPress={() => void react(it.activityId, r.type)}
+                    style={styles.reactBtn}
+                  >
+                    <Text style={styles.reactText}>
+                      {r.label} ({it.reactions?.filter((x) => x.type === r.type).length ?? 0})
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          ))
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: '#090D16' },
+  container: { padding: 16, gap: 12 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  backBtn: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#131A2A', alignItems: 'center', justifyContent: 'center' },
+  eyebrow: { color: '#38BDF8', fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
+  title: { color: '#F8FAFC', fontSize: 20, fontWeight: '800' },
+  sub: { color: '#94A3B8', fontSize: 13 },
+  card: { backgroundColor: '#111827', padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#1F2937', gap: 6 },
+  actor: { color: '#F8FAFC', fontSize: 15, fontWeight: '800' },
+  event: { color: '#94A3B8', fontSize: 13 },
+  reactRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  reactBtn: { backgroundColor: '#1E293B', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999 },
+  reactText: { color: '#E2E8F0', fontSize: 11, fontWeight: '700' },
+});

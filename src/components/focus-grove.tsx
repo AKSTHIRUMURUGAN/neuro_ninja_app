@@ -20,12 +20,12 @@ const GROVE_STORAGE_KEY = '@neuro_ninja_focus_grove_v1';
 export function FocusGrove() {
   const { showAlert, showToast } = useNinjaAlert();
   const [plants, setPlants] = useState<PlantRecord[]>([]);
-  const [focusCoins, setFocusCoins] = useState(120);
+  const [focusCoins, setFocusCoins] = useState(0);
   const [showArmory, setShowArmory] = useState(false);
 
   const refreshGrove = async () => {
     const settings = await loadNinjaSettings();
-    setFocusCoins(settings.focusCoins ?? 120);
+    setFocusCoins(settings.focusCoins ?? 0);
     try {
       const raw = await AsyncStorage.getItem(GROVE_STORAGE_KEY);
       if (raw) setPlants(JSON.parse(raw));
@@ -39,7 +39,7 @@ export function FocusGrove() {
     void (async () => {
       const settings = await loadNinjaSettings();
       if (!active) return;
-      setFocusCoins(settings.focusCoins ?? 120);
+      setFocusCoins(settings.focusCoins ?? 0);
       try {
         const raw = await AsyncStorage.getItem(GROVE_STORAGE_KEY);
         if (raw && active) setPlants(JSON.parse(raw));

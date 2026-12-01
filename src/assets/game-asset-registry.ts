@@ -44,7 +44,64 @@ export const NINJA_ANIMATIONS = {
     require('../../assets/game/v2/characters/ninja/victory/frame_04.png'),
     require('../../assets/game/v2/characters/ninja/victory/frame_05.png'),
   ] as ImageSourcePropType[],
+  energyAttack: [
+    require('../../assets/game/v2/characters/ninja/energy_attack/frame_00.png'),
+    require('../../assets/game/v2/characters/ninja/energy_attack/frame_01.png'),
+    require('../../assets/game/v2/characters/ninja/energy_attack/frame_02.png'),
+    require('../../assets/game/v2/characters/ninja/energy_attack/frame_03.png'),
+    require('../../assets/game/v2/characters/ninja/energy_attack/frame_04.png'),
+    require('../../assets/game/v2/characters/ninja/energy_attack/frame_05.png'),
+    require('../../assets/game/v2/characters/ninja/energy_attack/frame_06.png'),
+    require('../../assets/game/v2/characters/ninja/energy_attack/frame_07.png'),
+  ] as ImageSourcePropType[],
+  jumpAttack: [
+    require('../../assets/game/v2/characters/ninja/jump_attack/frame_00.png'),
+    require('../../assets/game/v2/characters/ninja/jump_attack/frame_01.png'),
+    require('../../assets/game/v2/characters/ninja/jump_attack/frame_02.png'),
+    require('../../assets/game/v2/characters/ninja/jump_attack/frame_03.png'),
+    require('../../assets/game/v2/characters/ninja/jump_attack/frame_04.png'),
+    require('../../assets/game/v2/characters/ninja/jump_attack/frame_05.png'),
+    require('../../assets/game/v2/characters/ninja/jump_attack/frame_06.png'),
+    require('../../assets/game/v2/characters/ninja/jump_attack/frame_07.png'),
+  ] as ImageSourcePropType[],
+  knockback: [
+    require('../../assets/game/v2/characters/ninja/knockback/frame_00.png'),
+    require('../../assets/game/v2/characters/ninja/knockback/frame_01.png'),
+    require('../../assets/game/v2/characters/ninja/knockback/frame_02.png'),
+    require('../../assets/game/v2/characters/ninja/knockback/frame_03.png'),
+    require('../../assets/game/v2/characters/ninja/knockback/frame_04.png'),
+    require('../../assets/game/v2/characters/ninja/knockback/frame_05.png'),
+    require('../../assets/game/v2/characters/ninja/knockback/frame_06.png'),
+    require('../../assets/game/v2/characters/ninja/knockback/frame_07.png'),
+  ] as ImageSourcePropType[],
+  shadowDash: [
+    require('../../assets/game/v2/characters/ninja/shadow_dash/frame_00.png'),
+    require('../../assets/game/v2/characters/ninja/shadow_dash/frame_01.png'),
+    require('../../assets/game/v2/characters/ninja/shadow_dash/frame_02.png'),
+    require('../../assets/game/v2/characters/ninja/shadow_dash/frame_03.png'),
+    require('../../assets/game/v2/characters/ninja/shadow_dash/frame_04.png'),
+    require('../../assets/game/v2/characters/ninja/shadow_dash/frame_05.png'),
+    require('../../assets/game/v2/characters/ninja/shadow_dash/frame_06.png'),
+    require('../../assets/game/v2/characters/ninja/shadow_dash/frame_07.png'),
+  ] as ImageSourcePropType[],
 };
+
+export const SCROLL_HYDRA_GIFS = {
+  roar: require('../../assets/game/NEW/28/Three-Headed Hydra Roar Animation.gif'),
+  reaction: require('../../assets/game/NEW/28/Four-Frame Hydra Reaction Animation.gif'),
+  defeat: require('../../assets/game/NEW/28/Three-Headed Hydra Defeat Animation.gif'),
+};
+
+export const NINJA_EMOJIS: ImageSourcePropType[] = [
+  require('../../assets/game/v2/emojis/frame_00.png'),
+  require('../../assets/game/v2/emojis/frame_01.png'),
+  require('../../assets/game/v2/emojis/frame_02.png'),
+  require('../../assets/game/v2/emojis/frame_03.png'),
+  require('../../assets/game/v2/emojis/frame_04.png'),
+  require('../../assets/game/v2/emojis/frame_05.png'),
+  require('../../assets/game/v2/emojis/frame_06.png'),
+  require('../../assets/game/v2/emojis/frame_07.png'),
+];
 
 export const SCROLL_HYDRA_ANIMATIONS = {
   master: require('../../assets/game/v2/enemies/scroll_hydra/scroll_hydra_master.png'),
@@ -167,37 +224,86 @@ export const UI_GAME_ICONS = {
   frame_legendary: require('../../assets/game/v2/ui/frame_legendary.png'),
   badge_mission: require('../../assets/game/v2/ui/badge_mission.png'),
   badge_boss: require('../../assets/game/v2/ui/badge_boss.png'),
+  icon_soul_shard: require('../../assets/game/v2/ui/icon_soul_shard.png'),
+  icon_shield_aura: require('../../assets/game/v2/ui/icon_shield_aura.png'),
+  icon_crit_slash: require('../../assets/game/v2/ui/icon_crit_slash.png'),
+  icon_elem_focus: require('../../assets/game/v2/ui/icon_elem_focus.png'),
+  icon_elem_vitality: require('../../assets/game/v2/ui/icon_elem_vitality.png'),
+  icon_elem_discipline: require('../../assets/game/v2/ui/icon_elem_discipline.png'),
 };
+
+export const BOSS_MASTER_SPRITES = {
+  chronos_eater: require('../../assets/game/v2/enemies/chronos_eater/chronos_master.png'),
+  slothmor: require('../../assets/game/v2/enemies/slothmor/slothmor_master.png'),
+  algo_siren: require('../../assets/game/v2/enemies/algo_siren/siren_master.png'),
+  stone_gorgon: require('../../assets/game/v2/enemies/stone_gorgon/gorgon_master.png'),
+  akuma_titan: require('../../assets/game/v2/enemies/akuma_titan/akuma_master.png'),
+  dopamine_imp: require('../../assets/game/v2/enemies/dopamine_imp/imp_master.png'),
+  scroll_hydra: require('../../assets/game/v2/enemies/scroll_hydra/scroll_hydra_master.png'),
+};
+
+export function getBossMasterSprite(bossName: string, isWeekly = false): ImageSourcePropType {
+  const n = bossName.toLowerCase();
+  if (n.includes('demon')) {
+    return DEMON_KING_ANIMATIONS.master;
+  }
+  if (n.includes('shadow') || n.includes('beast')) {
+    return SHADOW_BEAST_ANIMATIONS.master;
+  }
+  if (isWeekly || n.includes('akuma') || n.includes('colossus') || n.includes('devourer')) {
+    return BOSS_MASTER_SPRITES.akuma_titan;
+  }
+  if (n.includes('chronos') || n.includes('time')) return BOSS_MASTER_SPRITES.chronos_eater;
+  if (n.includes('sloth') || n.includes('bed')) return BOSS_MASTER_SPRITES.slothmor;
+  if (n.includes('siren') || n.includes('algorithm')) return BOSS_MASTER_SPRITES.algo_siren;
+  if (n.includes('gorgon') || n.includes('procrastination')) return BOSS_MASTER_SPRITES.stone_gorgon;
+  if (n.includes('imp')) return BOSS_MASTER_SPRITES.dopamine_imp;
+  return BOSS_MASTER_SPRITES.scroll_hydra;
+}
 
 export function getWeaponSpriteForId(weaponIdOrName: string): ImageSourcePropType {
   const k = weaponIdOrName.toLowerCase();
-  if (k.includes('kusanagi') || k.includes('dragon')) return WEAPON_ICONS.dragon_katana;
-  if (k.includes('muramasa') || k.includes('shadow')) return WEAPON_ICONS.shadow_katana;
-  if (k.includes('flowblade') || k.includes('icy')) return WEAPON_ICONS.icy_katana;
-  if (k.includes('kusarigama') || k.includes('bow')) return WEAPON_ICONS.shadow_bow;
-  if (k.includes('kunai')) return WEAPON_ICONS.wind_kunai;
+  if (k.includes('dragon') || k.includes('kusanagi')) return LEGENDARY_WEAPON_PACK.dragon_katana;
+  if (k.includes('frost') || k.includes('icy') || k.includes('flowblade')) return LEGENDARY_WEAPON_PACK.frost_blade;
+  if (k.includes('thunder')) return LEGENDARY_WEAPON_PACK.thunder_blade;
+  if (k.includes('phoenix')) return LEGENDARY_WEAPON_PACK.phoenix_blade;
+  if (k.includes('spear') || k.includes('celestial')) return LEGENDARY_WEAPON_PACK.celestial_spear;
+  if (k.includes('scythe') || k.includes('void')) return LEGENDARY_WEAPON_PACK.void_scythe;
+  if (k.includes('shadow') || k.includes('muramasa')) return LEGENDARY_WEAPON_PACK.shadow_blade;
+  if (k.includes('staff')) return LEGENDARY_WEAPON_PACK.spirit_staff;
+  if (k.includes('shuriken')) return CORE_WEAPON_PACK.shuriken;
+  if (k.includes('dual')) return CORE_WEAPON_PACK.dual_blades;
+  if (k.includes('chain') || k.includes('kusarigama')) return CORE_WEAPON_PACK.ninja_chain;
+  if (k.includes('scroll')) return CORE_WEAPON_PACK.magic_scroll;
+  if (k.includes('smoke') || k.includes('bomb')) return CORE_WEAPON_PACK.smoke_bomb;
+  if (k.includes('bow')) return CORE_WEAPON_PACK.bow_arrow;
+  if (k.includes('kunai')) return CORE_WEAPON_PACK.kunai;
   if (k.includes('hammer')) return WEAPON_ICONS.stone_hammer;
-  if (k.includes('staff')) return WEAPON_ICONS.light_staff;
   if (k.includes('gold')) return WEAPON_ICONS.golden_katana_sparkle;
   if (k.includes('silver')) return WEAPON_ICONS.silver_katana;
+  if (k.includes('katana')) return CORE_WEAPON_PACK.katana;
   return WEAPON_ICONS.wooden_katana;
 }
 
 export function getChestSpriteForTier(tier: string): ImageSourcePropType {
   switch (tier.toLowerCase()) {
     case 'mythic':
+    case 'mythical':
+      return CHEST_COLLECTION_V2.tiers.mythical;
     case 'legendary':
-      return CHEST_ASSETS.legendary_closed;
+      return CHEST_COLLECTION_V2.tiers.legendary;
+    case 'epic':
     case 'shadow':
     case 'magic':
-      return CHEST_ASSETS.magic_closed;
+      return CHEST_COLLECTION_V2.tiers.epic;
+    case 'rare':
     case 'jade':
     case 'gold':
-      return CHEST_ASSETS.gold_closed;
+      return CHEST_COLLECTION_V2.tiers.rare;
     case 'silver':
       return CHEST_ASSETS.silver_closed;
     default:
-      return CHEST_ASSETS.wooden_closed;
+      return CHEST_COLLECTION_V2.tiers.common;
   }
 }
 
@@ -233,3 +339,229 @@ export function getStoryChapterForLevel(level: number): {
     lore: 'Break endless scrolling loops with deep focus to push back the three-headed Scroll Hydra.',
   };
 }
+
+// ─── NEW/01 Sliced Bosses, Weapons & Chests ───────────────────────────────────
+
+export const DEMON_KING_ANIMATIONS = {
+  master: require('../../assets/game/v2/enemies/demon_king/demon_king_master.png'),
+  faces: {
+    angry: require('../../assets/game/v2/enemies/demon_king/faces/face_00.png'),
+    laugh: require('../../assets/game/v2/enemies/demon_king/faces/face_01.png'),
+    rage: require('../../assets/game/v2/enemies/demon_king/faces/face_02.png'),
+    smirk: require('../../assets/game/v2/enemies/demon_king/faces/face_03.png'),
+  },
+  idle: [
+    require('../../assets/game/v2/enemies/demon_king/idle/frame_00.png'),
+    require('../../assets/game/v2/enemies/demon_king/idle/frame_01.png'),
+    require('../../assets/game/v2/enemies/demon_king/idle/frame_02.png'),
+    require('../../assets/game/v2/enemies/demon_king/idle/frame_03.png'),
+  ] as ImageSourcePropType[],
+  walk: [
+    require('../../assets/game/v2/enemies/demon_king/walk/frame_00.png'),
+    require('../../assets/game/v2/enemies/demon_king/walk/frame_01.png'),
+    require('../../assets/game/v2/enemies/demon_king/walk/frame_02.png'),
+    require('../../assets/game/v2/enemies/demon_king/walk/frame_03.png'),
+    require('../../assets/game/v2/enemies/demon_king/walk/frame_04.png'),
+    require('../../assets/game/v2/enemies/demon_king/walk/frame_05.png'),
+  ] as ImageSourcePropType[],
+  attack: [
+    require('../../assets/game/v2/enemies/demon_king/attack/frame_00.png'),
+    require('../../assets/game/v2/enemies/demon_king/attack/frame_01.png'),
+    require('../../assets/game/v2/enemies/demon_king/attack/frame_02.png'),
+    require('../../assets/game/v2/enemies/demon_king/attack/frame_03.png'),
+    require('../../assets/game/v2/enemies/demon_king/attack/frame_04.png'),
+    require('../../assets/game/v2/enemies/demon_king/attack/frame_05.png'),
+  ] as ImageSourcePropType[],
+  special: [
+    require('../../assets/game/v2/enemies/demon_king/special/frame_00.png'),
+    require('../../assets/game/v2/enemies/demon_king/special/frame_01.png'),
+    require('../../assets/game/v2/enemies/demon_king/special/frame_02.png'),
+    require('../../assets/game/v2/enemies/demon_king/special/frame_03.png'),
+    require('../../assets/game/v2/enemies/demon_king/special/frame_04.png'),
+    require('../../assets/game/v2/enemies/demon_king/special/frame_05.png'),
+    require('../../assets/game/v2/enemies/demon_king/special/frame_06.png'),
+    require('../../assets/game/v2/enemies/demon_king/special/frame_07.png'),
+  ] as ImageSourcePropType[],
+  hit: [
+    require('../../assets/game/v2/enemies/demon_king/hit/frame_00.png'),
+    require('../../assets/game/v2/enemies/demon_king/hit/frame_01.png'),
+    require('../../assets/game/v2/enemies/demon_king/hit/frame_02.png'),
+    require('../../assets/game/v2/enemies/demon_king/hit/frame_03.png'),
+    require('../../assets/game/v2/enemies/demon_king/hit/frame_04.png'),
+    require('../../assets/game/v2/enemies/demon_king/hit/frame_05.png'),
+  ] as ImageSourcePropType[],
+  defeat: [
+    require('../../assets/game/v2/enemies/demon_king/defeat/frame_00.png'),
+    require('../../assets/game/v2/enemies/demon_king/defeat/frame_01.png'),
+    require('../../assets/game/v2/enemies/demon_king/defeat/frame_02.png'),
+    require('../../assets/game/v2/enemies/demon_king/defeat/frame_03.png'),
+    require('../../assets/game/v2/enemies/demon_king/defeat/frame_04.png'),
+    require('../../assets/game/v2/enemies/demon_king/defeat/frame_05.png'),
+    require('../../assets/game/v2/enemies/demon_king/defeat/frame_06.png'),
+    require('../../assets/game/v2/enemies/demon_king/defeat/frame_07.png'),
+  ] as ImageSourcePropType[],
+};
+
+export const SHADOW_BEAST_ANIMATIONS = {
+  master: require('../../assets/game/v2/enemies/shadow_beast/shadow_beast_master.png'),
+  faces: {
+    angry: require('../../assets/game/v2/enemies/shadow_beast/faces/face_00.png'),
+    roar: require('../../assets/game/v2/enemies/shadow_beast/faces/face_01.png'),
+    evilSmile: require('../../assets/game/v2/enemies/shadow_beast/faces/face_02.png'),
+    hurt: require('../../assets/game/v2/enemies/shadow_beast/faces/face_03.png'),
+  },
+  idle: [
+    require('../../assets/game/v2/enemies/shadow_beast/idle/frame_00.png'),
+    require('../../assets/game/v2/enemies/shadow_beast/idle/frame_01.png'),
+    require('../../assets/game/v2/enemies/shadow_beast/idle/frame_02.png'),
+    require('../../assets/game/v2/enemies/shadow_beast/idle/frame_03.png'),
+  ] as ImageSourcePropType[],
+  attack: [
+    require('../../assets/game/v2/enemies/shadow_beast/attack/frame_00.png'),
+    require('../../assets/game/v2/enemies/shadow_beast/attack/frame_01.png'),
+    require('../../assets/game/v2/enemies/shadow_beast/attack/frame_02.png'),
+    require('../../assets/game/v2/enemies/shadow_beast/attack/frame_03.png'),
+    require('../../assets/game/v2/enemies/shadow_beast/attack/frame_04.png'),
+    require('../../assets/game/v2/enemies/shadow_beast/attack/frame_05.png'),
+  ] as ImageSourcePropType[],
+  hit: [
+    require('../../assets/game/v2/enemies/shadow_beast/hit/frame_00.png'),
+    require('../../assets/game/v2/enemies/shadow_beast/hit/frame_01.png'),
+    require('../../assets/game/v2/enemies/shadow_beast/hit/frame_02.png'),
+    require('../../assets/game/v2/enemies/shadow_beast/hit/frame_03.png'),
+  ] as ImageSourcePropType[],
+  special: [
+    require('../../assets/game/v2/enemies/shadow_beast/special/frame_00.png'),
+    require('../../assets/game/v2/enemies/shadow_beast/special/frame_01.png'),
+    require('../../assets/game/v2/enemies/shadow_beast/special/frame_02.png'),
+    require('../../assets/game/v2/enemies/shadow_beast/special/frame_03.png'),
+    require('../../assets/game/v2/enemies/shadow_beast/special/frame_04.png'),
+  ] as ImageSourcePropType[],
+  defeat: [
+    require('../../assets/game/v2/enemies/shadow_beast/defeat/frame_00.png'),
+    require('../../assets/game/v2/enemies/shadow_beast/defeat/frame_01.png'),
+    require('../../assets/game/v2/enemies/shadow_beast/defeat/frame_02.png'),
+    require('../../assets/game/v2/enemies/shadow_beast/defeat/frame_03.png'),
+    require('../../assets/game/v2/enemies/shadow_beast/defeat/frame_04.png'),
+    require('../../assets/game/v2/enemies/shadow_beast/defeat/frame_05.png'),
+  ] as ImageSourcePropType[],
+};
+
+export const CORE_WEAPON_PACK = {
+  katana: require('../../assets/game/v2/weapons/core/wpn_katana.png'),
+  kunai: require('../../assets/game/v2/weapons/core/wpn_kunai.png'),
+  shuriken: require('../../assets/game/v2/weapons/core/wpn_shuriken.png'),
+  dual_blades: require('../../assets/game/v2/weapons/core/wpn_dual_blades.png'),
+  bow_arrow: require('../../assets/game/v2/weapons/core/wpn_bow_arrow.png'),
+  ninja_chain: require('../../assets/game/v2/weapons/core/wpn_ninja_chain.png'),
+  magic_scroll: require('../../assets/game/v2/weapons/core/wpn_magic_scroll.png'),
+  smoke_bomb: require('../../assets/game/v2/weapons/core/wpn_smoke_bomb.png'),
+};
+
+export const LEGENDARY_WEAPON_PACK = {
+  dragon_katana: require('../../assets/game/v2/weapons/legendary/wpn_dragon_katana.png'),
+  frost_blade: require('../../assets/game/v2/weapons/legendary/wpn_frost_blade.png'),
+  thunder_blade: require('../../assets/game/v2/weapons/legendary/wpn_thunder_blade.png'),
+  shadow_blade: require('../../assets/game/v2/weapons/legendary/wpn_shadow_blade.png'),
+  phoenix_blade: require('../../assets/game/v2/weapons/legendary/wpn_phoenix_blade.png'),
+  spirit_staff: require('../../assets/game/v2/weapons/legendary/wpn_spirit_staff.png'),
+  celestial_spear: require('../../assets/game/v2/weapons/legendary/wpn_celestial_spear.png'),
+  void_scythe: require('../../assets/game/v2/weapons/legendary/wpn_void_scythe.png'),
+  evolution: [
+    require('../../assets/game/v2/weapons/legendary/evolution/lv_00.png'),
+    require('../../assets/game/v2/weapons/legendary/evolution/lv_01.png'),
+    require('../../assets/game/v2/weapons/legendary/evolution/lv_02.png'),
+    require('../../assets/game/v2/weapons/legendary/evolution/lv_03.png'),
+  ] as ImageSourcePropType[],
+};
+
+export const WEAPON_ATTACK_ANIMATIONS = {
+  katanaAttack: [
+    require('../../assets/game/v2/characters/ninja/katana_attack/frame_00.png'),
+    require('../../assets/game/v2/characters/ninja/katana_attack/frame_01.png'),
+    require('../../assets/game/v2/characters/ninja/katana_attack/frame_02.png'),
+    require('../../assets/game/v2/characters/ninja/katana_attack/frame_03.png'),
+    require('../../assets/game/v2/characters/ninja/katana_attack/frame_04.png'),
+    require('../../assets/game/v2/characters/ninja/katana_attack/frame_05.png'),
+  ] as ImageSourcePropType[],
+  kunaiThrow: [
+    require('../../assets/game/v2/characters/ninja/kunai_throw/frame_00.png'),
+    require('../../assets/game/v2/characters/ninja/kunai_throw/frame_01.png'),
+    require('../../assets/game/v2/characters/ninja/kunai_throw/frame_02.png'),
+    require('../../assets/game/v2/characters/ninja/kunai_throw/frame_03.png'),
+    require('../../assets/game/v2/characters/ninja/kunai_throw/frame_04.png'),
+    require('../../assets/game/v2/characters/ninja/kunai_throw/frame_05.png'),
+  ] as ImageSourcePropType[],
+  shurikenThrow: [
+    require('../../assets/game/v2/characters/ninja/shuriken_throw/frame_00.png'),
+    require('../../assets/game/v2/characters/ninja/shuriken_throw/frame_01.png'),
+    require('../../assets/game/v2/characters/ninja/shuriken_throw/frame_02.png'),
+    require('../../assets/game/v2/characters/ninja/shuriken_throw/frame_03.png'),
+    require('../../assets/game/v2/characters/ninja/shuriken_throw/frame_04.png'),
+    require('../../assets/game/v2/characters/ninja/shuriken_throw/frame_05.png'),
+  ] as ImageSourcePropType[],
+  dualBladeCombo: [
+    require('../../assets/game/v2/characters/ninja/dual_blade_combo/frame_00.png'),
+    require('../../assets/game/v2/characters/ninja/dual_blade_combo/frame_01.png'),
+    require('../../assets/game/v2/characters/ninja/dual_blade_combo/frame_02.png'),
+    require('../../assets/game/v2/characters/ninja/dual_blade_combo/frame_03.png'),
+    require('../../assets/game/v2/characters/ninja/dual_blade_combo/frame_04.png'),
+    require('../../assets/game/v2/characters/ninja/dual_blade_combo/frame_05.png'),
+    require('../../assets/game/v2/characters/ninja/dual_blade_combo/frame_06.png'),
+    require('../../assets/game/v2/characters/ninja/dual_blade_combo/frame_07.png'),
+  ] as ImageSourcePropType[],
+  legendaryAttack: [
+    require('../../assets/game/v2/characters/ninja/legendary_attack/frame_00.png'),
+    require('../../assets/game/v2/characters/ninja/legendary_attack/frame_01.png'),
+    require('../../assets/game/v2/characters/ninja/legendary_attack/frame_02.png'),
+    require('../../assets/game/v2/characters/ninja/legendary_attack/frame_03.png'),
+    require('../../assets/game/v2/characters/ninja/legendary_attack/frame_04.png'),
+    require('../../assets/game/v2/characters/ninja/legendary_attack/frame_05.png'),
+  ] as ImageSourcePropType[],
+  ultimateSlash: [
+    require('../../assets/game/v2/characters/ninja/ultimate_slash/frame_00.png'),
+    require('../../assets/game/v2/characters/ninja/ultimate_slash/frame_01.png'),
+    require('../../assets/game/v2/characters/ninja/ultimate_slash/frame_02.png'),
+    require('../../assets/game/v2/characters/ninja/ultimate_slash/frame_03.png'),
+    require('../../assets/game/v2/characters/ninja/ultimate_slash/frame_04.png'),
+    require('../../assets/game/v2/characters/ninja/ultimate_slash/frame_05.png'),
+    require('../../assets/game/v2/characters/ninja/ultimate_slash/frame_06.png'),
+    require('../../assets/game/v2/characters/ninja/ultimate_slash/frame_07.png'),
+  ] as ImageSourcePropType[],
+  auras: [
+    require('../../assets/game/v2/characters/ninja/auras/aura_00.png'),
+    require('../../assets/game/v2/characters/ninja/auras/aura_01.png'),
+    require('../../assets/game/v2/characters/ninja/auras/aura_02.png'),
+    require('../../assets/game/v2/characters/ninja/auras/aura_03.png'),
+    require('../../assets/game/v2/characters/ninja/auras/aura_04.png'),
+    require('../../assets/game/v2/characters/ninja/auras/aura_05.png'),
+  ] as ImageSourcePropType[],
+};
+
+export const CHEST_COLLECTION_V2 = {
+  tiers: {
+    common: require('../../assets/game/v2/chests/new/chest_common.png'),
+    rare: require('../../assets/game/v2/chests/new/chest_rare.png'),
+    epic: require('../../assets/game/v2/chests/new/chest_epic.png'),
+    legendary: require('../../assets/game/v2/chests/new/chest_legendary.png'),
+    mythical: require('../../assets/game/v2/chests/new/chest_mythical.png'),
+  },
+  openingFrames: [
+    require('../../assets/game/v2/chests/new/opening/frame_00.png'),
+    require('../../assets/game/v2/chests/new/opening/frame_01.png'),
+    require('../../assets/game/v2/chests/new/opening/frame_02.png'),
+    require('../../assets/game/v2/chests/new/opening/frame_03.png'),
+  ] as ImageSourcePropType[],
+  rewardIcons: {
+    coins: require('../../assets/game/v2/ui/rewards/reward_coins.png'),
+    gems: require('../../assets/game/v2/ui/rewards/reward_gems.png'),
+    exp: require('../../assets/game/v2/ui/rewards/reward_exp.png'),
+    skillScroll: require('../../assets/game/v2/ui/rewards/reward_skill_scroll.png'),
+    hpPotion: require('../../assets/game/v2/ui/rewards/reward_hp_potion.png'),
+    energy: require('../../assets/game/v2/ui/rewards/reward_energy.png'),
+    key: require('../../assets/game/v2/ui/rewards/reward_key.png'),
+    starShard: require('../../assets/game/v2/ui/rewards/reward_star_shard.png'),
+    crown: require('../../assets/game/v2/ui/rewards/reward_crown.png'),
+    randomCard: require('../../assets/game/v2/ui/rewards/reward_random_card.png'),
+  },
+};

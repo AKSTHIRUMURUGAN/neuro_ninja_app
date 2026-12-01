@@ -150,10 +150,14 @@ export default function StoreScreen() {
           <Text style={styles.badge}>MERCH & ECO-IMPACT</Text>
           <Text style={styles.title}>Neuro Store</Text>
         </View>
-        <View style={styles.coinBalanceBox}>
-          <MaterialCommunityIcons name="circle-multiple" size={16} color="#00E699" />
+        <TouchableOpacity
+          style={styles.coinBalanceBox}
+          onPress={() => router.push('/lifeos/wallet' as any)}
+          activeOpacity={0.75}
+        >
+          <MaterialCommunityIcons name="circle-multiple" size={16} color="#10B981" />
           <Text style={styles.coinBalanceText}>{balance?.coins ?? 0}</Text>
-        </View>
+        </TouchableOpacity>
       </View>
 
       {/* Tabs */}

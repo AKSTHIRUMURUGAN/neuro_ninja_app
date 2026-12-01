@@ -41,9 +41,9 @@ export function calculateFocusScore(
   todayStat?: DailyStat,
   totalIntercepts: number = 0
 ): { score: number; label: string; color: string; description: string } {
-  const sot = todayStat?.totalScreenTimeMinutes ?? 192;
-  const intercepts = todayStat?.intercepts ?? totalIntercepts ?? 8;
-  const unlocks = todayStat?.phoneUnlocksCount ?? 42;
+  const sot = todayStat?.totalScreenTimeMinutes ?? 0;
+  const intercepts = todayStat?.intercepts ?? totalIntercepts ?? 0;
+  const unlocks = todayStat?.phoneUnlocksCount ?? 0;
 
   // Base score 100 minus penalty for excessive screen time & pickups + bonus for intercepts
   const screenTimePenalty = Math.min(60, (sot / 240) * 45); // up to 45 pts penalty
@@ -92,8 +92,7 @@ export function findPeakDistractionHour(hourlyMinutes?: number[]): {
   minutes: number;
 } {
   if (!hourlyMinutes || hourlyMinutes.length === 0) {
-    // Default peak afternoon 14:00 (2 PM)
-    return { hour: 14, label: '2:00 PM – 3:00 PM', minutes: 42 };
+    return { hour: 0, label: 'No data yet', minutes: 0 };
   }
 
   let maxHour = 0;
@@ -145,14 +144,7 @@ export function getCategoryBreakdown(
   }
 
   if (overallMin === 0) {
-    // Return standard realistic default mix
-    return [
-      { category: 'social', label: 'Social Media', color: '#8B5CF6', icon: 'account-group-outline', minutes: 68, percentage: 38 },
-      { category: 'video', label: 'Entertainment', color: '#EF4444', icon: 'play-circle-outline', minutes: 54, percentage: 30 },
-      { category: 'messaging', label: 'Messaging', color: '#10B981', icon: 'chat-processing-outline', minutes: 32, percentage: 18 },
-      { category: 'browser', label: 'Browsing', color: '#F59E0B', icon: 'compass-outline', minutes: 16, percentage: 9 },
-      { category: 'productivity', label: 'Productivity', color: '#3B82F6', icon: 'briefcase-check-outline', minutes: 10, percentage: 5 },
-    ];
+    return [];
   }
 
   return Object.entries(totals)

@@ -77,6 +77,7 @@ export interface CombatLog {
 export interface DamageResult {
   damageDealt: number;
   weaponMultiplier: number;
+  isElementalCrit?: boolean;
   dailyDefeated: boolean;
   weeklyDefeated: boolean;
   dailyRemainingHp: number;
@@ -84,4 +85,15 @@ export interface DamageResult {
   coinsEarned: number;
   xpEarned: number;
   lootItem?: string;
+}
+
+export interface BestiaryEntry {
+  name: string;
+  title: string;
+  element: 'focus' | 'discipline' | 'mind' | 'vitality';
+  themeColor: string;
+  defeatsCount: number;
+  lastDefeatedAt: string;
+  trophyTitle?: string;
+  isWeekly: boolean;
 }

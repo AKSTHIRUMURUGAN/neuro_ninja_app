@@ -6,8 +6,10 @@ import {
   TouchableOpacity,
   ScrollView,
   AppState,
+  Image,
   type AppStateStatus,
 } from 'react-native';
+import { NINJA_EMOJIS } from '../../assets/game-asset-registry';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -23,7 +25,7 @@ import { useNinjaAlert } from '../../context/ninja-alert-context';
 
 export default function StudyChamberScreen() {
   const router = useRouter();
-  const { title = 'Multiplayer Study Chamber', hostName = 'Kota Sensei' } = useLocalSearchParams<{
+  const { title = 'Multiplayer Study Chamber', hostName = 'Host' } = useLocalSearchParams<{
     title: string;
     hostName: string;
   }>();
@@ -31,22 +33,7 @@ export default function StudyChamberScreen() {
 
   const [cycle, setCycle] = useState<StudyLoungeCycleState>(getSynchronizedLoungeCycle());
   const [participants, setParticipants] = useState<LoungeParticipant[]>(getInitialLoungeParticipants());
-  const [breaches, setBreaches] = useState<LoungeBreachLog[]>([
-    {
-      id: 'b1',
-      userName: 'Dr. Arya',
-      timestamp: '12m ago',
-      message: 'Completed 25m Focus Block without distraction',
-      durationFocused: '25m',
-    },
-    {
-      id: 'b2',
-      userName: 'Alex H.',
-      timestamp: '4m ago',
-      message: 'Breached focus: opened Instagram during study sprint',
-      durationFocused: '14m',
-    },
-  ]);
+  const [breaches, setBreaches] = useState<LoungeBreachLog[]>([]);
 
   // AppState listener to detect focus exit/breach
   const appStateRef = useRef<AppStateStatus>((AppState.currentState ?? 'active') as AppStateStatus);
@@ -181,10 +168,10 @@ export default function StudyChamberScreen() {
           <Text style={styles.sectionHeader}>Cheer Room Peers</Text>
           <View style={styles.cheerRow}>
             {[
-              { emoji: '🔥', label: 'Fire' },
-              { emoji: '👏', label: 'Bravo' },
-              { emoji: '☕', label: 'Chai' },
-              { emoji: '⚡', label: 'Focus' },
+              { emoji: '🔥', label: 'Fire', idx: 1 },
+              { emoji: '👏', label: 'Bravo', idx: 5 },
+              { emoji: '😄', label: 'Hype', idx: 0 },
+              { emoji: '⚡', label: 'Focus', idx: 2 },
             ].map((c) => (
               <TouchableOpacity
                 key={c.label}
@@ -192,7 +179,11 @@ export default function StudyChamberScreen() {
                 onPress={() => void handleSendCheer(c.emoji, c.label)}
                 activeOpacity={0.7}
               >
-                <Text style={styles.cheerEmoji}>{c.emoji}</Text>
+                <Image
+                  source={NINJA_EMOJIS[c.idx]}
+                  style={{ width: 28, height: 28, marginBottom: 4 }}
+                  resizeMode="contain"
+                />
                 <Text style={styles.cheerLabel}>{c.label}</Text>
               </TouchableOpacity>
             ))}
@@ -447,15 +438,17 @@ const styles = StyleSheet.create({
     color: '#F8FAFC',
   },
   roleHost: {
-    backgroundColor: 'rgba(129, 140, 248, 0.2)',
+    backgroundColor: '#162033',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
   },
   roleHostText: {
-    fontSize: 9,
-    fontWeight: '800',
-    color: '#818CF8',
+    fontSize: 9.5,
+    fontWeight: '700',
+    color: '#94A3B8',
   },
   participantSub: {
     fontSize: 11,
@@ -468,24 +461,24 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   statusFocused: {
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
+    backgroundColor: 'rgba(16, 185, 129, 0.14)',
   },
   statusResting: {
-    backgroundColor: 'rgba(56, 189, 248, 0.15)',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
   },
   statusBreached: {
     backgroundColor: 'rgba(239, 68, 68, 0.15)',
   },
   statusBadgeText: {
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   breachSection: {
-    backgroundColor: '#0F1829',
-    borderRadius: 16,
+    backgroundColor: '#0E1523',
+    borderRadius: 14,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: 'rgba(255, 255, 255, 0.07)',
   },
   breachCard: {
     flexDirection: 'row',

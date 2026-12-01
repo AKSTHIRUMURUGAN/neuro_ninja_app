@@ -15,9 +15,14 @@ import { useRouter, useFocusEffect } from 'expo-router';
 
 import { useNinja } from '../../context/ninja-context';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
+import { BrandLogo } from '../../components/ui/brand-logo';
 import { NinjaPalette } from '../../constants/theme';
 import { NinjaCompanion } from '../../components/ninja-companion';
 import { LifeOSTodayBrief } from '../../components/lifeos/today-brief';
+import { NinjaHudBar } from '../../components/ui/ninja-hud-bar';
+import { NinjaPressable } from '../../components/ui/ninja-pressable';
+import { unifiedGamificationEngine } from '../../services/gamification/unified-gamification-engine';
+import { walletService } from '../../services/wallet/wallet-service';
 
 export default function DojoScreen() {
   const router = useRouter();
@@ -30,6 +35,36 @@ export default function DojoScreen() {
     toggleShield,
     relockNow,
   } = useNinja();
+
+  const [rpgUnified, setRpgUnified] = React.useState<{
+    level: number;
+    belt: string;
+    coins: number;
+    stamina: number;
+    maxStamina: number;
+  } | null>(null);
+
+  useFocusEffect(
+    React.useCallback(() => {
+      let active = true;
+      void Promise.all([
+        unifiedGamificationEngine.getPlayerRpgState(),
+        walletService.getBalance(),
+      ]).then(([rpg, bal]) => {
+        if (!active) return;
+        setRpgUnified({
+          level: rpg.playerLevel,
+          belt: rpg.ninjaBelt,
+          coins: bal.coins,
+          stamina: rpg.stamina,
+          maxStamina: rpg.maxStamina,
+        });
+      });
+      return () => {
+        active = false;
+      };
+    }, [])
+  );
 
   // Android hardware back & edge swipe back from Dojo root ALWAYS returns to Ghost Launcher
   useFocusEffect(
@@ -88,11 +123,7 @@ export default function DojoScreen() {
               onPress={() => router.replace('/focus/ghost-launcher' as any)}
               activeOpacity={0.7}
             >
-              <Image
-                source={require('@/assets/images/logo.png')}
-                style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: NinjaPalette.emerald }}
-                resizeMode="contain"
-              />
+              <BrandLogo size={44} borderColor={NinjaPalette.emerald} />
             </TouchableOpacity>
             <View>
               <Text style={styles.rankBadge}>NINJA DISCIPLINE</Text>
@@ -124,6 +155,9 @@ export default function DojoScreen() {
           </View>
         </View>
 
+        {/* Global RPG Top HUD: Avatar/Level/XP -> Profile, Coins -> Wallet, Stones -> Citadel, Swords -> Bosses */}
+        <NinjaHudBar />
+
         {/* Temporary Unlock Active Banner */}
         {isUnlocked && (
           <View style={styles.unlockBanner}>
@@ -142,10 +176,14 @@ export default function DojoScreen() {
           </View>
         )}
 
-        {/* Regain Parity: Kage Sensei Digital Companion */}
+        {/* Regain Parity: Kage Sensei Digital Companion (Unified RPG State) */}
         <NinjaCompanion
           interceptsCount={settings.totalInterceptsCount}
-          totalFocusCoins={settings.focusCoins ?? 120}
+          totalFocusCoins={rpgUnified?.coins ?? settings.focusCoins ?? 0}
+          playerLevel={rpgUnified?.level}
+          ninjaBelt={rpgUnified?.belt}
+          stamina={rpgUnified?.stamina}
+          maxStamina={rpgUnified?.maxStamina}
         />
 
         {/* LifeOS Today Dashboard Brief */}
@@ -247,6 +285,46 @@ export default function DojoScreen() {
         </TouchableOpacity>
 
         {/* Ninja Ecosystem Arsenal Grid */}
+        {/* Shinobi World Connected Strip */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Shinobi World</Text>
+        </View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 8, marginBottom: 20 }}
+        >
+          {[
+            { label: 'Boss Battles', route: '/lifeos/villains', icon: 'sword-cross' as const },
+            { label: 'Ninja Citadel', route: '/lifeos/castle', icon: 'castle' as const },
+            { label: 'Dojo Forge', route: '/lifeos/forge', icon: 'anvil' as const },
+            { label: 'Shadow Clan', route: '/lifeos/friends', icon: 'account-group' as const },
+            { label: 'Shinobi Profile', route: '/lifeos/profile', icon: 'ninja' as const },
+            { label: 'Focus Wallet', route: '/lifeos/wallet', icon: 'cash-multiple' as const },
+          ].map((item) => (
+            <NinjaPressable
+              key={item.route}
+              onPress={() => router.push(item.route as any)}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                backgroundColor: '#0E1523',
+                borderRadius: 12,
+                paddingHorizontal: 12,
+                paddingVertical: 9,
+                borderWidth: 1,
+                borderColor: 'rgba(255, 255, 255, 0.08)',
+              }}
+            >
+              <MaterialCommunityIcons name={item.icon} size={15} color={NinjaPalette.emerald} />
+              <Text style={{ color: '#F8FAFC', fontSize: 12.5, fontWeight: '700' }}>
+                {item.label}
+              </Text>
+            </NinjaPressable>
+          ))}
+        </ScrollView>
+
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Ninja Arsenal & Modules</Text>
         </View>
@@ -506,22 +584,20 @@ const styles = StyleSheet.create({
   },
   shieldOrbArmed: {
     backgroundColor: NinjaPalette.emerald,
-    shadowColor: NinjaPalette.emerald,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.7,
-    shadowRadius: 25,
-    elevation: 15,
+    borderWidth: 2,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
+    elevation: 6,
   },
   shieldOrbDisarmed: {
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
+    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
   },
   shieldStatusText: {
-    fontSize: 20,
-    fontWeight: '900',
+    fontSize: 19,
+    fontWeight: '800',
     color: NinjaPalette.textPrimary,
-    letterSpacing: 1.5,
+    letterSpacing: 0.5,
     marginBottom: 6,
   },
   shieldSubtext: {
@@ -578,32 +654,33 @@ const styles = StyleSheet.create({
   },
   arsenalCard: {
     width: '48%',
-    backgroundColor: '#0F1829',
-    borderRadius: 18,
+    backgroundColor: '#0E1523',
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    padding: 16,
+    borderColor: 'rgba(255, 255, 255, 0.07)',
+    padding: 15,
   },
   card: {
     flex: 1,
-    backgroundColor: '#0F1829',
-    borderRadius: 18,
+    backgroundColor: '#0E1523',
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    padding: 16,
+    borderColor: 'rgba(255, 255, 255, 0.07)',
+    padding: 15,
   },
   cardIconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: 'rgba(16, 185, 129, 0.1)',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
   },
   cardNumber: {
     fontSize: 22,
-    fontWeight: '900',
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
     color: NinjaPalette.textPrimary,
     marginBottom: 2,
   },

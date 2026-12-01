@@ -1,6 +1,4 @@
 import { getDatabase } from '../database/database';
-import { walletService } from '../wallet/wallet-service';
-import { villainEngine } from '../villains/villain-engine';
 import type {
   VerificationProof,
   VerificationProofStatus,
@@ -110,20 +108,21 @@ class VerificationEngine {
       [now, coinsReward, proofId]
     );
 
-    // Reward wallet
-    await walletService.creditCoins(
-      coinsReward,
-      xpReward,
-      'habit',
-      `Social Proof Verified by ${verifierName}`,
-      proofId
-    );
-
-    // Damage villains
+    // Single canonical reward & villain damage (deduplicated by proofId)
     try {
-      await villainEngine.dealDamage('habit', 75, `Verified Social Proof (${verifierName})`);
+      const { realmEventEngine } = await import('../shinobi-realm/realm-event-engine');
+      await realmEventEngine.emitAction({
+        dedupeKey: `verification:${proofId}`,
+        source: 'verification',
+        sourceEntityId: proofId,
+        actionKey: 'social_proof_verified',
+        actionLabel: `Verified Social Proof (${verifierName})`,
+        baseAmount: 75,
+        domain: 'discipline',
+        verification: 'peer',
+      });
     } catch (e) {
-      console.warn('[VerificationEngine] villain damage error:', e);
+      console.warn('[VerificationEngine] realm event error:', e);
     }
   }
 

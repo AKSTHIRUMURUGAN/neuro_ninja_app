@@ -343,7 +343,7 @@ export default function BattleArenaSection() {
                       <Text style={styles.pSub}>Score: {p.score} pts · Status: {p.status}</Text>
                     </View>
                     <View style={styles.pBadge}>
-                      <Text style={styles.pBadgeText}>Lvl {p.level || 13}</Text>
+                      <Text style={styles.pBadgeText}>Lvl {p.level || 1}</Text>
                     </View>
                   </View>
                 ))}

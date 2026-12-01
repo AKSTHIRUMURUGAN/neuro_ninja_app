@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -9,27 +9,42 @@ import {
   Modal,
   TextInput,
   ActivityIndicator,
+  AppState,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
+import * as Clipboard from 'expo-clipboard';
 
 import { blockerEngine } from '../../services/blocker/blocker-engine';
+import { useNinja } from '../../context/ninja-context';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
+import { TOP_10_DNS_PRESETS, type DnsPreset } from '../../constants/dns-presets';
 import type { GuardianStats } from 'expo-app-blocker';
 
 export default function SafeInternetGuardianScreen() {
   const router = useRouter();
+  const { settings, setAndroidSelection } = useNinja();
   const { showToast } = useNinjaAlert();
 
   const [isVpnActive, setIsVpnActive] = useState<boolean>(false);
+  const [selectedPreset, setSelectedPreset] = useState<DnsPreset>(() => {
+    const current = blockerEngine.getGuardianDnsServer();
+    return (
+      TOP_10_DNS_PRESETS.find((p) => p.primaryIp === current.primaryIp) ||
+      TOP_10_DNS_PRESETS[0]
+    );
+  });
+  const [privateDns, setPrivateDns] = useState(() => blockerEngine.getPrivateDnsStatus());
   const [stats, setStats] = useState<GuardianStats>({
     isActive: false,
     threatsBlocked: 0,
     adsBlocked: 0,
     totalQueries: 0,
   });
+
+  const isSettingsLocked = settings.androidBlockedPackages.includes('com.android.settings');
 
   // Filter Categories
   const [blockAdult, setBlockAdult] = useState<boolean>(true);
@@ -47,11 +62,13 @@ export default function SafeInternetGuardianScreen() {
   // Test simulation state
   const [isTesting, setIsTesting] = useState<boolean>(false);
   const [testResult, setTestResult] = useState<string | null>(null);
+  const awaitingVpnAuthRef = useRef<boolean>(false);
 
   const refreshState = useCallback(async () => {
     try {
       const active = await blockerEngine.isGuardianVpnActive();
       setIsVpnActive(active);
+      setPrivateDns(blockerEngine.getPrivateDnsStatus());
       const st = await blockerEngine.getGuardianStats();
       if (st) {
         setStats(st);
@@ -81,10 +98,25 @@ export default function SafeInternetGuardianScreen() {
     const interval = setInterval(() => {
       void update();
     }, 2000);
+    const appStateSub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        void (async () => {
+          if (awaitingVpnAuthRef.current) {
+            awaitingVpnAuthRef.current = false;
+            const prepared = blockerEngine.prepareGuardianVpn();
+            if (prepared && !blockerEngine.isGuardianVpnActive()) {
+              blockerEngine.startGuardianVpn();
+            }
+          }
+          await update();
+        })();
+      }
+    });
     return () => {
       isMounted = false;
       clearTimeout(timer);
       clearInterval(interval);
+      appStateSub.remove();
     };
   }, []);
 
@@ -108,17 +140,18 @@ export default function SafeInternetGuardianScreen() {
             setIsVpnActive(true);
             showToast({
               title: 'Shield Activated',
-              message: 'Local DNS firewall routing through Cloudflare Family 1.1.1.3.',
+              message: `DNS firewall routing via ${selectedPreset.name} (${selectedPreset.primaryIp}).`,
               type: 'success',
               icon: 'shield-check',
             });
           }
         } else {
+          awaitingVpnAuthRef.current = true;
           showToast({
-            title: 'Permission Required',
-            message: 'Please authorize Android VPN configuration to enable DNS protection.',
-            type: 'warning',
-            icon: 'alert-circle',
+            title: 'Tap OK to Allow VPN',
+            message: 'Safe Internet will start automatically once you approve the Android dialog.',
+            type: 'info',
+            icon: 'shield-lock-outline',
           });
         }
       }
@@ -139,21 +172,79 @@ export default function SafeInternetGuardianScreen() {
     blockerEngine.setGuardianCategoryConfigs(a, m, t, v);
   };
 
+  const handleSelectDnsPreset = async (preset: DnsPreset) => {
+    await Haptics.selectionAsync();
+    setSelectedPreset(preset);
+    blockerEngine.setGuardianDnsServer(preset.primaryIp, preset.secondaryIp, preset.name);
+    if (isVpnActive) {
+      await blockerEngine.stopGuardianVpn();
+      await new Promise((r) => setTimeout(r, 250));
+      await blockerEngine.startGuardianVpn();
+    }
+    showToast({
+      title: `${preset.name} Selected`,
+      message: `${preset.primaryIp} · ${preset.dotHostname}`,
+      type: 'success',
+      icon: 'shield-check',
+    });
+  };
+
+  const handleCopyAndOpenPrivateDns = async () => {
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    await Clipboard.setStringAsync(selectedPreset.dotHostname);
+    blockerEngine.openPrivateDnsSettings();
+    showToast({
+      title: 'Copied Private DNS Hostname',
+      message: `${selectedPreset.dotHostname} copied. Paste in Network > Private DNS.`,
+      type: 'info',
+      icon: 'content-copy',
+    });
+  };
+
+  const handleToggleSettingsLock = async (lock: boolean) => {
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const current = new Set(settings.androidBlockedPackages);
+    if (lock) current.add('com.android.settings');
+    else current.delete('com.android.settings');
+    await setAndroidSelection(Array.from(current));
+    showToast({
+      title: lock ? 'System Settings Sealed' : 'System Settings Unlocked',
+      message: lock
+        ? 'Kids cannot change Private DNS or VPN without NeuroNinja PIN.'
+        : 'Android Settings can now be opened freely.',
+      type: lock ? 'shield' : 'info',
+      icon: lock ? 'lock' : 'lock-open-outline',
+    });
+  };
+
   const handleSimulateTest = async () => {
     setIsTesting(true);
     setTestResult(null);
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
-    setTimeout(() => {
-      setIsTesting(false);
-      setTestResult('Intercepted: adult-content-sample.invalid to 0.0.0.0 (sub-12ms synthetic drop)');
+    try {
+      const [adultProbe, adProbe] = await Promise.all([
+        blockerEngine.verifyDnsBlocking('pornhub.com'),
+        blockerEngine.verifyDnsBlocking('doubleclick.net'),
+      ]);
+      const adultStatus = adultProbe.blocked
+        ? `BLOCKED (${adultProbe.resolvedIp || adultProbe.status})`
+        : `UNBLOCKED (${adultProbe.resolvedIp || 'resolved'})`;
+      const adStatus = adProbe.blocked
+        ? `BLOCKED (${adProbe.resolvedIp || adProbe.status})`
+        : `UNBLOCKED (${adProbe.resolvedIp || 'resolved'})`;
+      setTestResult(`pornhub.com → ${adultStatus}\ndoubleclick.net → ${adStatus}`);
       showToast({
-        title: 'Shield Test Passed',
-        message: 'Adult DNS threat synthetically nullified with 0 byte leak.',
-        type: 'success',
-        icon: 'shield-check',
+        title: adultProbe.blocked ? 'Safe Internet Verified' : 'DNS Probe Complete',
+        message: adultProbe.blocked
+          ? 'Adult & tracker domains are actively blocked at DNS level.'
+          : 'Enable VPN Shield or Private DNS (family.adguard-dns.com) to block.',
+        type: adultProbe.blocked ? 'success' : 'warning',
+        icon: adultProbe.blocked ? 'shield-check' : 'alert-circle',
       });
-    }, 600);
+    } finally {
+      setIsTesting(false);
+    }
   };
 
   const handleAddCustomDomain = async () => {
@@ -205,7 +296,10 @@ export default function SafeInternetGuardianScreen() {
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.backBtn}
-          onPress={() => router.back()}
+          onPress={() => {
+            if (router.canGoBack()) router.back();
+            else router.replace('/(tabs)' as any);
+          }}
           accessibilityLabel="Back"
         >
           <Ionicons name="arrow-back" size={20} color="#F8FAFC" />
@@ -243,8 +337,8 @@ export default function SafeInternetGuardianScreen() {
               </Text>
               <Text style={styles.heroDesc}>
                 {isVpnActive
-                  ? 'Cloudflare 1.1.1.3 Family Resolver • Sub-20ms DNS'
-                  : 'Tap below to activate device-wide malware & adult filtering'}
+                  ? `${selectedPreset.name} (${selectedPreset.primaryIp}) • Active`
+                  : `Default: ${selectedPreset.name} (${selectedPreset.primaryIp})`}
               </Text>
             </View>
           </View>
@@ -280,6 +374,111 @@ export default function SafeInternetGuardianScreen() {
             <Text style={styles.counterLabel}>Ads & Trackers</Text>
           </View>
         </View>
+
+        {/* Android Private DNS (Zero-Battery OS-Level DoT) + Anti-Bypass Lock */}
+        <Text style={styles.sectionHeader}>OS PRIVATE DNS &amp; ANTI-BYPASS</Text>
+        <View style={styles.safeSearchCard}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.catTitle}>Android Private DNS (DoT)</Text>
+              <Text style={styles.catDesc}>
+                {privateDns.isActive
+                  ? `Active: ${privateDns.serverName || 'Automatic'}`
+                  : `Recommended: ${selectedPreset.dotHostname}`}
+              </Text>
+            </View>
+            <View
+              style={{
+                backgroundColor: privateDns.isActive ? 'rgba(16,185,129,0.14)' : 'rgba(245,158,11,0.14)',
+                paddingHorizontal: 8,
+                paddingVertical: 4,
+                borderRadius: 8,
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: 10.5,
+                  fontWeight: '700',
+                  color: privateDns.isActive ? '#10B981' : '#F59E0B',
+                }}
+              >
+                {privateDns.isActive ? 'OS ACTIVE' : 'TAP TO SET'}
+              </Text>
+            </View>
+          </View>
+
+          <TouchableOpacity
+            style={[styles.testBtn, { marginBottom: 10 }]}
+            onPress={handleCopyAndOpenPrivateDns}
+            activeOpacity={0.75}
+          >
+            <Ionicons name="copy-outline" size={16} color="#10B981" />
+            <Text style={styles.testBtnText}>
+              Copy {selectedPreset.dotHostname} &amp; Open Settings
+            </Text>
+          </TouchableOpacity>
+
+          <View style={[styles.divider, { marginVertical: 6 }]} />
+
+          <View style={[styles.categoryRow, { paddingVertical: 4 }]}>
+            <View style={{ flex: 1, marginRight: 10 }}>
+              <Text style={styles.catTitle}>Lock Android Settings (Anti-Bypass)</Text>
+              <Text style={styles.catDesc}>
+                Seals Settings app behind PIN so kids cannot turn off Private DNS or VPN
+              </Text>
+            </View>
+            <Switch
+              value={isSettingsLocked}
+              onValueChange={handleToggleSettingsLock}
+              trackColor={{ false: '#1E293B', true: '#10B981' }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+        </View>
+
+        {/* Top 10 Proven Safety DNS Providers */}
+        <Text style={styles.sectionHeader}>TOP 10 PROVEN DNS PROVIDERS (1-CLICK)</Text>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ flexGrow: 0, marginBottom: 18 }}
+          contentContainerStyle={{ gap: 10, paddingRight: 12 }}
+        >
+          {TOP_10_DNS_PRESETS.map((preset) => {
+            const active = selectedPreset.id === preset.id;
+            return (
+              <TouchableOpacity
+                key={preset.id}
+                onPress={() => handleSelectDnsPreset(preset)}
+                activeOpacity={0.8}
+                style={{
+                  width: 205,
+                  backgroundColor: active ? 'rgba(16, 185, 129, 0.12)' : '#0E1523',
+                  borderRadius: 14,
+                  padding: 13,
+                  borderWidth: 1,
+                  borderColor: active ? '#10B981' : 'rgba(255, 255, 255, 0.08)',
+                }}
+              >
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                  <Text style={{ color: '#94A3B8', fontSize: 10.5, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
+                    #{preset.rank} · {preset.badge}
+                  </Text>
+                  {active && <Ionicons name="checkmark-circle" size={16} color="#10B981" />}
+                </View>
+                <Text style={{ color: '#F8FAFC', fontSize: 13.5, fontWeight: '800', marginBottom: 3 }} numberOfLines={1}>
+                  {preset.name}
+                </Text>
+                <Text style={{ color: '#10B981', fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'], marginBottom: 4 }}>
+                  {preset.primaryIp}
+                </Text>
+                <Text style={{ color: '#94A3B8', fontSize: 11, lineHeight: 15 }} numberOfLines={2}>
+                  {preset.blocks}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
 
         {/* Threat Categories Protection Switcher */}
         <Text style={styles.sectionHeader}>FILTER CATEGORIES</Text>
@@ -381,8 +580,8 @@ export default function SafeInternetGuardianScreen() {
           </View>
         </View>
 
-        {/* Test Protection Interactive Button */}
-        <Text style={styles.sectionHeader}>INTEGRITY SIMULATOR</Text>
+        {/* Live DNS Verification */}
+        <Text style={styles.sectionHeader}>LIVE DNS VERIFICATION</Text>
         <TouchableOpacity
           style={styles.testBtn}
           onPress={handleSimulateTest}
@@ -390,11 +589,11 @@ export default function SafeInternetGuardianScreen() {
           activeOpacity={0.7}
         >
           {isTesting ? (
-            <ActivityIndicator size="small" color="#00E699" />
+            <ActivityIndicator size="small" color="#10B981" />
           ) : (
             <>
-              <MaterialCommunityIcons name="shield-search" size={18} color="#00E699" />
-              <Text style={styles.testBtnText}>Test Synthetic DNS Intercept</Text>
+              <MaterialCommunityIcons name="shield-search" size={18} color="#10B981" />
+              <Text style={styles.testBtnText}>Verify Live DNS Blocking</Text>
             </>
           )}
         </TouchableOpacity>
@@ -699,15 +898,15 @@ const styles = StyleSheet.create({
   testBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#00E699',
+    color: '#10B981',
   },
   testResultBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: 'rgba(0, 230, 153, 0.08)',
+    backgroundColor: 'rgba(16, 185, 129, 0.08)',
     borderWidth: 1,
-    borderColor: 'rgba(0, 230, 153, 0.25)',
+    borderColor: 'rgba(16, 185, 129, 0.25)',
     borderRadius: 10,
     padding: 10,
     marginBottom: 20,
@@ -715,7 +914,7 @@ const styles = StyleSheet.create({
   testResultText: {
     flex: 1,
     fontSize: 11,
-    color: '#00E699',
+    color: '#10B981',
     fontWeight: '600',
   },
   modalOverlay: {
@@ -725,11 +924,11 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   modalBox: {
-    backgroundColor: '#0F1829',
-    borderRadius: 18,
+    backgroundColor: '#0E1523',
+    borderRadius: 16,
     padding: 18,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: 'rgba(255, 255, 255, 0.08)',
   },
   modalHeader: {
     flexDirection: 'row',
@@ -744,7 +943,7 @@ const styles = StyleSheet.create({
   },
   listTypeTabs: {
     flexDirection: 'row',
-    backgroundColor: '#1E293B',
+    backgroundColor: '#162033',
     borderRadius: 10,
     padding: 4,
     marginBottom: 14,
@@ -756,7 +955,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   listTabActive: {
-    backgroundColor: '#00E699',
+    backgroundColor: '#10B981',
   },
   listTabText: {
     fontSize: 11,
@@ -764,7 +963,7 @@ const styles = StyleSheet.create({
     color: '#94A3B8',
   },
   listTabTextActive: {
-    color: '#070A11',
+    color: '#06120E',
   },
   inputRow: {
     flexDirection: 'row',
@@ -773,7 +972,7 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    backgroundColor: '#1E293B',
+    backgroundColor: '#162033',
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -784,7 +983,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 10,
-    backgroundColor: '#00E699',
+    backgroundColor: '#10B981',
     alignItems: 'center',
     justifyContent: 'center',
   },

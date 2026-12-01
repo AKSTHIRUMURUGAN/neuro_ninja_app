@@ -1000,7 +1000,7 @@ export default function NeuroBodyScreen() {
                 <View>
                   <Text style={styles.vitalsTitle}>Anthropometric Lab</Text>
                   <Text style={styles.vitalsSubtitle}>
-                    Latest Weight: <Text style={{ color: '#00E699', fontWeight: 'bold' }}>{summary.latestMetric?.weightKg || 58} kg</Text>
+                    Latest Weight: <Text style={{ color: '#00E699', fontWeight: 'bold' }}>{summary.latestMetric?.weightKg ?? '--'} kg</Text>
                   </Text>
                 </View>
                 <TouchableOpacity style={styles.logVitalsTrigger} onPress={() => setShowMetricModal(true)}>
@@ -1013,13 +1013,13 @@ export default function NeuroBodyScreen() {
                 <View style={styles.vitalBadgePill}>
                   <Text style={styles.vitalBadgeLabel}>WHO BMI Index</Text>
                   <Text style={styles.vitalBadgeValue}>
-                    {summary.latestMetric?.bmi || 21.3} <Text style={{ fontSize: 11, color: '#10B981' }}>(Normal)</Text>
+                    {summary.latestMetric?.bmi ?? '--'}
                   </Text>
                 </View>
                 <View style={styles.vitalBadgePill}>
                   <Text style={styles.vitalBadgeLabel}>Waist-to-Height (WHtR)</Text>
                   <Text style={styles.vitalBadgeValue}>
-                    {summary.latestMetric?.whtr || 0.41} <Text style={{ fontSize: 11, color: '#10B981' }}>(Optimal &lt; 0.5)</Text>
+                    {summary.latestMetric?.whtr ?? '--'}
                   </Text>
                 </View>
               </View>
@@ -1028,15 +1028,15 @@ export default function NeuroBodyScreen() {
               <View style={styles.circumferenceGrid}>
                 <View style={styles.circItem}>
                   <Text style={styles.circLabel}>Waist</Text>
-                  <Text style={styles.circVal}>{summary.latestMetric?.waistCm || 68} cm</Text>
+                  <Text style={styles.circVal}>{summary.latestMetric?.waistCm ?? '--'} cm</Text>
                 </View>
                 <View style={styles.circItem}>
                   <Text style={styles.circLabel}>Hips</Text>
-                  <Text style={styles.circVal}>{summary.latestMetric?.hipsCm || 92} cm</Text>
+                  <Text style={styles.circVal}>{summary.latestMetric?.hipsCm ?? '--'} cm</Text>
                 </View>
                 <View style={styles.circItem}>
                   <Text style={styles.circLabel}>Chest</Text>
-                  <Text style={styles.circVal}>{summary.latestMetric?.chestCm || 86} cm</Text>
+                  <Text style={styles.circVal}>{summary.latestMetric?.chestCm ?? '--'} cm</Text>
                 </View>
               </View>
             </View>

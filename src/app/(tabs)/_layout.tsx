@@ -38,13 +38,15 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        animation: 'none',
         tabBarActiveTintColor: NinjaPalette.emerald,
         tabBarInactiveTintColor: NinjaPalette.textMuted,
         tabBarStyle: {
-          backgroundColor: '#070A11',
-          borderTopColor: 'rgba(255, 255, 255, 0.08)',
-          height: Platform.OS === 'ios' ? 88 : 70,
-          paddingBottom: Platform.OS === 'ios' ? 28 : 12,
+          backgroundColor: '#0B101B',
+          borderTopColor: 'rgba(255, 255, 255, 0.07)',
+          borderTopWidth: 1,
+          height: Platform.OS === 'ios' ? 88 : 64,
+          paddingBottom: Platform.OS === 'ios' ? 28 : 10,
           paddingTop: 8,
         },
         tabBarLabelStyle: {

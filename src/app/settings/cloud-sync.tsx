@@ -22,7 +22,7 @@ import {
 import { SyncAuthModal } from '../../components/sync/SyncAuthModal';
 
 export default function CloudSyncSettingsScreen() {
-  const { showToast } = useNinjaAlert();
+  const { showToast, showAlert } = useNinjaAlert();
   const { handleSmartBack } = useNinjaBack({
     fallbackRoute: '/(tabs)/settings',
   });
@@ -111,6 +111,44 @@ export default function CloudSyncSettingsScreen() {
     }
   };
 
+  const handleDeleteAccount = () => {
+    showAlert({
+      title: 'Delete Account & Cloud Data',
+      message:
+        'This permanently deletes your NeuroNinja cloud account, synced habits, tasks, and auth tokens. Local offline data on this device will also be disconnected. Continue?',
+      type: 'error',
+      buttons: [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete Permanently',
+          style: 'destructive',
+          onPress: () => {
+            void (async () => {
+              await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+              const res = await syncEngine.deleteAccount();
+              if (res.success) {
+                showToast({
+                  title: 'Account Deleted',
+                  message: 'Your cloud account and sync credentials have been removed.',
+                  type: 'success',
+                  icon: 'account-remove',
+                });
+              } else {
+                showToast({
+                  title: 'Local Session Cleared',
+                  message:
+                    'Local credentials removed. Visit https://neuroninja.vercel.app/account/delete to confirm server deletion.',
+                  type: 'info',
+                  icon: 'open-in-new',
+                });
+              }
+            })();
+          },
+        },
+      ],
+    });
+  };
+
   return (
     <SafeAreaView style={styles.safeArea}>
       {/* Header */}
@@ -184,7 +222,7 @@ export default function CloudSyncSettingsScreen() {
               </View>
               <View style={styles.profilePill}>
                 <MaterialCommunityIcons name="gold" size={14} color="#FBBF24" />
-                <Text style={styles.profilePillText}>{status.user.coins || 100} Coins</Text>
+                <Text style={styles.profilePillText}>{status.user.coins ?? 0} Coins</Text>
               </View>
               {status.user.provider && (
                 <View style={[styles.profilePill, styles.providerPill]}>
@@ -254,6 +292,15 @@ export default function CloudSyncSettingsScreen() {
             <Text style={styles.openWebBtnText}>https://neuroninja.vercel.app</Text>
             <MaterialCommunityIcons name="open-in-new" size={16} color="#00E699" />
           </TouchableOpacity>
+          {status.user ? (
+            <TouchableOpacity
+              style={[styles.openWebBtn, { marginTop: 10, borderColor: 'rgba(239, 68, 68, 0.35)' }]}
+              onPress={handleDeleteAccount}
+            >
+              <Text style={[styles.openWebBtnText, { color: '#F87171' }]}>Delete Account &amp; Cloud Data</Text>
+              <MaterialCommunityIcons name="account-remove-outline" size={16} color="#F87171" />
+            </TouchableOpacity>
+          ) : null}
         </View>
 
         {/* Server Endpoint Configuration */}

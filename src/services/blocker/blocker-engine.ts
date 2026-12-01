@@ -372,6 +372,50 @@ class BlockerEngine {
     ExpoAppBlocker.setDoomscrollAlertThresholds(minutes, scrolls);
   }
 
+  public setEyeShieldConfig(config: {
+    enabled: boolean;
+    mode: 'EYE_SAFE' | 'LOW_DOPAMINE';
+    intensity: number;
+    allAppChildMode: boolean;
+    autoOnScrollLimit: boolean;
+    scrollLimit: number;
+    limitScope?: 'session' | 'daily';
+  }): void {
+    ExpoAppBlocker.setEyeShieldConfig(config);
+  }
+
+  public getEyeShieldConfig(): {
+    enabled: boolean;
+    mode: 'EYE_SAFE' | 'LOW_DOPAMINE';
+    intensity: number;
+    allAppChildMode: boolean;
+    autoOnScrollLimit: boolean;
+    scrollLimit: number;
+    limitScope?: 'session' | 'daily';
+  } {
+    return ExpoAppBlocker.getEyeShieldConfig();
+  }
+
+  public openSystemGrayscaleSettings(): void {
+    ExpoAppBlocker.openSystemGrayscaleSettings();
+  }
+
+  public setStudyLockConfig(
+    enabled: boolean,
+    allowedPackages: string[],
+    durationMinutes = 30
+  ): void {
+    ExpoAppBlocker.setStudyLockConfig(enabled, allowedPackages, durationMinutes);
+  }
+
+  public getStudyLockConfig(): {
+    enabled: boolean;
+    allowedPackages: string[];
+    expiresAtMs: number;
+  } {
+    return ExpoAppBlocker.getStudyLockConfig();
+  }
+
   public openAccessibilitySettings(): void {
     if (Platform.OS === 'android') {
       ExpoAppBlocker.openAccessibilitySettings();
@@ -534,6 +578,120 @@ class BlockerEngine {
 
   public resetGuardianStats(): void {
     ExpoAppBlocker.resetGuardianStats();
+  }
+
+  public setGuardianDnsServer(primaryIp: string, secondaryIp: string, label: string): boolean {
+    try {
+      return Boolean((ExpoAppBlocker as any).setGuardianDnsServer?.(primaryIp, secondaryIp, label));
+    } catch {
+      return false;
+    }
+  }
+
+  public getGuardianDnsServer(): { primaryIp: string; secondaryIp: string; label: string } {
+    try {
+      const res = (ExpoAppBlocker as any).getGuardianDnsServer?.();
+      if (res && res.primaryIp) return res;
+    } catch {
+      // ignore
+    }
+    return {
+      primaryIp: '94.140.14.15',
+      secondaryIp: '94.140.15.16',
+      label: 'AdGuard DNS Family',
+    };
+  }
+
+  public getPrivateDnsStatus(): { supported: boolean; isActive: boolean; serverName: string } {
+    try {
+      const res = (ExpoAppBlocker as any).getPrivateDnsStatus?.();
+      if (res) return res;
+    } catch {
+      // ignore
+    }
+    return { supported: false, isActive: false, serverName: '' };
+  }
+
+  public openPrivateDnsSettings(): boolean {
+    try {
+      return Boolean((ExpoAppBlocker as any).openPrivateDnsSettings?.());
+    } catch {
+      return false;
+    }
+  }
+
+  public async verifyDnsBlocking(domain: string): Promise<{
+    domain: string;
+    resolvedIp: string;
+    blocked: boolean;
+    status: string;
+  }> {
+    try {
+      const res = await (ExpoAppBlocker as any).verifyDnsBlocking?.(domain);
+      if (res) return res;
+    } catch {
+      // ignore
+    }
+    return { domain, resolvedIp: '', blocked: false, status: 'unavailable' };
+  }
+
+  public async getWeeklyUsageStats(): Promise<
+    {
+      dateKey: string;
+      dayLabel: string;
+      totalMinutes: number;
+      unlocksCount: number;
+      totalOpens: number;
+      notificationsCount?: number;
+      apps: {
+        packageName: string;
+        name: string;
+        minutes: number;
+        opens: number;
+        notifications?: number;
+      }[];
+    }[]
+  > {
+    try {
+      const res = await (ExpoAppBlocker as any).getWeeklyUsageStats?.();
+      if (Array.isArray(res)) return res;
+    } catch {
+      // ignore
+    }
+    return [];
+  }
+
+  public async getAppDetailedStats(packageName: string): Promise<{
+    packageName: string;
+    daily: {
+      dateKey: string;
+      dayLabel: string;
+      minutes: number;
+      opens: number;
+      notifications: number;
+    }[];
+    hourlyToday: {
+      hour: number;
+      minutes: number;
+      opens: number;
+      notifications: number;
+    }[];
+  } | null> {
+    try {
+      const res = await (ExpoAppBlocker as any).getAppDetailedStats?.(packageName);
+      if (res && res.daily) return res;
+    } catch {
+      // ignore
+    }
+    return null;
+  }
+
+  public openAppNotificationSettings(packageName: string): boolean {
+    try {
+      return Boolean((ExpoAppBlocker as any).openAppNotificationSettings?.(packageName));
+    } catch {
+      return false;
+    }
   }
 
   public isSuppressAllNonVip(): boolean {

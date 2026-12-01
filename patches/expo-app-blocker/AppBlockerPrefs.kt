@@ -687,4 +687,155 @@ object AppBlockerPrefs {
 
   fun getActiveDareId(context: Context): String =
     get(context).getString(KEY_ACTIVE_DARE_ID, "") ?: ""
+
+  fun setEyeShieldEnabled(context: Context, enabled: Boolean) {
+    get(context).edit().putBoolean("eye_shield_enabled", enabled).apply()
+  }
+
+  fun isEyeShieldEnabled(context: Context): Boolean =
+    get(context).getBoolean("eye_shield_enabled", false)
+
+  fun setEyeShieldMode(context: Context, mode: String) {
+    get(context).edit().putString("eye_shield_mode", mode).apply()
+  }
+
+  fun getEyeShieldMode(context: Context): String =
+    get(context).getString("eye_shield_mode", "EYE_SAFE") ?: "EYE_SAFE"
+
+  fun setEyeShieldIntensity(context: Context, intensity: Int) {
+    get(context).edit().putInt("eye_shield_intensity", intensity.coerceIn(10, 80)).apply()
+  }
+
+  fun getEyeShieldIntensity(context: Context): Int =
+    get(context).getInt("eye_shield_intensity", 35)
+
+  fun setAllAppChildShieldEnabled(context: Context, enabled: Boolean) {
+    get(context).edit().putBoolean("all_app_child_shield", enabled).apply()
+  }
+
+  fun isAllAppChildShieldEnabled(context: Context): Boolean =
+    get(context).getBoolean("all_app_child_shield", false)
+
+  fun setAutoShieldOnScrollLimit(context: Context, enabled: Boolean) {
+    get(context).edit().putBoolean("auto_shield_on_scroll_limit", enabled).apply()
+  }
+
+  fun isAutoShieldOnScrollLimit(context: Context): Boolean =
+    get(context).getBoolean("auto_shield_on_scroll_limit", false)
+
+  fun setAutoShieldScrollLimit(context: Context, limit: Int) {
+    get(context).edit().putInt("auto_shield_scroll_limit", limit.coerceAtLeast(1)).apply()
+  }
+
+  fun getAutoShieldScrollLimit(context: Context): Int =
+    get(context).getInt("auto_shield_scroll_limit", 20)
+
+  fun setAutoShieldLimitScope(context: Context, scope: String) {
+    val normalized = if (scope == "daily") "daily" else "session"
+    get(context).edit().putString("auto_shield_limit_scope", normalized).apply()
+  }
+
+  fun getAutoShieldLimitScope(context: Context): String =
+    get(context).getString("auto_shield_limit_scope", "session") ?: "session"
+
+  fun setStudyLockConfig(
+    context: Context,
+    enabled: Boolean,
+    allowedPackages: List<String>,
+    durationMinutes: Int
+  ) {
+    val expiresAtMs = if (enabled && durationMinutes > 0) {
+      System.currentTimeMillis() + durationMinutes * 60_000L
+    } else {
+      0L
+    }
+    get(context).edit()
+      .putBoolean("study_lock_enabled", enabled)
+      .putStringSet("study_lock_allowed_pkgs", allowedPackages.toSet())
+      .putLong("study_lock_expires_ms", expiresAtMs)
+      .apply()
+  }
+
+  fun isStudyLockActive(context: Context): Boolean {
+    val prefs = get(context)
+    if (!prefs.getBoolean("study_lock_enabled", false)) return false
+    val expires = prefs.getLong("study_lock_expires_ms", 0L)
+    if (expires > 0L && System.currentTimeMillis() >= expires) {
+      prefs.edit().putBoolean("study_lock_enabled", false).apply()
+      return false
+    }
+    return true
+  }
+
+  fun getStudyLockAllowedPackages(context: Context): Set<String> =
+    get(context).getStringSet("study_lock_allowed_pkgs", emptySet()) ?: emptySet()
+
+  fun getStudyLockExpiresMs(context: Context): Long =
+    get(context).getLong("study_lock_expires_ms", 0L)
+
+  private fun todayDateKey(): String {
+    val c = java.util.Calendar.getInstance()
+    return String.format(
+      "%04d-%02d-%02d",
+      c.get(java.util.Calendar.YEAR),
+      c.get(java.util.Calendar.MONTH) + 1,
+      c.get(java.util.Calendar.DAY_OF_MONTH)
+    )
+  }
+
+  private fun todayMidnightMs(): Long {
+    val c = java.util.Calendar.getInstance()
+    c.set(java.util.Calendar.HOUR_OF_DAY, 0)
+    c.set(java.util.Calendar.MINUTE, 0)
+    c.set(java.util.Calendar.SECOND, 0)
+    c.set(java.util.Calendar.MILLISECOND, 0)
+    return c.timeInMillis
+  }
+
+  fun recordNotificationPosted(context: Context, pkg: String, notifKey: String? = null) {
+    val c = java.util.Calendar.getInstance()
+    val dateKey = todayDateKey()
+    val hour = c.get(java.util.Calendar.HOUR_OF_DAY).coerceIn(0, 23)
+    val prefs = context.getSharedPreferences("guardian_notif_stats", Context.MODE_PRIVATE)
+    if (!notifKey.isNullOrBlank()) {
+      val seenKey = "seen_$dateKey"
+      val seen = prefs.getStringSet(seenKey, emptySet())?.toMutableSet() ?: mutableSetOf()
+      if (seen.contains(notifKey)) return
+      seen.add(notifKey)
+      prefs.edit().putStringSet(seenKey, seen).apply()
+    }
+    val totalKey = "total_$dateKey"
+    val appKey = "app_${dateKey}_$pkg"
+    val hrKey = "hr_${dateKey}_${pkg}_$hour"
+    prefs.edit()
+      .putInt(totalKey, prefs.getInt(totalKey, 0) + 1)
+      .putInt(appKey, prefs.getInt(appKey, 0) + 1)
+      .putInt(hrKey, prefs.getInt(hrKey, 0) + 1)
+      .apply()
+  }
+
+  fun getTotalNotificationsForDay(context: Context, dateKey: String): Int {
+    val prefs = context.getSharedPreferences("guardian_notif_stats", Context.MODE_PRIVATE)
+    val recorded = prefs.getInt("total_$dateKey", 0)
+    if (dateKey != todayDateKey()) return recorded
+    val startMs = todayMidnightMs()
+    val heldToday = SuppressedNotificationStore.getNotifications(context)
+      .count { it.postTime >= startMs }
+    return maxOf(recorded, heldToday)
+  }
+
+  fun getAppNotificationsForDay(context: Context, dateKey: String, pkg: String): Int {
+    val prefs = context.getSharedPreferences("guardian_notif_stats", Context.MODE_PRIVATE)
+    val recorded = prefs.getInt("app_${dateKey}_$pkg", 0)
+    if (dateKey != todayDateKey()) return recorded
+    val startMs = todayMidnightMs()
+    val heldToday = SuppressedNotificationStore.getNotifications(context)
+      .count { it.packageName == pkg && it.postTime >= startMs }
+    return maxOf(recorded, heldToday)
+  }
+
+  fun getAppNotificationsHourly(context: Context, dateKey: String, pkg: String): List<Int> {
+    val prefs = context.getSharedPreferences("guardian_notif_stats", Context.MODE_PRIVATE)
+    return (0..23).map { h -> prefs.getInt("hr_${dateKey}_${pkg}_$h", 0) }
+  }
 }

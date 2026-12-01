@@ -7,6 +7,10 @@ import { NinjaPalette } from '../constants/theme';
 interface CompanionProps {
   interceptsCount: number;
   totalFocusCoins?: number;
+  playerLevel?: number;
+  ninjaBelt?: string;
+  stamina?: number;
+  maxStamina?: number;
 }
 
 const NINJA_QUOTES = [
@@ -17,10 +21,23 @@ const NINJA_QUOTES = [
   'Your mind is a sacred garden. Guard its gates with honor.',
 ];
 
-export function NinjaCompanion({ interceptsCount, totalFocusCoins = 120 }: CompanionProps) {
+export function NinjaCompanion({
+  interceptsCount,
+  totalFocusCoins = 0,
+  playerLevel,
+  ninjaBelt,
+  stamina,
+  maxStamina,
+}: CompanionProps) {
   const [quoteIndex, setQuoteIndex] = useState(0);
 
-  const getCompanionRank = (count: number) => {
+  const getCompanionRank = (lv?: number, belt?: string, count: number = 0) => {
+    if (lv !== undefined && belt) {
+      const color =
+        lv >= 12 ? '#F59E0B' : lv >= 8 ? '#06B6D4' : lv >= 4 ? '#10B981' : '#E2E8F0';
+      const icon = lv >= 12 ? 'shield-crown' : lv >= 6 ? 'shield-sword' : 'shield-half-full';
+      return { title: belt, color, icon, level: `Lv. ${lv}` };
+    }
     if (count >= 150) return { title: 'Black Belt Sensei', color: '#10B981', icon: 'shield-crown', level: 'Lv. 10' };
     if (count >= 75) return { title: 'Brown Belt Master', color: '#F59E0B', icon: 'shield-sword', level: 'Lv. 7' };
     if (count >= 30) return { title: 'Blue Belt Guardian', color: '#06B6D4', icon: 'shield-sun', level: 'Lv. 4' };
@@ -28,7 +45,7 @@ export function NinjaCompanion({ interceptsCount, totalFocusCoins = 120 }: Compa
     return { title: 'White Belt Apprentice', color: '#E2E8F0', icon: 'shield-outline', level: 'Lv. 1' };
   };
 
-  const rank = getCompanionRank(interceptsCount);
+  const rank = getCompanionRank(playerLevel, ninjaBelt, interceptsCount);
 
   const handleTapCompanion = async () => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -77,7 +94,16 @@ export function NinjaCompanion({ interceptsCount, totalFocusCoins = 120 }: Compa
           <MaterialCommunityIcons name="circle-multiple" size={13} color="#F59E0B" />
           <Text style={styles.statPillText}>{totalFocusCoins} Coins</Text>
         </View>
-        <Text style={styles.tapPrompt}>Tap Kage for wisdom</Text>
+        {stamina !== undefined && maxStamina !== undefined ? (
+          <View style={styles.statPill}>
+            <MaterialCommunityIcons name="flash" size={13} color="#38BDF8" />
+            <Text style={styles.statPillText}>
+              {stamina}/{maxStamina} Stamina
+            </Text>
+          </View>
+        ) : (
+          <Text style={styles.tapPrompt}>Tap Kage for wisdom</Text>
+        )}
       </View>
     </TouchableOpacity>
   );

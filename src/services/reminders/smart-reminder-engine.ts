@@ -208,7 +208,7 @@ export async function triggerLiveReminderTestAlert(reminder: SmartReminder): Pro
 
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: `⚡ Live Alert: ${reminder.title}`,
+      title: `Live Alert: ${reminder.title}`,
       body: reminder.description,
       categoryIdentifier: categoryId,
       sound: 'default',

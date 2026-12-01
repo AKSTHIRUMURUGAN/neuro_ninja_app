@@ -1,258 +1,694 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
+  ActivityIndicator,
   ScrollView,
+  StyleSheet,
   Switch,
-  Platform,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
+import { useNinjaBack } from '../../hooks/use-ninja-back';
+import { QrCodeMatrix } from '../../components/guardian/QrCodeMatrix';
+import { QrScannerModal } from '../../components/guardian/QrScannerModal';
+import { blockerEngine } from '../../services/blocker/blocker-engine';
+import {
+  familyRemoteService,
+  type FamilyLinkState,
+} from '../../services/guardian/family-remote-service';
+
+type ParentTab = 'dashboard' | 'controls' | 'study_lock';
+
+const STUDY_PRESETS = [
+  { pkg: 'com.google.android.apps.classroom', label: 'Google Classroom' },
+  { pkg: 'org.khanacademy.android', label: 'Khan Academy' },
+  { pkg: 'com.google.android.apps.docs', label: 'Google Docs / PDF' },
+  { pkg: 'com.android.chrome', label: 'Chrome (Study)' },
+];
 
 export default function FamilySafetyScreen() {
-  const router = useRouter();
+  const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/(tabs)' });
   const { showToast } = useNinjaAlert();
-  const [isParentMode, setIsParentMode] = useState(true);
-  const [bedtimeCurfew, setBedtimeCurfew] = useState(true);
-  const [safeSearch, setSafeSearch] = useState(true);
-  const [appLimitsEnabled, setAppLimitsEnabled] = useState(true);
-  const [pairingCode, setPairingCode] = useState('NINJA-8492-X');
 
-  useEffect(() => {
-    void (async () => {
-      try {
-        const stored = await AsyncStorage.getItem('@family_supervision_prefs_v1');
-        if (stored) {
-          const parsed = JSON.parse(stored);
-          if (parsed.bedtimeCurfew !== undefined) setBedtimeCurfew(parsed.bedtimeCurfew);
-          if (parsed.safeSearch !== undefined) setSafeSearch(parsed.safeSearch);
-          if (parsed.appLimitsEnabled !== undefined) setAppLimitsEnabled(parsed.appLimitsEnabled);
-          if (parsed.pairingCode) setPairingCode(parsed.pairingCode);
-        } else {
-          const code = `NINJA-${Math.floor(1000 + Math.random() * 9000)}-${Platform.OS === 'android' ? 'A' : 'I'}`;
-          setPairingCode(code);
-          await AsyncStorage.setItem('@family_supervision_prefs_v1', JSON.stringify({ pairingCode: code }));
-        }
-      } catch (e) {
-        console.warn('Failed to load family supervision prefs:', e);
-      }
-    })();
+  const [state, setState] = useState<FamilyLinkState | null>(null);
+  const [parentTab, setParentTab] = useState<ParentTab>('dashboard');
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [customStudyPkg, setCustomStudyPkg] = useState('');
+  const [customStudyLabel, setCustomStudyLabel] = useState('');
+  const [childRequestApp, setChildRequestApp] = useState('YouTube');
+
+  const refresh = useCallback(async (doSync = false) => {
+    const loaded = doSync
+      ? await familyRemoteService.syncNow()
+      : await familyRemoteService.loadState();
+    setState(loaded);
   }, []);
 
-  const saveSupervisionPrefs = async (updates: Record<string, any>) => {
+  useEffect(() => {
+    const t = setTimeout(() => {
+      void refresh(true);
+    }, 0);
+    const id = setInterval(() => {
+      void refresh(true);
+    }, 15000);
+    return () => {
+      clearTimeout(t);
+      clearInterval(id);
+    };
+  }, [refresh]);
+
+  const handleSyncNow = async () => {
+    setSyncing(true);
     try {
-      const currentRaw = await AsyncStorage.getItem('@family_supervision_prefs_v1');
-      const current = currentRaw ? JSON.parse(currentRaw) : {};
-      const merged = { ...current, bedtimeCurfew, safeSearch, appLimitsEnabled, pairingCode, ...updates };
-      await AsyncStorage.setItem('@family_supervision_prefs_v1', JSON.stringify(merged));
-    } catch (e) {
-      console.warn('Failed to persist family prefs:', e);
+      await refresh(true);
+      showToast({
+        title: 'Synced',
+        message: 'Live telemetry & policies refreshed.',
+        type: 'success',
+        icon: 'sync',
+      });
+    } finally {
+      setSyncing(false);
     }
   };
 
-  const handleToggleCurfew = (val: boolean) => {
-    setBedtimeCurfew(val);
-    void saveSupervisionPrefs({ bedtimeCurfew: val });
-  };
+  if (!state) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <ActivityIndicator color="#00E699" size="large" />
+        </View>
+      </SafeAreaView>
+    );
+  }
 
-  const handleToggleLimits = (val: boolean) => {
-    setAppLimitsEnabled(val);
-    void saveSupervisionPrefs({ appLimitsEnabled: val });
-  };
-
-  const handleToggleSafeSearch = (val: boolean) => {
-    setSafeSearch(val);
-    void saveSupervisionPrefs({ safeSearch: val });
-  };
-
-  const handleGrantExtension = async () => {
-    await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    showToast({
-      title: 'Allowance Granted',
-      message: 'Granted +15 minutes temporary focus pass to paired device.',
-      type: 'success',
-      icon: 'clock-check-outline',
-    });
-  };
+  const { policy, childTelemetry } = state;
+  const pendingRequests = policy.extensions.filter((e) => e.status === 'pending');
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
+        <TouchableOpacity style={styles.backBtn} onPress={handleSmartBack}>
+          <Ionicons name="arrow-back" size={22} color="#F8FAFC" />
         </TouchableOpacity>
-        <View>
-          <Text style={styles.badge}>FAMILY SUPERVISION</Text>
-          <Text style={styles.title}>Family Safety</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.badge}>
+            REAL GUARDIAN · {state.connectionStatus === 'connected' ? 'LIVE CONNECTED' : state.connectionStatus === 'local_only' ? 'LOCAL / RELAY PENDING' : 'UNPAIRED'}
+          </Text>
+          <Text style={styles.title}>Family &amp; Study Control</Text>
         </View>
-        <View style={{ width: 32 }} />
+        <TouchableOpacity style={styles.syncBtn} onPress={() => void handleSyncNow()} disabled={syncing}>
+          {syncing ? (
+            <ActivityIndicator size="small" color="#00E699" />
+          ) : (
+            <Ionicons name="refresh" size={18} color="#00E699" />
+          )}
+        </TouchableOpacity>
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll}>
         {/* Role Mode Selector */}
         <View style={styles.roleTabs}>
           <TouchableOpacity
-            style={[styles.roleTab, isParentMode && styles.roleTabActive]}
-            onPress={() => setIsParentMode(true)}
+            style={[styles.roleTab, state.role === 'parent' && styles.roleTabActive]}
+            onPress={async () => setState(await familyRemoteService.setRole('parent'))}
           >
-            <Ionicons name="shield-checkmark" size={16} color={isParentMode ? '#00E699' : '#64748B'} />
-            <Text style={[styles.roleText, isParentMode && styles.roleTextActive]}>
+            <Ionicons name="shield-checkmark" size={16} color={state.role === 'parent' ? '#00E699' : '#64748B'} />
+            <Text style={[styles.roleText, state.role === 'parent' && styles.roleTextActive]}>
               Parent Guardian
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.roleTab, !isParentMode && styles.roleTabActive]}
-            onPress={() => setIsParentMode(false)}
+            style={[styles.roleTab, state.role === 'child' && styles.roleTabActive]}
+            onPress={async () => setState(await familyRemoteService.setRole('child'))}
           >
-            <Ionicons name="happy-outline" size={16} color={!isParentMode ? '#60A5FA' : '#64748B'} />
-            <Text style={[styles.roleText, !isParentMode && styles.roleTextActive]}>
-              Child Profile
+            <Ionicons name="happy-outline" size={16} color={state.role === 'child' ? '#38BDF8' : '#64748B'} />
+            <Text style={[styles.roleText, state.role === 'child' && styles.roleTextActive]}>
+              Child / Student
             </Text>
           </TouchableOpacity>
         </View>
 
-        {isParentMode ? (
+        {state.role === 'parent' ? (
           <>
-            {/* Child Device Pairing Card */}
+            {/* Real Scannable QR Pairing Card */}
             <View style={styles.card}>
-              <Text style={styles.cardHeading}>CHILD DEVICE PAIRING</Text>
+              <View style={styles.cardHeaderRow}>
+                <Text style={styles.cardHeading}>REAL QR DEVICE PAIRING</Text>
+                <TouchableOpacity
+                  onPress={async () => {
+                    const next = await familyRemoteService.regeneratePairing();
+                    setState(next);
+                    showToast({ title: 'New QR Generated', message: `Code: ${next.pairCode}`, type: 'info', icon: 'qr-code' });
+                  }}
+                >
+                  <Text style={styles.linkAction}>New QR</Text>
+                </TouchableOpacity>
+              </View>
               <View style={styles.pairingBox}>
-                <View style={styles.qrPlaceholder}>
-                  <Ionicons name="qr-code-outline" size={56} color="#00E699" />
-                </View>
+                <QrCodeMatrix value={familyRemoteService.buildQrPayload(state)} size={138} />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.pairingCodeLabel}>Encrypted Pairing Code</Text>
-                  <Text style={styles.pairingCode}>{pairingCode}</Text>
+                  <Text style={styles.pairingCodeLabel}>Pairing Code</Text>
+                  <Text style={styles.pairingCode}>{state.pairCode}</Text>
                   <Text style={styles.pairingSub}>
-                    Enter this code on your child&apos;s phone to establish supervision.
+                    {state.pairedDeviceName
+                      ? `Paired: ${state.pairedDeviceName}`
+                      : 'Open NeuroNinja → Family Safety → Child / Student on your child’s phone and scan this QR.'}
                   </Text>
                 </View>
               </View>
             </View>
 
-            {/* Curfew & Safety Policies */}
-            <View style={styles.card}>
-              <Text style={styles.cardHeading}>SUPERVISION CONTROLS</Text>
-
-              <View style={styles.row}>
-                <Ionicons name="moon-outline" size={20} color="#F59E0B" />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.rowTitle}>Bedtime Curfew (9 PM – 7 AM)</Text>
-                  <Text style={styles.rowSub}>Auto-seals entertainment & social apps overnight</Text>
-                </View>
-                <Switch
-                  value={bedtimeCurfew}
-                  onValueChange={handleToggleCurfew}
-                  thumbColor={bedtimeCurfew ? '#F59E0B' : '#64748B'}
-                  trackColor={{ false: '#334155', true: '#292211' }}
-                />
-              </View>
-
-              <View style={styles.row}>
-                <Ionicons name="time-outline" size={20} color="#00E699" />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.rowTitle}>Daily App Allowance (2 hrs)</Text>
-                  <Text style={styles.rowSub}>Enforce strict daily usage limits across sealed apps</Text>
-                </View>
-                <Switch
-                  value={appLimitsEnabled}
-                  onValueChange={handleToggleLimits}
-                  thumbColor={appLimitsEnabled ? '#00E699' : '#64748B'}
-                  trackColor={{ false: '#334155', true: '#0F291E' }}
-                />
-              </View>
-
-              <View style={styles.row}>
-                <Ionicons name="search-outline" size={20} color="#60A5FA" />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.rowTitle}>Enforce SafeSearch</Text>
-                  <Text style={styles.rowSub}>Blocks adult content in Google and browsers</Text>
-                </View>
-                <Switch
-                  value={safeSearch}
-                  onValueChange={handleToggleSafeSearch}
-                  thumbColor={safeSearch ? '#60A5FA' : '#64748B'}
-                  trackColor={{ false: '#334155', true: '#1E293B' }}
-                />
-              </View>
+            {/* Parent Sub-Tabs */}
+            <View style={styles.subTabs}>
+              {[
+                { id: 'dashboard' as const, label: 'Usage Dashboard' },
+                { id: 'controls' as const, label: 'Remote Controls' },
+                { id: 'study_lock' as const, label: 'Study Lock' },
+              ].map((t) => (
+                <TouchableOpacity
+                  key={t.id}
+                  style={[styles.subTab, parentTab === t.id && styles.subTabActive]}
+                  onPress={() => setParentTab(t.id)}
+                >
+                  <Text style={[styles.subTabText, parentTab === t.id && styles.subTabTextActive]}>
+                    {t.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
             </View>
 
-            {/* Pending Requests */}
-            <View style={styles.card}>
-              <Text style={styles.cardHeading}>PENDING ALLOWANCE REQUESTS</Text>
-              <View style={styles.requestItem}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.requestTitle}>Alex&apos;s Phone · YouTube</Text>
-                  <Text style={styles.requestSub}>Requested +15 minutes for School Project</Text>
+            {parentTab === 'dashboard' ? (
+              <>
+                {/* Pending +15m Extension Requests */}
+                {pendingRequests.map((req) => (
+                  <View key={req.requestId} style={[styles.card, { borderColor: 'rgba(245,158,11,0.45)' }]}>
+                    <Text style={[styles.cardHeading, { color: '#F59E0B' }]}>
+                      ⏳ TIME EXTENSION REQUEST
+                    </Text>
+                    <Text style={styles.rowTitle}>
+                      Child requested +{req.extraMinutes} min for {req.appName}
+                    </Text>
+                    <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+                      <TouchableOpacity
+                        style={[styles.primarySmallBtn, { flex: 1 }]}
+                        onPress={async () => {
+                          setState(await familyRemoteService.respondExtension(req.requestId, true, 15));
+                          showToast({ title: 'Approved +15m', message: `${req.appName} unlocked for 15 min.`, type: 'success', icon: 'check-circle' });
+                        }}
+                      >
+                        <Text style={styles.primarySmallBtnText}>Approve +15m</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={[styles.secondarySmallBtn, { flex: 1 }]}
+                        onPress={async () => {
+                          setState(await familyRemoteService.respondExtension(req.requestId, true, 30));
+                          showToast({ title: 'Approved +30m', message: `${req.appName} unlocked for 30 min.`, type: 'success', icon: 'check-circle' });
+                        }}
+                      >
+                        <Text style={styles.secondarySmallBtnText}>+30m</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={[styles.dangerSmallBtn]}
+                        onPress={async () => {
+                          setState(await familyRemoteService.respondExtension(req.requestId, false, 0));
+                        }}
+                      >
+                        <Text style={styles.dangerSmallBtnText}>Deny</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                ))}
+
+                {/* Live Usage Summary */}
+                <View style={styles.card}>
+                  <Text style={styles.cardHeading}>LIVE CHILD USAGE DASHBOARD</Text>
+                  <View style={styles.metricsGrid}>
+                    <View style={styles.metricBox}>
+                      <Text style={styles.metricVal}>{childTelemetry?.totalScreenTimeMinutes ?? 0}m</Text>
+                      <Text style={styles.metricLabel}>Screen Time</Text>
+                    </View>
+                    <View style={styles.metricBox}>
+                      <Text style={[styles.metricVal, { color: '#F59E0B' }]}>
+                        {childTelemetry?.todayReelsCount ?? 0}
+                      </Text>
+                      <Text style={styles.metricLabel}>Reels Today</Text>
+                    </View>
+                    <View style={styles.metricBox}>
+                      <Text style={[styles.metricVal, { color: policy.eyeShield.enabled ? '#00E699' : '#64748B' }]}>
+                        {policy.eyeShield.enabled ? 'ON' : 'OFF'}
+                      </Text>
+                      <Text style={styles.metricLabel}>Eye/Gray</Text>
+                    </View>
+                    <View style={styles.metricBox}>
+                      <Text style={[styles.metricVal, { color: policy.studyLock.enabled ? '#38BDF8' : '#64748B' }]}>
+                        {policy.studyLock.enabled ? 'LOCKED' : 'OPEN'}
+                      </Text>
+                      <Text style={styles.metricLabel}>Study Lock</Text>
+                    </View>
+                  </View>
+
+                  <Text style={[styles.cardHeading, { marginTop: 14 }]}>TOP APPS USED TODAY</Text>
+                  {childTelemetry?.topApps?.length ? (
+                    childTelemetry.topApps.map((app) => {
+                      const pct = Math.min(100, Math.round((app.usedMinutes / 120) * 100));
+                      return (
+                        <View key={app.packageName} style={{ marginBottom: 10 }}>
+                          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+                            <Text style={{ color: '#E2E8F0', fontSize: 13, fontWeight: '700' }}>
+                              {app.appName}
+                            </Text>
+                            <Text style={{ color: '#94A3B8', fontSize: 12, fontWeight: '700' }}>
+                              {app.usedMinutes} min
+                            </Text>
+                          </View>
+                          <View style={styles.barTrack}>
+                            <View style={[styles.barFill, { width: `${Math.max(4, pct)}%` }]} />
+                          </View>
+                        </View>
+                      );
+                    })
+                  ) : (
+                    <Text style={styles.rowSub}>
+                      Grant Usage Access on the child/student device to stream live app minutes.
+                    </Text>
+                  )}
                 </View>
-                <TouchableOpacity style={styles.grantBtn} onPress={handleGrantExtension}>
-                  <Text style={styles.grantBtnText}>Grant +15m</Text>
+              </>
+            ) : null}
+
+            {parentTab === 'controls' ? (
+              <>
+                {/* Remote Eye Protection & Grayscale */}
+                <View style={styles.card}>
+                  <Text style={styles.cardHeading}>REMOTE EYE PROTECTION &amp; GRAYSCALE</Text>
+                  <View style={styles.row}>
+                    <MaterialCommunityIcons name="eye-check-outline" size={20} color="#F59E0B" />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.rowTitle}>Remote Eye / Grayscale Shield</Text>
+                      <Text style={styles.rowSub}>
+                        {policy.eyeShield.mode === 'LOW_DOPAMINE'
+                          ? 'Low-Dopamine Grayscale Veil active'
+                          : 'Warm Eye-Safe Blue-Light Filter'}
+                      </Text>
+                    </View>
+                    <Switch
+                      value={policy.eyeShield.enabled}
+                      onValueChange={async (val) => {
+                        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                        setState(
+                          await familyRemoteService.pushParentPolicy({
+                            eyeShield: { ...policy.eyeShield, enabled: val },
+                          })
+                        );
+                      }}
+                      thumbColor={policy.eyeShield.enabled ? '#F59E0B' : '#64748B'}
+                      trackColor={{ false: '#334155', true: '#451A03' }}
+                    />
+                  </View>
+
+                  <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+                    {[
+                      { id: 'EYE_SAFE' as const, label: '👁️ Warm Eye-Safe' },
+                      { id: 'LOW_DOPAMINE' as const, label: '🖤 Grayscale Veil' },
+                    ].map((m) => (
+                      <TouchableOpacity
+                        key={m.id}
+                        style={[
+                          styles.chipBtn,
+                          policy.eyeShield.mode === m.id && styles.chipBtnActive,
+                        ]}
+                        onPress={async () =>
+                          setState(
+                            await familyRemoteService.pushParentPolicy({
+                              eyeShield: { ...policy.eyeShield, mode: m.id, enabled: true },
+                            })
+                          )
+                        }
+                      >
+                        <Text
+                          style={[
+                            styles.chipBtnText,
+                            policy.eyeShield.mode === m.id && styles.chipBtnTextActive,
+                          ]}
+                        >
+                          {m.label}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </View>
+
+                {/* Remote App Timing & Instant Lock */}
+                <View style={styles.card}>
+                  <Text style={styles.cardHeading}>APP TIMING &amp; INSTANT APP LOCK</Text>
+                  {policy.appLimits.map((app) => (
+                    <View key={app.packageName} style={styles.row}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.rowTitle}>{app.appName}</Text>
+                        <Text style={styles.rowSub}>
+                          Daily limit: {app.dailyLimitMinutes}m · {app.locked ? 'LOCKED NOW' : 'Allowed within limit'}
+                        </Text>
+                      </View>
+                      <TouchableOpacity
+                        style={styles.miniBtn}
+                        onPress={async () => {
+                          const nextMins = app.dailyLimitMinutes >= 60 ? 15 : app.dailyLimitMinutes + 15;
+                          const nextLimits = policy.appLimits.map((a) =>
+                            a.packageName === app.packageName ? { ...a, dailyLimitMinutes: nextMins } : a
+                          );
+                          setState(await familyRemoteService.pushParentPolicy({ appLimits: nextLimits }));
+                        }}
+                      >
+                        <Text style={styles.miniBtnText}>{app.dailyLimitMinutes}m</Text>
+                      </TouchableOpacity>
+                      <Switch
+                        value={app.locked}
+                        onValueChange={async (locked) => {
+                          const nextLimits = policy.appLimits.map((a) =>
+                            a.packageName === app.packageName ? { ...a, locked } : a
+                          );
+                          setState(await familyRemoteService.pushParentPolicy({ appLimits: nextLimits }));
+                        }}
+                        thumbColor={app.locked ? '#EF4444' : '#00E699'}
+                        trackColor={{ false: '#0F291E', true: '#450A0A' }}
+                      />
+                    </View>
+                  ))}
+                </View>
+
+                {/* Safe Content Search & Bedtime Curfew */}
+                <View style={styles.card}>
+                  <Text style={styles.cardHeading}>SAFE CONTENT SEARCH &amp; CURFEW</Text>
+                  <View style={styles.row}>
+                    <Ionicons name="search-circle-outline" size={20} color="#10B981" />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.rowTitle}>Safe Content Search (AdGuard Family DNS)</Text>
+                      <Text style={styles.rowSub}>Enforces SafeSearch, YouTube Restricted &amp; adult block</Text>
+                    </View>
+                    <Switch
+                      value={policy.safeContentSearch.enabled}
+                      onValueChange={async (val) => {
+                        if (val) {
+                          blockerEngine.setGuardianDnsServer('94.140.14.15', '94.140.15.16', 'AdGuard DNS Family');
+                        }
+                        setState(
+                          await familyRemoteService.pushParentPolicy({
+                            safeContentSearch: { ...policy.safeContentSearch, enabled: val },
+                          })
+                        );
+                      }}
+                      thumbColor={policy.safeContentSearch.enabled ? '#10B981' : '#64748B'}
+                      trackColor={{ false: '#334155', true: '#064E3B' }}
+                    />
+                  </View>
+                  <View style={styles.row}>
+                    <Ionicons name="moon-outline" size={20} color="#F59E0B" />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.rowTitle}>
+                        Bedtime Curfew ({policy.bedtimeCurfew.startTime} – {policy.bedtimeCurfew.endTime})
+                      </Text>
+                      <Text style={styles.rowSub}>Locks entertainment &amp; social apps overnight</Text>
+                    </View>
+                    <Switch
+                      value={policy.bedtimeCurfew.enabled}
+                      onValueChange={async (val) =>
+                        setState(
+                          await familyRemoteService.pushParentPolicy({
+                            bedtimeCurfew: { ...policy.bedtimeCurfew, enabled: val },
+                          })
+                        )
+                      }
+                      thumbColor={policy.bedtimeCurfew.enabled ? '#F59E0B' : '#64748B'}
+                      trackColor={{ false: '#334155', true: '#292211' }}
+                    />
+                  </View>
+                </View>
+              </>
+            ) : null}
+
+            {parentTab === 'study_lock' ? (
+              <View style={styles.card}>
+                <Text style={styles.cardHeading}>
+                  FIX TO PARTICULAR SCREEN (STUDY LOCK / KIOSK)
+                </Text>
+                <Text style={[styles.rowSub, { marginBottom: 10 }]}>
+                  Restricts the child/student device to ONLY the selected study app(s). Any attempt to open YouTube, Games, or Settings is blocked at 0ms.
+                </Text>
+
+                {STUDY_PRESETS.map((preset) => {
+                  const selected = policy.studyLock.allowedPackages.includes(preset.pkg);
+                  return (
+                    <TouchableOpacity
+                      key={preset.pkg}
+                      style={[styles.presetRow, selected && styles.presetRowActive]}
+                      onPress={async () => {
+                        const nextPkgs = selected
+                          ? policy.studyLock.allowedPackages.filter((p) => p !== preset.pkg)
+                          : [...policy.studyLock.allowedPackages, preset.pkg];
+                        const nextLabels = selected
+                          ? policy.studyLock.allowedLabels.filter((l) => l !== preset.label)
+                          : [...policy.studyLock.allowedLabels, preset.label];
+                        setState(
+                          await familyRemoteService.pushParentPolicy({
+                            studyLock: {
+                              ...policy.studyLock,
+                              allowedPackages: nextPkgs,
+                              allowedLabels: nextLabels,
+                            },
+                          })
+                        );
+                      }}
+                    >
+                      <Ionicons
+                        name={selected ? 'checkbox' : 'square-outline'}
+                        size={18}
+                        color={selected ? '#00E699' : '#64748B'}
+                      />
+                      <Text style={styles.rowTitle}>{preset.label}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+
+                <View style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}>
+                  <TextInput
+                    style={[styles.input, { flex: 1 }]}
+                    value={customStudyPkg}
+                    onChangeText={setCustomStudyPkg}
+                    placeholder="Custom package (e.g. org.wikipedia)"
+                    placeholderTextColor="#64748B"
+                  />
+                  <TouchableOpacity
+                    style={styles.miniBtn}
+                    onPress={async () => {
+                      const pkg = customStudyPkg.trim();
+                      if (!pkg) return;
+                      const label = customStudyLabel.trim() || pkg;
+                      setState(
+                        await familyRemoteService.pushParentPolicy({
+                          studyLock: {
+                            ...policy.studyLock,
+                            allowedPackages: [...new Set([...policy.studyLock.allowedPackages, pkg])],
+                            allowedLabels: [...new Set([...policy.studyLock.allowedLabels, label])],
+                          },
+                        })
+                      );
+                      setCustomStudyPkg('');
+                      setCustomStudyLabel('');
+                    }}
+                  >
+                    <Text style={styles.miniBtnText}>+ Add</Text>
+                  </TouchableOpacity>
+                </View>
+
+                <View style={{ flexDirection: 'row', gap: 6, marginTop: 10 }}>
+                  {[15, 30, 60, 120].map((mins) => (
+                    <TouchableOpacity
+                      key={mins}
+                      style={[
+                        styles.chipBtn,
+                        policy.studyLock.durationMinutes === mins && styles.chipBtnActive,
+                      ]}
+                      onPress={async () =>
+                        setState(
+                          await familyRemoteService.pushParentPolicy({
+                            studyLock: { ...policy.studyLock, durationMinutes: mins },
+                          })
+                        )
+                      }
+                    >
+                      <Text
+                        style={[
+                          styles.chipBtnText,
+                          policy.studyLock.durationMinutes === mins && styles.chipBtnTextActive,
+                        ]}
+                      >
+                        {mins}m
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
+                <TouchableOpacity
+                  style={[
+                    styles.primaryBtn,
+                    policy.studyLock.enabled && { backgroundColor: '#EF4444' },
+                  ]}
+                  onPress={async () => {
+                    const nextEnabled = !policy.studyLock.enabled;
+                    const expiresAtMs = nextEnabled
+                      ? Date.now() + policy.studyLock.durationMinutes * 60_000
+                      : 0;
+                    setState(
+                      await familyRemoteService.pushParentPolicy({
+                        studyLock: {
+                          ...policy.studyLock,
+                          enabled: nextEnabled,
+                          expiresAtMs,
+                        },
+                      })
+                    );
+                    showToast({
+                      title: nextEnabled ? 'Study Lock Activated' : 'Study Lock Released',
+                      message: nextEnabled
+                        ? `Pinned to ${policy.studyLock.allowedPackages.length || 0} allowed app(s) for ${policy.studyLock.durationMinutes}m.`
+                        : 'Normal app access restored.',
+                      type: nextEnabled ? 'success' : 'info',
+                      icon: 'lock',
+                    });
+                  }}
+                >
+                  <Text style={styles.primaryBtnText}>
+                    {policy.studyLock.enabled
+                      ? 'Unlock Study Screen Now'
+                      : `Lock to Selected Screen (${policy.studyLock.durationMinutes}m)`}
+                  </Text>
                 </TouchableOpacity>
               </View>
-            </View>
+            ) : null}
           </>
         ) : (
-          <View style={styles.childCard}>
-            <Ionicons name="shield-checkmark" size={64} color="#00E699" />
-            <Text style={styles.childTitle}>Supervised by Parent</Text>
-            <Text style={styles.childSub}>
-              Your device has 1h 15m screen time remaining today. Bedtime curfew starts at 9:00 PM.
-            </Text>
-            <TouchableOpacity style={styles.requestBtn} onPress={handleGrantExtension}>
-              <Text style={styles.requestBtnText}>Request Screen Time Extension</Text>
-            </TouchableOpacity>
-          </View>
+          /* Child / Student Mode */
+          <>
+            <View style={styles.card}>
+              <Text style={styles.cardHeading}>PAIR WITH PARENT GUARDIAN</Text>
+              <Text style={styles.rowSub}>
+                {state.pairedDeviceName
+                  ? `Connected to ${state.pairedDeviceName} (Room: ${state.pairCode})`
+                  : 'Scan the QR code shown on your parent’s NeuroNinja Guardian screen.'}
+              </Text>
+              <TouchableOpacity
+                style={[styles.primaryBtn, { marginTop: 12 }]}
+                onPress={() => setScannerOpen(true)}
+              >
+                <Ionicons name="qr-code-outline" size={18} color="#070A11" />
+                <Text style={styles.primaryBtnText}>Scan Parent QR Code</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.card}>
+              <Text style={styles.cardHeading}>ACTIVE GUARDIAN POLICIES ON THIS DEVICE</Text>
+              <Text style={styles.rowSub}>
+                • Eye / Grayscale Shield: {policy.eyeShield.enabled ? `${policy.eyeShield.mode} (${policy.eyeShield.intensity}%)` : 'OFF'}{'\n'}
+                • Study Lock (Fixed Screen): {policy.studyLock.enabled ? `ACTIVE (${policy.studyLock.allowedPackages.length} allowed)` : 'OFF'}{'\n'}
+                • Safe Content Search: {policy.safeContentSearch.enabled ? 'ON (CleanBrowsing DNS)' : 'OFF'}{'\n'}
+                • Bedtime Curfew: {policy.bedtimeCurfew.enabled ? `${policy.bedtimeCurfew.startTime}–${policy.bedtimeCurfew.endTime}` : 'OFF'}
+              </Text>
+            </View>
+
+            <View style={styles.card}>
+              <Text style={styles.cardHeading}>ASK PARENT FOR MORE TIME (+15 MIN)</Text>
+              <TextInput
+                style={[styles.input, { marginBottom: 10 }]}
+                value={childRequestApp}
+                onChangeText={setChildRequestApp}
+                placeholder="App name (e.g. YouTube)"
+                placeholderTextColor="#64748B"
+              />
+              <TouchableOpacity
+                style={styles.primaryBtn}
+                onPress={async () => {
+                  await familyRemoteService.requestExtension(
+                    childRequestApp.toLowerCase().includes('insta')
+                      ? 'com.instagram.android'
+                      : 'com.google.android.youtube',
+                    childRequestApp.trim() || 'YouTube',
+                    15
+                  );
+                  await refresh(false);
+                  showToast({
+                    title: 'Request Sent',
+                    message: `Asked Parent for +15 min on ${childRequestApp}.`,
+                    type: 'info',
+                    icon: 'clock-outline',
+                  });
+                }}
+              >
+                <Ionicons name="time-outline" size={18} color="#070A11" />
+                <Text style={styles.primaryBtnText}>Request +15 Minutes</Text>
+              </TouchableOpacity>
+            </View>
+          </>
         )}
       </ScrollView>
+
+      <QrScannerModal
+        visible={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        onScanned={async (raw) => {
+          setScannerOpen(false);
+          const next = await familyRemoteService.joinAsChild(raw);
+          setState(next);
+          showToast({
+            title: 'Paired as Child Device',
+            message: `Linked with code ${next.pairCode}`,
+            type: 'success',
+            icon: 'shield-checkmark',
+          });
+        }}
+      />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#070A11',
-  },
+  safeArea: { flex: 1, backgroundColor: '#070A11' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 14,
+    padding: 16,
+    gap: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
+    borderBottomColor: 'rgba(255,255,255,0.06)',
   },
-  backBtn: {
-    padding: 6,
+  backBtn: { padding: 4 },
+  syncBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#0F1829',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  badge: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#00E699',
-    letterSpacing: 1.5,
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: '900',
-    color: '#F8FAFC',
-  },
-  scroll: {
-    padding: 20,
-    gap: 16,
-  },
+  badge: { color: '#10B981', fontSize: 11, fontWeight: '700' },
+  title: { color: '#F8FAFC', fontSize: 20, fontWeight: '800' },
+  scroll: { padding: 16, paddingBottom: 40 },
   roleTabs: {
     flexDirection: 'row',
-    backgroundColor: '#1E293B',
-    borderRadius: 20,
+    backgroundColor: '#0E1523',
+    borderRadius: 12,
     padding: 4,
+    marginBottom: 14,
     gap: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.07)',
   },
   roleTab: {
     flex: 1,
@@ -261,143 +697,144 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     paddingVertical: 10,
-    borderRadius: 16,
+    borderRadius: 9,
   },
-  roleTabActive: {
-    backgroundColor: '#0F172A',
-  },
-  roleText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#64748B',
-  },
-  roleTextActive: {
-    color: '#F8FAFC',
-  },
+  roleTabActive: { backgroundColor: '#182235' },
+  roleText: { color: '#64748B', fontSize: 13.5, fontWeight: '600' },
+  roleTextActive: { color: '#F8FAFC', fontWeight: '700' },
   card: {
-    backgroundColor: '#0F1829',
-    borderRadius: 20,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: '#1E293B',
-  },
-  cardHeading: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#00E699',
-    letterSpacing: 1.5,
+    backgroundColor: '#0E1523',
+    borderRadius: 14,
+    padding: 16,
     marginBottom: 14,
-  },
-  pairingBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-  },
-  qrPlaceholder: {
-    width: 80,
-    height: 80,
-    borderRadius: 16,
-    backgroundColor: '#1E293B',
-    alignItems: 'center',
-    justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: 'rgba(255,255,255,0.07)',
   },
-  pairingCodeLabel: {
-    fontSize: 11,
-    color: '#94A3B8',
-    fontWeight: '600',
+  cardHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 10,
   },
+  cardHeading: { color: '#10B981', fontSize: 11.5, fontWeight: '700', marginBottom: 8 },
+  linkAction: { color: '#10B981', fontSize: 12, fontWeight: '700' },
+  pairingBox: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  pairingCodeLabel: { color: '#94A3B8', fontSize: 11, fontWeight: '600' },
   pairingCode: {
-    fontSize: 18,
-    fontWeight: '900',
-    color: '#00E699',
-    letterSpacing: 1,
-    marginVertical: 4,
+    color: '#F8FAFC',
+    fontSize: 20,
+    fontWeight: '800',
+    letterSpacing: 1.2,
+    fontVariant: ['tabular-nums'],
+    marginVertical: 3,
   },
-  pairingSub: {
-    fontSize: 11,
-    color: '#64748B',
-    lineHeight: 15,
+  pairingSub: { color: '#64748B', fontSize: 11.5, lineHeight: 16 },
+  subTabs: { flexDirection: 'row', gap: 6, marginBottom: 14 },
+  subTab: {
+    flex: 1,
+    backgroundColor: '#0E1523',
+    paddingVertical: 9,
+    borderRadius: 10,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.07)',
   },
+  subTabActive: { backgroundColor: '#10B981', borderColor: '#10B981' },
+  subTabText: { color: '#94A3B8', fontSize: 12, fontWeight: '700' },
+  subTabTextActive: { color: '#06120E' },
+  metricsGrid: { flexDirection: 'row', gap: 8 },
+  metricBox: {
+    flex: 1,
+    backgroundColor: '#070A11',
+    borderRadius: 12,
+    padding: 10,
+    alignItems: 'center',
+  },
+  metricVal: { color: '#10B981', fontSize: 17, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  metricLabel: { color: '#94A3B8', fontSize: 10.5, fontWeight: '600', marginTop: 2 },
+  barTrack: { height: 6, backgroundColor: '#1E293B', borderRadius: 3, overflow: 'hidden' },
+  barFill: { height: 6, backgroundColor: '#10B981' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingVertical: 12,
+    gap: 10,
+    paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.04)',
+    borderBottomColor: 'rgba(255,255,255,0.05)',
   },
-  rowTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#F8FAFC',
+  rowTitle: { color: '#F8FAFC', fontSize: 13.5, fontWeight: '700' },
+  rowSub: { color: '#94A3B8', fontSize: 12, lineHeight: 17 },
+  chipBtn: {
+    flex: 1,
+    backgroundColor: '#070A11',
+    paddingVertical: 8,
+    borderRadius: 9,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
   },
-  rowSub: {
-    fontSize: 11,
-    color: '#94A3B8',
-    marginTop: 2,
+  chipBtnActive: { backgroundColor: '#10B981', borderColor: '#10B981' },
+  chipBtnText: { color: '#94A3B8', fontSize: 12, fontWeight: '700' },
+  chipBtnTextActive: { color: '#06120E' },
+  miniBtn: {
+    backgroundColor: '#182235',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    justifyContent: 'center',
   },
-  requestItem: {
+  miniBtnText: { color: '#10B981', fontSize: 12, fontWeight: '700' },
+  presetRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  requestTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#F8FAFC',
-  },
-  requestSub: {
-    fontSize: 11,
-    color: '#94A3B8',
-    marginTop: 2,
-  },
-  grantBtn: {
-    backgroundColor: '#00E699',
-    paddingVertical: 8,
-    paddingHorizontal: 14,
+    gap: 10,
+    backgroundColor: '#070A11',
+    padding: 10,
     borderRadius: 10,
+    marginBottom: 6,
   },
-  grantBtnText: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#070A11',
-  },
-  childCard: {
-    backgroundColor: '#0F1829',
-    borderRadius: 24,
-    padding: 32,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#1E293B',
-    gap: 14,
-  },
-  childTitle: {
-    fontSize: 22,
-    fontWeight: '900',
-    color: '#FFFFFF',
-  },
-  childSub: {
+  presetRowActive: { borderWidth: 1, borderColor: 'rgba(0,230,153,0.4)' },
+  input: {
+    backgroundColor: '#070A11',
+    color: '#F8FAFC',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
     fontSize: 13,
-    color: '#94A3B8',
-    textAlign: 'center',
-    lineHeight: 20,
-    maxWidth: 280,
-  },
-  requestBtn: {
-    marginTop: 12,
-    backgroundColor: '#1E293B',
     borderWidth: 1,
-    borderColor: '#00E699',
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    borderRadius: 16,
+    borderColor: 'rgba(255,255,255,0.08)',
   },
-  requestBtnText: {
-    color: '#00E699',
-    fontWeight: '800',
-    fontSize: 14,
+  primaryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#00E699',
+    borderRadius: 12,
+    paddingVertical: 13,
+    marginTop: 12,
   },
+  primaryBtnText: { color: '#070A11', fontSize: 14, fontWeight: '900' },
+  primarySmallBtn: {
+    backgroundColor: '#00E699',
+    borderRadius: 8,
+    paddingVertical: 8,
+    alignItems: 'center',
+  },
+  primarySmallBtnText: { color: '#070A11', fontSize: 12, fontWeight: '900' },
+  secondarySmallBtn: {
+    backgroundColor: '#1E293B',
+    borderRadius: 8,
+    paddingVertical: 8,
+    alignItems: 'center',
+  },
+  secondarySmallBtnText: { color: '#38BDF8', fontSize: 12, fontWeight: '800' },
+  dangerSmallBtn: {
+    backgroundColor: '#450A0A',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    alignItems: 'center',
+  },
+  dangerSmallBtnText: { color: '#FCA5A5', fontSize: 12, fontWeight: '800' },
 });
-
