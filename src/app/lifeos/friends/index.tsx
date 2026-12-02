@@ -20,6 +20,7 @@ import { unifiedGamificationEngine } from '../../../services/gamification/unifie
 import { villainEngine } from '../../../services/villains/villain-engine';
 import { FriendCastleDuelModal } from '../../../components/gamification/FriendCastleDuelModal';
 import { OnlinePlayerModal } from '../../../components/gamification/OnlinePlayerModal';
+import { arenaMultiplayerService } from '../../../services/games/arena-multiplayer-service';
 import {
   onlineArenaService,
   type OnlineLeaderboardEntry,
@@ -566,14 +567,23 @@ export default function FriendsClanScreen() {
         onRaidCompleted={() => void loadData()}
         onStartBrainDuel={async (opp) => {
           setScoutUserId(null);
-          await onlineArenaService.createBrainDuelRoom('memory_matrix');
+          const room = await arenaMultiplayerService.createRoom('memory-grid', 15);
           showToast({
-            title: '1v1 Brain Duel Ready! 🧠',
-            message: `Challenge issued to ${opp.customName}. Entering Brain Arena!`,
+            title: `1v1 Duel Room ${room.roomCode} Ready! 🧠`,
+            message: `Share ${room.roomCode} with ${opp.customName} on Web or Mobile.`,
             type: 'success',
             icon: 'brain',
           });
-          router.push('/lifeos/arena' as any);
+          router.push({
+            pathname: '/lifeos/arena/[slug]',
+            params: {
+              slug: 'memory-grid',
+              mode: 'room',
+              roomId: room.roomId,
+              roomCode: room.roomCode,
+              seed: String(room.seed),
+            },
+          } as any);
         }}
       />
     </SafeAreaView>

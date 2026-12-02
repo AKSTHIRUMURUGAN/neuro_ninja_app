@@ -208,6 +208,22 @@ export const CASTLE_ASSETS = {
   castle_gate_damaged: require('../../assets/game/castle/gates_damaged.png'),
   decor_bonsai: require('../../assets/game/v2/castle/decor_bonsai.png'),
   decor_lantern: require('../../assets/game/v2/castle/decor_lantern.png'),
+  vitality_garden: require('../../assets/game/v2/castle/vitality_garden.png'),
+  knowledge_library: require('../../assets/game/v2/castle/knowledge_library.png'),
+  spirit_shrine: require('../../assets/game/v2/castle/spirit_shrine.png'),
+  zen_hot_springs: require('../../assets/game/v2/castle/zen_hot_springs.png'),
+  gold_mine: require('../../assets/game/v2/castle/gold_mine.png'),
+  stone_quarry: require('../../assets/game/v2/castle/stone_quarry.png'),
+  builder_hut: require('../../assets/game/v2/castle/builder_hut.png'),
+  wall_stone_lv2: require('../../assets/game/v2/castle/wall_stone_lv2.png'),
+  tree_sakura: require('../../assets/game/v2/castle/tree_sakura.png'),
+  tree_bamboo: require('../../assets/game/v2/castle/tree_bamboo.png'),
+  wall_straight_ne: require('../../assets/game/v2/castle/wall_straight_ne.png'),
+  wall_stone_lv2_ne: require('../../assets/game/v2/castle/wall_stone_lv2_ne.png'),
+  castle_gate_se: require('../../assets/game/v2/castle/castle_gate_se.png'),
+  castle_gate_back: require('../../assets/game/v2/castle/castle_gate_back.png'),
+  castle_gate_back_nw: require('../../assets/game/v2/castle/castle_gate_back_nw.png'),
+  building_rubble: require('../../assets/game/v2/castle/building_rubble.png'),
 };
 
 export const UI_GAME_ICONS = {

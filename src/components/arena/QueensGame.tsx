@@ -1,19 +1,10 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { GameHUD } from './GameHUD';
 import { GameResultsModal } from './GameResultsModal';
 import { arenaEngine } from '../../services/games/arena-engine';
-
-// 6x6 Default Region Puzzle
-const REGIONS = [
-  [0, 0, 1, 1, 1, 1],
-  [0, 0, 0, 1, 2, 2],
-  [3, 3, 0, 1, 2, 2],
-  [3, 3, 4, 4, 4, 2],
-  [3, 5, 5, 5, 4, 4],
-  [5, 5, 5, 5, 5, 4],
-];
+import { generateQueensPuzzle } from '../../services/games/engines/puzzle-generators';
 
 const REGION_COLORS = [
   'rgba(59, 130, 246, 0.25)', // Blue
@@ -22,19 +13,40 @@ const REGION_COLORS = [
   'rgba(139, 92, 246, 0.25)', // Purple
   'rgba(236, 72, 153, 0.25)', // Pink
   'rgba(6, 182, 212, 0.25)',  // Cyan
+  'rgba(244, 63, 94, 0.25)',  // Rose
+  'rgba(132, 204, 22, 0.25)', // Lime
 ];
 
 type CellState = 'empty' | 'queen' | 'cross';
 
 interface QueensGameProps {
   onBack: () => void;
+  seed?: number;
+  level?: number;
+  playerLabel?: string;
+  onMatchFinish?: (score: number, durationSeconds: number) => void;
 }
 
-export function QueensGame({ onBack }: QueensGameProps) {
+export function QueensGame({
+  onBack,
+  seed,
+  level = 15,
+  playerLabel,
+  onMatchFinish,
+}: QueensGameProps) {
+  const [localSeed, setLocalSeed] = useState(() => seed ?? Math.floor(100000 + Math.random() * 899999));
+  const activeSeed = seed ?? localSeed;
+  const puzzle = useMemo(() => generateQueensPuzzle(activeSeed, level), [activeSeed, level]);
+  const N = puzzle.size;
+
   const [board, setBoard] = useState<CellState[][]>(() =>
-    Array(6).fill(null).map(() => Array(6).fill('empty'))
+    Array(N).fill(null).map(() => Array(N).fill('empty'))
   );
   const [timeLeft, setTimeLeft] = useState(120);
+  const timeLeftRef = useRef(120);
+  useEffect(() => {
+    timeLeftRef.current = timeLeft;
+  }, [timeLeft]);
   const [isPlaying, setIsPlaying] = useState(true);
   const [showResults, setShowResults] = useState(false);
   const [resultsData, setResultsData] = useState({
@@ -47,13 +59,19 @@ export function QueensGame({ onBack }: QueensGameProps) {
 
   const handleGameOver = useCallback(async (won: boolean) => {
     setIsPlaying(false);
-    const duration = 120 - timeLeft;
-    const score = won ? Math.max(100, Math.round((timeLeft / 120) * 1000)) : 50;
-    const stars = won ? (timeLeft > 60 ? 3 : 2) : 1;
+    const remaining = timeLeftRef.current;
+    const duration = 120 - remaining;
+    const score = won ? Math.max(100, Math.round((remaining / 120) * 1000)) : 50;
+    const stars = won ? (remaining > 60 ? 3 : 2) : 1;
 
     Haptics.notificationAsync(
       won ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning
     );
+
+    if (onMatchFinish) {
+      onMatchFinish(score, duration);
+      return;
+    }
 
     const res = await arenaEngine.recordScore('queens', score, stars, 'medium', duration);
 
@@ -65,23 +83,28 @@ export function QueensGame({ onBack }: QueensGameProps) {
       duration,
     });
     setShowResults(true);
-  }, [timeLeft]);
+  }, [onMatchFinish]);
 
-  // Timer loop
+  const handleGameOverRef = useRef(handleGameOver);
+  useEffect(() => {
+    handleGameOverRef.current = handleGameOver;
+  }, [handleGameOver]);
+
+  // Timer loop (does not recreate every second)
   useEffect(() => {
     if (!isPlaying) return;
     const interval = setInterval(() => {
       setTimeLeft(t => {
         if (t <= 1) {
           clearInterval(interval);
-          handleGameOver(false);
+          handleGameOverRef.current(false);
           return 0;
         }
         return t - 1;
       });
     }, 1000);
     return () => clearInterval(interval);
-  }, [isPlaying, handleGameOver]);
+  }, [isPlaying]);
 
   // Tap cell: empty -> cross (dot) -> queen -> empty
   const handleCellTap = (r: number, c: number) => {
@@ -102,24 +125,22 @@ export function QueensGame({ onBack }: QueensGameProps) {
   const checkVictory = useCallback(() => {
     const queens: { r: number; c: number; reg: number }[] = [];
 
-    for (let r = 0; r < 6; r++) {
-      for (let c = 0; c < 6; c++) {
-        if (board[r][c] === 'queen') {
-          queens.push({ r, c, reg: REGIONS[r][c] });
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        if (board[r]?.[c] === 'queen') {
+          queens.push({ r, c, reg: puzzle.regions[r][c] });
         }
       }
     }
 
-    if (queens.length !== 6) return false;
+    if (queens.length !== N) return false;
 
-    // Check rows & cols uniqueness
     const rows = new Set(queens.map(q => q.r));
     const cols = new Set(queens.map(q => q.c));
     const regs = new Set(queens.map(q => q.reg));
 
-    if (rows.size !== 6 || cols.size !== 6 || regs.size !== 6) return false;
+    if (rows.size !== N || cols.size !== N || regs.size !== N) return false;
 
-    // Check diagonal adjacency
     for (let i = 0; i < queens.length; i++) {
       for (let j = i + 1; j < queens.length; j++) {
         const q1 = queens[i];
@@ -131,19 +152,22 @@ export function QueensGame({ onBack }: QueensGameProps) {
     }
 
     return true;
-  }, [board]);
+  }, [board, N, puzzle]);
 
   useEffect(() => {
-    if (checkVictory()) {
+    if (isPlaying && checkVictory()) {
       const timer = setTimeout(() => {
-        handleGameOver(true);
+        handleGameOverRef.current(true);
       }, 50);
       return () => clearTimeout(timer);
     }
-  }, [board, checkVictory, handleGameOver]);
+  }, [board, isPlaying, checkVictory]);
 
   const restart = () => {
-    setBoard(Array(6).fill(null).map(() => Array(6).fill('empty')));
+    const nextSeed = seed ?? Math.floor(100000 + Math.random() * 899999);
+    const nextSize = generateQueensPuzzle(nextSeed, level).size;
+    if (!seed) setLocalSeed(nextSeed);
+    setBoard(Array(nextSize).fill(null).map(() => Array(nextSize).fill('empty')));
     setTimeLeft(120);
     setIsPlaying(true);
     setShowResults(false);
@@ -154,7 +178,7 @@ export function QueensGame({ onBack }: QueensGameProps) {
   return (
     <View style={styles.container}>
       <GameHUD
-        title="QUEENS 👑"
+        title={playerLabel ? `QUEENS (${playerLabel})` : 'QUEENS 👑'}
         score={queenCount * 150}
         timeLeft={timeLeft}
         combo={queenCount}
@@ -164,19 +188,19 @@ export function QueensGame({ onBack }: QueensGameProps) {
 
       <View style={styles.instructionsBox}>
         <Text style={styles.instructionsText}>
-          Place exactly <Text style={{ color: '#00E699', fontWeight: '800' }}>6 Queens</Text> (1 per
+          Place <Text style={{ color: '#00E699', fontWeight: '800' }}>{N} Queens</Text> (1 per
           row, col & color zone). Queens cannot touch diagonally.
         </Text>
       </View>
 
-      {/* 6x6 Puzzle Grid */}
+      {/* Dynamic NxN Puzzle Grid */}
       <View style={styles.boardCard}>
         <View style={styles.grid}>
           {board.map((row, r) => (
             <View key={r} style={styles.gridRow}>
               {row.map((cell, c) => {
-                const reg = REGIONS[r][c];
-                const bg = REGION_COLORS[reg];
+                const reg = puzzle.regions[r]?.[c] ?? 0;
+                const bg = REGION_COLORS[reg % REGION_COLORS.length];
 
                 return (
                   <TouchableOpacity
@@ -198,7 +222,7 @@ export function QueensGame({ onBack }: QueensGameProps) {
       {/* Legend */}
       <View style={styles.footerRow}>
         <Text style={styles.footerText}>
-          👑 Queens placed: <Text style={{ color: '#F59E0B', fontWeight: '800' }}>{queenCount}/6</Text>
+          👑 Queens placed: <Text style={{ color: '#F59E0B', fontWeight: '800' }}>{queenCount}/{N}</Text>
         </Text>
         <Text style={styles.footerHint}>Tap once for dot • Twice for Queen</Text>
       </View>

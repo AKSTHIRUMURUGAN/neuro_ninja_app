@@ -15,7 +15,6 @@ export async function initDareNotificationChannel() {
       importance: 4, // AndroidImportance.HIGH
       vibrationPattern: [0, 250, 250, 250],
       lightColor: '#00E699',
-      sound: 'default',
     });
   }
 }

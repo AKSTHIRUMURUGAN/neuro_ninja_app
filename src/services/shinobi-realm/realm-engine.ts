@@ -1,8 +1,11 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getDatabase } from '../database/database';
 import { unifiedGamificationEngine } from '../gamification/unified-gamification-engine';
 import { walletService } from '../wallet/wallet-service';
 import { realmApiClient } from './realm-api-client';
 import { computeAttributeLevel, REALM_ATTRIBUTE_META } from './realm-config';
+
+const LOCAL_LAND_STORAGE_KEY = '@neuroninja_realm_land_v1';
 
 export interface LandBuildingPlacement {
   buildingInstanceId: string;
@@ -207,7 +210,17 @@ class RealmEngine {
       return res.data;
     }
 
-    // Offline fallback using existing 5 castle_buildings
+    // Offline fallback: check persisted local village layout first, then seed from castle_buildings
+    try {
+      const savedRaw = await AsyncStorage.getItem(LOCAL_LAND_STORAGE_KEY);
+      if (savedRaw) {
+        const parsed = JSON.parse(savedRaw) as LandResponse;
+        if (Array.isArray(parsed?.buildings) && parsed.buildings.length > 0) {
+          return parsed;
+        }
+      }
+    } catch {}
+
     const buildings = await unifiedGamificationEngine.getCastleBuildings();
     const defaultCoords: Record<string, [number, number]> = {
       tenshu: [5, 5],
@@ -216,7 +229,7 @@ class RealmEngine {
       gates: [5, 9],
       vault: [8, 8],
     };
-    return {
+    const localLand: LandResponse = {
       land: {
         landId,
         ownerId: 'local_user',
@@ -239,6 +252,12 @@ class RealmEngine {
         state: 'ready',
       })),
     };
+    await AsyncStorage.setItem(LOCAL_LAND_STORAGE_KEY, JSON.stringify(localLand)).catch(() => {});
+    return localLand;
+  }
+
+  async saveOfflineLand(land: LandResponse) {
+    await AsyncStorage.setItem(LOCAL_LAND_STORAGE_KEY, JSON.stringify(land)).catch(() => {});
   }
 
   async saveLandLayout(
@@ -246,11 +265,25 @@ class RealmEngine {
     expectedVersion: number,
     buildings: { buildingInstanceId: string; definitionId: string; gridX: number; gridY: number; rotation: 0 | 90 | 180 | 270 }[]
   ) {
-    return realmApiClient.request<{ layoutVersion: number }>(
+    const res = await realmApiClient.request<{ layoutVersion: number }>(
       'PUT',
       `/api/realm/land/${encodeURIComponent(landId)}/layout`,
       { expectedVersion, buildings }
     );
+    if (res.ok) return res;
+
+    // Persist locally when offline
+    const current = await this.getLand(landId);
+    const updatedBuildings = current.buildings.map((b) => {
+      const next = buildings.find((x) => x.buildingInstanceId === b.buildingInstanceId);
+      return next ? { ...b, gridX: next.gridX, gridY: next.gridY, rotation: next.rotation } : b;
+    });
+    await this.saveOfflineLand({
+      ...current,
+      land: { ...current.land, layoutVersion: current.land.layoutVersion + 1 },
+      buildings: updatedBuildings,
+    });
+    return { ok: true, data: { layoutVersion: current.land.layoutVersion + 1 } };
   }
 
   async upgradeBuilding(buildingInstanceId: string) {

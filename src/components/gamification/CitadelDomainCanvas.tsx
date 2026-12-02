@@ -176,7 +176,7 @@ export function CitadelDomainCanvas({
         />
         <Image
           source={CASTLE_ASSETS.watchtower}
-          style={{ position: 'absolute', left: 14, top: 62, width: 50, height: 50, opacity: 0.92 }}
+          style={{ position: 'absolute', left: 68, top: 26, width: 42, height: 42, opacity: 0.9 }}
           resizeMode="contain"
         />
         <Image
@@ -186,17 +186,17 @@ export function CitadelDomainCanvas({
         />
         <Image
           source={CASTLE_ASSETS.archer_tower}
-          style={{ position: 'absolute', right: 14, top: 62, width: 50, height: 50, opacity: 0.92 }}
+          style={{ position: 'absolute', right: 68, top: 26, width: 42, height: 42, opacity: 0.9 }}
           resizeMode="contain"
         />
         <Image
           source={CASTLE_ASSETS.training_yard}
-          style={{ position: 'absolute', left: 14, bottom: 16, width: 46, height: 46, opacity: 0.85 }}
+          style={{ position: 'absolute', left: 90, bottom: 8, width: 38, height: 38, opacity: 0.85 }}
           resizeMode="contain"
         />
         <Image
           source={CASTLE_ASSETS.resource_store}
-          style={{ position: 'absolute', right: 14, bottom: 16, width: 46, height: 46, opacity: 0.85 }}
+          style={{ position: 'absolute', right: 90, bottom: 8, width: 38, height: 38, opacity: 0.85 }}
           resizeMode="contain"
         />
 

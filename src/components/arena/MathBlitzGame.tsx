@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { GameHUD } from './GameHUD';
@@ -80,6 +80,11 @@ export function MathBlitzGame({ onBack }: MathBlitzGameProps) {
     setShowResults(true);
   }, [score, timeLeft]);
 
+  const handleGameOverRef = useRef(handleGameOver);
+  useEffect(() => {
+    handleGameOverRef.current = handleGameOver;
+  }, [handleGameOver]);
+
   // Timer loop
   useEffect(() => {
     if (!isPlaying) return;
@@ -87,14 +92,14 @@ export function MathBlitzGame({ onBack }: MathBlitzGameProps) {
       setTimeLeft(t => {
         if (t <= 1) {
           clearInterval(interval);
-          handleGameOver();
+          handleGameOverRef.current();
           return 0;
         }
         return t - 1;
       });
     }, 1000);
     return () => clearInterval(interval);
-  }, [isPlaying, handleGameOver]);
+  }, [isPlaying]);
 
   const handleAnswer = (choice: number) => {
     if (!isPlaying) return;

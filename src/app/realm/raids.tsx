@@ -75,7 +75,20 @@ export default function RealmRaidsScreen() {
         {loading ? (
           <ActivityIndicator color="#A855F7" style={{ marginTop: 40 }} />
         ) : errorMsg ? (
-          <Text style={styles.errorText}>{errorMsg}</Text>
+          <View style={styles.card}>
+            <Text style={styles.bossName}>Sign In Required for Shadow Raids</Text>
+            <Text style={styles.hpText}>
+              {errorMsg === 'Unauthorized'
+                ? 'Connect your account via Cloud Sync to join co-op Titan raids and claim server bounties.'
+                : errorMsg}
+            </Text>
+            <Pressable
+              onPress={() => router.push('/settings/cloud-sync' as any)}
+              style={styles.atkBtn}
+            >
+              <Text style={styles.atkText}>Open Cloud Sync</Text>
+            </Pressable>
+          </View>
         ) : (
           raids.map((r) => {
             const pct = Math.max(0, Math.min(100, Math.round((r.hp / Math.max(1, r.maxHp)) * 100)));

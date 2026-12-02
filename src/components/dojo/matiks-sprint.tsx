@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -79,19 +79,23 @@ export function MatiksSprint({
     return () => clearInterval(timer);
   }, [timeLeft, finishSprint]);
 
-  // Bot Rival pacing loop
+  // Bot Rival pacing loop (runs independently of per-second timeLeft ticks)
+  const timeLeftRef = useRef(timeLeft);
   useEffect(() => {
-    if (timeLeft <= 0) return;
+    timeLeftRef.current = timeLeft;
+  }, [timeLeft]);
 
+  useEffect(() => {
     const botInterval = setInterval(() => {
-      // Bot solves every 2.8 - 4 seconds with 85% accuracy
+      if (timeLeftRef.current <= 0) return;
+      // Bot solves every 3.2s with 85% accuracy
       if (Math.random() < 0.85) {
         setBotScore((b) => b + 1);
       }
     }, 3200);
 
     return () => clearInterval(botInterval);
-  }, [timeLeft]);
+  }, []);
 
   const multiplier = streak >= 8 ? 4 : streak >= 5 ? 3 : streak >= 3 ? 2 : 1;
 

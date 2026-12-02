@@ -129,6 +129,7 @@ const ARCADE_GAMES: GameMetadata[] = [
 
 export default function DojoGamesScreen() {
   const [activeGame, setActiveGame] = useState<GameId | null>(null);
+  const [gameRunKey, setGameRunKey] = useState(0);
   const [filter, setFilter] = useState<CategoryFilter>('all');
   const [stats, setStats] = useState<DojoStats | null>(null);
 
@@ -284,7 +285,7 @@ export default function DojoGamesScreen() {
 
       {/* If a game is currently active: Render the active game! */}
       {activeGame ? (
-        <ScrollView contentContainerStyle={styles.activeGameScroll}>
+        <ScrollView key={`${activeGame}-${gameRunKey}`} contentContainerStyle={styles.activeGameScroll}>
           {activeGame === 'matiks_sprint' && (
             <MatiksSprint durationSeconds={45} onCompleted={onMatiksCompleted} />
           )}
@@ -422,6 +423,7 @@ export default function DojoGamesScreen() {
         stats={modalStats}
         onPlayAgain={() => {
           setResultModalVisible(false);
+          setGameRunKey((k) => k + 1);
         }}
         onExit={() => {
           setResultModalVisible(false);

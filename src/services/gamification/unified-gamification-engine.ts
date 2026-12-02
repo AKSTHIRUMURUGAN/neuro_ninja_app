@@ -834,6 +834,20 @@ class UnifiedGamificationEngine {
     }));
   }
 
+  async spendCastleStone(amount: number): Promise<{ success: boolean; remainingStone: number }> {
+    const db = await getDatabase();
+    const player = await this.getPlayerRpgState();
+    if (player.castleStone < amount) {
+      return { success: false, remainingStone: player.castleStone };
+    }
+    const nextStone = player.castleStone - amount;
+    await db.runAsync(
+      `UPDATE player_rpg_state SET castle_stone = ?, updated_at = ? WHERE id = 'current_player'`,
+      [nextStone, new Date().toISOString()]
+    );
+    return { success: true, remainingStone: nextStone };
+  }
+
   async upgradeCastleBuilding(buildingId: string): Promise<{ success: boolean; message: string }> {
     const db = await getDatabase();
     const [player, balance] = await Promise.all([

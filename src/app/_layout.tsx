@@ -1,4 +1,5 @@
 import { DarkTheme, ThemeProvider, Stack, useRouter } from 'expo-router';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as SplashScreen from 'expo-splash-screen';
 import * as Notifications from 'expo-notifications';
 import { useEffect } from 'react';
@@ -114,10 +115,12 @@ function RootNavigator() {
 
 export default function RootLayout() {
   return (
-    <NinjaProvider>
-      <NinjaAlertProvider>
-        <RootNavigator />
-      </NinjaAlertProvider>
-    </NinjaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <NinjaProvider>
+        <NinjaAlertProvider>
+          <RootNavigator />
+        </NinjaAlertProvider>
+      </NinjaProvider>
+    </GestureHandlerRootView>
   );
 }

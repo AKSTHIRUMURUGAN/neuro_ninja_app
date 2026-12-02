@@ -121,7 +121,22 @@ export default function RealmArmoryScreen() {
         {loading ? (
           <ActivityIndicator color="#F59E0B" style={{ marginTop: 40 }} />
         ) : errorMsg ? (
-          <Text style={styles.errorText}>{errorMsg}</Text>
+          <View style={styles.card}>
+            <View style={{ flex: 1, gap: 8 }}>
+              <Text style={styles.cardTitle}>Sign In Required for Server Armory</Text>
+              <Text style={styles.cardSub}>
+                {errorMsg === 'Unauthorized'
+                  ? 'Connect your account via Cloud Sync to open server-rolled chests, craft gear, and equip items.'
+                  : errorMsg}
+              </Text>
+              <Pressable
+                onPress={() => router.push('/settings/cloud-sync' as any)}
+                style={[styles.goldBtn, { alignSelf: 'flex-start', marginTop: 4 }]}
+              >
+                <Text style={styles.btnText}>Open Cloud Sync</Text>
+              </Pressable>
+            </View>
+          </View>
         ) : inv ? (
           <>
             <Text style={styles.section}>Mystery Chests (Server-Rolled)</Text>

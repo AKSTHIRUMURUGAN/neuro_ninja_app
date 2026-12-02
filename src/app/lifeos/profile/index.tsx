@@ -41,6 +41,7 @@ export default function NinjaProfileScreen() {
   const [balance, setBalance] = useState<WalletBalance | null>(null);
   const [domains, setDomains] = useState<DomainMastery[]>([]);
   const [badges, setBadges] = useState<NinjaBadge[]>([]);
+  const [friendsCount, setFriendsCount] = useState<number>(0);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [draftName, setDraftName] = useState('Shadow Disciple');
@@ -50,16 +51,18 @@ export default function NinjaProfileScreen() {
 
   const loadData = useCallback(async () => {
     try {
-      const [p, b, d, bg] = await Promise.all([
+      const [p, b, d, bg, friends] = await Promise.all([
         unifiedGamificationEngine.getPlayerRpgState(),
         walletService.getBalance(),
         unifiedGamificationEngine.getDomainMasteries(),
         unifiedGamificationEngine.getNinjaBadges(),
+        unifiedGamificationEngine.getFriends(),
       ]);
       setPlayer(p);
       setBalance(b);
       setDomains(d);
       setBadges(bg);
+      setFriendsCount(friends.length);
       setDraftName(p.customName || 'Shadow Disciple');
       setDraftAvatar(p.customAvatar || 'ninja_master');
     } catch (e) {
@@ -255,7 +258,9 @@ export default function NinjaProfileScreen() {
           >
             <MaterialCommunityIcons name="account-group" size={26} color="#38BDF8" />
             <Text style={styles.navTileTitle}>Clan & Raids</Text>
-            <Text style={styles.navTileSub}>4 Ninja Buddies</Text>
+            <Text style={styles.navTileSub}>
+              {friendsCount} {friendsCount === 1 ? 'Ninja Buddy' : 'Ninja Buddies'}
+            </Text>
           </TouchableOpacity>
         </View>
 

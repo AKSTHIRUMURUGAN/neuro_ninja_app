@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, TouchableOpacity, Text } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,7 +13,24 @@ import { Tile1024Game } from '../../../components/arena/Tile1024Game';
 import { MemoryMatrixGame } from '../../../components/arena/MemoryMatrixGame';
 import { CodebreakerGame } from '../../../components/arena/CodebreakerGame';
 import { SplitMathDuelGame } from '../../../components/arena/SplitMathDuelGame';
-import { arenaMultiplayerService } from '../../../services/games/arena-multiplayer-service';
+import { WordleGame } from '../../../components/arena/WordleGame';
+import { MinesweeperGame } from '../../../components/arena/MinesweeperGame';
+import { Connect4Game } from '../../../components/arena/Connect4Game';
+import { DotsAndBoxesGame } from '../../../components/arena/DotsAndBoxesGame';
+import { DualNBackGame } from '../../../components/arena/DualNBackGame';
+import { Sliding15Game } from '../../../components/arena/Sliding15Game';
+import { ReactionTestGame } from '../../../components/arena/ReactionTestGame';
+import { MemoryMatchGame } from '../../../components/arena/MemoryMatchGame';
+import { PinpointGame } from '../../../components/arena/PinpointGame';
+import {
+  CrossMathArenaGame,
+  ZipArenaGame,
+  WendArenaGame,
+  SchulteArenaGame,
+  UniversalArenaDrill,
+} from '../../../components/arena/SeededArenaGames';
+import { resolveMobileSlug } from '../../../services/games/arena-engine';
+import { arenaMultiplayerService, type ArenaRoomState } from '../../../services/games/arena-multiplayer-service';
 
 export default function GamePlayerScreen() {
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/lifeos/arena' });
@@ -38,6 +55,32 @@ export default function GamePlayerScreen() {
     duration: number;
     onlineSynced: boolean;
   } | null>(null);
+  const [remoteRoom, setRemoteRoom] = useState<ArenaRoomState | null>(null);
+
+  useEffect(() => {
+    if (playMode !== 'room' || !roomCode) return;
+    let active = true;
+    const poll = async () => {
+      const next = await arenaMultiplayerService.fetchRoom(roomCode);
+      if (active && next) setRemoteRoom(next);
+    };
+    void poll();
+    const iv = setInterval(() => { void poll(); }, 1500);
+    return () => {
+      active = false;
+      clearInterval(iv);
+    };
+  }, [playMode, roomCode]);
+
+  const localSlot = remoteRoom?.players.findIndex((p) => p.userId === remoteRoom.localPlayerId) ?? 0;
+  const effectiveSeed = remoteRoom?.seed ?? parsedSeed;
+  const handleTurnMove = roomCode
+    ? (payload: Record<string, unknown>) => {
+        void arenaMultiplayerService.submitTurnMove(roomCode, payload).then((next) => {
+          if (next) setRemoteRoom(next);
+        });
+      }
+    : undefined;
 
   const handleMatchFinish =
     playMode === '2p_local'
@@ -68,8 +111,9 @@ export default function GamePlayerScreen() {
         : undefined;
 
   const renderGame = () => {
-    const key = `${slug}-${playMode}-${duelTurn}-${parsedSeed ?? 'default'}`;
-    switch (slug) {
+    const resolved = resolveMobileSlug(slug || 'sudoku');
+    const key = `${resolved}-${playMode}-${duelTurn}-${parsedSeed ?? 'default'}`;
+    switch (resolved) {
       case 'sudoku':
         return (
           <SudokuGame
@@ -125,17 +169,78 @@ export default function GamePlayerScreen() {
       case 'dual-math':
         return <SplitMathDuelGame seed={parsedSeed} onBack={handleSmartBack} />;
       case 'queens':
-        return <QueensGame onBack={handleSmartBack} />;
+        return (
+          <QueensGame
+            key={key}
+            seed={parsedSeed}
+            playerLabel={playerLabel}
+            onMatchFinish={handleMatchFinish}
+            onBack={handleSmartBack}
+          />
+        );
       case 'tango':
-        return <TangoGame onBack={handleSmartBack} />;
+        return (
+          <TangoGame
+            key={key}
+            seed={parsedSeed}
+            playerLabel={playerLabel}
+            onMatchFinish={handleMatchFinish}
+            onBack={handleSmartBack}
+          />
+        );
       case 'mindsnap':
-        return <MindSnapGame onBack={handleSmartBack} />;
+        return <MindSnapGame key={key} onBack={handleSmartBack} />;
       case 'math-blitz':
-        return <MathBlitzGame onBack={handleSmartBack} />;
+        return <MathBlitzGame key={key} onBack={handleSmartBack} />;
       case 'chess-tactics':
-        return <ChessTacticsGame onBack={handleSmartBack} />;
+        return <ChessTacticsGame key={key} onBack={handleSmartBack} />;
+      case 'reaction-test':
+        return <ReactionTestGame key={key} playerLabel={playerLabel} onMatchFinish={handleMatchFinish} onBack={handleSmartBack} />;
+      case 'memory-match':
+        return <MemoryMatchGame key={key} seed={parsedSeed} playerLabel={playerLabel} onMatchFinish={handleMatchFinish} onBack={handleSmartBack} />;
+      case 'pinpoint':
+        return <PinpointGame key={key} seed={parsedSeed} playerLabel={playerLabel} onMatchFinish={handleMatchFinish} onBack={handleSmartBack} />;
+      case 'cross-math':
+        return <CrossMathArenaGame key={key} seed={parsedSeed} playerLabel={playerLabel} onMatchFinish={handleMatchFinish} onBack={handleSmartBack} />;
+      case 'zip':
+        return <ZipArenaGame key={key} seed={parsedSeed} playerLabel={playerLabel} onMatchFinish={handleMatchFinish} onBack={handleSmartBack} />;
+      case 'wend':
+      case 'crossclimb':
+        return <WendArenaGame key={key} slug={resolved} seed={parsedSeed} playerLabel={playerLabel} onMatchFinish={handleMatchFinish} onBack={handleSmartBack} />;
+      case 'schulte-grid':
+        return <SchulteArenaGame key={key} seed={parsedSeed} playerLabel={playerLabel} onMatchFinish={handleMatchFinish} onBack={handleSmartBack} />;
+      case 'wordle':
+        return <WordleGame key={key} seed={parsedSeed} playerLabel={playerLabel} onMatchFinish={handleMatchFinish} onBack={handleSmartBack} />;
+      case 'minesweeper':
+        return <MinesweeperGame key={key} seed={parsedSeed} playerLabel={playerLabel} onMatchFinish={handleMatchFinish} onBack={handleSmartBack} />;
+      case 'connect-4':
+        return (
+          <Connect4Game
+            key={key}
+            playerLabel={playerLabel}
+            remoteBoard={playMode === 'room' ? (remoteRoom?.boardState as any) : undefined}
+            localPlayerSlot={localSlot >= 0 ? localSlot : 0}
+            onTurnMove={handleTurnMove}
+            onBack={handleSmartBack}
+          />
+        );
+      case 'dots-and-boxes':
+        return (
+          <DotsAndBoxesGame
+            key={key}
+            playerLabel={playerLabel}
+            remoteBoard={playMode === 'room' ? (remoteRoom?.boardState as any) : undefined}
+            localPlayerSlot={localSlot >= 0 ? localSlot : 0}
+            onTurnMove={handleTurnMove}
+            onBack={handleSmartBack}
+          />
+        );
+      case 'dual-n-back':
+        return <DualNBackGame key={key} seed={parsedSeed} playerLabel={playerLabel} onMatchFinish={handleMatchFinish} onBack={handleSmartBack} />;
+      case 'sliding-15':
+        return <Sliding15Game key={key} seed={parsedSeed} playerLabel={playerLabel} onMatchFinish={handleMatchFinish} onBack={handleSmartBack} />;
       default:
-        return <SudokuGame onBack={handleSmartBack} />;
+        return <UniversalArenaDrill key={key} slug={resolved} seed={parsedSeed} playerLabel={playerLabel} onMatchFinish={handleMatchFinish} onBack={handleSmartBack} />;
     }
   };
 
@@ -155,8 +260,54 @@ export default function GamePlayerScreen() {
         <View style={{ width: 38 }} />
       </View>
 
+      {playMode === 'room' && remoteRoom && (
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, backgroundColor: '#111827', borderBottomWidth: 1, borderBottomColor: '#1E293B' }}>
+          <Text style={{ color: '#94A3B8', fontSize: 12, fontWeight: '700' }}>
+            {remoteRoom.players.map((p) => `${p.name}: ${p.score}`).join('  vs  ')}
+          </Text>
+          {remoteRoom.status === 'waiting' && roomCode && (
+            <TouchableOpacity
+              onPress={() => void arenaMultiplayerService.startRoom(roomCode).then((r) => r && setRemoteRoom(r))}
+              style={{ backgroundColor: '#10B981', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8 }}
+            >
+              <Text style={{ color: '#052E16', fontWeight: '900', fontSize: 11 }}>Start Match</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
+
       <View style={styles.content}>
-        {playMode === '2p_local' && duelTurn === 'handoff' ? (
+        {playMode === 'room' && remoteRoom?.status === 'completed' ? (
+          <View style={styles.centerCard}>
+            <Text style={styles.bigEmoji}>🏆</Text>
+            <Text style={styles.cardTitle}>Room Match Complete!</Text>
+            <Text style={styles.cardSub}>
+              {remoteRoom.players
+                .slice()
+                .sort((a, b) => b.score - a.score)
+                .map((p, idx) => `${idx === 0 ? '👑 ' : ''}${p.name}: ${p.score} pts`)
+                .join('\n')}
+            </Text>
+            <TouchableOpacity
+              style={styles.primaryBtn}
+              onPress={() => {
+                if (roomCode) {
+                  void arenaMultiplayerService.rematchRoom(roomCode).then((r) => {
+                    if (r) {
+                      setRemoteRoom(r);
+                      setRoomSubmitted(null);
+                    }
+                  });
+                }
+              }}
+            >
+              <Text style={styles.primaryBtnText}>Rematch</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.primaryBtn, { backgroundColor: '#1E293B', marginTop: 8 }]} onPress={handleSmartBack}>
+              <Text style={[styles.primaryBtnText, { color: '#E2E8F0' }]}>Back to Arena</Text>
+            </TouchableOpacity>
+          </View>
+        ) : playMode === '2p_local' && duelTurn === 'handoff' ? (
           <View style={styles.centerCard}>
             <Text style={styles.bigEmoji}>🤝</Text>
             <Text style={styles.cardTitle}>Player 1 Finished!</Text>

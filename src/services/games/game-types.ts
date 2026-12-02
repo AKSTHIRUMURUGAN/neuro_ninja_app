@@ -1,6 +1,7 @@
-export type GameCategory = 'logic' | 'speed' | 'math' | 'memory' | 'chess';
+export type GameCategory = 'logic' | 'speed' | 'math' | 'memory' | 'chess' | 'spatial';
 
 export type GameDifficulty = 'easy' | 'medium' | 'hard';
+export type RoomMode = 'seeded_race' | 'sync_rounds' | 'turn_based';
 
 export interface GameMetadata {
   slug: string;
@@ -12,6 +13,7 @@ export interface GameMetadata {
   timeLimitSeconds: number;
   difficulties: GameDifficulty[];
   badge?: string;
+  roomMode?: RoomMode;
 }
 
 export interface GameScoreRecord {
