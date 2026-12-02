@@ -87,6 +87,7 @@ export function GameHUD({
 
 const styles = StyleSheet.create({
   container: {
+    width: '100%',
     backgroundColor: '#0F1829',
     borderRadius: 16,
     padding: 14,

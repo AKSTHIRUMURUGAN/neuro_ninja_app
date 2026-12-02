@@ -125,7 +125,7 @@ export function Sliding15Game({
 
       <Text style={styles.sub}>Moves: {moves} • Order tiles 1 to {size * size - 1}</Text>
 
-      <View style={[styles.grid, { width: size === 4 ? 292 : 256 }]}>
+      <View style={[styles.grid, { width: size === 4 ? 304 : 268 }]}>
         {tiles.map((val, idx) => (
           <TouchableOpacity
             key={idx}
