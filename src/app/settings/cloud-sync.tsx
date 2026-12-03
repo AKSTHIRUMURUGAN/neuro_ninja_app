@@ -30,9 +30,12 @@ export default function CloudSyncSettingsScreen() {
   const [status, setStatus] = useState<SyncStatus>({
     state: 'idle',
     pendingCount: 0,
+    failedCount: 0,
     lastSyncedAt: null,
     user: null,
     apiUrl: DEFAULT_PRODUCTION_API_URL,
+    isAuthenticated: false,
+    authExpired: false,
   });
 
   const [isEditingUrl, setIsEditingUrl] = useState(false);
@@ -193,6 +196,8 @@ export default function CloudSyncSettingsScreen() {
             <Text style={styles.statusLabel}>
               {status.state === 'syncing' || isSyncing
                 ? 'SYNCHRONIZING WITH CLOUD...'
+                : status.authExpired
+                ? 'SESSION EXPIRED • SIGN IN AGAIN'
                 : status.user
                 ? `CONNECTED • ${status.user.email}`
                 : 'OFFLINE MODE • LOCAL ONLY'}
@@ -200,11 +205,17 @@ export default function CloudSyncSettingsScreen() {
           </View>
 
           <Text style={styles.statusTitle}>
-            {status.user ? `Logged in as ${status.user.name}` : 'Not Connected to Cloud Account'}
+            {status.authExpired
+              ? 'Cloud Session Expired'
+              : status.user
+              ? `Logged in as ${status.user.name}`
+              : 'Not Connected to Cloud Account'}
           </Text>
 
           <Text style={styles.statusDesc}>
-            {status.user
+            {status.authExpired
+              ? 'Your previous cloud token expired or was revoked. Sign in again to resume syncing.'
+              : status.user
               ? 'Your Habits, LifeOS Tasks, and Finances save locally in 0ms and sync to your production web app whenever network is available.'
               : 'Your data is safely stored in local offline SQLite. Sign in with your NeuroNinja web account to sync seamlessly across mobile & desktop.'}
           </Text>
@@ -238,6 +249,15 @@ export default function CloudSyncSettingsScreen() {
               <Text style={styles.statNum}>{status.pendingCount}</Text>
               <Text style={styles.statTag}>Pending Changes</Text>
             </View>
+            {status.failedCount > 0 && (
+              <TouchableOpacity
+                style={styles.statBox}
+                onPress={() => void syncEngine.clearFailedOutbox()}
+              >
+                <Text style={[styles.statNum, { color: '#F87171' }]}>{status.failedCount}</Text>
+                <Text style={[styles.statTag, { color: '#FCA5A5' }]}>Failed (Tap Clear)</Text>
+              </TouchableOpacity>
+            )}
             <View style={styles.statBox}>
               <Text style={styles.statNum}>
                 {status.lastSyncedAt

@@ -26,10 +26,13 @@ export type SyncState = 'idle' | 'syncing' | 'synced' | 'offline' | 'error';
 export interface SyncStatus {
   state: SyncState;
   pendingCount: number;
+  failedCount: number;
   lastSyncedAt: string | null;
   errorMessage?: string;
   user: CloudUserProfile | null;
   apiUrl: string;
+  isAuthenticated: boolean;
+  authExpired: boolean;
 }
 
 const STORAGE_KEYS = {
@@ -47,6 +50,7 @@ class SyncEngine {
   private currentState: SyncState = 'idle';
   private lastErrorMessage?: string;
   private isSyncing = false;
+  private authExpiredFlag = false;
 
   public subscribe(listener: (status: SyncStatus) => void): () => void {
     this.listeners.add(listener);
@@ -94,21 +98,57 @@ class SyncEngine {
     }
   }
 
+  public async getFailedOutboxCount(): Promise<number> {
+    try {
+      const db = await getDatabase();
+      const row = await db.getFirstAsync<{ count: number }>(
+        "SELECT COUNT(*) as count FROM sync_outbox WHERE status = 'failed'"
+      );
+      return row?.count ?? 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  public async clearFailedOutbox(): Promise<void> {
+    try {
+      const db = await getDatabase();
+      await db.runAsync("DELETE FROM sync_outbox WHERE status = 'failed'");
+      this.notify();
+    } catch (err) {
+      console.warn('[SyncEngine] Failed to clear failed outbox:', err);
+    }
+  }
+
+  private async handleUnauthorizedResponse(source: string): Promise<void> {
+    console.warn(`[SyncEngine] 401 Unauthorized detected during ${source}; clearing stale token.`);
+    await AsyncStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
+    this.authExpiredFlag = true;
+    this.currentState = 'error';
+    this.lastErrorMessage = 'Session expired. Please sign in again.';
+    this.notify();
+  }
+
   public async getStatus(): Promise<SyncStatus> {
-    const [apiUrl, user, pendingCount, lastSyncedAt] = await Promise.all([
+    const [apiUrl, token, user, pendingCount, failedCount, lastSyncedAt] = await Promise.all([
       this.getApiUrl(),
+      this.getAuthToken(),
       this.getUserProfile(),
       this.getPendingOutboxCount(),
+      this.getFailedOutboxCount(),
       AsyncStorage.getItem(STORAGE_KEYS.LAST_SYNCED_AT),
     ]);
 
     return {
       state: this.currentState,
       pendingCount,
+      failedCount,
       lastSyncedAt,
       errorMessage: this.lastErrorMessage,
-      user,
+      user: this.authExpiredFlag ? null : user,
       apiUrl,
+      isAuthenticated: Boolean(token && user && !this.authExpiredFlag),
+      authExpired: this.authExpiredFlag,
     };
   }
 
@@ -142,6 +182,7 @@ class SyncEngine {
         await AsyncStorage.setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(data.user));
       }
 
+      this.authExpiredFlag = false;
       this.currentState = 'synced';
       this.lastErrorMessage = undefined;
       this.notify();
@@ -220,6 +261,7 @@ class SyncEngine {
       };
       await AsyncStorage.setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(profile));
 
+      this.authExpiredFlag = false;
       this.currentState = 'synced';
       this.lastErrorMessage = undefined;
       this.notify();
@@ -267,6 +309,11 @@ class SyncEngine {
         },
       });
 
+      if (res.status === 401) {
+        await this.handleUnauthorizedResponse('refreshProfile');
+        return null;
+      }
+
       if (res.ok) {
         const data = await res.json();
         if (data.user) {
@@ -300,6 +347,7 @@ class SyncEngine {
       STORAGE_KEYS.USER_PROFILE,
       STORAGE_KEYS.LAST_SYNCED_AT,
     ]);
+    this.authExpiredFlag = false;
     this.currentState = 'idle';
     this.lastErrorMessage = undefined;
     this.notify();
@@ -380,6 +428,7 @@ class SyncEngine {
       const now = new Date().toISOString();
       await AsyncStorage.setItem(STORAGE_KEYS.LAST_SYNCED_AT, now);
 
+      this.authExpiredFlag = false;
       this.currentState = 'synced';
       this.lastErrorMessage = undefined;
       this.notify();
@@ -491,6 +540,11 @@ class SyncEngine {
             endpoint = `${apiUrl}/api/user/sync-stats`;
             break;
           default:
+            await db.runAsync(
+              "UPDATE sync_outbox SET status = 'failed', attempts = attempts + 1, last_error = ? WHERE outbox_id = ?",
+              `Unsupported entity_type: ${item.entity_type}`,
+              item.outbox_id
+            );
             continue;
         }
 
@@ -500,20 +554,35 @@ class SyncEngine {
           body: JSON.stringify(payload),
         });
 
+        if (res.status === 401) {
+          await this.handleUnauthorizedResponse('drainOutbox');
+          throw new Error('Session expired. Please sign in again.');
+        }
+
         if (res.ok || res.status === 404) {
           // Successfully synchronized or already deleted on remote
           await db.runAsync('DELETE FROM sync_outbox WHERE outbox_id = ?', item.outbox_id);
           successCount++;
         } else {
+          const nextAttempts = (item.attempts ?? 0) + 1;
+          const isPermanentClientError = res.status === 400 || res.status === 422 || nextAttempts >= 5;
           await db.runAsync(
-            "UPDATE sync_outbox SET attempts = attempts + 1, last_error = ? WHERE outbox_id = ?",
+            'UPDATE sync_outbox SET status = ?, attempts = ?, last_error = ? WHERE outbox_id = ?',
+            isPermanentClientError ? 'failed' : 'pending',
+            nextAttempts,
             `HTTP ${res.status}`,
             item.outbox_id
           );
         }
       } catch (err: any) {
+        if (err?.message === 'Session expired. Please sign in again.') {
+          throw err;
+        }
+        const nextAttempts = (item.attempts ?? 0) + 1;
         await db.runAsync(
-          "UPDATE sync_outbox SET attempts = attempts + 1, last_error = ? WHERE outbox_id = ?",
+          'UPDATE sync_outbox SET status = ?, attempts = ?, last_error = ? WHERE outbox_id = ?',
+          nextAttempts >= 5 ? 'failed' : 'pending',
+          nextAttempts,
           err?.message || 'Network error',
           item.outbox_id
         );
@@ -535,6 +604,10 @@ class SyncEngine {
     // 1. Pull Habits
     try {
       const hRes = await fetch(`${apiUrl}/api/habits`, { headers });
+      if (hRes.status === 401) {
+        await this.handleUnauthorizedResponse('pullRemoteDeltas');
+        throw new Error('Session expired. Please sign in again.');
+      }
       if (hRes.ok) {
         const habits = await hRes.json();
         if (Array.isArray(habits)) {

@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { Tabs, useRouter, usePathname } from 'expo-router';
+import { useCallback } from 'react';
+import { Tabs, useRouter, usePathname, useFocusEffect } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { BackHandler, Platform } from 'react-native';
 import { NinjaPalette } from '../../constants/theme';
@@ -8,31 +8,33 @@ export default function TabLayout() {
   const router = useRouter();
   const pathname = usePathname();
 
-  useEffect(() => {
-    if (Platform.OS !== 'android') return;
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS !== 'android') return undefined;
 
-    const backSub = BackHandler.addEventListener('hardwareBackPress', () => {
-      // In NeuroNinja's architecture, Ghost Launcher is the logical home.
-      // If the user is on the root Dojo screen, hardware back ALWAYS returns to Ghost Launcher!
-      const isRootDojo =
-        !pathname ||
-        pathname === '/' ||
-        pathname === '/(tabs)' ||
-        pathname === '/(tabs)/index' ||
-        pathname === '/index';
+      const backSub = BackHandler.addEventListener('hardwareBackPress', () => {
+        // In NeuroNinja's architecture, Ghost Launcher is the logical home.
+        // If the user is on the root Dojo screen, hardware back ALWAYS returns to Ghost Launcher!
+        const isRootDojo =
+          !pathname ||
+          pathname === '/' ||
+          pathname === '/(tabs)' ||
+          pathname === '/(tabs)/index' ||
+          pathname === '/index';
 
-      if (isRootDojo) {
-        router.replace('/focus/ghost-launcher' as any);
+        if (isRootDojo) {
+          router.replace('/focus/ghost-launcher' as any);
+          return true;
+        }
+
+        // If on other sub-tabs (Armory, Gates, LifeOS, Analytics, Settings), return to Dojo
+        router.replace('/(tabs)' as any);
         return true;
-      }
+      });
 
-      // If on other sub-tabs (Armory, Gates, LifeOS, Analytics, Settings), return to Dojo
-      router.replace('/(tabs)' as any);
-      return true;
-    });
-
-    return () => backSub.remove();
-  }, [pathname, router]);
+      return () => backSub.remove();
+    }, [pathname, router])
+  );
 
   return (
     <Tabs

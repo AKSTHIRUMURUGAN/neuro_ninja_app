@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -16,6 +16,7 @@ import * as Haptics from 'expo-haptics';
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
 import { authService } from '../../services/auth/auth-service';
+import { syncEngine } from '../../services/sync/sync-engine';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
 
 export interface SyncAuthModalProps {
@@ -24,22 +25,43 @@ export interface SyncAuthModalProps {
   onSuccess?: () => void;
 }
 
+function parseUserJson(rawUser: string): any | null {
+  if (!rawUser) return null;
+  try {
+    return JSON.parse(decodeURIComponent(rawUser));
+  } catch {
+    try {
+      return JSON.parse(rawUser);
+    } catch {
+      return null;
+    }
+  }
+}
+
 export function SyncAuthModal({ visible, onClose, onSuccess }: SyncAuthModalProps) {
-  const { showToast, showAlert } = useNinjaAlert();
+  const { showToast } = useNinjaAlert();
 
   const [authMode, setAuthMode] = useState<'google' | 'email'>('google');
   const [emailSubMode, setEmailSubMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [inlineError, setInlineError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const emailInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const passwordInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+
   const handleDismiss = () => {
+    if (loading) return;
+    setInlineError(null);
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     onClose();
   };
 
   const handleGoogleSignIn = async () => {
+    setInlineError(null);
     setLoading(true);
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
@@ -47,27 +69,33 @@ export function SyncAuthModal({ visible, onClose, onSuccess }: SyncAuthModalProp
       const authUrl = 'https://neuroninja.vercel.app/auth/mobile-connect?returnUrl=neuroninja://auth-callback';
       const redirectUrl = 'neuroninja://auth-callback';
 
-      // Open real Firebase Google OAuth popup via Chrome Custom Tabs
+      // Open real Google OAuth popup via Chrome Custom Tabs
       const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectUrl);
 
       if (result.type === 'success' && result.url) {
         const parsed = Linking.parse(result.url);
         const token = (parsed.queryParams?.token as string) || '';
-        const userJson = (parsed.queryParams?.user as string) || '';
-        let user: any = null;
-        if (userJson) {
-          try {
-            user = JSON.parse(decodeURIComponent(userJson));
-          } catch {
-            user = null;
-          }
-        }
+        const rawUser = (parsed.queryParams?.user as string) || '';
+        let user = parseUserJson(rawUser);
 
-        if (token && user) {
-          await authService.setExternalSession(token, user);
+        if (token) {
+          if (!user) {
+            await authService.setExternalSession(token, { id: '', email: '', name: 'Ninja' });
+            await syncEngine.refreshProfile();
+            const status = await syncEngine.getStatus();
+            if (!status.isAuthenticated || !status.user) {
+              await syncEngine.logout();
+              setInlineError('Signed in with Google, but failed to load your Ninja profile. Please try again.');
+              return;
+            }
+            user = status.user;
+          } else {
+            await authService.setExternalSession(token, user);
+          }
+
           await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           showToast({
-            title: 'Firebase Connected',
+            title: 'Cloud Connected',
             message: `Signed in as ${user.name || user.email}`,
             type: 'success',
             icon: 'google',
@@ -79,47 +107,32 @@ export function SyncAuthModal({ visible, onClose, onSuccess }: SyncAuthModalProp
       }
 
       if (result.type === 'dismiss' || result.type === 'cancel') {
-        // User closed or dismissed popup
+        // On Android, deep-link routing to /auth-callback may have already completed auth before Custom Tab closed.
+        const currentStatus = await syncEngine.getStatus();
+        if (currentStatus.isAuthenticated && !currentStatus.authExpired) {
+          onSuccess?.();
+          onClose();
+        }
         return;
       }
 
-      // If URL didn't contain tokens or direct callback failed
-      showAlert({
-        title: 'Sign-In Incomplete',
-        message: 'Could not complete Firebase Google authentication.',
-        type: 'warning',
-        icon: 'alert-circle',
-      });
+      setInlineError('Could not complete Google authentication. Please try again or use Email & Password.');
     } catch (err: any) {
-      showAlert({
-        title: 'Authentication Error',
-        message: err?.message || 'Firebase Google Sign-In encountered an error',
-        type: 'error',
-        icon: 'alert-circle',
-      });
+      setInlineError(err?.message || 'Google Sign-In encountered an error.');
     } finally {
       setLoading(false);
     }
   };
 
   const handleEmailSubmit = async () => {
+    setInlineError(null);
     if (!email.trim() || !password.trim()) {
-      showAlert({
-        title: 'Missing Fields',
-        message: 'Please provide both email and password.',
-        type: 'warning',
-        icon: 'alert-circle',
-      });
+      setInlineError('Please provide both email and password.');
       return;
     }
 
     if (emailSubMode === 'register' && !name.trim()) {
-      showAlert({
-        title: 'Name Required',
-        message: 'Please provide your name or ninja moniker.',
-        type: 'warning',
-        icon: 'alert-circle',
-      });
+      setInlineError('Please provide your name or ninja moniker.');
       return;
     }
 
@@ -127,12 +140,10 @@ export function SyncAuthModal({ visible, onClose, onSuccess }: SyncAuthModalProp
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
     try {
-      let result;
-      if (emailSubMode === 'login') {
-        result = await authService.signInWithEmail(email, password);
-      } else {
-        result = await authService.signUpWithEmail(email, password, name);
-      }
+      const result =
+        emailSubMode === 'login'
+          ? await authService.signInWithEmail(email, password)
+          : await authService.signUpWithEmail(email, password, name);
 
       if (result.success) {
         await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -145,20 +156,10 @@ export function SyncAuthModal({ visible, onClose, onSuccess }: SyncAuthModalProp
         onSuccess?.();
         onClose();
       } else {
-        showAlert({
-          title: emailSubMode === 'login' ? 'Login Failed' : 'Registration Failed',
-          message: result.error || 'Server error. Please verify credentials.',
-          type: 'error',
-          icon: 'alert-circle',
-        });
+        setInlineError(result.error || 'Server error. Please verify credentials.');
       }
     } catch (err: any) {
-      showAlert({
-        title: 'Error',
-        message: err?.message || 'Network communication error',
-        type: 'error',
-        icon: 'alert-circle',
-      });
+      setInlineError(err?.message || 'Network communication error.');
     } finally {
       setLoading(false);
     }
@@ -168,7 +169,7 @@ export function SyncAuthModal({ visible, onClose, onSuccess }: SyncAuthModalProp
     <Modal visible={visible} animationType="slide" transparent onRequestClose={handleDismiss}>
       <KeyboardAvoidingView
         style={styles.overlay}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <View style={styles.sheet}>
           {/* Header */}
@@ -180,18 +181,30 @@ export function SyncAuthModal({ visible, onClose, onSuccess }: SyncAuthModalProp
             <TouchableOpacity
               onPress={handleDismiss}
               style={styles.closeBtn}
+              disabled={loading}
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
             >
               <Ionicons name="close" size={22} color="#94A3B8" />
             </TouchableOpacity>
           </View>
 
-          <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
+          <ScrollView
+            style={styles.scroll}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
             <Text style={styles.title}>Connect Your Account</Text>
             <Text style={styles.subtitle}>
               Keep your habits, tasks, and finance synced seamlessly with{' '}
               <Text style={styles.urlHighlight}>neuroninja.vercel.app</Text>
             </Text>
+
+            {inlineError && (
+              <View style={styles.inlineErrorBanner}>
+                <MaterialCommunityIcons name="alert-circle" size={18} color="#FCA5A5" />
+                <Text style={styles.inlineErrorText}>{inlineError}</Text>
+              </View>
+            )}
 
             {/* Benefits Strip */}
             <View style={styles.benefitsGrid}>
@@ -328,7 +341,12 @@ export function SyncAuthModal({ visible, onClose, onSuccess }: SyncAuthModalProp
                         placeholder="e.g. Master Ryu"
                         placeholderTextColor="#475569"
                         value={name}
-                        onChangeText={setName}
+                        onChangeText={(text) => {
+                          setName(text);
+                          if (inlineError) setInlineError(null);
+                        }}
+                        returnKeyType="next"
+                        onSubmitEditing={() => emailInputRef.current?.focus()}
                       />
                     </View>
                   </View>
@@ -339,13 +357,21 @@ export function SyncAuthModal({ visible, onClose, onSuccess }: SyncAuthModalProp
                   <View style={styles.inputRow}>
                     <MaterialCommunityIcons name="email-outline" size={18} color="#64748B" />
                     <TextInput
+                      ref={emailInputRef}
                       style={styles.input}
                       placeholder="ninja@example.com"
                       placeholderTextColor="#475569"
                       value={email}
-                      onChangeText={setEmail}
+                      onChangeText={(text) => {
+                        setEmail(text);
+                        if (inlineError) setInlineError(null);
+                      }}
                       keyboardType="email-address"
                       autoCapitalize="none"
+                      autoCorrect={false}
+                      textContentType="emailAddress"
+                      returnKeyType="next"
+                      onSubmitEditing={() => passwordInputRef.current?.focus()}
                     />
                   </View>
                 </View>
@@ -355,13 +381,30 @@ export function SyncAuthModal({ visible, onClose, onSuccess }: SyncAuthModalProp
                   <View style={styles.inputRow}>
                     <MaterialCommunityIcons name="lock-outline" size={18} color="#64748B" />
                     <TextInput
+                      ref={passwordInputRef}
                       style={styles.input}
                       placeholder="••••••••"
                       placeholderTextColor="#475569"
                       value={password}
-                      onChangeText={setPassword}
-                      secureTextEntry
+                      onChangeText={(text) => {
+                        setPassword(text);
+                        if (inlineError) setInlineError(null);
+                      }}
+                      secureTextEntry={!showPassword}
+                      textContentType="password"
+                      returnKeyType="done"
+                      onSubmitEditing={() => void handleEmailSubmit()}
                     />
+                    <TouchableOpacity
+                      onPress={() => setShowPassword((prev) => !prev)}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    >
+                      <Ionicons
+                        name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                        size={18}
+                        color="#64748B"
+                      />
+                    </TouchableOpacity>
                   </View>
                 </View>
 
@@ -647,5 +690,24 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 6,
     lineHeight: 16,
+  },
+  inlineErrorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(239, 68, 68, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(248, 113, 113, 0.35)',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 14,
+  },
+  inlineErrorText: {
+    flex: 1,
+    color: '#FCA5A5',
+    fontSize: 12,
+    fontWeight: '600',
+    lineHeight: 17,
   },
 });
