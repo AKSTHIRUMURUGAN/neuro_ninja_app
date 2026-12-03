@@ -16,6 +16,7 @@ import {
   FinanceTransaction,
 } from '../../services/finance/finance-types';
 import { parseVoiceExpense } from '../../services/finance/parsers/voice-expense-parser';
+import { normalizeVoiceTranscript } from '../../services/voice/voice-normalizer';
 import { voiceService } from '../../services/voice/voice-service';
 
 export interface VoiceExpenseModalProps {
@@ -73,12 +74,13 @@ export function VoiceExpenseModal({
       void voiceService.cancelListening();
       return;
     }
+    let cancelled = false;
     const offlineEmitter = voiceService.getOfflineEmitter();
     const subOffline = offlineEmitter?.addListener(
       'NinjaOfflineSpeechResult',
       (e: { value?: string }) => {
         setIsListening(false);
-        if (e?.value) setTranscript(e.value);
+        if (e?.value) setTranscript(normalizeVoiceTranscript(e.value));
       }
     );
     const subOfflineErr = offlineEmitter?.addListener(
@@ -88,7 +90,36 @@ export function VoiceExpenseModal({
         if (e?.value) setVoiceError(e.value);
       }
     );
+
+    // 1-tap auto-listen when the Voice Expense Modal opens
+    const timer = setTimeout(() => {
+      if (cancelled) return;
+      setVoiceError(null);
+      setIsListening(true);
+      void voiceService
+        .startListening({
+          onPartial: (partial) => {
+            if (!cancelled) setTranscript(normalizeVoiceTranscript(partial));
+          },
+        })
+        .then((res) => {
+          if (cancelled) return;
+          setIsListening(false);
+          if (res.text) {
+            setTranscript(normalizeVoiceTranscript(res.text));
+          }
+        })
+        .catch((e: unknown) => {
+          if (cancelled) return;
+          setIsListening(false);
+          const msg = e instanceof Error ? e.message : 'Voice input failed. You can type below.';
+          setVoiceError(msg);
+        });
+    }, 150);
+
     return () => {
+      cancelled = true;
+      clearTimeout(timer);
       subOffline?.remove();
       subOfflineErr?.remove();
     };
@@ -113,11 +144,11 @@ export function VoiceExpenseModal({
     try {
       setIsListening(true);
       const res = await voiceService.startListening({
-        onPartial: (partial) => setTranscript(partial),
+        onPartial: (partial) => setTranscript(normalizeVoiceTranscript(partial)),
       });
       setIsListening(false);
       if (res.text) {
-        setTranscript(res.text);
+        setTranscript(normalizeVoiceTranscript(res.text));
       }
     } catch (e: unknown) {
       setIsListening(false);

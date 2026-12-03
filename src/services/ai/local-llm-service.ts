@@ -1,6 +1,7 @@
 import { AppState, Platform } from 'react-native';
 import type { LlamaContext } from 'llama.rn';
 import { voicePackManager } from '../voice/voice-pack-manager';
+import { normalizeVoiceTranscript } from '../voice/voice-normalizer';
 import { hasIndicScript, normalizeForIntent } from './indic-translator';
 
 export type AiLanguageMode = 'auto' | 'en-IN' | 'ta-IN' | 'hi-IN';
@@ -10,6 +11,8 @@ export type NinjaIntentType =
   | 'LOG_EXPENSE'
   | 'START_FOCUS'
   | 'ADD_TASK'
+  | 'ADD_HABIT'
+  | 'COMPLETE_HABIT'
   | 'QUICK_NOTE'
   | 'NAVIGATE'
   | 'CHAT';
@@ -144,7 +147,7 @@ class LocalLlmService {
     transcript: string,
     opts: StreamCommandOptions = {}
   ): Promise<NinjaVoiceIntent> {
-    const clean = transcript.trim();
+    const clean = normalizeVoiceTranscript(transcript.trim());
     if (!clean) {
       return { intent: 'CHAT', reply: 'I did not catch that. Please try again.' };
     }
@@ -209,8 +212,8 @@ class LocalLlmService {
       const systemMsg =
         `You are NeuroNinja, a warm, context-aware mobile AI assistant. ${langHint} ${appContext}` +
         'Stay on the current conversation subject across turns. ' +
-        'If the user asks to open an app, log an expense, start focus, or add a task, reply ONLY with JSON: ' +
-        '{"intent":"OPEN_APP|LOG_EXPENSE|START_FOCUS|ADD_TASK","appName":"","amount":0,"minutes":25,"title":"","reply":"short friendly confirmation"}. ' +
+        'If the user asks to open an app, log an expense, start focus, add a task, or add/complete a habit, reply ONLY with JSON: ' +
+        '{"intent":"OPEN_APP|LOG_EXPENSE|START_FOCUS|ADD_TASK|ADD_HABIT|COMPLETE_HABIT","appName":"","amount":0,"minutes":25,"title":"","reply":"short friendly confirmation"}. ' +
         'Otherwise, answer directly and conversationally in 1-3 clear sentences.';
 
       let res;
@@ -325,12 +328,14 @@ class LocalLlmService {
   }
 
   private tryFastActionIntent(text: string): NinjaVoiceIntent | null {
-    const lower = text.toLowerCase().trim();
+    const lower = normalizeVoiceTranscript(text).toLowerCase().trim();
     const focusMatch = lower.match(/(\d+)\s*(?:min|minute|minutes|m)\s*(?:focus|pomodoro|timer)?/i);
     const expenseMatch = lower.match(
-      /(?:spent|paid|log|expense|rs|₹)\s*(\d+(?:\.\d+)?)\s*(?:rupees|rs|₹)?\s*(?:on|for|at)?\s*(.*)/i
+      /(?:spent|paid|log|expense|gpay|phonepe|paytm|upi|rs|₹)\s*(\d+(?:\.\d+)?)\s*(?:rupees|rs|₹)?\s*(?:on|for|at)?\s*(.*)/i
     );
     const taskMatch = lower.match(/^(?:add task|create task|remind me to|todo)\s+(.+)$/i);
+    const habitAddMatch = lower.match(/^(?:add habit|create habit|new habit|start habit)\s+(?:daily\s+|every day\s+)?(.+)$/i);
+    const habitDoneMatch = lower.match(/^(?:complete habit|finish habit|check in habit|mark habit|done habit|did habit)\s+(.+)$/i);
     const noteMatch = lower.match(/^(?:note|quick note|save note|copy)\s*:?\s*(.+)$/i);
 
     if (noteMatch) {
@@ -356,6 +361,14 @@ class LocalLlmService {
     if (taskMatch) {
       const title = taskMatch[1].trim();
       return { intent: 'ADD_TASK', title, reply: `Added task: ${title}.` };
+    }
+    if (habitAddMatch) {
+      const title = habitAddMatch[1].trim();
+      return { intent: 'ADD_HABIT', title, reply: `Created daily habit: ${title}.` };
+    }
+    if (habitDoneMatch) {
+      const title = habitDoneMatch[1].trim();
+      return { intent: 'COMPLETE_HABIT', title, reply: `Marked habit ${title} complete for today.` };
     }
 
     // In-app navigation shortcuts

@@ -1,9 +1,14 @@
 import { NativeEventEmitter, NativeModules, Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Speech from 'expo-speech';
 import { voiceBridge } from '../finance/native-finance-bridge';
 import { voicePackManager } from './voice-pack-manager';
+import { normalizeVoiceTranscript } from './voice-normalizer';
 
 export type VoiceEngineTier = 'offline_lang' | 'offline_base' | 'os' | 'cloud';
+export type SttPreferenceMode = 'hybrid_best' | 'strict_offline';
+
+const STT_PREF_KEY = '@nn_voice_stt_mode';
 
 export interface SpeakOptions {
   lang?: string;
@@ -189,12 +194,22 @@ class UnifiedVoiceService {
     } catch {}
   }
 
+  async getSttMode(): Promise<SttPreferenceMode> {
+    try {
+      const saved = await AsyncStorage.getItem(STT_PREF_KEY);
+      return saved === 'strict_offline' ? 'strict_offline' : 'hybrid_best';
+    } catch {
+      return 'hybrid_best';
+    }
+  }
+
+  async setSttMode(mode: SttPreferenceMode): Promise<void> {
+    await AsyncStorage.setItem(STT_PREF_KEY, mode).catch(() => {});
+  }
+
   /**
-   * 4-Tier Progressive STT:
-   * Tier 1: Language-specific sherpa-onnx STT (stt-<lang>) + shared Silero VAD
-   * Tier 2: Compact shared Multilingual Base STT (stt-base-multilingual, ~40MB)
-   * Tier 3: Zero-download OS SpeechRecognizer (NinjaVoiceModule)
-   * Tier 4: Optional opt-in Cloud STT
+   * Progressive STT with Hybrid Best (OS SpeechRecognizer en-IN + offline Sherpa-ONNX fallback)
+   * and phonetic post-STT domain normalization.
    */
   async startListening(opts: ListenOptions = {}): Promise<VoiceListenResult> {
     // Hard guard: never open STT mic while TTS is still speaking out of the speaker
@@ -209,54 +224,74 @@ class UnifiedVoiceService {
     const t0 = Date.now();
     const activeLang = opts.lang || (await voicePackManager.getActiveLanguageId());
     const langKey = activeLang.toLowerCase();
+    const sttMode = await this.getSttMode();
 
-    if (Platform.OS === 'android' && OfflineSpeechNative) {
+    const tryOsSpeech = async (): Promise<VoiceListenResult | null> => {
+      const emitter = voiceBridge.getEmitter();
+      const sub =
+        emitter && opts.onPartial
+          ? emitter.addListener('NinjaVoicePartial', (e: { value?: string }) => {
+              if (e?.value) opts.onPartial?.(normalizeVoiceTranscript(e.value));
+            })
+          : null;
+      try {
+        const rawText = await voiceBridge.startListening(activeLang);
+        const text = normalizeVoiceTranscript(rawText);
+        if (text) {
+          return { text, engine: 'os', latencyMs: Date.now() - t0 };
+        }
+        return null;
+      } catch {
+        return null;
+      } finally {
+        sub?.remove();
+      }
+    };
+
+    const tryOfflineSpeech = async (): Promise<VoiceListenResult | null> => {
+      if (Platform.OS !== 'android' || !OfflineSpeechNative) return null;
       const vadPath = await voicePackManager.getSharedVadPath();
 
-      // Tier 1: Language-specific offline STT
       const langSttDir = await voicePackManager.getInstalledDir(`stt-${langKey}`);
       if (langSttDir) {
         try {
-          const text = await OfflineSpeechNative.startOfflineListening(langSttDir, vadPath);
-          return { text, engine: 'offline_lang', latencyMs: Date.now() - t0 };
+          const rawText = await OfflineSpeechNative.startOfflineListening(langSttDir, vadPath);
+          return { text: normalizeVoiceTranscript(rawText), engine: 'offline_lang', latencyMs: Date.now() - t0 };
         } catch (e) {
           console.warn('[VoiceService] Tier-1 STT failed, trying Tier-2 base:', e);
         }
       }
 
-      // Tier 2: Compact shared multilingual base STT
       const baseSttDir = await voicePackManager.getInstalledDir('stt-base-multilingual');
       if (baseSttDir) {
         try {
-          const text = await OfflineSpeechNative.startOfflineListening(baseSttDir, vadPath);
-          return { text, engine: 'offline_base', latencyMs: Date.now() - t0 };
+          const rawText = await OfflineSpeechNative.startOfflineListening(baseSttDir, vadPath);
+          return { text: normalizeVoiceTranscript(rawText), engine: 'offline_base', latencyMs: Date.now() - t0 };
         } catch (e) {
-          console.warn('[VoiceService] Tier-2 STT failed, falling back to OS:', e);
+          console.warn('[VoiceService] Tier-2 STT failed:', e);
         }
       }
+      return null;
+    };
+
+    if (sttMode === 'hybrid_best') {
+      const osRes = await tryOsSpeech();
+      if (osRes) return osRes;
+      const offRes = await tryOfflineSpeech();
+      if (offRes) return offRes;
+    } else {
+      const offRes = await tryOfflineSpeech();
+      if (offRes) return offRes;
+      const osRes = await tryOsSpeech();
+      if (osRes) return osRes;
     }
 
-    // Tier 3: Zero-download OS SpeechRecognizer
-    const emitter = voiceBridge.getEmitter();
-    const sub =
-      emitter && opts.onPartial
-        ? emitter.addListener('NinjaVoicePartial', (e: { value?: string }) => {
-            if (e?.value) opts.onPartial?.(e.value);
-          })
-        : null;
-
-    try {
-      const text = await voiceBridge.startListening(activeLang);
-      return { text, engine: 'os', latencyMs: Date.now() - t0 };
-    } catch (err) {
-      if (opts.allowCloudFallback && this.cloudFallback.stt) {
-        const text = await this.cloudFallback.stt(activeLang);
-        return { text, engine: 'cloud', latencyMs: Date.now() - t0 };
-      }
-      throw err;
-    } finally {
-      sub?.remove();
+    if (opts.allowCloudFallback && this.cloudFallback.stt) {
+      const rawText = await this.cloudFallback.stt(activeLang);
+      return { text: normalizeVoiceTranscript(rawText), engine: 'cloud', latencyMs: Date.now() - t0 };
     }
+
+    throw new Error('Could not recognize speech. Please try again.');
   }
 
   async stopListening(): Promise<void> {

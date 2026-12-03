@@ -21,6 +21,7 @@ import {
   cycleHabitStatus,
   incrementHabitProgress,
   getAllHabitCompletionsMap,
+  toggleHabitToday,
   type HabitCategory,
   type HabitItemV3,
   type HabitWeeklyReview,
@@ -34,6 +35,8 @@ import {
   HabitScheduleConfig,
 } from '../../services/habits/habit-types';
 import { getAlarms } from '../../services/alarms/alarm-engine';
+import { voiceService } from '../../services/voice/voice-service';
+import { normalizeVoiceTranscript } from '../../services/voice/voice-normalizer';
 import { useNinja } from '../../context/ninja-context';
 import { useNinjaBack } from '../../hooks/use-ninja-back';
 import HabitCycleToggle from '../../components/habits/HabitCycleToggle';
@@ -101,6 +104,12 @@ export default function HabitsScreen() {
 
   // Atomic Habits Habit-Stacking Cue
   const [stackingCue, setStackingCue] = useState<string>('');
+
+  // Voice Habit Modal State
+  const [voiceHabitOpen, setVoiceHabitOpen] = useState(false);
+  const [voiceHabitListening, setVoiceHabitListening] = useState(false);
+  const [voiceHabitText, setVoiceHabitText] = useState('');
+  const [voiceHabitError, setVoiceHabitError] = useState<string | null>(null);
 
   // Deterministic 7-day strip anchored with Today in the CENTER:
   // 3 previous days (-3, -2, -1), Today (0), 3 future days (+1, +2, +3)
@@ -236,6 +245,87 @@ export default function HabitsScreen() {
     refresh();
   };
 
+  const startVoiceHabitListen = useCallback(() => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    if (voiceHabitListening) {
+      void voiceService.stopListening();
+      setVoiceHabitListening(false);
+      return;
+    }
+    setVoiceHabitError(null);
+    setVoiceHabitListening(true);
+    void voiceService
+      .startListening({
+        onPartial: (p) => setVoiceHabitText(normalizeVoiceTranscript(p)),
+      })
+      .then((res) => {
+        setVoiceHabitListening(false);
+        if (res.text) setVoiceHabitText(normalizeVoiceTranscript(res.text));
+      })
+      .catch((err: unknown) => {
+        setVoiceHabitListening(false);
+        setVoiceHabitError(err instanceof Error ? err.message : 'Microphone unavailable.');
+      });
+  }, [voiceHabitListening]);
+
+  const handleVoiceHabitSubmit = async () => {
+    const raw = normalizeVoiceTranscript(voiceHabitText).trim();
+    if (!raw) return;
+
+    const doneMatch = raw.match(/^(?:done|complete|completed|finish|finished|check in|checked in|mark)\s+(.+)$/i);
+    if (doneMatch) {
+      const target = doneMatch[1].trim().toLowerCase();
+      const match = habits.find(
+        (h) => h.title.toLowerCase().includes(target) || target.includes(h.title.toLowerCase())
+      );
+      if (!match) {
+        setVoiceHabitError(`No habit matched "${doneMatch[1].trim()}". Try "Create ${doneMatch[1].trim()}" instead.`);
+        return;
+      }
+      await toggleHabitToday(match.id);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setVoiceHabitText('');
+      setVoiceHabitOpen(false);
+      notifyLifeOSChanged();
+      refresh();
+      return;
+    }
+
+    const cleanedTitle = raw
+      .replace(/^(?:create|add|new|start)\s+(?:a\s+)?(?:daily\s+)?(?:habit\s+)?/i, '')
+      .trim();
+    if (!cleanedTitle) return;
+
+    const lower = cleanedTitle.toLowerCase();
+    let inferredCategory: HabitCategory = 'mind';
+    if (/\b(run|gym|walk|workout|exercise|pushup|water|stretch|yoga)\b/.test(lower)) {
+      inferredCategory = 'body';
+    } else if (/\b(read|study|book|learn|code|practice)\b/.test(lower)) {
+      inferredCategory = 'study';
+    } else if (/\b(sleep|bed|wake)\b/.test(lower)) {
+      inferredCategory = 'sleep';
+    } else if (/\b(focus|deep work|pomodoro)\b/.test(lower)) {
+      inferredCategory = 'focus';
+    }
+
+    await createHabit({
+      title: cleanedTitle.charAt(0).toUpperCase() + cleanedTitle.slice(1),
+      category: inferredCategory,
+      schedule: {
+        recurrenceType: 'daily',
+        specificDays: [0, 1, 2, 3, 4, 5, 6],
+        timeOfDay: 'anytime',
+        targetType: 'boolean',
+        targetValue: 1,
+      },
+    });
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setVoiceHabitText('');
+    setVoiceHabitOpen(false);
+    notifyLifeOSChanged();
+    refresh();
+  };
+
   // Filter habits by time-of-day
   const filteredHabits = useMemo(() => {
     return habits.filter((h) => {
@@ -350,6 +440,31 @@ export default function HabitsScreen() {
                 <Text style={styles.inboxBadgeText}>{pendingVerifCount}</Text>
               </View>
             )}
+          </TouchableOpacity>
+
+          {/* Voice Habit Button */}
+          <TouchableOpacity
+            style={styles.voiceBtn}
+            onPress={() => {
+              setVoiceHabitOpen(true);
+              setVoiceHabitError(null);
+              setVoiceHabitListening(true);
+              void voiceService
+                .startListening({
+                  onPartial: (p) => setVoiceHabitText(normalizeVoiceTranscript(p)),
+                })
+                .then((res) => {
+                  setVoiceHabitListening(false);
+                  if (res.text) setVoiceHabitText(normalizeVoiceTranscript(res.text));
+                })
+                .catch((err: unknown) => {
+                  setVoiceHabitListening(false);
+                  setVoiceHabitError(err instanceof Error ? err.message : 'Microphone unavailable.');
+                });
+            }}
+            accessibilityLabel="Voice Habit"
+          >
+            <Ionicons name="mic-outline" size={17} color="#38BDF8" />
           </TouchableOpacity>
 
           {/* Add Habit Button */}
@@ -963,6 +1078,79 @@ export default function HabitsScreen() {
         }}
       />
 
+      {/* Voice Habit Modal */}
+      <Modal
+        visible={voiceHabitOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => {
+          void voiceService.cancelListening();
+          setVoiceHabitListening(false);
+          setVoiceHabitOpen(false);
+        }}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.modalBox, { padding: 20, gap: 12 }]}>
+            <Text style={styles.modalTitle}>Voice Habit Capture</Text>
+            <Text style={{ color: '#94A3B8', fontSize: 12, lineHeight: 17 }}>
+              Say &quot;Create Meditate 10 minutes&quot; to add a daily habit, or &quot;Done Meditate&quot; to check in today.
+            </Text>
+            <TouchableOpacity
+              style={[
+                styles.submitBtn,
+                {
+                  backgroundColor: voiceHabitListening ? '#EF4444' : '#0EA5E9',
+                  flexDirection: 'row',
+                  justifyContent: 'center',
+                  gap: 8,
+                  marginTop: 4,
+                  marginBottom: 4,
+                },
+              ]}
+              onPress={startVoiceHabitListen}
+            >
+              <Ionicons name={voiceHabitListening ? 'stop-circle' : 'mic'} size={18} color="#06120E" />
+              <Text style={styles.submitBtnText}>
+                {voiceHabitListening ? 'Listening… Tap to Stop' : 'Tap to Speak Habit'}
+              </Text>
+            </TouchableOpacity>
+            {voiceHabitError ? (
+              <Text style={{ color: '#F87171', fontSize: 12 }}>{voiceHabitError}</Text>
+            ) : null}
+            <TextInput
+              style={styles.modalInput}
+              value={voiceHabitText}
+              onChangeText={setVoiceHabitText}
+              placeholder='e.g. "Create Morning Walk" or "Done Walk"'
+              placeholderTextColor="#64748B"
+            />
+            <TouchableOpacity
+              style={[styles.submitBtn, !voiceHabitText.trim() && { opacity: 0.5 }]}
+              disabled={!voiceHabitText.trim()}
+              onPress={() => void handleVoiceHabitSubmit()}
+            >
+              <Text style={styles.submitBtnText}>
+                {/^(?:done|complete|completed|finish|finished|check in|checked in|mark)\s+/i.test(
+                  voiceHabitText.trim()
+                )
+                  ? 'Check In Habit'
+                  : 'Create Daily Habit'}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => {
+                void voiceService.cancelListening();
+                setVoiceHabitListening(false);
+                setVoiceHabitOpen(false);
+              }}
+              style={{ alignItems: 'center', paddingVertical: 6 }}
+            >
+              <Text style={{ color: '#94A3B8', fontSize: 13, fontWeight: '700' }}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
       {/* Verification Inbox Modal */}
       <VerificationInboxModal
         visible={inboxOpen}
@@ -1053,6 +1241,14 @@ const styles = StyleSheet.create({
     fontSize: 8,
     fontWeight: '800',
     color: '#FFFFFF',
+  },
+  voiceBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(56, 189, 248, 0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   addBtn: {
     width: 36,

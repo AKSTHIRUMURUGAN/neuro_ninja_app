@@ -15,6 +15,7 @@ import * as Haptics from 'expo-haptics';
 import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 import { voiceService } from '../../services/voice/voice-service';
+import { findBestMatchingApp, normalizeVoiceTranscript } from '../../services/voice/voice-normalizer';
 import { voiceBridge } from '../../services/finance/native-finance-bridge';
 import { assistantController } from '../../services/voice/assistant-controller';
 import {
@@ -24,6 +25,7 @@ import {
 } from '../../services/ai/local-llm-service';
 import { saveTransactionV2 } from '../../services/finance/finance-service';
 import { createTask } from '../../services/tasks/task-engine';
+import { createHabit, getHabits, toggleHabitToday } from '../../services/habits/habit-service';
 import {
   getRealtimeInstalledLauncherApps,
   launchApplication,
@@ -96,6 +98,25 @@ export function NinjaAssistantOverlay() {
         } catch {}
         return;
       }
+      if (intent.intent === 'ADD_HABIT' && intent.title) {
+        try {
+          await createHabit({ title: intent.title, category: 'mind' });
+        } catch {}
+        return;
+      }
+      if (intent.intent === 'COMPLETE_HABIT' && intent.title) {
+        try {
+          const habits = await getHabits();
+          const target = intent.title.toLowerCase();
+          const match = habits.find(
+            (h) => h.title.toLowerCase().includes(target) || target.includes(h.title.toLowerCase())
+          );
+          if (match) {
+            await toggleHabitToday(match.id);
+          }
+        } catch {}
+        return;
+      }
       if (intent.intent === 'QUICK_NOTE' && intent.title) {
         try {
           await Clipboard.setStringAsync(intent.title);
@@ -120,10 +141,9 @@ export function NinjaAssistantOverlay() {
         return;
       }
       if (intent.intent === 'OPEN_APP' && intent.appName && Platform.OS === 'android') {
-        const target = intent.appName.toLowerCase();
         try {
           const apps = await getRealtimeInstalledLauncherApps();
-          const match = apps.find((a) => a.name.toLowerCase().includes(target));
+          const match = findBestMatchingApp(intent.appName, apps);
           if (match) {
             setVisible(false);
             activeSessionRef.current = false;
@@ -174,20 +194,20 @@ export function NinjaAssistantOverlay() {
       const subOffline = offlineEmitter?.addListener(
         'NinjaOfflineSpeechPartial',
         (e: { value?: string }) => {
-          if (e?.value) setTranscript(e.value);
+          if (e?.value) setTranscript(normalizeVoiceTranscript(e.value));
         }
       );
       const subOs = osEmitter?.addListener('NinjaVoicePartial', (e: { value?: string }) => {
-        if (e?.value) setTranscript(e.value);
+        if (e?.value) setTranscript(normalizeVoiceTranscript(e.value));
       });
 
       let spoken = '';
       try {
         const res = await voiceService.startListening({
           lang: speechLang,
-          onPartial: (p) => setTranscript(p),
+          onPartial: (p) => setTranscript(normalizeVoiceTranscript(p)),
         });
-        spoken = res.text?.trim() || '';
+        spoken = normalizeVoiceTranscript(res.text || '');
         setTranscript(spoken || '(No speech detected)');
       } catch (e: unknown) {
         setReply(e instanceof Error ? e.message : 'Microphone unavailable.');

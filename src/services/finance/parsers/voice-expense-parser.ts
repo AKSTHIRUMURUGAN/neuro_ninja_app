@@ -1,5 +1,6 @@
 import type { MajorCategoryGroup, PaymentMethod, TransactionType } from '../finance-types';
 import type { ParsedTransactionCandidate } from './parser-types';
+import { normalizeVoiceTranscript } from '../../voice/voice-normalizer';
 
 const WORD_NUMBERS: Record<string, number> = {
   hundred: 100,
@@ -29,7 +30,7 @@ function parseSpokenAmount(text: string): number | null {
 }
 
 export function parseVoiceExpense(transcript: string): ParsedTransactionCandidate | null {
-  const clean = transcript.trim();
+  const clean = normalizeVoiceTranscript(transcript);
   if (!clean) return null;
 
   const amount = parseSpokenAmount(clean);

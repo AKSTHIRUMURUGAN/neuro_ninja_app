@@ -14,6 +14,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { voiceService } from '../../../services/voice/voice-service';
+import { normalizeVoiceTranscript } from '../../../services/voice/voice-normalizer';
 
 import {
   createTask,
@@ -62,8 +63,9 @@ export default function TasksScreen() {
   const [applyNlp, setApplyNlp] = useState(true);
 
   const [voiceModalOpen, setVoiceModalOpen] = useState(false);
-  const [voiceConsent, setVoiceConsent] = useState(false);
   const [voiceDraft, setVoiceDraft] = useState('');
+  const [voiceListening, setVoiceListening] = useState(false);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
 
   const [newListModalOpen, setNewListModalOpen] = useState(false);
   const [newListName, setNewListName] = useState('');
@@ -128,6 +130,8 @@ export default function TasksScreen() {
 
     setQuickInput('');
     setVoiceDraft('');
+    setVoiceListening(false);
+    setVoiceModalOpen(false);
     setVoiceModalOpen(false);
     await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     notifyLifeOSChanged();
@@ -229,7 +233,27 @@ export default function TasksScreen() {
           >
             <Ionicons name="people-outline" size={18} color="#A855F7" />
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => setVoiceModalOpen(true)} style={styles.iconPill}>
+          <TouchableOpacity
+            onPress={() => {
+              setVoiceModalOpen(true);
+              setVoiceError(null);
+              setVoiceListening(true);
+              void voiceService
+                .startListening({
+                  onPartial: (p) => setVoiceDraft(normalizeVoiceTranscript(p)),
+                })
+                .then((res) => {
+                  setVoiceListening(false);
+                  if (res.text) setVoiceDraft(normalizeVoiceTranscript(res.text));
+                })
+                .catch((err: unknown) => {
+                  setVoiceListening(false);
+                  setVoiceError(err instanceof Error ? err.message : 'Microphone unavailable.');
+                });
+            }}
+            style={styles.iconPill}
+            accessibilityLabel="Voice add task"
+          >
             <Ionicons name="mic-outline" size={18} color="#10B981" />
           </TouchableOpacity>
           <TouchableOpacity onPress={() => setNewListModalOpen(true)} style={styles.iconPill}>
@@ -626,44 +650,97 @@ export default function TasksScreen() {
       )}
 
       {/* Voice Quick-Capture Modal */}
-      <Modal visible={voiceModalOpen} transparent animationType="slide">
+      <Modal
+        visible={voiceModalOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => {
+          void voiceService.cancelListening();
+          setVoiceListening(false);
+          setVoiceModalOpen(false);
+        }}
+      >
         <View style={styles.modalBackdrop}>
           <View style={styles.modalBox}>
             <Text style={styles.modalTitle}>Voice Task Capture</Text>
             <Text style={styles.modalSub}>
-              Explicit microphone consent required. Dictated text is parsed by NLP locally; zero audio is recorded or retained.
+              On-device speech recognition · zero audio retained. Say e.g. &quot;Submit report tomorrow 5pm high #work&quot;.
             </Text>
-            {!voiceConsent ? (
-              <TouchableOpacity
-                style={styles.confirmBtn}
-                onPress={() => {
-                  setVoiceConsent(true);
-                  void voiceService.speak('Ready for task dictation. Tap mic or type below.', {
-                    rate: 1.0,
+            <TouchableOpacity
+              style={[
+                styles.confirmBtn,
+                {
+                  backgroundColor: voiceListening ? '#EF4444' : '#0EA5E9',
+                  flexDirection: 'row',
+                  justifyContent: 'center',
+                  gap: 8,
+                },
+              ]}
+              onPress={() => {
+                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                if (voiceListening) {
+                  void voiceService.stopListening();
+                  setVoiceListening(false);
+                  return;
+                }
+                setVoiceError(null);
+                setVoiceListening(true);
+                void voiceService
+                  .startListening({
+                    onPartial: (p) => setVoiceDraft(normalizeVoiceTranscript(p)),
+                  })
+                  .then((res) => {
+                    setVoiceListening(false);
+                    if (res.text) setVoiceDraft(normalizeVoiceTranscript(res.text));
+                  })
+                  .catch((err: unknown) => {
+                    setVoiceListening(false);
+                    setVoiceError(err instanceof Error ? err.message : 'Microphone unavailable.');
                   });
-                }}
-              >
-                <Text style={styles.confirmBtnText}>Grant Dictation Consent</Text>
-              </TouchableOpacity>
-            ) : (
-              <>
-                <TextInput
-                  style={styles.modalInput}
-                  value={voiceDraft}
-                  onChangeText={setVoiceDraft}
-                  placeholder="Tap keyboard microphone to dictate task..."
-                  placeholderTextColor="#64748B"
-                  multiline
-                />
-                <TouchableOpacity
-                  style={styles.confirmBtn}
-                  onPress={() => void handleQuickAdd(voiceDraft, 'voice')}
-                >
-                  <Text style={styles.confirmBtnText}>Parse & Save Task</Text>
-                </TouchableOpacity>
-              </>
+              }}
+            >
+              <Ionicons name={voiceListening ? 'stop-circle' : 'mic'} size={18} color="#070A11" />
+              <Text style={styles.confirmBtnText}>
+                {voiceListening ? 'Listening… Tap to Stop' : 'Tap to Speak Task'}
+              </Text>
+            </TouchableOpacity>
+            {voiceError ? (
+              <Text style={{ color: '#F87171', fontSize: 12 }}>{voiceError}</Text>
+            ) : null}
+            <TextInput
+              style={styles.modalInput}
+              value={voiceDraft}
+              onChangeText={setVoiceDraft}
+              placeholder="Speak or type task..."
+              placeholderTextColor="#64748B"
+              multiline
+            />
+            {voiceDraft.trim().length > 0 && (
+              <Text style={{ color: '#38BDF8', fontSize: 11 }}>
+                Parsed: {parseTaskNaturalLanguage(voiceDraft).cleanTitle}
+                {parseTaskNaturalLanguage(voiceDraft).dueDateLabel
+                  ? ` · ${parseTaskNaturalLanguage(voiceDraft).dueDateLabel}`
+                  : ''}
+                {parseTaskNaturalLanguage(voiceDraft).priority
+                  ? ` · ${parseTaskNaturalLanguage(voiceDraft).priority?.toUpperCase()}`
+                  : ''}
+              </Text>
             )}
-            <TouchableOpacity onPress={() => setVoiceModalOpen(false)} style={styles.cancelLink}>
+            <TouchableOpacity
+              style={[styles.confirmBtn, !voiceDraft.trim() && { opacity: 0.5 }]}
+              disabled={!voiceDraft.trim()}
+              onPress={() => void handleQuickAdd(voiceDraft, 'voice')}
+            >
+              <Text style={styles.confirmBtnText}>Parse & Save Task</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => {
+                void voiceService.cancelListening();
+                setVoiceListening(false);
+                setVoiceModalOpen(false);
+              }}
+              style={styles.cancelLink}
+            >
               <Text style={styles.cancelLinkText}>Cancel</Text>
             </TouchableOpacity>
           </View>
