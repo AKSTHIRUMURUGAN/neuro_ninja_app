@@ -52,6 +52,11 @@ class ParentalControlService {
     );
     const guardianPairingKey = pairingRow?.value_json || 'GUARD-7729';
 
+    const remoteLockRow = await db.getFirstAsync<{ value_json: string }>(
+      "SELECT value_json FROM lifeos_state WHERE key = 'parental_remote_lock_enabled'"
+    );
+    const remoteLockEnabled = remoteLockRow?.value_json === '1';
+
     if (!row) {
       return {
         id: 1,
@@ -61,6 +66,7 @@ class ParentalControlService {
         curfewEndTime: '06:30',
         dailyTotalQuotaMinutes: 120,
         strictCurfewActive: true,
+        remoteLockEnabled,
         biometricsEnabled,
         emergencyContacts: ['100', '112'],
         securityQuestion,
@@ -83,6 +89,7 @@ class ParentalControlService {
       curfewEndTime: row.curfew_end_time,
       dailyTotalQuotaMinutes: row.daily_total_quota_minutes,
       strictCurfewActive: row.strict_curfew_active === 1,
+      remoteLockEnabled,
       biometricsEnabled,
       emergencyContacts: contacts,
       securityQuestion,
@@ -246,6 +253,7 @@ class ParentalControlService {
       undefined,
       `Curfew updated to ${startTime} - ${endTime} (enabled: ${enabled}, strict: ${strict})`
     );
+    await this.enqueueParentalSync();
   }
 
   /**
@@ -301,6 +309,7 @@ class ParentalControlService {
     );
 
     await this.logAuditEvent('parent_override', packageName, `Set quota of ${limitMinutes}m for ${appName}`);
+    await this.enqueueParentalSync();
   }
 
   /**
@@ -310,6 +319,7 @@ class ParentalControlService {
     const db = await getDatabase();
     await db.runAsync('DELETE FROM app_quotas WHERE package_name = ?', [packageName]);
     await this.logAuditEvent('parent_override', packageName, `Removed quota for ${packageName}`);
+    await this.enqueueParentalSync();
   }
 
   async deleteAppQuota(packageName: string): Promise<void> {
@@ -358,6 +368,151 @@ class ParentalControlService {
       details: r.details || '',
       createdAt: r.created_at,
     }));
+  }
+
+  async exportSyncPayload() {
+    const [config, appQuotas, auditLogs] = await Promise.all([
+      this.getConfig(),
+      this.getAppQuotas(),
+      this.getAuditLogs(30),
+    ]);
+    return {
+      source: 'mobile' as const,
+      config: {
+        curfewEnabled: config.curfewEnabled,
+        curfewStartTime: config.curfewStartTime,
+        curfewEndTime: config.curfewEndTime,
+        dailyTotalQuotaMinutes: config.dailyTotalQuotaMinutes,
+        strictCurfewActive: config.strictCurfewActive,
+        remoteLockEnabled: Boolean(config.remoteLockEnabled),
+        blockedPackages: appQuotas.map((q) => q.packageName),
+        updatedAt: config.updatedAt,
+      },
+      appQuotas,
+      auditLogs,
+    };
+  }
+
+  private async enqueueParentalSync(): Promise<void> {
+    try {
+      const { enqueueSyncItem, syncEngine } = await import('../sync/sync-engine');
+      const payload = await this.exportSyncPayload();
+      await enqueueSyncItem('parental_controls', '1', 'upsert', payload);
+      void syncEngine.syncNow();
+    } catch (e) {
+      console.warn('[ParentalControlService] enqueueParentalSync failed:', e);
+    }
+  }
+
+  async applyRemoteState(remote: {
+    config?: {
+      curfewEnabled?: boolean;
+      curfewStartTime?: string;
+      curfewEndTime?: string;
+      dailyTotalQuotaMinutes?: number;
+      strictCurfewActive?: boolean;
+      remoteLockEnabled?: boolean;
+      updatedAt?: string;
+    };
+    appQuotas?: AppQuota[];
+    commandId?: string;
+    commandSource?: 'web' | 'mobile';
+    updatedAt?: string;
+  }): Promise<boolean> {
+    if (!remote?.config) return false;
+
+    const db = await getDatabase();
+    const localCfg = await this.getConfig();
+    const lastCmdRow = await db.getFirstAsync<{ value_json: string }>(
+      "SELECT value_json FROM lifeos_state WHERE key = 'last_parental_command_id'"
+    );
+    const lastCmdId = lastCmdRow?.value_json || '';
+    const isNewWebCommand =
+      remote.commandSource === 'web' && Boolean(remote.commandId) && remote.commandId !== lastCmdId;
+    const remoteTs = new Date(remote.updatedAt || remote.config.updatedAt || 0).getTime();
+    const localTs = new Date(localCfg.updatedAt || 0).getTime();
+
+    if (!isNewWebCommand && remoteTs <= localTs) {
+      return false;
+    }
+
+    const curfewEnabled = remote.config.curfewEnabled ?? localCfg.curfewEnabled;
+    const curfewStartTime = remote.config.curfewStartTime ?? localCfg.curfewStartTime;
+    const curfewEndTime = remote.config.curfewEndTime ?? localCfg.curfewEndTime;
+    const strictCurfewActive = remote.config.strictCurfewActive ?? localCfg.strictCurfewActive;
+    const dailyTotalQuotaMinutes =
+      typeof remote.config.dailyTotalQuotaMinutes === 'number'
+        ? remote.config.dailyTotalQuotaMinutes
+        : localCfg.dailyTotalQuotaMinutes;
+    const remoteLockEnabled = Boolean(remote.config.remoteLockEnabled);
+    const now = remote.updatedAt || new Date().toISOString();
+
+    await db.runAsync(
+      `INSERT OR REPLACE INTO parental_controls (
+        id, pin_hash, curfew_enabled, curfew_start_time, curfew_end_time,
+        daily_total_quota_minutes, strict_curfew_active, emergency_contacts_json, updated_at
+      ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        localCfg.pinHash,
+        curfewEnabled ? 1 : 0,
+        curfewStartTime,
+        curfewEndTime,
+        dailyTotalQuotaMinutes,
+        strictCurfewActive ? 1 : 0,
+        JSON.stringify(localCfg.emergencyContacts),
+        now,
+      ]
+    );
+
+    if (Array.isArray(remote.appQuotas)) {
+      await db.runAsync('DELETE FROM app_quotas');
+      for (const q of remote.appQuotas) {
+        if (!q.packageName) continue;
+        await db.runAsync(
+          `INSERT OR REPLACE INTO app_quotas (package_name, app_name, daily_limit_minutes, is_curfew_blocked)
+           VALUES (?, ?, ?, ?)`,
+          [q.packageName, q.appName || q.packageName, q.dailyLimitMinutes || 30, q.isCurfewBlocked ? 1 : 0]
+        );
+      }
+    }
+
+    await db.runAsync(
+      "INSERT OR REPLACE INTO lifeos_state (key, value_json, updated_at) VALUES ('parental_remote_lock_enabled', ?, ?)",
+      [remoteLockEnabled ? '1' : '0', now]
+    );
+    if (remote.commandId) {
+      await db.runAsync(
+        "INSERT OR REPLACE INTO lifeos_state (key, value_json, updated_at) VALUES ('last_parental_command_id', ?, ?)",
+        [remote.commandId, now]
+      );
+    }
+
+    // Push curfew & remote lock to native Android AppBlockerService
+    const [startH, startM] = curfewStartTime.split(':').map((n) => parseInt(n, 10) || 0);
+    const [endH, endM] = curfewEndTime.split(':').map((n) => parseInt(n, 10) || 0);
+    try {
+      setCurfewConfig(curfewEnabled, startH * 60 + startM, endH * 60 + endM, strictCurfewActive);
+    } catch {}
+
+    try {
+      const { blockerEngine } = await import('../blocker/blocker-engine');
+      if (remoteLockEnabled) {
+        await blockerEngine.armShield();
+        await blockerEngine.relockNow();
+      } else if (localCfg.remoteLockEnabled && !remoteLockEnabled) {
+        await blockerEngine.disarmShield();
+      }
+    } catch {}
+
+    if (isNewWebCommand) {
+      await this.logAuditEvent(
+        'parent_override',
+        undefined,
+        `Web remote applied: Lock=${remoteLockEnabled ? 'ON' : 'OFF'}, Quota=${dailyTotalQuotaMinutes}m, Curfew=${curfewStartTime}-${curfewEndTime}`
+      );
+    }
+
+    return true;
   }
 }
 

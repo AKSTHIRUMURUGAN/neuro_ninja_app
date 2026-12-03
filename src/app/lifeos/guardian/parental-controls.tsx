@@ -17,6 +17,7 @@ import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import * as Clipboard from 'expo-clipboard';
 import { parentalControlService } from '../../../services/guardian/parental-control-service';
+import { syncEngine } from '../../../services/sync/sync-engine';
 import { useNinjaBack } from '../../../hooks/use-ninja-back';
 import { useNinjaAlert } from '../../../context/ninja-alert-context';
 import type {
@@ -78,11 +79,18 @@ export default function ParentalControlsScreen() {
     const timer = setTimeout(() => {
       void loadData();
     }, 0);
-    return () => clearTimeout(timer);
+    const poll = setInterval(() => {
+      void syncEngine.syncNow().then(() => loadData());
+    }, 15000);
+    return () => {
+      clearTimeout(timer);
+      clearInterval(poll);
+    };
   }, [loadData]);
 
   const onRefresh = async () => {
     setRefreshing(true);
+    await syncEngine.syncNow();
     await loadData();
     setRefreshing(false);
   };
@@ -395,6 +403,32 @@ export default function ParentalControlsScreen() {
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#00E699" />}
       >
+        {config?.remoteLockEnabled && (
+          <View
+            style={{
+              backgroundColor: 'rgba(239, 68, 68, 0.16)',
+              borderColor: 'rgba(248, 113, 113, 0.45)',
+              borderWidth: 1,
+              borderRadius: 14,
+              padding: 12,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              marginBottom: 12,
+            }}
+          >
+            <MaterialCommunityIcons name="shield-lock" size={22} color="#F87171" />
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: '#FCA5A5', fontSize: 12, fontWeight: '800' }}>
+                REMOTE SHIELD LOCKED BY WEB
+              </Text>
+              <Text style={{ color: '#CBD5E1', fontSize: 11 }}>
+                Daily Quota: {config.dailyTotalQuotaMinutes}m · Curfew: {config.curfewStartTime} - {config.curfewEndTime}
+              </Text>
+            </View>
+          </View>
+        )}
+
         {/* Daily Emergency Override Card for Parents */}
         <View style={styles.emergencyCard}>
           <View style={styles.emergencyCardHeader}>

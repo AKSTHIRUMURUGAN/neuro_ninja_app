@@ -6,6 +6,7 @@ export interface ParentalConfig {
   curfewEndTime: string; // e.g. "06:30"
   dailyTotalQuotaMinutes: number;
   strictCurfewActive: boolean;
+  remoteLockEnabled?: boolean;
   biometricsEnabled: boolean;
   emergencyContacts: string[];
   securityQuestion: string;

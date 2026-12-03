@@ -539,6 +539,30 @@ class SyncEngine {
           case 'user_stats':
             endpoint = `${apiUrl}/api/user/sync-stats`;
             break;
+          case 'parental_controls':
+            endpoint = `${apiUrl}/api/parental-controls`;
+            break;
+          case 'guardian_links': {
+            if (payload?.email) {
+              const res = await fetch(`${apiUrl}/api/parent-link`, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({ childEmail: payload.email }),
+              });
+              if (res.status === 401) {
+                await this.handleUnauthorizedResponse('drainOutbox');
+                throw new Error('Session expired. Please sign in again.');
+              }
+              if (res.ok || res.status === 400 || res.status === 404) {
+                await db.runAsync('DELETE FROM sync_outbox WHERE outbox_id = ?', item.outbox_id);
+                successCount++;
+                continue;
+              }
+            }
+            await db.runAsync('DELETE FROM sync_outbox WHERE outbox_id = ?', item.outbox_id);
+            successCount++;
+            continue;
+          }
           case 'verifier': {
             if (item.action === 'delete') {
               const res = await fetch(`${apiUrl}/api/verifiers/${item.entity_id}`, {
@@ -1080,6 +1104,28 @@ class SyncEngine {
     }
 
     await this.syncWellbeingData().catch(() => {});
+
+    // 7. Bidirectional Parental Controls Sync
+    try {
+      const { parentalControlService } = await import('../guardian/parental-control-service');
+      const pcRes = await fetch(`${apiUrl}/api/parental-controls`, { headers });
+      if (pcRes.ok) {
+        const pcJson = await pcRes.json();
+        const remotePc = pcJson?.data;
+        if (remotePc?.commandId === 'init' && remotePc?.commandSource === 'mobile') {
+          const localPayload = await parentalControlService.exportSyncPayload();
+          await fetch(`${apiUrl}/api/parental-controls`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(localPayload),
+          });
+        } else if (remotePc) {
+          await parentalControlService.applyRemoteState(remotePc);
+        }
+      }
+    } catch (err) {
+      console.warn('[SyncEngine] Pull parental controls failed:', err);
+    }
 
     // 6. Pull Verifiers & Verification Requests
     try {
