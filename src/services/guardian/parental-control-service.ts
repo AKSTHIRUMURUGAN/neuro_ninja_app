@@ -415,6 +415,8 @@ class ParentalControlService {
       updatedAt?: string;
     };
     appQuotas?: AppQuota[];
+    customAllowed?: string[];
+    customBlocked?: string[];
     commandId?: string;
     commandSource?: 'web' | 'mobile';
     updatedAt?: string;
@@ -496,6 +498,12 @@ class ParentalControlService {
 
     try {
       const { blockerEngine } = await import('../blocker/blocker-engine');
+      if (Array.isArray(remote.customAllowed) || Array.isArray(remote.customBlocked)) {
+        blockerEngine.setGuardianCustomLists(
+          remote.customAllowed ?? [],
+          remote.customBlocked ?? []
+        );
+      }
       if (remoteLockEnabled) {
         await blockerEngine.armShield();
         await blockerEngine.relockNow();

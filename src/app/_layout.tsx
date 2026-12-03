@@ -101,6 +101,13 @@ function RootNavigator() {
           }}
         />
         <Stack.Screen
+          name="safe-blocked"
+          options={{
+            headerShown: false,
+            presentation: 'modal',
+          }}
+        />
+        <Stack.Screen
           name="onboarding"
           options={{
             headerShown: false,

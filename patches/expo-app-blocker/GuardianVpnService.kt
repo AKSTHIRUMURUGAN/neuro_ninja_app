@@ -6,9 +6,11 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.provider.Settings
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import java.io.FileInputStream
@@ -64,6 +66,10 @@ class GuardianVpnService : VpnService() {
   private var workerThread: Thread? = null
   private var forwardExecutor: ExecutorService? = null
   private var upstreamSocket: DatagramSocket? = null
+  @Volatile
+  private var lastBlockedDomain: String = ""
+  @Volatile
+  private var lastBlockedAtMs: Long = 0L
 
   override fun onCreate() {
     super.onCreate()
@@ -179,6 +185,10 @@ class GuardianVpnService : VpnService() {
               outputStream.write(responseIpPacket)
             }
             updateNotification()
+            val catName = decision.category.toString()
+            if (catName != "ADS_TRACKERS") {
+              launchSafeBlockedUi(query.domain, catName)
+            }
           }
         } else {
           // Asynchronously forward to Cloudflare Family Upstream via protected socket
@@ -295,6 +305,52 @@ class GuardianVpnService : VpnService() {
       sum = (sum and 0xFFFF) + (sum shr 16)
     }
     return (sum.inv()) and 0xFFFF
+  }
+
+  private fun launchSafeBlockedUi(domain: String, category: String) {
+    val now = System.currentTimeMillis()
+    if (domain == lastBlockedDomain && now - lastBlockedAtMs < 4000L) {
+      return
+    }
+    lastBlockedDomain = domain
+    lastBlockedAtMs = now
+
+    try {
+      val uri = Uri.parse(
+        "neuroninja://safe-blocked?domain=${Uri.encode(domain)}&category=${Uri.encode(category)}"
+      )
+      val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+        setPackage(packageName)
+        addFlags(
+          Intent.FLAG_ACTIVITY_NEW_TASK or
+            Intent.FLAG_ACTIVITY_SINGLE_TOP or
+            Intent.FLAG_ACTIVITY_CLEAR_TOP
+        )
+      }
+      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || Settings.canDrawOverlays(this)) {
+        startActivity(intent)
+      } else {
+        val pi = PendingIntent.getActivity(
+          this,
+          9902,
+          intent,
+          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val alert = NotificationCompat.Builder(this, CHANNEL_ID)
+          .setContentTitle("Safe Internet Blocked $domain")
+          .setContentText("Category: $category • Tap to open Dojo or request access")
+          .setSmallIcon(android.R.drawable.ic_lock_lock)
+          .setPriority(NotificationCompat.PRIORITY_HIGH)
+          .setFullScreenIntent(pi, true)
+          .setContentIntent(pi)
+          .setAutoCancel(true)
+          .build()
+        val nm = getSystemService(NotificationManager::class.java)
+        nm?.notify(9902, alert)
+      }
+    } catch (e: Exception) {
+      Log.w(TAG, "Failed to launch safe-blocked UI: ${e.message}")
+    }
   }
 
   private fun stopGuardian() {
