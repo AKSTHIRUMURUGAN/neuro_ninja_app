@@ -5,6 +5,7 @@ import {
   Image,
   Modal,
   Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -12,7 +13,6 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 import { voiceService } from '../../services/voice/voice-service';
 import { findBestMatchingApp, normalizeVoiceTranscript } from '../../services/voice/voice-normalizer';
@@ -23,9 +23,13 @@ import {
   type AiLanguageMode,
   type NinjaVoiceIntent,
 } from '../../services/ai/local-llm-service';
-import { saveTransactionV2 } from '../../services/finance/finance-service';
-import { createTask } from '../../services/tasks/task-engine';
-import { createHabit, getHabits, toggleHabitToday } from '../../services/habits/habit-service';
+import {
+  cancelPendingVoiceAction,
+  confirmPendingVoiceAction,
+  executeVoiceAgentTool,
+  undoLastVoiceAction,
+  type VoiceToolResult,
+} from '../../services/ai/voice-agent-tools';
 import {
   getRealtimeInstalledLauncherApps,
   launchApplication,
@@ -51,6 +55,7 @@ export function NinjaAssistantOverlay() {
   const [transcript, setTranscript] = useState('');
   const [reply, setReply] = useState('');
   const [intentInfo, setIntentInfo] = useState<NinjaVoiceIntent | null>(null);
+  const [toolResult, setToolResult] = useState<VoiceToolResult | null>(null);
 
   const [pulseAnim] = useState(() => new Animated.Value(1));
   const activeSessionRef = useRef(false);
@@ -77,73 +82,20 @@ export function NinjaAssistantOverlay() {
     [speechLang]
   );
 
-  const executeIntentAction = useCallback(
-    async (intent: NinjaVoiceIntent) => {
-      if (intent.intent === 'LOG_EXPENSE' && intent.amount && intent.amount > 0) {
-        try {
-          await saveTransactionV2({
-            amount: intent.amount,
-            type: 'expense',
-            category: intent.category || 'General',
-            merchantName: intent.merchant,
-            description: intent.merchant || 'Voice logged expense',
-            source: 'voice',
-          });
-        } catch {}
-        return;
-      }
-      if (intent.intent === 'ADD_TASK' && intent.title) {
-        try {
-          await createTask({ title: intent.title, source: 'voice' });
-        } catch {}
-        return;
-      }
-      if (intent.intent === 'ADD_HABIT' && intent.title) {
-        try {
-          await createHabit({ title: intent.title, category: 'mind' });
-        } catch {}
-        return;
-      }
-      if (intent.intent === 'COMPLETE_HABIT' && intent.title) {
-        try {
-          const habits = await getHabits();
-          const target = intent.title.toLowerCase();
-          const match = habits.find(
-            (h) => h.title.toLowerCase().includes(target) || target.includes(h.title.toLowerCase())
-          );
-          if (match) {
-            await toggleHabitToday(match.id);
-          }
-        } catch {}
-        return;
-      }
-      if (intent.intent === 'QUICK_NOTE' && intent.title) {
-        try {
-          await Clipboard.setStringAsync(intent.title);
-          await createTask({ title: `Note: ${intent.title}`, source: 'voice' });
-        } catch {}
-        return;
-      }
-      if (intent.intent === 'START_FOCUS') {
+  const runNavigationOrLaunch = useCallback(
+    async (res: VoiceToolResult) => {
+      if (res.navigateTo) {
         setVisible(false);
         activeSessionRef.current = false;
         assistantController.setOverlayActive(false);
         void voiceService.abandonAudioFocus();
-        router.push('/focus/pomodoro');
+        router.push(res.navigateTo as never);
         return;
       }
-      if (intent.intent === 'NAVIGATE' && intent.route) {
-        setVisible(false);
-        activeSessionRef.current = false;
-        assistantController.setOverlayActive(false);
-        void voiceService.abandonAudioFocus();
-        router.push(intent.route as never);
-        return;
-      }
-      if (intent.intent === 'OPEN_APP' && intent.appName && Platform.OS === 'android') {
+      if (res.launchAppName && Platform.OS === 'android') {
         try {
           const apps = await getRealtimeInstalledLauncherApps();
-          const match = findBestMatchingApp(intent.appName, apps);
+          const match = findBestMatchingApp(res.launchAppName, apps);
           if (match) {
             setVisible(false);
             activeSessionRef.current = false;
@@ -155,6 +107,24 @@ export function NinjaAssistantOverlay() {
       }
     },
     [router]
+  );
+
+  const runDirectCommand = useCallback(
+    async (commandText: string) => {
+      setTranscript(commandText);
+      setStage('thinking');
+      setToolResult(null);
+      const intent = await localLlmService.parseVoiceCommand(commandText, { languageMode: aiLang });
+      setIntentInfo(intent);
+      const res = await executeVoiceAgentTool(intent);
+      setToolResult(res);
+      setReply(res.spokenReply);
+      setStage('speaking');
+      await voiceService.speak(res.spokenReply, { lang: speechLang });
+      setStage('done');
+      await runNavigationOrLaunch(res);
+    },
+    [aiLang, runNavigationOrLaunch, speechLang]
   );
 
   const startAssistantSession = useCallback(
@@ -173,6 +143,7 @@ export function NinjaAssistantOverlay() {
       setTranscript('');
       setReply('Hi! I am NeuroNinja. What would you like to do?');
       setIntentInfo(null);
+      setToolResult(null);
       setStage('greeting');
       setVisible(true);
 
@@ -263,16 +234,29 @@ export function NinjaAssistantOverlay() {
         return;
       }
       setIntentInfo(intent);
-      setReply(intent.reply);
-      setStage('speaking');
+
+      let postSpeechRes: VoiceToolResult | null = null;
+      if (intent.intent !== 'CHAT') {
+        postSpeechRes = await executeVoiceAgentTool(intent);
+        setToolResult(postSpeechRes);
+        setReply(postSpeechRes.spokenReply);
+        setStage('speaking');
+        enqueueSpeech(postSpeechRes.spokenReply);
+      } else {
+        setReply(intent.reply);
+        setStage('speaking');
+      }
+
       await ttsQueueRef.current;
       stopBargeIn();
 
       if (!activeSessionRef.current || bargedInRef.current) return;
       setStage('done');
-      await executeIntentAction(intent);
+      if (postSpeechRes) {
+        await runNavigationOrLaunch(postSpeechRes);
+      }
     },
-    [enqueueSpeech, executeIntentAction, stopBargeIn]
+    [aiLang, enqueueSpeech, runNavigationOrLaunch, speechLang, stopBargeIn]
   );
 
   const closeAssistant = useCallback(() => {
@@ -385,7 +369,97 @@ export function NinjaAssistantOverlay() {
                 {intentInfo.tokensPerSec ? ` · ${intentInfo.tokensPerSec.toFixed(1)} tok/s` : ''}
               </Text>
             ) : null}
+
+            {toolResult?.pendingConfirm ? (
+              <View style={styles.actionBar}>
+                <TouchableOpacity
+                  style={styles.confirmDangerBtn}
+                  onPress={() => {
+                    void confirmPendingVoiceAction().then((res) => {
+                      setToolResult(res);
+                      setReply(res.spokenReply);
+                    });
+                  }}
+                >
+                  <Text style={styles.confirmDangerText}>Confirm Delete</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.cancelActionBtn}
+                  onPress={() => {
+                    const res = cancelPendingVoiceAction();
+                    setToolResult(res);
+                    setReply(res.spokenReply);
+                  }}
+                >
+                  <Text style={styles.cancelActionText}>Cancel</Text>
+                </TouchableOpacity>
+              </View>
+            ) : null}
+
+            {toolResult?.undoAvailable ? (
+              <View style={styles.actionBar}>
+                <TouchableOpacity
+                  style={styles.undoBtn}
+                  onPress={() => {
+                    void undoLastVoiceAction().then((res) => {
+                      setToolResult(res);
+                      setReply(res.spokenReply);
+                    });
+                  }}
+                >
+                  <Ionicons name="arrow-undo" size={14} color="#FBBF24" />
+                  <Text style={styles.undoText}>Undo</Text>
+                </TouchableOpacity>
+              </View>
+            ) : null}
           </View>
+
+          {toolResult?.items && toolResult.items.length > 0 ? (
+            <ScrollView style={styles.resultsScroll} nestedScrollEnabled>
+              {toolResult.items.map((item) => (
+                <View key={`${item.kind}_${item.id}`} style={styles.resultRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.resultTitle} numberOfLines={1}>
+                      {item.title}
+                    </Text>
+                    {item.subtitle ? (
+                      <Text style={styles.resultSub} numberOfLines={1}>
+                        {item.subtitle}
+                      </Text>
+                    ) : null}
+                  </View>
+                  {item.badge ? (
+                    <View style={styles.resultBadge}>
+                      <Text style={styles.resultBadgeText}>{item.badge}</Text>
+                    </View>
+                  ) : null}
+                </View>
+              ))}
+            </ScrollView>
+          ) : null}
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.quickChipRow}
+          >
+            {[
+              'Brief me',
+              'Show priority tasks',
+              'Show pending habits',
+              'Start 25m Pomodoro',
+              'Health summary',
+              'Finance summary',
+            ].map((cmd) => (
+              <TouchableOpacity
+                key={cmd}
+                style={styles.quickChip}
+                onPress={() => void runDirectCommand(cmd)}
+              >
+                <Text style={styles.quickChipText}>{cmd}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
 
           <View style={styles.footerRow}>
             <TouchableOpacity
@@ -523,4 +597,67 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(0,230,153,0.3)',
   },
   resetChipText: { color: '#00E699', fontSize: 10.5, fontWeight: '800' },
+  actionBar: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  confirmDangerBtn: {
+    backgroundColor: '#EF4444',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  confirmDangerText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
+  cancelActionBtn: {
+    backgroundColor: '#1E293B',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  cancelActionText: { color: '#CBD5E1', fontSize: 12, fontWeight: '700' },
+  undoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(251,191,36,0.14)',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderWidth: 1,
+    borderColor: 'rgba(251,191,36,0.35)',
+  },
+  undoText: { color: '#FBBF24', fontSize: 12, fontWeight: '800' },
+  resultsScroll: {
+    maxHeight: 155,
+    marginBottom: 10,
+    backgroundColor: '#070A11',
+    borderRadius: 12,
+    padding: 8,
+    borderWidth: 1,
+    borderColor: '#1E293B',
+  },
+  resultRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.05)',
+  },
+  resultTitle: { color: '#F8FAFC', fontSize: 12.5, fontWeight: '700' },
+  resultSub: { color: '#94A3B8', fontSize: 11, marginTop: 1 },
+  resultBadge: {
+    backgroundColor: 'rgba(0,230,153,0.12)',
+    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+  },
+  resultBadgeText: { color: '#00E699', fontSize: 10, fontWeight: '800' },
+  quickChipRow: { flexDirection: 'row', gap: 6, paddingBottom: 10 },
+  quickChip: {
+    backgroundColor: '#162238',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: '#26354F',
+  },
+  quickChipText: { color: '#CBD5E1', fontSize: 11, fontWeight: '700' },
 });

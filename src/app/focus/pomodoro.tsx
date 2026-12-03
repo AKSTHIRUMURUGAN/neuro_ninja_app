@@ -31,7 +31,7 @@ import type {
 
 export default function PomodoroFocusScreen() {
   const { showAlert, showToast } = useNinjaAlert();
-  const params = useLocalSearchParams<{ minutes?: string; label?: string }>();
+  const params = useLocalSearchParams<{ minutes?: string; label?: string; autostart?: string }>();
 
   // Profile & Presets
   const [profile, setProfile] = useState<UpperCircuitProfile | null>(null);
@@ -134,11 +134,14 @@ export default function PomodoroFocusScreen() {
       const initMins = params.minutes ? Number(params.minutes) : sweet.recommended;
       setTotalSeconds(initMins * 60);
       setSessionSeconds(initMins * 60);
+      if (params.autostart === '1') {
+        setIsRunning(true);
+      }
     })();
     return () => {
       active = false;
     };
-  }, [params.minutes]);
+  }, [params.minutes, params.autostart]);
 
   // Main countdown/stopwatch tick loop
   useEffect(() => {

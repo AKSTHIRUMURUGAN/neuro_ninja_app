@@ -3,34 +3,15 @@ import type { LlamaContext } from 'llama.rn';
 import { voicePackManager } from '../voice/voice-pack-manager';
 import { normalizeVoiceTranscript } from '../voice/voice-normalizer';
 import { hasIndicScript, normalizeForIntent } from './indic-translator';
+import {
+  getVoiceAgentContextSnapshot,
+  type NinjaIntentType,
+  type NinjaVoiceIntent,
+} from './voice-agent-tools';
+
+export type { NinjaIntentType, NinjaVoiceIntent };
 
 export type AiLanguageMode = 'auto' | 'en-IN' | 'ta-IN' | 'hi-IN';
-
-export type NinjaIntentType =
-  | 'OPEN_APP'
-  | 'LOG_EXPENSE'
-  | 'START_FOCUS'
-  | 'ADD_TASK'
-  | 'ADD_HABIT'
-  | 'COMPLETE_HABIT'
-  | 'QUICK_NOTE'
-  | 'NAVIGATE'
-  | 'CHAT';
-
-export interface NinjaVoiceIntent {
-  intent: NinjaIntentType;
-  reply: string;
-  appName?: string;
-  amount?: number;
-  category?: string;
-  merchant?: string;
-  minutes?: number;
-  title?: string;
-  route?: string;
-  tokensPerSec?: number;
-  modelId?: string;
-  error?: string;
-}
 
 export interface StreamCommandOptions {
   onToken?: (accumulatedText: string) => void;
@@ -205,15 +186,15 @@ class LocalLlmService {
         opts.appNames && opts.appNames.length > 0
           ? `Installed apps: ${opts.appNames.slice(0, 18).join(', ')}. `
           : '';
+      const liveSnapshot = await getVoiceAgentContextSnapshot();
       const userPrompt = hasIndicScript(clean)
         ? `${clean}\n(Phonetic/Intent hint: ${normalized})`
         : clean;
 
       const systemMsg =
-        `You are NeuroNinja, a warm, context-aware mobile AI assistant. ${langHint} ${appContext}` +
-        'Stay on the current conversation subject across turns. ' +
-        'If the user asks to open an app, log an expense, start focus, add a task, or add/complete a habit, reply ONLY with JSON: ' +
-        '{"intent":"OPEN_APP|LOG_EXPENSE|START_FOCUS|ADD_TASK|ADD_HABIT|COMPLETE_HABIT","appName":"","amount":0,"minutes":25,"title":"","reply":"short friendly confirmation"}. ' +
+        `You are NeuroNinja, a fast local LifeOS AI assistant. ${langHint} ${appContext}${liveSnapshot} ` +
+        'If the user asks to perform any local app action (apps, tasks, habits, finance, health, water, focus timer, reminders, alarms, calendar, notes, shopping, goals, daily briefing, or undo), reply ONLY with JSON: ' +
+        '{"intent":"OPEN_APP|NAVIGATE|DAILY_BRIEFING|ADD_HABIT|LIST_HABITS|COMPLETE_HABIT|UPDATE_HABIT|DELETE_HABIT|ADD_TASK|LIST_TASKS|UPDATE_TASK|COMPLETE_TASK|DELETE_TASK|LOG_EXPENSE|LOG_INCOME|QUERY_FINANCE|DELETE_EXPENSE|LOG_WATER|LOG_MEAL|LOG_HEALTH|LOG_BODY_METRIC|START_FAST|END_FAST|QUERY_HEALTH|START_FOCUS|QUERY_FOCUS|CREATE_REMINDER|LIST_REMINDERS|DELETE_REMINDER|CREATE_ALARM|TOGGLE_ALARM|DELETE_ALARM|CREATE_CALENDAR_BLOCK|LIST_SCHEDULE|QUICK_NOTE|LIST_NOTES|LOG_JOURNAL|ADD_SHOPPING|LIST_SHOPPING|CREATE_GOAL|QUERY_GOALS|UNDO_LAST","title":"","priority":"urgent|high|normal|low","timeText":"","filter":"","amount":0,"minutes":25,"appName":"","route":"","reply":"short friendly confirmation"}. ' +
         'Otherwise, answer directly and conversationally in 1-3 clear sentences.';
 
       let res;
@@ -285,6 +266,12 @@ class LocalLlmService {
             merchant: parsed.merchant,
             minutes: typeof parsed.minutes === 'number' ? parsed.minutes : undefined,
             title: parsed.title,
+            route: parsed.route,
+            priority: parsed.priority,
+            timeText: parsed.timeText,
+            filter: parsed.filter,
+            unit: parsed.unit,
+            score: typeof parsed.score === 'number' ? parsed.score : undefined,
             tokensPerSec: tokSec,
             modelId: loaded.modelId,
           };
@@ -328,25 +315,279 @@ class LocalLlmService {
   }
 
   private tryFastActionIntent(text: string): NinjaVoiceIntent | null {
-    const lower = normalizeVoiceTranscript(text).toLowerCase().trim();
-    const focusMatch = lower.match(/(\d+)\s*(?:min|minute|minutes|m)\s*(?:focus|pomodoro|timer)?/i);
-    const expenseMatch = lower.match(
+    const norm = normalizeVoiceTranscript(text).trim();
+    const lower = norm.toLowerCase();
+
+    // Control / Confirmation / Undo
+    if (/^(?:undo|undo that|revert|revert that)$/i.test(lower)) {
+      return { intent: 'UNDO_LAST', reply: 'Undoing last action.' };
+    }
+    if (/^(?:confirm|yes confirm|yes delete|confirm delete)$/i.test(lower)) {
+      return { intent: 'CONFIRM_ACTION', reply: 'Confirmed.' };
+    }
+    if (/^(?:cancel|cancel that|never mind|stop)$/i.test(lower)) {
+      return { intent: 'CANCEL_ACTION', reply: 'Cancelled.' };
+    }
+
+    // Daily Briefing
+    if (
+      /^(?:brief me|daily briefing|morning briefing|what'?s my day|show my day|day summary|overview)$/i.test(
+        lower
+      )
+    ) {
+      return { intent: 'DAILY_BRIEFING', reply: 'Preparing your daily briefing.' };
+    }
+
+    // Reminders & Alarms
+    const remindAtMatch = norm.match(
+      /^(?:remind me|set (?:a )?reminder)\s+(?:(in\s+\d+\s*(?:min|minute|minutes|hr|hour|hours)|(?:at\s+|for\s+|tomorrow\s+)?\d{1,2}(?::\d{2})?\s*(?:am|pm)?))\s+(?:to\s+)?(.+)$/i
+    );
+    if (remindAtMatch) {
+      return {
+        intent: 'CREATE_REMINDER',
+        timeText: remindAtMatch[1].trim(),
+        title: remindAtMatch[2].trim(),
+        reply: `Setting reminder for ${remindAtMatch[1].trim()}.`,
+      };
+    }
+    const remindToAtMatch = norm.match(
+      /^(?:remind me|set (?:a )?reminder)\s+(?:to\s+)?(.+?)\s+(?:(in\s+\d+\s*(?:min|minute|minutes|hr|hour|hours)|(?:at|for|tomorrow)\s+\d{1,2}(?::\d{2})?\s*(?:am|pm)?))$/i
+    );
+    if (remindToAtMatch) {
+      return {
+        intent: 'CREATE_REMINDER',
+        title: remindToAtMatch[1].trim(),
+        timeText: remindToAtMatch[2].trim(),
+        reply: `Setting reminder for ${remindToAtMatch[2].trim()}.`,
+      };
+    }
+    if (/^(?:show|list|what are my|check)\s+(?:active\s+)?reminders?$/i.test(lower)) {
+      return { intent: 'LIST_REMINDERS', reply: 'Checking your reminders.' };
+    }
+    const delRemMatch = norm.match(/^(?:delete|remove|cancel)\s+reminder\s+(.+)$/i);
+    if (delRemMatch) {
+      return { intent: 'DELETE_REMINDER', title: delRemMatch[1].trim(), reply: 'Checking reminder to delete.' };
+    }
+
+    const alarmMatch = norm.match(
+      /^(?:set|create|add)\s+(?:an?\s+)?alarm\s+(?:for|at)?\s*(\d{1,2}(?::\d{2})?\s*(?:am|pm)?(?:\s+tomorrow)?)(?:\s+(?:called|labeled|for)\s+(.+))?$/i
+    );
+    if (alarmMatch) {
+      return {
+        intent: 'CREATE_ALARM',
+        timeText: alarmMatch[1].trim(),
+        title: alarmMatch[2]?.trim() || 'Voice Alarm',
+        reply: `Setting alarm for ${alarmMatch[1].trim()}.`,
+      };
+    }
+    if (/^(?:turn off|turn on|toggle)\s+(?:the\s+)?(?:\d{1,2}(?::\d{2})?\s*(?:am|pm)?\s+)?alarm/i.test(lower)) {
+      return { intent: 'TOGGLE_ALARM', timeText: lower, reply: 'Toggling alarm.' };
+    }
+    const delAlarmMatch = norm.match(/^(?:delete|remove)\s+(?:the\s+)?(.+?)\s*alarm$/i);
+    if (delAlarmMatch) {
+      return { intent: 'DELETE_ALARM', title: delAlarmMatch[1].trim(), timeText: delAlarmMatch[1].trim(), reply: 'Checking alarm.' };
+    }
+
+    // Calendar Schedule
+    const schedMatch = norm.match(
+      /^schedule\s+(.+?)\s+(?:at|for)\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm)?(?:\s+tomorrow)?)(?:\s+for\s+(\d+)\s*(?:min|minutes|m))?$/i
+    );
+    if (schedMatch) {
+      return {
+        intent: 'CREATE_CALENDAR_BLOCK',
+        title: schedMatch[1].trim(),
+        timeText: schedMatch[2].trim(),
+        minutes: schedMatch[3] ? Number(schedMatch[3]) : 45,
+        reply: `Scheduling ${schedMatch[1].trim()}.`,
+      };
+    }
+    if (/^(?:what'?s on my schedule|show (?:my )?(?:calendar|schedule)|today'?s schedule)/i.test(lower)) {
+      return { intent: 'LIST_SCHEDULE', reply: 'Checking today schedule.' };
+    }
+
+    // Habits (CRUD)
+    if (
+      /^(?:show|list|what are|check)\s+(?:my\s+)?(?:(pending|remaining|incomplete)\s+)?habits?(?:\s+(?:today|left|remaining))?$/i.test(
+        lower
+      )
+    ) {
+      const pending = /pending|remaining|incomplete|left/.test(lower);
+      return {
+        intent: 'LIST_HABITS',
+        filter: pending ? 'pending' : 'all',
+        reply: 'Checking your habits.',
+      };
+    }
+    const habitAddMatch = norm.match(
+      /^(?:add|create|new|start)\s+(?:a\s+)?(?:(morning|evening)\s+)?(?:daily\s+)?habit\s+(?:called\s+)?(.+)$/i
+    );
+    if (habitAddMatch) {
+      return {
+        intent: 'ADD_HABIT',
+        filter: habitAddMatch[1]?.toLowerCase(),
+        title: habitAddMatch[2].trim(),
+        reply: `Creating habit ${habitAddMatch[2].trim()}.`,
+      };
+    }
+    const habitDoneMatch = norm.match(
+      /^(?:complete|finish|check in|mark|done|did)\s+habit\s+(.+)$/i
+    );
+    if (habitDoneMatch) {
+      return {
+        intent: 'COMPLETE_HABIT',
+        title: habitDoneMatch[1].trim(),
+        reply: `Checking in habit ${habitDoneMatch[1].trim()}.`,
+      };
+    }
+    const habitUpdateMatch = norm.match(
+      /^(?:move|update|change)\s+habit\s+(.+?)\s+to\s+(morning|afternoon|evening)$/i
+    );
+    if (habitUpdateMatch) {
+      return {
+        intent: 'UPDATE_HABIT',
+        title: habitUpdateMatch[1].trim(),
+        filter: habitUpdateMatch[2].toLowerCase(),
+        reply: `Updating habit ${habitUpdateMatch[1].trim()}.`,
+      };
+    }
+    const habitDelMatch = norm.match(/^(?:delete|remove)\s+habit\s+(.+)$/i);
+    if (habitDelMatch) {
+      return { intent: 'DELETE_HABIT', title: habitDelMatch[1].trim(), reply: 'Checking habit to delete.' };
+    }
+
+    // Tasks (CRUD + Priority + Filter)
+    if (
+      /^(?:show|list|what are|check)\s+(?:my\s+)?(?:(urgent|high priority|high|priority|today'?s|today)\s+)?tasks?(?:\s+(?:today|for today))?$/i.test(
+        lower
+      )
+    ) {
+      const filter = /urgent/.test(lower)
+        ? 'urgent'
+        : /high|priority/.test(lower)
+          ? 'high'
+          : /today/.test(lower)
+            ? 'today'
+            : 'all';
+      return { intent: 'LIST_TASKS', filter, reply: 'Checking your tasks.' };
+    }
+    const taskUpdatePriority = norm.match(
+      /^(?:set|mark|change|make)\s+(?:task\s+)?(.+?)\s+(?:to|as)\s+(urgent|high|normal|low)(?:\s+priority)?$/i
+    );
+    if (taskUpdatePriority) {
+      return {
+        intent: 'UPDATE_TASK',
+        title: taskUpdatePriority[1].trim(),
+        priority: taskUpdatePriority[2].toLowerCase() as NinjaVoiceIntent['priority'],
+        reply: `Updating task priority.`,
+      };
+    }
+    const taskReschedMatch = norm.match(
+      /^(?:move|reschedule)\s+(?:task\s+)?(.+?)\s+to\s+(.+)$/i
+    );
+    if (taskReschedMatch) {
+      return {
+        intent: 'UPDATE_TASK',
+        title: taskReschedMatch[1].trim(),
+        timeText: taskReschedMatch[2].trim(),
+        reply: `Rescheduling task.`,
+      };
+    }
+    const taskCompleteMatch = norm.match(/^(?:complete|finish|done)\s+task\s+(.+)$/i);
+    if (taskCompleteMatch) {
+      return { intent: 'COMPLETE_TASK', title: taskCompleteMatch[1].trim(), reply: 'Completing task.' };
+    }
+    const taskDelMatch = norm.match(/^(?:delete|remove)\s+task\s+(.+)$/i);
+    if (taskDelMatch) {
+      return { intent: 'DELETE_TASK', title: taskDelMatch[1].trim(), reply: 'Checking task to delete.' };
+    }
+    const taskMatch = norm.match(/^(?:add|create)\s+(?:(urgent|high|low)\s+(?:priority\s+)?)?task\s+(.+)$/i)
+      || norm.match(/^(?:todo|remind me to)\s+(.+)$/i);
+    if (taskMatch) {
+      const hasPriorityGroup = taskMatch.length >= 3;
+      const priority = hasPriorityGroup ? (taskMatch[1]?.toLowerCase() as NinjaVoiceIntent['priority']) : undefined;
+      const title = (hasPriorityGroup ? taskMatch[2] : taskMatch[1]).trim();
+      return { intent: 'ADD_TASK', title, priority, reply: `Adding task: ${title}.` };
+    }
+
+    // Health & Body
+    const waterMatch = lower.match(
+      /^(?:drank|drink|log|add)\s+(\d+(?:\.\d+)?)\s*(ml|l|liter|liters|glass|glasses)\s*(?:of\s+)?water/i
+    );
+    if (waterMatch) {
+      const unitRaw = waterMatch[2].toLowerCase();
+      const unit = unitRaw.startsWith('g') ? 'glasses' : unitRaw.startsWith('l') ? 'liters' : 'ml';
+      return { intent: 'LOG_WATER', amount: Number(waterMatch[1]), unit, reply: 'Logging water.' };
+    }
+    const weightMatch = lower.match(/^(?:log|record)\s+weight\s+(\d+(?:\.\d+)?)\s*(?:kg|kilos)?/i);
+    if (weightMatch) {
+      return { intent: 'LOG_BODY_METRIC', amount: Number(weightMatch[1]), reply: 'Logging weight.' };
+    }
+    const moodMatch = lower.match(/^(?:log|record)\s+(?:mood|wellness|energy)\s+(\d{1,2})(?:\s*\/\s*10)?/i);
+    if (moodMatch) {
+      return { intent: 'LOG_HEALTH', score: Number(moodMatch[1]), reply: 'Logging mood check-in.' };
+    }
+    const mealMatch = norm.match(
+      /^(?:log|ate)\s+(?:meal|lunch|dinner|breakfast|snack)?\s*(.+?)\s+(\d{2,4})\s*(?:cal|kcal|calories)$/i
+    );
+    if (mealMatch) {
+      return { intent: 'LOG_MEAL', title: mealMatch[1].trim(), amount: Number(mealMatch[2]), reply: 'Logging meal.' };
+    }
+    const fastStartMatch = lower.match(/^start\s+(?:a\s+)?(?:(\d{1,2})\s*(?:hour|hr|h)\s+)?fast/i);
+    if (fastStartMatch) {
+      return { intent: 'START_FAST', amount: fastStartMatch[1] ? Number(fastStartMatch[1]) : 16, reply: 'Starting fast.' };
+    }
+    if (/^(?:end|stop|finish)\s+(?:my\s+)?fast/i.test(lower)) {
+      return { intent: 'END_FAST', reply: 'Ending fast.' };
+    }
+    if (/^(?:health summary|show (?:my )?health|how is my health|water intake)/i.test(lower)) {
+      return { intent: 'QUERY_HEALTH', reply: 'Checking health summary.' };
+    }
+
+    // Focus / Pomodoro
+    const focusMatch = norm.match(
+      /^(?:start|begin)\s+(?:a\s+)?(\d+)\s*(?:min|minute|minutes|m)\s*(?:focus|pomodoro|deep work|timer)(?:\s+(?:on|for)\s+(.+))?$/i
+    );
+    if (focusMatch) {
+      const mins = Math.max(1, Math.min(180, Number(focusMatch[1]) || 25));
+      return {
+        intent: 'START_FOCUS',
+        minutes: mins,
+        title: focusMatch[2]?.trim(),
+        reply: `Starting a ${mins} minute Pomodoro timer.`,
+      };
+    }
+    if (/^(?:start|begin)\s+(?:a\s+)?(?:pomodoro|focus timer|deep work)$/i.test(lower)) {
+      return { intent: 'START_FOCUS', minutes: 25, reply: 'Starting a 25 minute Pomodoro timer.' };
+    }
+    if (/^(?:focus stats|how much did i focus|show focus summary)/i.test(lower)) {
+      return { intent: 'QUERY_FOCUS', reply: 'Checking focus stats.' };
+    }
+
+    // Finance
+    if (
+      /^(?:how much did i spend|show (?:my )?(?:expenses|spending|finance)|finance summary|burn rate)/i.test(
+        lower
+      )
+    ) {
+      return { intent: 'QUERY_FINANCE', reply: 'Checking your spending summary.' };
+    }
+    if (/^(?:delete|remove)\s+(?:my\s+)?last\s+expense$/i.test(lower)) {
+      return { intent: 'DELETE_EXPENSE', reply: 'Checking last expense.' };
+    }
+    const incomeMatch = norm.match(
+      /^(?:received|earned|income|salary)\s+(\d+(?:\.\d+)?)\s*(?:rupees|rs|₹)?\s*(?:from|for)?\s*(.*)$/i
+    );
+    if (incomeMatch) {
+      return {
+        intent: 'LOG_INCOME',
+        amount: Number(incomeMatch[1]),
+        merchant: incomeMatch[2].trim() || undefined,
+        reply: `Logging income of ${incomeMatch[1]} rupees.`,
+      };
+    }
+    const expenseMatch = norm.match(
       /(?:spent|paid|log|expense|gpay|phonepe|paytm|upi|rs|₹)\s*(\d+(?:\.\d+)?)\s*(?:rupees|rs|₹)?\s*(?:on|for|at)?\s*(.*)/i
     );
-    const taskMatch = lower.match(/^(?:add task|create task|remind me to|todo)\s+(.+)$/i);
-    const habitAddMatch = lower.match(/^(?:add habit|create habit|new habit|start habit)\s+(?:daily\s+|every day\s+)?(.+)$/i);
-    const habitDoneMatch = lower.match(/^(?:complete habit|finish habit|check in habit|mark habit|done habit|did habit)\s+(.+)$/i);
-    const noteMatch = lower.match(/^(?:note|quick note|save note|copy)\s*:?\s*(.+)$/i);
-
-    if (noteMatch) {
-      const title = noteMatch[1].trim();
-      return { intent: 'QUICK_NOTE', title, reply: `Saved note & copied to clipboard: ${title}` };
-    }
-
-    if (focusMatch && (lower.includes('focus') || lower.includes('pomodoro') || lower.includes('timer'))) {
-      const mins = Math.max(1, Math.min(180, Number(focusMatch[1]) || 25));
-      return { intent: 'START_FOCUS', minutes: mins, reply: `Starting a ${mins} minute focus session.` };
-    }
     if (expenseMatch) {
       const amount = Number(expenseMatch[1]);
       const merchant = (expenseMatch[2] || '').trim() || undefined;
@@ -358,22 +599,40 @@ class LocalLlmService {
         reply: `Logged ${amount} rupees${merchant ? ` for ${merchant}` : ''}.`,
       };
     }
-    if (taskMatch) {
-      const title = taskMatch[1].trim();
-      return { intent: 'ADD_TASK', title, reply: `Added task: ${title}.` };
+
+    // Notes, Journal, Shopping & Goals
+    const noteMatch = norm.match(/^(?:note|quick note|save note|copy)\s*:?\s*(.+)$/i);
+    if (noteMatch) {
+      return { intent: 'QUICK_NOTE', title: noteMatch[1].trim(), reply: 'Saving note.' };
     }
-    if (habitAddMatch) {
-      const title = habitAddMatch[1].trim();
-      return { intent: 'ADD_HABIT', title, reply: `Created daily habit: ${title}.` };
+    if (/^(?:show|list)\s+(?:my\s+)?notes$/i.test(lower)) {
+      return { intent: 'LIST_NOTES', reply: 'Checking your notes.' };
     }
-    if (habitDoneMatch) {
-      const title = habitDoneMatch[1].trim();
-      return { intent: 'COMPLETE_HABIT', title, reply: `Marked habit ${title} complete for today.` };
+    const journalMatch = norm.match(/^(?:journal|log journal)\s*:?\s*(.+)$/i);
+    if (journalMatch) {
+      return { intent: 'LOG_JOURNAL', title: journalMatch[1].trim(), reply: 'Saving journal entry.' };
+    }
+    const shopMatch = norm.match(/^(?:add|buy)\s+(.+?)\s+to\s+(?:my\s+)?(?:shopping|groceries|grocery)(?:\s+list)?$/i);
+    if (shopMatch) {
+      return { intent: 'ADD_SHOPPING', title: shopMatch[1].trim(), reply: 'Adding to shopping list.' };
+    }
+    if (/^(?:show|list)\s+(?:my\s+)?(?:shopping|groceries)(?:\s+list)?$/i.test(lower)) {
+      return { intent: 'LIST_SHOPPING', reply: 'Checking shopping list.' };
+    }
+    const goalAddMatch = norm.match(/^(?:add|create|new)\s+goal\s+(.+)$/i);
+    if (goalAddMatch) {
+      return { intent: 'CREATE_GOAL', title: goalAddMatch[1].trim(), reply: 'Creating goal.' };
+    }
+    if (/^(?:show|list|what are my)\s+goals$/i.test(lower)) {
+      return { intent: 'QUERY_GOALS', reply: 'Checking your goals.' };
     }
 
     // In-app navigation shortcuts
-    if (/^(?:open|show|go to)\s+(habits?|habit tracker)$/i.test(lower)) {
+    if (/^(?:open|show|go to)\s+(habits?|habit tracker|habit dojo)$/i.test(lower)) {
       return { intent: 'NAVIGATE', route: '/habits', reply: 'Opening Habits.' };
+    }
+    if (/^(?:open|show|go to)\s+(tasks?|to do|todo)$/i.test(lower)) {
+      return { intent: 'NAVIGATE', route: '/lifeos/tasks', reply: 'Opening Tasks.' };
     }
     if (/^(?:open|show|go to)\s+(stats|analytics|progress)$/i.test(lower)) {
       return { intent: 'NAVIGATE', route: '/(tabs)/stats', reply: 'Opening your stats.' };
@@ -384,8 +643,23 @@ class LocalLlmService {
     if (/^(?:open|show|go to)\s+(finance|money|expenses)$/i.test(lower)) {
       return { intent: 'NAVIGATE', route: '/lifeos/finance', reply: 'Opening Finance.' };
     }
+    if (/^(?:open|show|go to)\s+(health|wellness|body)$/i.test(lower)) {
+      return { intent: 'NAVIGATE', route: '/lifeos/health', reply: 'Opening Health.' };
+    }
+    if (/^(?:open|show|go to)\s+(calendar|schedule)$/i.test(lower)) {
+      return { intent: 'NAVIGATE', route: '/lifeos/calendar', reply: 'Opening Calendar.' };
+    }
+    if (/^(?:open|show|go to)\s+(alarms?)$/i.test(lower)) {
+      return { intent: 'NAVIGATE', route: '/alarms', reply: 'Opening Alarms.' };
+    }
+    if (/^(?:open|show|go to)\s+(reminders?)$/i.test(lower)) {
+      return { intent: 'NAVIGATE', route: '/reminders', reply: 'Opening Reminders.' };
+    }
+    if (/^(?:open|show|go to)\s+(parental controls?|guardian)$/i.test(lower)) {
+      return { intent: 'NAVIGATE', route: '/lifeos/guardian/parental-controls', reply: 'Opening Parental Controls.' };
+    }
 
-    const openMatch = lower.match(/^(?:open|launch|start)\s+([a-z0-9\s._-]+)$/i);
+    const openMatch = norm.match(/^(?:open|launch|start)\s+([a-z0-9\s._-]+)$/i);
     if (openMatch && !lower.includes('focus') && !lower.includes('story')) {
       const appName = openMatch[1].trim();
       return { intent: 'OPEN_APP', appName, reply: `Opening ${appName}.` };
