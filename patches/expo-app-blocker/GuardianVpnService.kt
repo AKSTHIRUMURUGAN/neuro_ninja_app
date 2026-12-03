@@ -92,19 +92,11 @@ class GuardianVpnService : VpnService() {
     try {
       val builder = Builder()
         .setSession("NeuroNinja Safe Internet Guardian")
-        .addAddress("10.0.0.2", 32)
-        .addDnsServer("10.0.0.2")
-        .addRoute("10.0.0.2", 32)
+        .addAddress("10.111.222.2", 30)
+        .addDnsServer("10.111.222.1")
+        .addRoute("10.111.222.1", 32)
         .setMtu(1500)
         .setBlocking(true)
-
-      // Add dummy IPv6 route if supported
-      try {
-        builder.addAddress("fd00::2", 128)
-        builder.addRoute("fd00::2", 128)
-      } catch (e: Exception) {
-        Log.w(TAG, "IPv6 address setup skipped: ${e.message}")
-      }
 
       val pfd = builder.establish()
       if (pfd == null) {
