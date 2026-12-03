@@ -1,9 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { PanResponder, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { GameHUD } from './GameHUD';
 import { GameResultsModal } from './GameResultsModal';
+import { PauseOverlay } from './PauseOverlay';
+import { useGameTimer } from '../../hooks/use-game-timer';
 import { arenaEngine } from '../../services/games/arena-engine';
 import { mulberry32 } from '../../services/games/seeded-rng';
 
@@ -114,26 +116,36 @@ export function Tile1024Game({
   const [moveStep, setMoveStep] = useState(1);
   const [prevState, setPrevState] = useState<{ grid: number[][]; score: number } | null>(null);
   const [score, setScore] = useState(0);
-  const [elapsed, setElapsed] = useState(0);
   const [finished, setFinished] = useState(false);
-  const [resultsData, setResultsData] = useState({ score: 0, stars: 1, coins: 0, xp: 0, duration: 0 });
+  const [resultsData, setResultsData] = useState<{
+    score: number;
+    stars: number;
+    coins: number;
+    xp: number;
+    duration: number;
+    outcome: 'win' | 'loss';
+    subtitle?: string;
+  }>({ score: 0, stars: 1, coins: 0, xp: 0, duration: 0, outcome: 'win' });
 
-  useEffect(() => {
-    if (finished) return;
-    const t = setInterval(() => setElapsed((e) => e + 1), 1000);
-    return () => clearInterval(t);
-  }, [finished]);
+  const timer = useGameTimer({
+    mode: 'stopwatch',
+    initialSeconds: 0,
+    active: !finished,
+    allowPause: !onMatchFinish,
+  });
 
   const maxTile = useMemo(() => Math.max(...grid.flat()), [grid]);
 
   const endGame = useCallback(
-    async (finalScore: number, topTile: number) => {
+    async (finalScore: number, topTile: number, reachedTarget = false) => {
       if (finished) return;
       setFinished(true);
+      const elapsed = Math.max(1, timer.elapsedRef.current);
       if (onMatchFinish) {
         onMatchFinish(finalScore, elapsed);
         return;
       }
+      const won = reachedTarget || topTile >= 1024;
       const stars = topTile >= 1024 ? 3 : topTile >= 256 ? 2 : 1;
       const res = await arenaEngine.recordScore('tile-1024', finalScore, stars, 'medium', elapsed);
       setResultsData({
@@ -142,14 +154,16 @@ export function Tile1024Game({
         coins: res.coinsEarned,
         xp: res.xpEarned,
         duration: elapsed,
+        outcome: won ? 'win' : 'loss',
+        subtitle: won ? `Reached ${topTile} tile!` : `No more moves! Best tile: ${topTile}`,
       });
     },
-    [finished, elapsed, onMatchFinish]
+    [finished, onMatchFinish, timer.elapsedRef]
   );
 
   const handleMove = useCallback(
     (dir: Direction) => {
-      if (finished) return;
+      if (finished || timer.isPaused) return;
       const res = moveGrid(grid, dir);
       if (!res.moved) return;
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -166,10 +180,10 @@ export function Tile1024Game({
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       }
       if (!hasAnyMove(withSpawn)) {
-        void endGame(nextScore, newMax);
+        void endGame(nextScore, newMax, newMax >= 1024);
       }
     },
-    [finished, grid, score, seed, moveStep, maxTile, endGame]
+    [finished, timer.isPaused, grid, score, seed, moveStep, maxTile, endGame]
   );
 
   const panResponder = useMemo(
@@ -191,9 +205,11 @@ export function Tile1024Game({
     <View style={styles.container}>
       <GameHUD
         score={score}
-        timeLeft={elapsed}
+        timeLeft={timer.seconds}
+        timerMode="stopwatch"
         combo={maxTile}
         title={playerLabel ? `${playerLabel} · Best Tile: ${maxTile}` : `1024 Merge · Peak: ${maxTile}`}
+        onPause={!onMatchFinish ? timer.pause : undefined}
       />
 
       <View style={styles.board} {...panResponder.panHandlers}>
@@ -252,10 +268,27 @@ export function Tile1024Game({
         </TouchableOpacity>
       </View>
 
+      <PauseOverlay
+        visible={timer.isPaused}
+        gameTitle="1024 / 2048 Merge"
+        onResume={timer.resume}
+        onRestart={() => {
+          setGrid(buildInitialGrid(seed));
+          setMoveStep(1);
+          setScore(0);
+          timer.reset(0);
+          setPrevState(null);
+          setFinished(false);
+        }}
+        onQuit={onBack}
+      />
+
       {!onMatchFinish ? (
         <GameResultsModal
           visible={finished}
           title="1024 / 2048 Merge"
+          outcome={resultsData.outcome}
+          subtitle={resultsData.subtitle}
           score={resultsData.score}
           stars={resultsData.stars}
           coinsEarned={resultsData.coins}
@@ -265,7 +298,7 @@ export function Tile1024Game({
             setGrid(buildInitialGrid(seed));
             setMoveStep(1);
             setScore(0);
-            setElapsed(0);
+            timer.reset(0);
             setPrevState(null);
             setFinished(false);
           }}

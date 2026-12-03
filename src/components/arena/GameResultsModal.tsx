@@ -1,21 +1,25 @@
 import React from 'react';
-import { View, Text, StyleSheet, Modal, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, Modal, TouchableOpacity, Share } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 interface GameResultsModalProps {
   visible: boolean;
+  outcome?: 'win' | 'loss' | 'draw';
   score: number;
-  stars: number; // 1, 2, or 3
+  stars: number; // 0, 1, 2, or 3
   coinsEarned: number;
   xpEarned: number;
   durationSeconds: number;
   onPlayAgain: () => void;
   onExit: () => void;
   title: string;
+  subtitle?: string;
+  shareText?: string;
 }
 
 export function GameResultsModal({
   visible,
+  outcome = 'win',
   score,
   stars,
   coinsEarned,
@@ -24,27 +28,50 @@ export function GameResultsModal({
   onPlayAgain,
   onExit,
   title,
+  subtitle,
+  shareText,
 }: GameResultsModalProps) {
+  const effectiveStars = outcome === 'loss' ? 0 : stars;
+  const headerTitle =
+    outcome === 'loss' ? 'ROUND ENDED' : outcome === 'draw' ? 'DRAW MATCH!' : 'VICTORY!';
+  const headerIcon =
+    outcome === 'loss' ? 'close-circle' : outcome === 'draw' ? 'swap-horizontal' : 'trophy';
+  const headerColor =
+    outcome === 'loss' ? '#EF4444' : outcome === 'draw' ? '#38BDF8' : '#F59E0B';
+  const headerBg =
+    outcome === 'loss'
+      ? 'rgba(239, 68, 68, 0.14)'
+      : outcome === 'draw'
+        ? 'rgba(56, 189, 248, 0.14)'
+        : 'rgba(245, 158, 11, 0.15)';
+
   return (
     <Modal visible={visible} transparent animationType="fade">
       <View style={styles.backdrop}>
         <View style={styles.card}>
           {/* Header Trophy Banner */}
-          <View style={styles.headerBadge}>
-            <Ionicons name="trophy" size={32} color="#F59E0B" />
+          <View style={[styles.headerBadge, { backgroundColor: headerBg, borderColor: headerColor }]}>
+            <Ionicons name={headerIcon} size={32} color={headerColor} />
           </View>
 
-          <Text style={styles.congratsTitle}>ROUND COMPLETE!</Text>
+          <Text style={[styles.congratsTitle, outcome === 'loss' && { color: '#F87171' }]}>
+            {headerTitle}
+          </Text>
           <Text style={styles.gameSubtitle}>{title}</Text>
+          {subtitle ? (
+            <Text style={{ color: '#94A3B8', fontSize: 12, fontWeight: '700', marginBottom: 10, textAlign: 'center' }}>
+              {subtitle}
+            </Text>
+          ) : null}
 
           {/* Star Rating Display */}
           <View style={styles.starsRow}>
             {[1, 2, 3].map(s => (
               <Ionicons
                 key={s}
-                name={s <= stars ? 'star' : 'star-outline'}
+                name={s <= effectiveStars ? 'star' : 'star-outline'}
                 size={34}
-                color={s <= stars ? '#F59E0B' : '#334155'}
+                color={s <= effectiveStars ? '#F59E0B' : '#334155'}
                 style={styles.starIcon}
               />
             ))}
@@ -74,6 +101,15 @@ export function GameResultsModal({
               <Text style={styles.rewardText}>+{xpEarned} Karma XP</Text>
             </View>
           </View>
+
+          {shareText ? (
+            <TouchableOpacity
+              style={{ width: '100%', paddingVertical: 10, borderRadius: 10, backgroundColor: '#1E293B', alignItems: 'center', marginBottom: 10 }}
+              onPress={() => void Share.share({ message: shareText })}
+            >
+              <Text style={{ color: '#38BDF8', fontWeight: '800', fontSize: 13 }}>Share Result Grid</Text>
+            </TouchableOpacity>
+          ) : null}
 
           {/* Action Buttons */}
           <View style={styles.btnRow}>

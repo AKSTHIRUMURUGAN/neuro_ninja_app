@@ -3,6 +3,8 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { GameHUD } from './GameHUD';
 import { GameResultsModal } from './GameResultsModal';
+import { PauseOverlay } from './PauseOverlay';
+import { useGameTimer } from '../../hooks/use-game-timer';
 import { arenaEngine } from '../../services/games/arena-engine';
 import { dotsBoxesAiMove } from '../../services/games/engines/arcade-generators';
 
@@ -42,9 +44,24 @@ export function DotsAndBoxesGame({
   );
   const [scores, setScores] = useState<[number, number]>([0, 0]);
   const [turn, setTurn] = useState<0 | 1>(0);
+  const [matchEnded, setMatchEnded] = useState(false);
   const [showResults, setShowResults] = useState(false);
-  const [resultsData, setResultsData] = useState({ score: 0, stars: 1, coins: 0, xp: 0, duration: 0 });
-  const [startTime] = useState(() => Date.now());
+  const [resultsData, setResultsData] = useState<{
+    score: number;
+    stars: number;
+    coins: number;
+    xp: number;
+    duration: number;
+    outcome: 'win' | 'loss' | 'draw';
+    subtitle?: string;
+  }>({ score: 0, stars: 1, coins: 0, xp: 0, duration: 0, outcome: 'win' });
+
+  const timer = useGameTimer({
+    mode: 'stopwatch',
+    initialSeconds: 0,
+    active: !matchEnded && !isRemote,
+    allowPause: !isRemote,
+  });
 
   const activeH = remoteBoard?.hEdges ?? hEdges;
   const activeV = remoteBoard?.vEdges ?? vEdges;
@@ -54,14 +71,23 @@ export function DotsAndBoxesGame({
   const isMyTurn = isRemote ? activeTurn === localPlayerSlot : turn === 0;
 
   const finishMatch = useCallback(async (pScore: number, aiScore: number) => {
-    const duration = Math.max(1, Math.round((Date.now() - startTime) / 1000));
-    const won = pScore > aiScore;
-    const score = pScore * 100 + (won ? 400 : 0);
-    const stars = won ? 3 : 1;
+    setMatchEnded(true);
+    const duration = Math.max(1, timer.elapsedRef.current);
+    const outcome: 'win' | 'loss' | 'draw' = pScore > aiScore ? 'win' : pScore === aiScore ? 'draw' : 'loss';
+    const score = pScore * 100 + (outcome === 'win' ? 400 : outcome === 'draw' ? 150 : 0);
+    const stars = outcome === 'win' ? 3 : outcome === 'draw' ? 2 : 0;
     const res = await arenaEngine.recordScore('dots-and-boxes', score, stars, 'medium', duration);
-    setResultsData({ score, stars, coins: res.coinsEarned, xp: res.xpEarned, duration });
+    setResultsData({
+      score,
+      stars,
+      coins: res.coinsEarned,
+      xp: res.xpEarned,
+      duration,
+      outcome,
+      subtitle: `Final boxes: You ${pScore} — ${aiScore} Opponent`,
+    });
     setShowResults(true);
-  }, [startTime]);
+  }, [timer.elapsedRef]);
 
   const applyLocalMove = (
     orientation: 'h' | 'v',
@@ -102,7 +128,7 @@ export function DotsAndBoxesGame({
   };
 
   const handleEdgeTap = (orientation: 'h' | 'v', r: number, c: number) => {
-    if (!isMyTurn) return;
+    if (!isMyTurn || matchEnded || timer.isPaused) return;
     if (orientation === 'h' && activeH[r][c] !== 0) return;
     if (orientation === 'v' && activeV[r][c] !== 0) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -159,6 +185,8 @@ export function DotsAndBoxesGame({
     setBoxes(Array.from({ length: size }, () => Array(size).fill(0)));
     setScores([0, 0]);
     setTurn(0);
+    setMatchEnded(false);
+    timer.reset(0);
     setShowResults(false);
   };
 
@@ -167,9 +195,11 @@ export function DotsAndBoxesGame({
       <GameHUD
         title={playerLabel ? `DOTS & BOXES (${playerLabel})` : 'DOTS & BOXES 🟦'}
         score={activeScores[0] * 100}
-        timeLeft={180}
+        timeLeft={timer.seconds}
+        timerMode="stopwatch"
         combo={activeScores[0]}
         onRestart={isRemote ? undefined : restart}
+        onPause={!isRemote ? timer.pause : undefined}
       />
 
       <Text style={styles.scoreLine}>
@@ -230,9 +260,19 @@ export function DotsAndBoxesGame({
         ))}
       </View>
 
+      <PauseOverlay
+        visible={timer.isPaused}
+        gameTitle="Dots & Boxes"
+        onResume={timer.resume}
+        onRestart={restart}
+        onQuit={onBack}
+      />
+
       <GameResultsModal
         visible={showResults}
         title="Dots & Boxes 🟦"
+        outcome={resultsData.outcome}
+        subtitle={resultsData.subtitle}
         score={resultsData.score}
         stars={resultsData.stars}
         coinsEarned={resultsData.coins}

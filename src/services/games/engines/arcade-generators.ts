@@ -18,6 +18,73 @@ export const WORDLE_TARGETS = [
   'NOVEL', 'POEMS', 'ESSAY', 'STAGE', 'SCENE', 'FRAME', 'PAINT', 'BRUSH',
 ].filter((w) => w.length === 5);
 
+export const WORDLE_EXTRA_VALID = [
+  'ABOUT', 'ABOVE', 'ACTOR', 'ACUTE', 'ADIEU', 'ADMIT', 'ADOPT', 'ADULT', 'AFTER', 'AGAIN',
+  'AGENT', 'AGILE', 'AGREE', 'AHEAD', 'ALARM', 'ALBUM', 'ALERT', 'ALIKE', 'ALIVE', 'ALLOW',
+  'ALONE', 'ALONG', 'ALTER', 'AMONG', 'ANGER', 'ANGLE', 'ANGRY', 'APART', 'APPLY', 'ARGUE',
+  'ARISE', 'ARMOR', 'ASIDE', 'ASSET', 'AUDIO', 'AUDIT', 'AVOID', 'AWARD', 'AWARE', 'BADGE',
+  'BASIC', 'BASIS', 'BEACH', 'BEGIN', 'BEING', 'BELOW', 'BENCH', 'BIRTH', 'BLACK', 'BLAME',
+  'BLANK', 'BLAST', 'BLEND', 'BLESS', 'BLIND', 'BLOCK', 'BLOOD', 'BOARD', 'BOOST', 'BOOTH',
+  'BOUND', 'BRAVE', 'BREAD', 'BREAK', 'BREED', 'BRICK', 'BRIEF', 'BRING', 'BROAD', 'BROKE',
+  'BROWN', 'BUYER', 'CABLE', 'CALIF', 'CARRY', 'CATCH', 'CAUSE', 'CHAIN', 'CHAIR', 'CHAOS',
+  'CHARM', 'CHART', 'CHASE', 'CHEAP', 'CHECK', 'CHEST', 'CHIEF', 'CHILD', 'CHINA', 'CHOSE',
+  'CIVIL', 'CLAIM', 'CLASS', 'CLEAN', 'CLEAR', 'CLICK', 'CLOCK', 'CLOSE', 'COACH', 'COAST',
+  'COULD', 'COUNT', 'COURT', 'COVER', 'CRAFT', 'CRANE', 'CRASH', 'CRAZY', 'CREAM', 'CRIME',
+  'CRISP', 'CROSS', 'CROWD', 'CRUDE', 'CURVE', 'CYCLE', 'DAILY', 'DANCE', 'DATED', 'DEALT',
+  'DEATH', 'DEBUT', 'DELAY', 'DEPTH', 'DOING', 'DOUBT', 'DOZEN', 'DRAFT', 'DRAMA', 'DRAWN',
+  'DREAM', 'DRESS', 'DRINK', 'DRIVE', 'DROVE', 'DYING', 'EAGER', 'EARLY', 'EIGHT', 'ELITE',
+  'EMPTY', 'ENEMY', 'ENJOY', 'ENTER', 'ENTRY', 'EQUAL', 'ERROR', 'EVENT', 'EVERY', 'EXACT',
+  'EXIST', 'EXTRA', 'FAITH', 'FALSE', 'FAULT', 'FIBER', 'FIELD', 'FIFTH', 'FIFTY', 'FIGHT',
+  'FINAL', 'FIRST', 'FIXED', 'FLOOR', 'FLUID', 'FORCE', 'FORTH', 'FORTY', 'FORUM', 'FOUND',
+  'FRANK', 'FRAUD', 'FRESH', 'FRONT', 'FRUIT', 'FULLY', 'FUNNY', 'GIANT', 'GIVEN', 'GLASS',
+  'GLOBE', 'GOING', 'GRACE', 'GRADE', 'GRAND', 'GRANT', 'GRASS', 'GREAT', 'GREEN', 'GROSS',
+  'GROUP', 'GROWN', 'GUESS', 'GUEST', 'GUIDE', 'HAPPY', 'HEART', 'HEAVY', 'HENCE', 'HENRY',
+  'HORSE', 'HOTEL', 'HOUSE', 'HUMAN', 'IDEAL', 'IMAGE', 'IMPLY', 'INNER', 'INPUT', 'ISSUE',
+  'JOINT', 'JONES', 'JUDGE', 'KNOWN', 'LABEL', 'LARGE', 'LATER', 'LAUGH', 'LAYER', 'LEARN',
+  'LEASE', 'LEAST', 'LEAVE', 'LEGAL', 'LEVEL', 'LIGHT', 'LIMIT', 'LINKS', 'LIVES', 'LOCAL',
+  'LOOSE', 'LOWER', 'LUCKY', 'LUNCH', 'LYING', 'MAGIC', 'MAJOR', 'MAKER', 'MARCH', 'MATCH',
+  'MAYBE', 'MAYOR', 'MEANT', 'MEDIA', 'MIGHT', 'MINOR', 'MINUS', 'MIXED', 'MODEL', 'MONEY',
+  'MONTH', 'MORAL', 'MOTOR', 'MOUNT', 'MOUSE', 'MOUTH', 'MOVIE', 'MUSIC', 'NEEDS', 'NEVER',
+  'NEWLY', 'NIGHT', 'NOBLE', 'NOISE', 'NORTH', 'NOTED', 'NURSE', 'OCCUR', 'OFFER', 'OFTEN',
+  'ORDER', 'OTHER', 'OUGHT', 'PAINT', 'PANEL', 'PAPER', 'PARTY', 'PEACE', 'PHASE', 'PHONE',
+  'PHOTO', 'PIECE', 'PILOT', 'PITCH', 'PLACE', 'PLAIN', 'PLANE', 'PLANT', 'PLATE', 'POINT',
+  'POUND', 'PRESS', 'PRICE', 'PRIDE', 'PRIME', 'PRINT', 'PRIOR', 'PRIZE', 'PROOF', 'PROUD',
+  'PROVE', 'QUEEN', 'QUICK', 'QUIET', 'QUITE', 'RADIO', 'RAISE', 'RANGE', 'RAPID', 'RATIO',
+  'REACH', 'READY', 'REFER', 'RIGHT', 'RIVER', 'ROBIN', 'ROGER', 'ROMAN', 'ROUGH', 'ROUND',
+  'ROUTE', 'ROYAL', 'RURAL', 'SCALE', 'SCENE', 'SCOPE', 'SENSE', 'SERVE', 'SEVEN', 'SHALL',
+  'SHAPE', 'SHARE', 'SHEET', 'SHELF', 'SHELL', 'SHIFT', 'SHIRT', 'SHOCK', 'SHOOT', 'SHORT',
+  'SHOWN', 'SIGHT', 'SINCE', 'SIXTH', 'SIXTY', 'SIZED', 'SLATE', 'SLEEP', 'SLIDE', 'SMALL',
+  'SMILE', 'SMITH', 'SMOKE', 'SOLID', 'SOLVE', 'SORRY', 'SOUND', 'SOUTH', 'SPACE', 'SPARE',
+  'SPEAK', 'SPEND', 'SPENT', 'SPLIT', 'SPOKE', 'SPORT', 'STAFF', 'STAKE', 'STAND', 'STARE',
+  'START', 'STATE', 'STEAM', 'STICK', 'STILL', 'STOCK', 'STOOD', 'STORE', 'STORY', 'STRIP',
+  'STUCK', 'STUDY', 'STUFF', 'STYLE', 'SUGAR', 'SUITE', 'SUPER', 'SWEET', 'TABLE', 'TAKEN',
+  'TASTE', 'TAXES', 'TEACH', 'TEETH', 'THANK', 'THEFT', 'THEIR', 'THEME', 'THERE', 'THESE',
+  'THICK', 'THING', 'THIRD', 'THOSE', 'THREE', 'THREW', 'THROW', 'TIGHT', 'TIMES', 'TIRED',
+  'TITLE', 'TODAY', 'TOPIC', 'TOTAL', 'TOUCH', 'TOUGH', 'TRACE', 'TRACK', 'TRADE', 'TREAT',
+  'TREND', 'TRIAL', 'TRIED', 'TRIES', 'TRUCK', 'TRULY', 'TRUST', 'TRUTH', 'TWICE', 'UNDER',
+  'UNDUE', 'UNION', 'UNITY', 'UNTIL', 'UPPER', 'UPSET', 'URBAN', 'USAGE', 'USUAL', 'VALID',
+  'VALUE', 'VIDEO', 'VIRUS', 'VISIT', 'VITAL', 'VIVID', 'VOICE', 'WASTE', 'WATCH', 'WATER',
+  'WHEEL', 'WHERE', 'WHICH', 'WHILE', 'WHITE', 'WHOLE', 'WHOSE', 'WOMAN', 'WOMEN', 'WORLD',
+  'WORRY', 'WORSE', 'WORST', 'WORTH', 'WOULD', 'WOUND', 'WRITE', 'WRONG', 'WROTE', 'YIELD',
+  'YOUNG', 'YOUTH',
+];
+
+const WORDLE_VALID_SET = new Set<string>([...WORDLE_TARGETS, ...WORDLE_EXTRA_VALID]);
+
+export function isValidWordleGuess(guess: string): boolean {
+  const clean = guess.trim().toUpperCase();
+  return clean.length === 5 && WORDLE_VALID_SET.has(clean);
+}
+
+export function buildWordleShareGrid(guesses: string[], target: string): string {
+  const rows = guesses.map((g) =>
+    evaluateWordleGuess(g, target)
+      .map((s) => (s === 'correct' ? '🟩' : s === 'present' ? '🟨' : '⬛'))
+      .join('')
+  );
+  return `NeuroNinja Wordle ${guesses.length}/6\n${rows.join('\n')}`;
+}
+
 export type WordleLetterState = 'correct' | 'present' | 'absent';
 
 export function generateWordleTarget(seed: number): string {

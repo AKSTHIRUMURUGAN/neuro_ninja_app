@@ -36,9 +36,27 @@ export interface OnlinePlayerProfile {
   domains: DomainMastery[];
   badges: NinjaBadge[];
   citadel: { tenshuLevel: number; gateDurability: number; defenseLevel: number };
+  clan?: { clanId: string; name: string; tag: string; isLeader: boolean } | null;
+  battlesWon?: number;
+  battlesPlayed?: number;
+  isFriend?: boolean;
+  isSelf?: boolean;
   isOnline: boolean;
   isShielded: boolean;
   updatedAt?: string;
+}
+
+export interface ClanMemberSummary {
+  userId: string;
+  customName: string;
+  ninjaTag: string;
+  ninjaBelt: string;
+  playerLevel: number;
+  trophies: number;
+  league: string;
+  isLeader: boolean;
+  isOnline: boolean;
+  isSelf: boolean;
 }
 
 export interface OnlineClan {
@@ -242,7 +260,11 @@ class OnlineArenaService {
     }
   }
 
-  public async fetchClans(): Promise<{ myClanId: string | null; clans: OnlineClan[] }> {
+  public async fetchClans(): Promise<{
+    myClanId: string | null;
+    myClanMembers: ClanMemberSummary[];
+    clans: OnlineClan[];
+  }> {
     try {
       const auth = await this.getAuthHeaders();
       if (auth) {
@@ -252,6 +274,7 @@ class OnlineArenaService {
           if (json?.data) {
             return {
               myClanId: json.data.myClanId ?? null,
+              myClanMembers: json.data.myClanMembers ?? [],
               clans: json.data.clans ?? [],
             };
           }
@@ -260,7 +283,7 @@ class OnlineArenaService {
     } catch {
       // ignore
     }
-    return { myClanId: null, clans: [] };
+    return { myClanId: null, myClanMembers: [], clans: [] };
   }
 
   public async createClan(name: string, description: string): Promise<boolean> {
@@ -286,6 +309,21 @@ class OnlineArenaService {
         method: 'POST',
         headers: auth.headers,
         body: JSON.stringify({ action: 'join', clanId }),
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  public async leaveClan(): Promise<boolean> {
+    try {
+      const auth = await this.getAuthHeaders();
+      if (!auth) return false;
+      const res = await fetch(`${auth.apiUrl}/api/rpg/clans`, {
+        method: 'POST',
+        headers: auth.headers,
+        body: JSON.stringify({ action: 'leave' }),
       });
       return res.ok;
     } catch {

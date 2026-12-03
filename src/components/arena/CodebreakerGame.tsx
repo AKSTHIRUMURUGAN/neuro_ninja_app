@@ -93,6 +93,7 @@ export function CodebreakerGame({
       <GameHUD
         score={Math.max(0, 1000 - history.length * 80)}
         timeLeft={elapsed}
+        timerMode="stopwatch"
         combo={8 - history.length}
         title={playerLabel ? `${playerLabel} · Tries: ${history.length}/8` : `Codebreaker · Tries: ${history.length}/8`}
       />

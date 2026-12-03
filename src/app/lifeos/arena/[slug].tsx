@@ -29,22 +29,46 @@ import {
   SchulteArenaGame,
   UniversalArenaDrill,
 } from '../../../components/arena/SeededArenaGames';
+import {
+  PatchesArenaGame,
+  LogicGridArenaGame,
+  KenKenArenaGame,
+} from '../../../components/arena/InteractivePuzzleGames';
+import {
+  PatternBuilderArenaGame,
+  OddOneOutArenaGame,
+  FlashAnzanArenaGame,
+} from '../../../components/arena/VisualDrillGames';
+import { SplitReflexDuelGame } from '../../../components/arena/SplitReflexDuelGame';
 import { resolveMobileSlug } from '../../../services/games/arena-engine';
 import { arenaMultiplayerService, type ArenaRoomState } from '../../../services/games/arena-multiplayer-service';
+import { useBotOpponent, type BotTier } from '../../../services/games/bot-opponent-engine';
+import { lanMultiplayerService } from '../../../services/games/lan-multiplayer-service';
 
 export default function GamePlayerScreen() {
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/lifeos/arena' });
-  const { slug, seed: seedParam, mode: modeParam, roomId, roomCode } =
+  const { slug, seed: seedParam, mode: modeParam, roomId, roomCode, botTier } =
     useLocalSearchParams<{
       slug: string;
       seed?: string;
       mode?: string;
       roomId?: string;
       roomCode?: string;
+      botTier?: string;
     }>();
 
   const parsedSeed = seedParam && !Number.isNaN(Number(seedParam)) ? Number(seedParam) : undefined;
-  const playMode = modeParam === '2p_local' || modeParam === 'room' ? modeParam : 'solo';
+  const playMode =
+    modeParam === '2p_local' ||
+    modeParam === '2p_split' ||
+    modeParam === 'bot' ||
+    modeParam === 'lan' ||
+    modeParam === 'room'
+      ? modeParam
+      : 'solo';
+  const activeBotTier = (botTier === 'rookie' || botTier === 'club' || botTier === 'master' || botTier === 'sensei'
+    ? botTier
+    : undefined) as BotTier | undefined;
 
   // 2-Player Pass-and-Play state
   const [duelTurn, setDuelTurn] = useState<'p1' | 'handoff' | 'p2' | 'results'>('p1');
@@ -56,6 +80,24 @@ export default function GamePlayerScreen() {
     onlineSynced: boolean;
   } | null>(null);
   const [remoteRoom, setRemoteRoom] = useState<ArenaRoomState | null>(null);
+  const [botResult, setBotResult] = useState<{ playerScore: number; botScore: number; duration: number } | null>(null);
+  const [lanPeerResult, setLanPeerResult] = useState<{ name: string; score: number } | null>(null);
+  const [lanLocalResult, setLanLocalResult] = useState<{ score: number; duration: number } | null>(null);
+
+  const botState = useBotOpponent(playMode === 'bot' ? activeBotTier || 'club' : undefined, playMode === 'bot' && !botResult);
+
+  useEffect(() => {
+    if (playMode !== 'lan') return;
+    const unsub = lanMultiplayerService.onPacket((pkt) => {
+      if (pkt.type === 'FINISH' && pkt.payload) {
+        setLanPeerResult({ name: pkt.senderName, score: Number(pkt.payload.score || 0) });
+      }
+    });
+    return () => {
+      unsub();
+      lanMultiplayerService.stopAll();
+    };
+  }, [playMode]);
 
   useEffect(() => {
     if (playMode !== 'room' || !roomCode) return;
@@ -93,13 +135,26 @@ export default function GamePlayerScreen() {
             setDuelTurn('results');
           }
         }
-      : playMode === 'room' && roomId
+      : playMode === 'bot'
         ? (score: number, duration: number) => {
-            void arenaMultiplayerService.submitRoomScore(roomId, score, duration).then((remote) => {
-              setRoomSubmitted({ score, duration, onlineSynced: Boolean(remote) });
-            });
+            setBotResult({ playerScore: score, botScore: botState.botScore, duration });
           }
-        : undefined;
+        : playMode === 'lan'
+          ? (score: number, duration: number) => {
+              setLanLocalResult({ score, duration });
+              lanMultiplayerService.sendPacket({
+                type: 'FINISH',
+                senderName: 'Player',
+                payload: { score, duration },
+              });
+            }
+          : playMode === 'room' && roomId
+            ? (score: number, duration: number) => {
+                void arenaMultiplayerService.submitRoomScore(roomId, score, duration).then((remote) => {
+                  setRoomSubmitted({ score, duration, onlineSynced: Boolean(remote) });
+                });
+              }
+            : undefined;
 
   const playerLabel =
     playMode === '2p_local'
@@ -113,6 +168,9 @@ export default function GamePlayerScreen() {
   const renderGame = () => {
     const resolved = resolveMobileSlug(slug || 'sudoku');
     const key = `${resolved}-${playMode}-${duelTurn}-${parsedSeed ?? 'default'}`;
+    if (playMode === '2p_split') {
+      return <SplitReflexDuelGame key={key} slug={resolved} seed={parsedSeed} onBack={handleSmartBack} />;
+    }
     switch (resolved) {
       case 'sudoku':
         return (
@@ -239,6 +297,18 @@ export default function GamePlayerScreen() {
         return <DualNBackGame key={key} seed={parsedSeed} playerLabel={playerLabel} onMatchFinish={handleMatchFinish} onBack={handleSmartBack} />;
       case 'sliding-15':
         return <Sliding15Game key={key} seed={parsedSeed} playerLabel={playerLabel} onMatchFinish={handleMatchFinish} onBack={handleSmartBack} />;
+      case 'pattern-builder':
+        return <PatternBuilderArenaGame key={key} seed={parsedSeed} playerLabel={playerLabel} onMatchFinish={handleMatchFinish} onBack={handleSmartBack} />;
+      case 'odd-one-out':
+        return <OddOneOutArenaGame key={key} seed={parsedSeed} playerLabel={playerLabel} onMatchFinish={handleMatchFinish} onBack={handleSmartBack} />;
+      case 'flash-anzan':
+        return <FlashAnzanArenaGame key={key} seed={parsedSeed} playerLabel={playerLabel} onMatchFinish={handleMatchFinish} onBack={handleSmartBack} />;
+      case 'patches':
+        return <PatchesArenaGame key={key} seed={parsedSeed} playerLabel={playerLabel} onMatchFinish={handleMatchFinish} onBack={handleSmartBack} />;
+      case 'logic-grid':
+        return <LogicGridArenaGame key={key} seed={parsedSeed} playerLabel={playerLabel} onMatchFinish={handleMatchFinish} onBack={handleSmartBack} />;
+      case 'kenken':
+        return <KenKenArenaGame key={key} seed={parsedSeed} playerLabel={playerLabel} onMatchFinish={handleMatchFinish} onBack={handleSmartBack} />;
       default:
         return <UniversalArenaDrill key={key} slug={resolved} seed={parsedSeed} playerLabel={playerLabel} onMatchFinish={handleMatchFinish} onBack={handleSmartBack} />;
     }
@@ -260,6 +330,17 @@ export default function GamePlayerScreen() {
         <View style={{ width: 38 }} />
       </View>
 
+      {playMode === 'bot' && botState.config && !botResult && (
+        <View style={{ paddingHorizontal: 16, paddingVertical: 8, backgroundColor: '#161B22', borderBottomWidth: 1, borderBottomColor: '#262C36', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={{ color: '#38BDF8', fontSize: 12, fontWeight: '800' }}>
+            🤖 {botState.config.label} ({botState.config.elo})
+          </Text>
+          <Text style={{ color: '#F0F6FC', fontSize: 12, fontWeight: '800' }}>
+            {botState.botProgress}% · {botState.botScore} pts
+          </Text>
+        </View>
+      )}
+
       {playMode === 'room' && remoteRoom && (
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, backgroundColor: '#111827', borderBottomWidth: 1, borderBottomColor: '#1E293B' }}>
           <Text style={{ color: '#94A3B8', fontSize: 12, fontWeight: '700' }}>
@@ -277,7 +358,33 @@ export default function GamePlayerScreen() {
       )}
 
       <View style={styles.content}>
-        {playMode === 'room' && remoteRoom?.status === 'completed' ? (
+        {playMode === 'bot' && botResult ? (
+          <View style={styles.centerCard}>
+            <Text style={styles.bigEmoji}>{botResult.playerScore >= botResult.botScore ? '🏆' : '🤖'}</Text>
+            <Text style={styles.cardTitle}>
+              {botResult.playerScore >= botResult.botScore ? 'You Beat the Bot!' : `${botState.config?.label ?? 'Bot'} Wins!`}
+            </Text>
+            <Text style={styles.cardSub}>
+              You: {botResult.playerScore} pts ({botResult.duration}s){'\n'}
+              {botState.config?.label ?? 'Bot'}: {botResult.botScore} pts
+            </Text>
+            <TouchableOpacity style={styles.primaryBtn} onPress={handleSmartBack}>
+              <Text style={styles.primaryBtnText}>Back to Arena</Text>
+            </TouchableOpacity>
+          </View>
+        ) : playMode === 'lan' && lanLocalResult ? (
+          <View style={styles.centerCard}>
+            <Text style={styles.bigEmoji}>📡</Text>
+            <Text style={styles.cardTitle}>LAN Match Finished!</Text>
+            <Text style={styles.cardSub}>
+              Your Score: {lanLocalResult.score} pts ({lanLocalResult.duration}s){'\n'}
+              {lanPeerResult ? `${lanPeerResult.name}: ${lanPeerResult.score} pts` : 'Waiting for LAN opponent to finish...'}
+            </Text>
+            <TouchableOpacity style={styles.primaryBtn} onPress={handleSmartBack}>
+              <Text style={styles.primaryBtnText}>Back to Arena</Text>
+            </TouchableOpacity>
+          </View>
+        ) : playMode === 'room' && remoteRoom?.status === 'completed' ? (
           <View style={styles.centerCard}>
             <Text style={styles.bigEmoji}>🏆</Text>
             <Text style={styles.cardTitle}>Room Match Complete!</Text>

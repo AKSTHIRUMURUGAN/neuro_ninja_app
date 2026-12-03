@@ -1,12 +1,16 @@
-import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
+import React, { useState, useMemo, useCallback } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { GameHUD } from './GameHUD';
+import { PauseOverlay } from './PauseOverlay';
 import { GameResultsModal } from './GameResultsModal';
+import { useGameTimer } from '../../hooks/use-game-timer';
 import { arenaEngine } from '../../services/games/arena-engine';
 import {
+  buildWordleShareGrid,
   evaluateWordleGuess,
   generateWordleTarget,
+  isValidWordleGuess,
   WordleLetterState,
 } from '../../services/games/engines/arcade-generators';
 
@@ -37,23 +41,29 @@ export function WordleGame({
 
   const [guesses, setGuesses] = useState<string[]>([]);
   const [current, setCurrent] = useState('');
-  const [timeLeft, setTimeLeft] = useState(180);
-  const timeLeftRef = useRef(180);
-  useEffect(() => {
-    timeLeftRef.current = timeLeft;
-  }, [timeLeft]);
+  const [notice, setNotice] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(true);
   const [showResults, setShowResults] = useState(false);
-  const [resultsData, setResultsData] = useState({ score: 0, stars: 1, coins: 0, xp: 0, duration: 0 });
+  const [resultsData, setResultsData] = useState<{
+    outcome: 'win' | 'loss';
+    score: number;
+    stars: number;
+    coins: number;
+    xp: number;
+    duration: number;
+    shareText: string;
+  }>({ outcome: 'win', score: 0, stars: 0, coins: 0, xp: 0, duration: 0, shareText: '' });
 
-  const finishGame = useCallback(async (won: boolean, usedGuesses: number) => {
+  const allowPause = !onMatchFinish && !onProgress;
+
+  const finishGame = useCallback(async (won: boolean, usedGuesses: number, finalGuesses: string[], remainingSec: number) => {
     setIsPlaying(false);
-    const duration = 180 - timeLeftRef.current;
-    const score = won ? Math.max(250, 1200 - (usedGuesses - 1) * 150 + timeLeftRef.current * 2) : 60;
-    const stars = won ? (usedGuesses <= 3 ? 3 : usedGuesses <= 5 ? 2 : 1) : 1;
+    const duration = Math.max(1, 180 - remainingSec);
+    const score = won ? Math.max(250, 1200 - (usedGuesses - 1) * 150 + remainingSec * 2) : 60;
+    const stars = won ? (usedGuesses <= 3 ? 3 : usedGuesses <= 5 ? 2 : 1) : 0;
 
     Haptics.notificationAsync(
-      won ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning
+      won ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error
     );
 
     if (onMatchFinish) {
@@ -61,30 +71,28 @@ export function WordleGame({
       return;
     }
 
-    const res = await arenaEngine.recordScore('wordle', score, stars, 'medium', duration);
-    setResultsData({ score, stars, coins: res.coinsEarned, xp: res.xpEarned, duration });
+    const res = await arenaEngine.recordScore('wordle', score, Math.max(1, stars), 'medium', duration);
+    setResultsData({
+      outcome: won ? 'win' : 'loss',
+      score,
+      stars,
+      coins: res.coinsEarned,
+      xp: res.xpEarned,
+      duration,
+      shareText: buildWordleShareGrid(finalGuesses, target),
+    });
     setShowResults(true);
-  }, [onMatchFinish]);
+  }, [onMatchFinish, target]);
 
-  const finishRef = useRef(finishGame);
-  useEffect(() => {
-    finishRef.current = finishGame;
-  }, [finishGame]);
-
-  useEffect(() => {
-    if (!isPlaying) return;
-    const iv = setInterval(() => {
-      setTimeLeft((t) => {
-        if (t <= 1) {
-          clearInterval(iv);
-          finishRef.current(false, 6);
-          return 0;
-        }
-        return t - 1;
-      });
-    }, 1000);
-    return () => clearInterval(iv);
-  }, [isPlaying]);
+  const timer = useGameTimer({
+    mode: 'countdown',
+    initialSeconds: 180,
+    active: isPlaying,
+    allowPause,
+    onExpire: () => {
+      void finishGame(false, guesses.length || 6, guesses, 0);
+    },
+  });
 
   const keyStates = useMemo(() => {
     const map: Record<string, WordleLetterState> = {};
@@ -100,8 +108,13 @@ export function WordleGame({
     return map;
   }, [guesses, target]);
 
+  const showTempNotice = (msg: string) => {
+    setNotice(msg);
+    setTimeout(() => setNotice(null), 1500);
+  };
+
   const handleKey = (key: string) => {
-    if (!isPlaying) return;
+    if (!isPlaying || timer.isPaused) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (key === 'DEL') {
       setCurrent((c) => c.slice(0, -1));
@@ -109,7 +122,12 @@ export function WordleGame({
     }
     if (key === 'ENTER') {
       if (current.length !== 5) {
-        Alert.alert('5 Letters', 'Enter a 5-letter word.');
+        showTempNotice('Enter a 5-letter word');
+        return;
+      }
+      if (!isValidWordleGuess(current)) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        showTempNotice('Not in word list');
         return;
       }
       const nextGuesses = [...guesses, current];
@@ -118,10 +136,9 @@ export function WordleGame({
       const won = current === target;
       onProgress?.(won ? 100 : Math.min(90, nextGuesses.length * 15), won ? 1000 : nextGuesses.length * 100);
       if (won) {
-        finishGame(true, nextGuesses.length);
+        void finishGame(true, nextGuesses.length, nextGuesses, timer.secondsRef.current);
       } else if (nextGuesses.length >= 6) {
-        Alert.alert('Out of Tries', `The word was ${target}`);
-        finishGame(false, 6);
+        void finishGame(false, 6, nextGuesses, timer.secondsRef.current);
       }
       return;
     }
@@ -134,7 +151,8 @@ export function WordleGame({
     if (!seed) setLocalSeed(Math.floor(100000 + Math.random() * 899999));
     setGuesses([]);
     setCurrent('');
-    setTimeLeft(180);
+    setNotice(null);
+    timer.reset(180);
     setIsPlaying(true);
     setShowResults(false);
   };
@@ -144,10 +162,17 @@ export function WordleGame({
       <GameHUD
         title={playerLabel ? `WORDLE (${playerLabel})` : 'NINJA WORDLE 🟩'}
         score={guesses.length * 100}
-        timeLeft={timeLeft}
+        timeLeft={timer.seconds}
         combo={6 - guesses.length}
         onRestart={restart}
+        onPause={allowPause ? timer.pause : undefined}
       />
+
+      {notice ? (
+        <View style={styles.toast}>
+          <Text style={styles.toastText}>{notice}</Text>
+        </View>
+      ) : null}
 
       <View style={styles.grid}>
         {Array.from({ length: 6 }).map((_, rIdx) => {
@@ -160,14 +185,14 @@ export function WordleGame({
                 const st = evals?.[cIdx];
                 const bg =
                   st === 'correct'
-                    ? '#10B981'
+                    ? '#538D4E'
                     : st === 'present'
-                      ? '#F59E0B'
+                      ? '#B59F3B'
                       : st === 'absent'
-                        ? '#334155'
-                        : '#0F172A';
+                        ? '#3A3A3C'
+                        : '#12151E';
                 return (
-                  <View key={cIdx} style={[styles.tile, { backgroundColor: bg, borderColor: ch && !st ? '#64748B' : '#1E293B' }]}>
+                  <View key={cIdx} style={[styles.tile, { backgroundColor: bg, borderColor: ch && !st ? '#64748B' : '#262C36' }]}>
                     <Text style={styles.tileText}>{ch}</Text>
                   </View>
                 );
@@ -184,9 +209,9 @@ export function WordleGame({
               const st = keyStates[k];
               const bg =
                 st === 'correct'
-                  ? '#10B981'
+                  ? '#538D4E'
                   : st === 'present'
-                    ? '#F59E0B'
+                    ? '#B59F3B'
                     : st === 'absent'
                       ? '#1E293B'
                       : '#334155';
@@ -205,14 +230,25 @@ export function WordleGame({
         ))}
       </View>
 
+      <PauseOverlay
+        visible={timer.isPaused}
+        gameTitle="Ninja Wordle"
+        onResume={timer.resume}
+        onRestart={restart}
+        onQuit={onBack}
+      />
+
       <GameResultsModal
         visible={showResults}
+        outcome={resultsData.outcome}
         title="Ninja Wordle 🟩"
+        subtitle={resultsData.outcome === 'loss' ? `Answer: ${target}` : `Solved in ${guesses.length}/6 tries`}
         score={resultsData.score}
         stars={resultsData.stars}
         coinsEarned={resultsData.coins}
         xpEarned={resultsData.xp}
         durationSeconds={resultsData.duration}
+        shareText={resultsData.shareText}
         onPlayAgain={restart}
         onExit={onBack}
       />
@@ -221,14 +257,16 @@ export function WordleGame({
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0A0D18', padding: 14, justifyContent: 'space-between' },
+  container: { flex: 1, backgroundColor: '#0E1117', padding: 14, justifyContent: 'space-between' },
+  toast: { alignSelf: 'center', backgroundColor: '#F0F6FC', paddingHorizontal: 14, paddingVertical: 6, borderRadius: 8 },
+  toastText: { color: '#0E1117', fontWeight: '900', fontSize: 12 },
   grid: { alignItems: 'center', gap: 6, marginVertical: 8 },
   row: { flexDirection: 'row', gap: 6 },
-  tile: { width: 50, height: 50, borderRadius: 10, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  tile: { width: 50, height: 50, borderRadius: 8, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   tileText: { color: '#FFFFFF', fontSize: 22, fontWeight: '900' },
   keyboard: { gap: 6, paddingBottom: 8 },
   keyRow: { flexDirection: 'row', justifyContent: 'center', gap: 4 },
   key: { minWidth: 30, height: 42, borderRadius: 8, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
-  wideKey: { paddingHorizontal: 10, backgroundColor: '#4F46E5' },
+  wideKey: { paddingHorizontal: 10, backgroundColor: '#3B82F6' },
   keyText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
 });

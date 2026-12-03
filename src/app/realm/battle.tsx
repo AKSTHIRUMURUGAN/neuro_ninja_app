@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -10,20 +10,21 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { realmEngine, type BattleMatchData } from '@/services/shinobi-realm/realm-engine';
 
 export default function RealmBattleScreen() {
+  const { mode: initialMode, defenderId } = useLocalSearchParams<{ mode?: string; defenderId?: string }>();
   const [loading, setLoading] = useState(false);
   const [match, setMatch] = useState<BattleMatchData | null>(null);
   const [log, setLog] = useState<string[]>([]);
   const [replayEvents, setReplayEvents] = useState<Record<string, unknown>[] | null>(null);
 
-  const start = async (mode: 'pve' | 'ranked_pvp' | 'friend_duel') => {
+  const start = async (mode: 'pve' | 'ranked_pvp' | 'friend_duel', targetId?: string) => {
     setLoading(true);
     setReplayEvents(null);
     try {
-      const res = await realmEngine.startMatch(mode);
+      const res = await realmEngine.startMatch(mode, undefined, targetId);
       if (!res.ok || !res.data) {
         Alert.alert('Battle', res.error || 'Could not start match');
         return;
@@ -34,6 +35,15 @@ export default function RealmBattleScreen() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (initialMode === 'friend_duel' && defenderId) {
+      const t = setTimeout(() => {
+        void start('friend_duel', defenderId);
+      }, 0);
+      return () => clearTimeout(t);
+    }
+  }, [initialMode, defenderId]);
 
   const loadReplay = async () => {
     if (!match) return;

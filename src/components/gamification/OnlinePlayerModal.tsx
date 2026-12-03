@@ -11,12 +11,14 @@ import {
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { router } from 'expo-router';
 
 import { CASTLE_ASSETS, NINJA_ANIMATIONS } from '../../assets/game-asset-registry';
 import {
   onlineArenaService,
   type OnlinePlayerProfile,
 } from '../../services/gamification/online-arena-service';
+import { socialService } from '../../services/social/social-service';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
 
 interface OnlinePlayerModalProps {
@@ -137,6 +139,7 @@ export function OnlinePlayerModal({
                   </View>
                   <Text style={styles.subMeta}>
                     {profile.ninjaTag} · {profile.ninjaBelt} · Lv.{profile.playerLevel}
+                    {profile.clan ? ` · 🛡️ ${profile.clan.name} (${profile.clan.tag})` : ''}
                   </Text>
                   <Text style={styles.leagueText}>
                     🏆 {profile.trophies} Trophies · {profile.league}
@@ -198,26 +201,59 @@ export function OnlinePlayerModal({
               )}
 
               {/* Actions */}
-              {profile.userId !== 'current_player' && (
-                <View style={styles.actionsRow}>
-                  <TouchableOpacity
-                    style={[styles.raidBtn, (raiding || profile.isShielded) && { opacity: 0.55 }]}
-                    onPress={handleRaid}
-                    disabled={raiding || profile.isShielded}
-                  >
-                    <MaterialCommunityIcons name="sword-cross" size={18} color="#070A11" />
-                    <Text style={styles.raidBtnText}>
-                      {raiding ? 'Raiding...' : 'Raid Base (-20 ⚡)'}
-                    </Text>
-                  </TouchableOpacity>
+              {!profile.isSelf && profile.userId !== 'current_player' && (
+                <View style={{ gap: 10, marginTop: 14 }}>
+                  <View style={styles.actionsRow}>
+                    <TouchableOpacity
+                      style={[styles.raidBtn, (raiding || profile.isShielded) && { opacity: 0.55 }]}
+                      onPress={handleRaid}
+                      disabled={raiding || profile.isShielded}
+                    >
+                      <MaterialCommunityIcons name="sword-cross" size={18} color="#070A11" />
+                      <Text style={styles.raidBtnText}>
+                        {raiding ? 'Raiding...' : 'Raid Base (-20 ⚡)'}
+                      </Text>
+                    </TouchableOpacity>
 
-                  <TouchableOpacity
-                    style={styles.duelBtn}
-                    onPress={() => onStartBrainDuel?.(profile)}
-                  >
-                    <MaterialCommunityIcons name="brain" size={18} color="#38BDF8" />
-                    <Text style={styles.duelBtnText}>1v1 Brain Duel</Text>
-                  </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.duelBtn}
+                      onPress={() => onStartBrainDuel?.(profile)}
+                    >
+                      <MaterialCommunityIcons name="brain" size={18} color="#38BDF8" />
+                      <Text style={styles.duelBtnText}>1v1 Brain Duel</Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  <View style={styles.actionsRow}>
+                    <TouchableOpacity
+                      style={[styles.duelBtn, { borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.12)' }]}
+                      onPress={() => {
+                        onClose();
+                        router.push(`/realm/battle?mode=friend_duel&defenderId=${encodeURIComponent(profile.userId)}` as never);
+                      }}
+                    >
+                      <MaterialCommunityIcons name="fencing" size={18} color="#10B981" />
+                      <Text style={[styles.duelBtnText, { color: '#10B981' }]}>Tactical Duel</Text>
+                    </TouchableOpacity>
+
+                    {!profile.isFriend && profile.ninjaTag ? (
+                      <TouchableOpacity
+                        style={[styles.duelBtn, { borderColor: '#A855F7', backgroundColor: 'rgba(168,85,247,0.12)' }]}
+                        onPress={async () => {
+                          const res = await socialService.sendFriendRequest(profile.ninjaTag);
+                          showToast({
+                            title: res.ok ? 'Friend Request Sent' : 'Request Notice',
+                            message: res.ok ? `Sent friend request to ${profile.customName}` : (res.error || 'Could not send request'),
+                            type: res.ok ? 'success' : 'info',
+                            icon: 'account-plus',
+                          });
+                        }}
+                      >
+                        <Ionicons name="person-add" size={16} color="#C084FC" />
+                        <Text style={[styles.duelBtnText, { color: '#C084FC' }]}>Add Friend</Text>
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
                 </View>
               )}
             </ScrollView>

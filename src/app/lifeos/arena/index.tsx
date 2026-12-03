@@ -18,7 +18,8 @@ import {
   type ArenaRoomState,
 } from '../../../services/games/arena-multiplayer-service';
 import { randomSeed } from '../../../services/games/seeded-rng';
-import type { GameCategory } from '../../../services/games/game-types';
+import type { GameCategory, GameMetadata } from '../../../services/games/game-types';
+import { MatchModeSheet } from '../../../components/arena/MatchModeSheet';
 
 const DUAL_SUPPORTED_SLUGS = new Set([
   'sudoku',
@@ -34,6 +35,7 @@ const CATEGORIES: { label: string; value: GameCategory | 'all' }[] = [
   { label: 'Speed & Reflex', value: 'speed' },
   { label: 'Mental Math', value: 'math' },
   { label: 'Memory', value: 'memory' },
+  { label: 'Spatial', value: 'spatial' },
   { label: 'Chess Tactics', value: 'chess' },
 ];
 
@@ -46,6 +48,7 @@ export default function ArenaIndexScreen() {
   const [scannerOpen, setScannerOpen] = useState(false);
   const [activeRoom, setActiveRoom] = useState<ArenaRoomState | null>(null);
   const [roomGameSlug, setRoomGameSlug] = useState('sudoku');
+  const [modeSheetGame, setModeSheetGame] = useState<GameMetadata | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -211,7 +214,7 @@ export default function ArenaIndexScreen() {
 
                     <TouchableOpacity
                       style={styles.playBtn}
-                      onPress={() => router.push(`/lifeos/arena/${game.slug}` as any)}
+                      onPress={() => setModeSheetGame(game)}
                       activeOpacity={0.8}
                     >
                       <Ionicons name="play" size={14} color="#070A11" style={{ marginRight: 4 }} />
@@ -224,6 +227,27 @@ export default function ArenaIndexScreen() {
           })}
         </View>
       </ScrollView>
+
+      <MatchModeSheet
+        game={modeSheetGame}
+        onClose={() => setModeSheetGame(null)}
+        onLaunch={(params) => {
+          setModeSheetGame(null);
+          const q = new URLSearchParams();
+          q.set('mode', params.mode);
+          if (params.seed) q.set('seed', String(params.seed));
+          if (params.botTier) q.set('botTier', params.botTier);
+          if (params.lanOffer) q.set('roomCode', params.lanOffer.roomCode);
+          router.push(`/lifeos/arena/${params.slug}?${q.toString()}` as any);
+        }}
+        onCreateOnlineRoom={(slug) => {
+          void (async () => {
+            setRoomGameSlug(slug);
+            setActiveRoom(await arenaMultiplayerService.createRoom(slug));
+            setRoomModalOpen(true);
+          })();
+        }}
+      />
 
       {/* Create Challenge Room QR Modal */}
       <Modal

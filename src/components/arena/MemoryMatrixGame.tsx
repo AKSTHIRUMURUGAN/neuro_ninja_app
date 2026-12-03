@@ -116,6 +116,7 @@ export function MemoryMatrixGame({
       <GameHUD
         score={score}
         timeLeft={elapsed}
+        timerMode="stopwatch"
         combo={level}
         title={
           playerLabel
@@ -130,7 +131,7 @@ export function MemoryMatrixGame({
         {phase === 'memorize' ? '👀 Watch the glowing tiles...' : '👆 Tap the exact tiles you saw!'}
       </Text>
 
-      <View style={[styles.grid, { width: gridDim * (cellSize + 8) }]}>
+      <View style={[styles.grid, { width: gridDim * cellSize + (gridDim - 1) * 8 + 26 }]}>
         {Array.from({ length: gridDim * gridDim }, (_, idx) => {
           const lit =
             (phase === 'memorize' && targets.includes(idx)) ||

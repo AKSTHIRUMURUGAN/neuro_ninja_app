@@ -3,6 +3,8 @@ import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView } from 
 import * as Haptics from 'expo-haptics';
 import { GameHUD } from './GameHUD';
 import { GameResultsModal } from './GameResultsModal';
+import { PauseOverlay } from './PauseOverlay';
+import { useGameTimer } from '../../hooks/use-game-timer';
 import { arenaEngine } from '../../services/games/arena-engine';
 import { mulberry32, seededInt, seededShuffle } from '../../services/games/engines/seeded-rng';
 import {
@@ -33,58 +35,64 @@ function useGameFinish(
   timeLimit: number,
   onMatchFinish?: (score: number, durationSeconds: number) => void
 ) {
-  const [timeLeft, setTimeLeft] = useState(timeLimit);
-  const timeLeftRef = useRef(timeLimit);
-  useEffect(() => {
-    timeLeftRef.current = timeLeft;
-  }, [timeLeft]);
   const [isPlaying, setIsPlaying] = useState(true);
   const [showResults, setShowResults] = useState(false);
-  const [resultsData, setResultsData] = useState({ score: 0, stars: 1, coins: 0, xp: 0, duration: 0 });
+  const [resultsData, setResultsData] = useState<{
+    score: number;
+    stars: number;
+    coins: number;
+    xp: number;
+    duration: number;
+    outcome: 'win' | 'loss';
+  }>({ score: 0, stars: 1, coins: 0, xp: 0, duration: 0, outcome: 'win' });
+
+  const finishRef = useRef<(score: number, won?: boolean) => void>(() => {});
+
+  const timer = useGameTimer({
+    mode: 'countdown',
+    initialSeconds: timeLimit,
+    active: isPlaying,
+    allowPause: !onMatchFinish,
+    onExpire: () => finishRef.current(100, false),
+  });
 
   const finish = useCallback(async (score: number, won = true) => {
     setIsPlaying(false);
-    const duration = Math.max(1, timeLimit - timeLeftRef.current);
-    const stars = won ? (score >= 800 ? 3 : 2) : 1;
+    const duration = Math.max(1, timer.elapsedRef.current);
+    const stars = won ? (score >= 800 ? 3 : 2) : 0;
     if (onMatchFinish) {
       onMatchFinish(score, duration);
       return;
     }
     const res = await arenaEngine.recordScore(slug, score, stars, 'medium', duration);
-    setResultsData({ score, stars, coins: res.coinsEarned, xp: res.xpEarned, duration });
+    setResultsData({
+      score,
+      stars,
+      coins: res.coinsEarned,
+      xp: res.xpEarned,
+      duration,
+      outcome: won ? 'win' : 'loss',
+    });
     setShowResults(true);
-  }, [slug, timeLimit, onMatchFinish]);
+  }, [slug, onMatchFinish, timer.elapsedRef]);
 
-  const finishRef = useRef(finish);
   useEffect(() => {
     finishRef.current = finish;
   }, [finish]);
 
-  useEffect(() => {
-    if (!isPlaying) return;
-    const iv = setInterval(() => {
-      setTimeLeft((t) => {
-        if (t <= 1) {
-          clearInterval(iv);
-          void finishRef.current(100, false);
-          return 0;
-        }
-        return t - 1;
-      });
-    }, 1000);
-    return () => clearInterval(iv);
-  }, [isPlaying]);
-
   return {
     title,
-    timeLeft,
-    timeLeftRef,
+    timeLeft: timer.seconds,
+    timeLeftRef: timer.secondsRef,
+    isPaused: timer.isPaused,
+    pause: timer.pause,
+    resume: timer.resume,
     isPlaying,
     showResults,
     resultsData,
     finish,
     resetTimer: () => {
-      setTimeLeft(timeLimit);
+      timer.reset(timeLimit);
       setIsPlaying(true);
       setShowResults(false);
     },
@@ -118,7 +126,7 @@ export function CrossMathArenaGame({ onBack, seed, level = 15, playerLabel, onMa
 
   return (
     <View style={styles.container}>
-      <GameHUD title={playerLabel ? `CROSSMATH (${playerLabel})` : 'CROSSMATH ✖️'} score={0} timeLeft={gf.timeLeft} combo={puzzle.size} />
+      <GameHUD title={playerLabel ? `CROSSMATH (${playerLabel})` : 'CROSSMATH ✖️'} score={0} timeLeft={gf.timeLeft} combo={puzzle.size} onPause={!onMatchFinish ? gf.pause : undefined} />
       <Text style={styles.sub}>Fill missing cells so every row and column matches its target</Text>
       <View style={styles.card}>
         {puzzle.givens.map((row, r) => (
@@ -136,22 +144,29 @@ export function CrossMathArenaGame({ onBack, seed, level = 15, playerLabel, onMa
                     setInputs(next);
                   }}
                 />
-                {c < puzzle.size - 1 && <Text style={styles.op}>{puzzle.rowOps[r][c]}</Text>}
+                {c < puzzle.size - 1 && (
+                  <Text style={styles.op}>{puzzle.rowOps[r][c] === '*' ? '×' : puzzle.rowOps[r][c]}</Text>
+                )}
               </React.Fragment>
             ))}
-            <Text style={styles.op}>= {puzzle.rowTargets[r]}</Text>
+            <Text style={styles.rowTarget}>= {puzzle.rowTargets[r]}</Text>
           </View>
         ))}
         <View style={styles.row}>
           {puzzle.colTargets.map((t, c) => (
-            <Text key={c} style={styles.colTarget}>↓ {t}</Text>
+            <React.Fragment key={c}>
+              <Text style={styles.colTarget}>↓ {t}</Text>
+              {c < puzzle.size - 1 && <View style={{ width: 14 }} />}
+            </React.Fragment>
           ))}
+          <View style={{ width: 34 }} />
         </View>
       </View>
       <TouchableOpacity style={styles.primaryBtn} onPress={check}>
         <Text style={styles.primaryBtnText}>Check Grid</Text>
       </TouchableOpacity>
-      <GameResultsModal visible={gf.showResults} title={gf.title} score={gf.resultsData.score} stars={gf.resultsData.stars} coinsEarned={gf.resultsData.coins} xpEarned={gf.resultsData.xp} durationSeconds={gf.resultsData.duration} onPlayAgain={() => { setLocalSeed(Math.floor(100000 + Math.random() * 899999)); gf.resetTimer(); }} onExit={onBack} />
+      <PauseOverlay visible={gf.isPaused} gameTitle={gf.title} onResume={gf.resume} onRestart={() => { setLocalSeed(Math.floor(100000 + Math.random() * 899999)); gf.resetTimer(); }} onQuit={onBack} />
+      <GameResultsModal visible={gf.showResults} title={gf.title} outcome={gf.resultsData.outcome} score={gf.resultsData.score} stars={gf.resultsData.stars} coinsEarned={gf.resultsData.coins} xpEarned={gf.resultsData.xp} durationSeconds={gf.resultsData.duration} onPlayAgain={() => { setLocalSeed(Math.floor(100000 + Math.random() * 899999)); gf.resetTimer(); }} onExit={onBack} />
     </View>
   );
 }
@@ -198,7 +213,7 @@ export function ZipArenaGame({ onBack, seed, level = 15, playerLabel, onMatchFin
 
   return (
     <View style={styles.container}>
-      <GameHUD title={playerLabel ? `ZIP (${playerLabel})` : 'ZIP ⚡'} score={path.length * 25} timeLeft={gf.timeLeft} combo={puzzle.maxWaypoint} />
+      <GameHUD title={playerLabel ? `ZIP (${playerLabel})` : 'ZIP ⚡'} score={path.length * 25} timeLeft={gf.timeLeft} combo={puzzle.maxWaypoint} onPause={!onMatchFinish ? gf.pause : undefined} />
       <Text style={styles.sub}>Connect 1 → {puzzle.maxWaypoint} visiting all {puzzle.size * puzzle.size} cells</Text>
       <View style={styles.card}>
         {Array.from({ length: puzzle.size }).map((_, r) => (
@@ -219,7 +234,8 @@ export function ZipArenaGame({ onBack, seed, level = 15, playerLabel, onMatchFin
           </View>
         ))}
       </View>
-      <GameResultsModal visible={gf.showResults} title={gf.title} score={gf.resultsData.score} stars={gf.resultsData.stars} coinsEarned={gf.resultsData.coins} xpEarned={gf.resultsData.xp} durationSeconds={gf.resultsData.duration} onPlayAgain={() => { setLocalSeed(Math.floor(100000 + Math.random() * 899999)); gf.resetTimer(); }} onExit={onBack} />
+      <PauseOverlay visible={gf.isPaused} gameTitle={gf.title} onResume={gf.resume} onRestart={() => { setLocalSeed(Math.floor(100000 + Math.random() * 899999)); gf.resetTimer(); }} onQuit={onBack} />
+      <GameResultsModal visible={gf.showResults} title={gf.title} outcome={gf.resultsData.outcome} score={gf.resultsData.score} stars={gf.resultsData.stars} coinsEarned={gf.resultsData.coins} xpEarned={gf.resultsData.xp} durationSeconds={gf.resultsData.duration} onPlayAgain={() => { setLocalSeed(Math.floor(100000 + Math.random() * 899999)); gf.resetTimer(); }} onExit={onBack} />
     </View>
   );
 }
@@ -247,7 +263,7 @@ export function WendArenaGame({ slug, onBack, seed, level = 15, playerLabel, onM
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <GameHUD title={playerLabel ? `${slug.toUpperCase()} (${playerLabel})` : `${slug.toUpperCase()} 🪜`} score={chain.length * 100} timeLeft={gf.timeLeft} combo={puzzle.minMoves} />
+      <GameHUD title={playerLabel ? `${slug.toUpperCase()} (${playerLabel})` : `${slug.toUpperCase()} 🪜`} score={chain.length * 100} timeLeft={gf.timeLeft} combo={puzzle.minMoves} onPause={!onMatchFinish ? gf.pause : undefined} />
       <Text style={styles.sub}>Reach {puzzle.target} from {puzzle.start} (Optimal: {puzzle.minMoves} steps)</Text>
       <View style={styles.chainRow}>
         {chain.map((w, i) => (
@@ -262,7 +278,8 @@ export function WendArenaGame({ slug, onBack, seed, level = 15, playerLabel, onM
           </TouchableOpacity>
         ))}
       </View>
-      <GameResultsModal visible={gf.showResults} title={gf.title} score={gf.resultsData.score} stars={gf.resultsData.stars} coinsEarned={gf.resultsData.coins} xpEarned={gf.resultsData.xp} durationSeconds={gf.resultsData.duration} onPlayAgain={() => { setLocalSeed(Math.floor(100000 + Math.random() * 899999)); setChain([puzzle.start]); gf.resetTimer(); }} onExit={onBack} />
+      <PauseOverlay visible={gf.isPaused} gameTitle={gf.title} onResume={gf.resume} onRestart={() => { setLocalSeed(Math.floor(100000 + Math.random() * 899999)); setChain([puzzle.start]); gf.resetTimer(); }} onQuit={onBack} />
+      <GameResultsModal visible={gf.showResults} title={gf.title} outcome={gf.resultsData.outcome} score={gf.resultsData.score} stars={gf.resultsData.stars} coinsEarned={gf.resultsData.coins} xpEarned={gf.resultsData.xp} durationSeconds={gf.resultsData.duration} onPlayAgain={() => { setLocalSeed(Math.floor(100000 + Math.random() * 899999)); setChain([puzzle.start]); gf.resetTimer(); }} onExit={onBack} />
     </ScrollView>
   );
 }
@@ -291,7 +308,7 @@ export function SchulteArenaGame({ onBack, seed, level = 15, playerLabel, onMatc
 
   return (
     <View style={styles.container}>
-      <GameHUD title={playerLabel ? `SCHULTE (${playerLabel})` : 'SCHULTE GRID 🎯'} score={(nextNum - 1) * 40} timeLeft={gf.timeLeft} combo={nextNum} />
+      <GameHUD title={playerLabel ? `SCHULTE (${playerLabel})` : 'SCHULTE GRID 🎯'} score={(nextNum - 1) * 40} timeLeft={gf.timeLeft} combo={nextNum} onPause={!onMatchFinish ? gf.pause : undefined} />
       <Text style={styles.sub}>Tap in ascending order — Next: {nextNum}</Text>
       <View style={[styles.wrapGrid, { width: size === 5 ? 290 : 256 }]}>
         {nums.map((n) => (
@@ -300,7 +317,8 @@ export function SchulteArenaGame({ onBack, seed, level = 15, playerLabel, onMatc
           </TouchableOpacity>
         ))}
       </View>
-      <GameResultsModal visible={gf.showResults} title={gf.title} score={gf.resultsData.score} stars={gf.resultsData.stars} coinsEarned={gf.resultsData.coins} xpEarned={gf.resultsData.xp} durationSeconds={gf.resultsData.duration} onPlayAgain={() => { setLocalSeed(Math.floor(100000 + Math.random() * 899999)); setNextNum(1); gf.resetTimer(); }} onExit={onBack} />
+      <PauseOverlay visible={gf.isPaused} gameTitle={gf.title} onResume={gf.resume} onRestart={() => { setLocalSeed(Math.floor(100000 + Math.random() * 899999)); setNextNum(1); gf.resetTimer(); }} onQuit={onBack} />
+      <GameResultsModal visible={gf.showResults} title={gf.title} outcome={gf.resultsData.outcome} score={gf.resultsData.score} stars={gf.resultsData.stars} coinsEarned={gf.resultsData.coins} xpEarned={gf.resultsData.xp} durationSeconds={gf.resultsData.duration} onPlayAgain={() => { setLocalSeed(Math.floor(100000 + Math.random() * 899999)); setNextNum(1); gf.resetTimer(); }} onExit={onBack} />
     </View>
   );
 }
@@ -376,7 +394,7 @@ export function UniversalArenaDrill({ slug, onBack, seed, level = 15, playerLabe
 
   return (
     <View style={styles.container}>
-      <GameHUD title={playerLabel ? `${slug.toUpperCase()} (${playerLabel})` : slug.replace(/-/g, ' ').toUpperCase()} score={score} timeLeft={gf.timeLeft} combo={round} />
+      <GameHUD title={playerLabel ? `${slug.toUpperCase()} (${playerLabel})` : slug.replace(/-/g, ' ').toUpperCase()} score={score} timeLeft={gf.timeLeft} combo={round} onPause={!onMatchFinish ? gf.pause : undefined} />
       <Text style={styles.sub}>Round {round} / 8</Text>
       <View style={styles.promptBox}>
         <Text style={styles.promptText}>{challenge.prompt}</Text>
@@ -388,7 +406,8 @@ export function UniversalArenaDrill({ slug, onBack, seed, level = 15, playerLabe
           </TouchableOpacity>
         ))}
       </View>
-      <GameResultsModal visible={gf.showResults} title={gf.title} score={gf.resultsData.score} stars={gf.resultsData.stars} coinsEarned={gf.resultsData.coins} xpEarned={gf.resultsData.xp} durationSeconds={gf.resultsData.duration} onPlayAgain={() => { setLocalSeed(Math.floor(100000 + Math.random() * 899999)); setRound(1); setScore(0); gf.resetTimer(); }} onExit={onBack} />
+      <PauseOverlay visible={gf.isPaused} gameTitle={gf.title} onResume={gf.resume} onRestart={() => { setLocalSeed(Math.floor(100000 + Math.random() * 899999)); setRound(1); setScore(0); gf.resetTimer(); }} onQuit={onBack} />
+      <GameResultsModal visible={gf.showResults} title={gf.title} outcome={gf.resultsData.outcome} score={gf.resultsData.score} stars={gf.resultsData.stars} coinsEarned={gf.resultsData.coins} xpEarned={gf.resultsData.xp} durationSeconds={gf.resultsData.duration} onPlayAgain={() => { setLocalSeed(Math.floor(100000 + Math.random() * 899999)); setRound(1); setScore(0); gf.resetTimer(); }} onExit={onBack} />
     </View>
   );
 }
@@ -400,8 +419,9 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   numInput: { width: 48, height: 48, borderRadius: 10, backgroundColor: '#1E293B', color: '#FFFFFF', textAlign: 'center', fontWeight: '900', fontSize: 18 },
   givenInput: { backgroundColor: '#0F172A', color: '#38BDF8' },
-  op: { color: '#94A3B8', fontWeight: '900', fontSize: 16 },
-  colTarget: { width: 64, color: '#10B981', fontWeight: '800', textAlign: 'center' },
+  op: { width: 14, color: '#94A3B8', fontWeight: '900', fontSize: 16, textAlign: 'center' },
+  rowTarget: { width: 48, color: '#E2E8F0', fontWeight: '900', fontSize: 16, textAlign: 'left', paddingLeft: 4 },
+  colTarget: { width: 48, color: '#10B981', fontWeight: '800', textAlign: 'center' },
   primaryBtn: { backgroundColor: '#10B981', paddingHorizontal: 24, paddingVertical: 14, borderRadius: 14, marginTop: 12 },
   primaryBtnText: { color: '#052E16', fontWeight: '900', fontSize: 15 },
   gridBtn: { width: 52, height: 52, borderRadius: 12, backgroundColor: '#1E293B', alignItems: 'center', justifyContent: 'center' },

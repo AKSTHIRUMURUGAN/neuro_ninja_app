@@ -326,10 +326,11 @@ class RealmEngine {
     });
   }
 
-  async startMatch(mode: 'pve' | 'ranked_pvp' | 'friend_duel', bossId?: string) {
+  async startMatch(mode: 'pve' | 'ranked_pvp' | 'friend_duel', bossId?: string, defenderId?: string) {
     return realmApiClient.request<BattleMatchData>('POST', '/api/realm/battles/matchmaking', {
       mode,
       bossId,
+      defenderId,
     });
   }
 

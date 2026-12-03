@@ -1,9 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { GameHUD } from './GameHUD';
 import { GameResultsModal } from './GameResultsModal';
+import { PauseOverlay } from './PauseOverlay';
+import { useGameTimer } from '../../hooks/use-game-timer';
 import { arenaEngine } from '../../services/games/arena-engine';
 import { mulberry32, seededShuffle } from '../../services/games/seeded-rng';
 
@@ -85,32 +87,42 @@ export function SudokuGame({
   const [selected, setSelected] = useState<[number, number] | null>(null);
   const [mistakes, setMistakes] = useState(0);
   const [hintsLeft, setHintsLeft] = useState(2);
-  const [elapsed, setElapsed] = useState(0);
   const [finished, setFinished] = useState(false);
-  const [resultsData, setResultsData] = useState({
+  const [resultsData, setResultsData] = useState<{
+    score: number;
+    stars: number;
+    coins: number;
+    xp: number;
+    duration: number;
+    outcome: 'win' | 'loss';
+    subtitle?: string;
+  }>({
     score: 0,
     stars: 3,
     coins: 0,
     xp: 0,
     duration: 0,
+    outcome: 'win',
   });
 
-  useEffect(() => {
-    if (finished) return;
-    const t = setInterval(() => setElapsed((e) => e + 1), 1000);
-    return () => clearInterval(t);
-  }, [finished]);
+  const timer = useGameTimer({
+    mode: 'stopwatch',
+    initialSeconds: 0,
+    active: !finished,
+    allowPause: !onMatchFinish,
+  });
 
   const finishGame = useCallback(
     async (won: boolean) => {
       if (finished) return;
       setFinished(true);
+      const elapsed = Math.max(1, timer.elapsedRef.current);
       const finalScore = won ? Math.max(250, 1200 - elapsed * 2 - mistakes * 100) : 120;
       if (onMatchFinish) {
         onMatchFinish(finalScore, elapsed);
         return;
       }
-      const stars = won ? (mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1) : 1;
+      const stars = won ? (mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1) : 0;
       const res = await arenaEngine.recordScore(
         gridSize === 9 ? 'sudoku' : 'mini-sudoku',
         finalScore,
@@ -124,13 +136,18 @@ export function SudokuGame({
         coins: res.coinsEarned,
         xp: res.xpEarned,
         duration: elapsed,
+        outcome: won ? 'win' : 'loss',
+        subtitle: won ? `Solved in ${elapsed}s with ${mistakes} mistake(s)!` : 'Too many mistakes (3/3). Try again!',
       });
     },
-    [finished, elapsed, mistakes, onMatchFinish, gridSize]
+    [finished, mistakes, onMatchFinish, gridSize, timer.elapsedRef]
   );
 
+  const boxRows = gridSize === 9 ? 3 : 2;
+  const boxCols = 3;
+
   const handleNumberInput = (num: number) => {
-    if (!selected || finished) return;
+    if (!selected || finished || timer.isPaused) return;
     const [r, c] = selected;
     if (puzzle[r][c] !== 0) return;
 
@@ -154,11 +171,31 @@ export function SudokuGame({
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       const nextMistakes = mistakes + 1;
       setMistakes(nextMistakes);
-      if (nextMistakes >= 4) {
+      if (nextMistakes >= 3) {
         void finishGame(false);
       }
     } else {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      // Auto-clear pencil notes for placed digit in same row, column, and box
+      const bRowStart = Math.floor(r / boxRows) * boxRows;
+      const bColStart = Math.floor(c / boxCols) * boxCols;
+      setNotes((prev) => {
+        const next = { ...prev };
+        delete next[`${r}-${c}`];
+        for (let i = 0; i < gridSize; i++) {
+          const rk = `${r}-${i}`;
+          if (next[rk]) next[rk] = next[rk].filter((n) => n !== num);
+          const ck = `${i}-${c}`;
+          if (next[ck]) next[ck] = next[ck].filter((n) => n !== num);
+        }
+        for (let rr = bRowStart; rr < bRowStart + boxRows; rr++) {
+          for (let cc = bColStart; cc < bColStart + boxCols; cc++) {
+            const bk = `${rr}-${cc}`;
+            if (next[bk]) next[bk] = next[bk].filter((n) => n !== num);
+          }
+        }
+        return next;
+      });
       const solved = nextBoard.every((row, ri) =>
         row.every((val, ci) => val === solution[ri][ci])
       );
@@ -170,7 +207,7 @@ export function SudokuGame({
   };
 
   const handleHint = () => {
-    if (hintsLeft <= 0 || finished) return;
+    if (hintsLeft <= 0 || finished || timer.isPaused) return;
     for (let r = 0; r < gridSize; r++) {
       for (let c = 0; c < gridSize; c++) {
         if (board[r][c] !== solution[r][c]) {
@@ -186,16 +223,17 @@ export function SudokuGame({
     }
   };
 
-  const boxRows = gridSize === 9 ? 3 : 2;
-  const boxCols = 3;
+  const selectedVal = selected ? board[selected[0]][selected[1]] : 0;
 
   return (
     <View style={styles.container}>
       <GameHUD
-        score={Math.max(0, 1200 - elapsed * 2 - mistakes * 100)}
-        timeLeft={elapsed}
+        score={Math.max(0, 1200 - timer.elapsedSeconds * 2 - mistakes * 100)}
+        timeLeft={timer.seconds}
+        timerMode="stopwatch"
         combo={mistakes}
-        title={playerLabel ? `${playerLabel} · Mistakes: ${mistakes}/4` : `Sudoku · Mistakes: ${mistakes}/4`}
+        title={playerLabel ? `${playerLabel} · Mistakes: ${mistakes}/3` : `Sudoku · Mistakes: ${mistakes}/3`}
+        onPause={!onMatchFinish ? timer.pause : undefined}
       />
 
       <View style={styles.boardWrap}>
@@ -204,8 +242,13 @@ export function SudokuGame({
             {row.map((val, c) => {
               const isGiven = puzzle[r][c] !== 0;
               const isSel = selected?.[0] === r && selected?.[1] === c;
+              const sameBox = selected
+                ? Math.floor(selected[0] / boxRows) === Math.floor(r / boxRows) &&
+                  Math.floor(selected[1] / boxCols) === Math.floor(c / boxCols)
+                : false;
               const isRelated =
-                selected && (selected[0] === r || selected[1] === c);
+                selected && (selected[0] === r || selected[1] === c || sameBox);
+              const isSameDigit = selectedVal !== 0 && val === selectedVal && !isSel;
               const isWrong = val !== 0 && val !== solution[r][c];
               const cellNotes = notes[`${r}-${c}`] || [];
               const thickRight = (c + 1) % boxCols === 0 && c < gridSize - 1;
@@ -220,6 +263,7 @@ export function SudokuGame({
                     styles.cell,
                     gridSize === 6 && styles.cell6,
                     isRelated && styles.cellRelated,
+                    isSameDigit && styles.cellSameDigit,
                     isSel && styles.cellSelected,
                     thickRight && styles.thickRight,
                     thickBottom && styles.thickBottom,
@@ -290,10 +334,26 @@ export function SudokuGame({
         ))}
       </View>
 
+      <PauseOverlay
+        visible={timer.isPaused}
+        gameTitle={gridSize === 9 ? 'Sudoku Classic 9×9' : 'Mini Sudoku 6×6'}
+        onResume={timer.resume}
+        onRestart={() => {
+          setBoard(puzzle.map((r) => [...r]));
+          setNotes({});
+          setMistakes(0);
+          timer.reset(0);
+          setFinished(false);
+        }}
+        onQuit={onBack}
+      />
+
       {!onMatchFinish ? (
         <GameResultsModal
           visible={finished}
           title={gridSize === 9 ? 'Sudoku Classic 9×9' : 'Mini Sudoku 6×6'}
+          outcome={resultsData.outcome}
+          subtitle={resultsData.subtitle}
           score={resultsData.score}
           stars={resultsData.stars}
           coinsEarned={resultsData.coins}
@@ -301,8 +361,9 @@ export function SudokuGame({
           durationSeconds={resultsData.duration}
           onPlayAgain={() => {
             setBoard(puzzle.map((r) => [...r]));
+            setNotes({});
             setMistakes(0);
-            setElapsed(0);
+            timer.reset(0);
             setFinished(false);
           }}
           onExit={onBack}
@@ -334,6 +395,7 @@ const styles = StyleSheet.create({
   },
   cell6: { width: 52, height: 52 },
   cellRelated: { backgroundColor: 'rgba(56,189,248,0.08)' },
+  cellSameDigit: { backgroundColor: 'rgba(56,189,248,0.2)' },
   cellSelected: { backgroundColor: 'rgba(0,230,153,0.24)' },
   thickRight: { borderRightWidth: 2, borderRightColor: '#38BDF8' },
   thickBottom: { borderBottomWidth: 2, borderBottomColor: '#38BDF8' },

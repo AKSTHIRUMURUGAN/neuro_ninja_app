@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 interface GameHUDProps {
   score: number;
   timeLeft: number;
+  timerMode?: 'countdown' | 'stopwatch';
   combo?: number;
   onPause?: () => void;
   onRestart?: () => void;
@@ -14,6 +15,7 @@ interface GameHUDProps {
 export function GameHUD({
   score,
   timeLeft,
+  timerMode = 'countdown',
   combo = 1,
   onPause,
   onRestart,
@@ -23,7 +25,7 @@ export function GameHUD({
   const seconds = timeLeft % 60;
   const timeFormatted = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
 
-  const isLowTime = timeLeft <= 15;
+  const isLowTime = timerMode === 'countdown' && timeLeft <= 15;
 
   return (
     <View style={styles.container}>
@@ -56,7 +58,7 @@ export function GameHUD({
             style={styles.statIcon}
           />
           <View>
-            <Text style={styles.statLabel}>TIME</Text>
+            <Text style={styles.statLabel}>{timerMode === 'stopwatch' ? 'ELAPSED' : 'TIME'}</Text>
             <Text style={[styles.statValue, isLowTime && styles.statValueDanger]}>
               {timeFormatted}
             </Text>

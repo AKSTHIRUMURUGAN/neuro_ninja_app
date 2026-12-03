@@ -23,6 +23,7 @@ import { OnlinePlayerModal } from '../../../components/gamification/OnlinePlayer
 import { arenaMultiplayerService } from '../../../services/games/arena-multiplayer-service';
 import {
   onlineArenaService,
+  type ClanMemberSummary,
   type OnlineLeaderboardEntry,
   type OnlineClan,
   type OnlineBattleLog,
@@ -56,22 +57,29 @@ export default function FriendsClanScreen() {
     league: 'Bronze League',
     isOnlineMode: false,
   });
-  const [clansData, setClansData] = useState<{ myClanId: string | null; clans: OnlineClan[] }>({
+  const [clansData, setClansData] = useState<{
+    myClanId: string | null;
+    myClanMembers: ClanMemberSummary[];
+    clans: OnlineClan[];
+  }>({
     myClanId: null,
+    myClanMembers: [],
     clans: [],
   });
+  const [onlineFriends, setOnlineFriends] = useState<OnlineLeaderboardEntry[]>([]);
   const [battleLogs, setBattleLogs] = useState<OnlineBattleLog[]>([]);
   const [scoutUserId, setScoutUserId] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     try {
       void onlineArenaService.syncMyRpgProfile();
-      const [f, c, w, p, lb, cl, bl] = await Promise.all([
+      const [f, c, w, p, lb, fLb, cl, bl] = await Promise.all([
         unifiedGamificationEngine.getFriends(),
         unifiedGamificationEngine.getClanRaidContributions(),
         villainEngine.getActiveWeeklyVillain(),
         unifiedGamificationEngine.getPlayerRpgState(),
         onlineArenaService.fetchLeaderboard('global'),
+        onlineArenaService.fetchLeaderboard('friends'),
         onlineArenaService.fetchClans(),
         onlineArenaService.fetchBattleLogs(),
       ]);
@@ -80,6 +88,7 @@ export default function FriendsClanScreen() {
       setWeeklyTitan(w);
       setPlayerState(p);
       setLeaderboard(lb.entries);
+      setOnlineFriends(fLb.entries.filter((e) => !e.isSelf));
       setMyLeagueInfo({
         rank: lb.myRank,
         trophies: lb.myTrophies,
@@ -423,7 +432,23 @@ export default function FriendsClanScreen() {
                     </Text>
                   </View>
                   {clansData.myClanId === c.clanId ? (
-                    <Text style={{ color: '#10B981', fontSize: 11, fontWeight: '800' }}>JOINED</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <Text style={{ color: '#10B981', fontSize: 11, fontWeight: '800' }}>JOINED</Text>
+                      <TouchableOpacity
+                        onPress={async () => {
+                          const ok = await onlineArenaService.leaveClan();
+                          if (ok) await loadData();
+                        }}
+                        style={{
+                          backgroundColor: 'rgba(239,68,68,0.16)',
+                          paddingHorizontal: 8,
+                          paddingVertical: 4,
+                          borderRadius: 8,
+                        }}
+                      >
+                        <Text style={{ color: '#F87171', fontSize: 11, fontWeight: '800' }}>Leave</Text>
+                      </TouchableOpacity>
+                    </View>
                   ) : (
                     <TouchableOpacity
                       onPress={async () => {
@@ -444,10 +469,71 @@ export default function FriendsClanScreen() {
               ))}
             </View>
 
+            {clansData.myClanMembers.length > 0 && (
+              <View style={[styles.addFriendCard, { marginTop: 12 }]}>
+                <Text style={{ color: '#F8FAFC', fontSize: 16, fontWeight: '800', marginBottom: 8 }}>
+                  My Clan Members ({clansData.myClanMembers.length})
+                </Text>
+                {clansData.myClanMembers.map((m) => (
+                  <TouchableOpacity
+                    key={m.userId}
+                    onPress={() => setScoutUserId(m.userId)}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      paddingVertical: 9,
+                      borderTopWidth: 1,
+                      borderTopColor: 'rgba(255,255,255,0.06)',
+                    }}
+                  >
+                    <View>
+                      <Text style={{ color: '#F8FAFC', fontSize: 13, fontWeight: '800' }}>
+                        {m.customName} {m.isLeader ? '👑' : ''} {m.isSelf ? '(You)' : ''}
+                      </Text>
+                      <Text style={{ color: '#94A3B8', fontSize: 11 }}>
+                        {m.ninjaTag} · Lv.{m.playerLevel} {m.ninjaBelt}
+                      </Text>
+                    </View>
+                    <Text style={{ color: '#F59E0B', fontSize: 12, fontWeight: '800' }}>
+                      {m.trophies} 🏆
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
+
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Shadow Dojo Clan ({friends.length})</Text>
-              <Text style={styles.sectionSubtitle}>Companions sharing raid progress & mutual accountability</Text>
+              <Text style={styles.sectionTitle}>
+                Shadow Dojo Friends ({onlineFriends.length + friends.length})
+              </Text>
+              <Text style={styles.sectionSubtitle}>Tap any friend to view profile, raid, or duel</Text>
             </View>
+
+            {onlineFriends.map((ef) => (
+              <TouchableOpacity
+                key={ef.userId}
+                onPress={() => setScoutUserId(ef.userId)}
+                style={styles.friendCard}
+              >
+                <View style={styles.friendAvatar}>
+                  <MaterialCommunityIcons name="ninja" size={26} color="#00E699" />
+                </View>
+                <View style={{ flex: 1, marginLeft: 12 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Text style={styles.friendName}>{ef.customName}</Text>
+                    <Text style={styles.friendTag}>{ef.ninjaTag}</Text>
+                  </View>
+                  <Text style={styles.friendWeapon}>
+                    Lv.{ef.playerLevel} {ef.ninjaBelt} · {ef.league}
+                  </Text>
+                  <Text style={styles.friendStats}>
+                    🏆 {ef.trophies} Trophies · 🏯 Keep Lv.{ef.tenshuLevel}
+                  </Text>
+                </View>
+                <Text style={{ color: '#38BDF8', fontSize: 12, fontWeight: '800' }}>Scout →</Text>
+              </TouchableOpacity>
+            ))}
 
             {friends.map((f) => (
               <View key={f.friendId} style={styles.friendCard}>

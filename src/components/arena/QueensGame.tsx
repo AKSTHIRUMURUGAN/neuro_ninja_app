@@ -1,20 +1,22 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { GameHUD } from './GameHUD';
 import { GameResultsModal } from './GameResultsModal';
+import { PauseOverlay } from './PauseOverlay';
+import { useGameTimer } from '../../hooks/use-game-timer';
 import { arenaEngine } from '../../services/games/arena-engine';
 import { generateQueensPuzzle } from '../../services/games/engines/puzzle-generators';
 
 const REGION_COLORS = [
-  'rgba(59, 130, 246, 0.25)', // Blue
-  'rgba(16, 185, 129, 0.25)', // Green
-  'rgba(245, 158, 11, 0.25)', // Amber
-  'rgba(139, 92, 246, 0.25)', // Purple
-  'rgba(236, 72, 153, 0.25)', // Pink
-  'rgba(6, 182, 212, 0.25)',  // Cyan
-  'rgba(244, 63, 94, 0.25)',  // Rose
-  'rgba(132, 204, 22, 0.25)', // Lime
+  '#3B5998', // Muted Cobalt
+  '#2E6F5E', // Muted Sage
+  '#9A6B2F', // Muted Ochre
+  '#6B4C8C', // Muted Plum
+  '#8C445B', // Muted Rose
+  '#2C6E7A', // Muted Teal
+  '#7A543E', // Muted Umber
+  '#516E3A', // Muted Olive
 ];
 
 type CellState = 'empty' | 'queen' | 'cross';
@@ -42,29 +44,44 @@ export function QueensGame({
   const [board, setBoard] = useState<CellState[][]>(() =>
     Array(N).fill(null).map(() => Array(N).fill('empty'))
   );
-  const [timeLeft, setTimeLeft] = useState(120);
-  const timeLeftRef = useRef(120);
-  useEffect(() => {
-    timeLeftRef.current = timeLeft;
-  }, [timeLeft]);
+  const [autoX, setAutoX] = useState(true);
   const [isPlaying, setIsPlaying] = useState(true);
   const [showResults, setShowResults] = useState(false);
-  const [resultsData, setResultsData] = useState({
+  const [resultsData, setResultsData] = useState<{
+    score: number;
+    stars: number;
+    coins: number;
+    xp: number;
+    duration: number;
+    outcome: 'win' | 'loss';
+    subtitle?: string;
+  }>({
     score: 0,
     stars: 1,
     coins: 0,
     xp: 0,
     duration: 0,
+    outcome: 'win',
+  });
+
+  const handleGameOverRef = useRef<(won: boolean) => void>(() => {});
+
+  const timer = useGameTimer({
+    mode: 'countdown',
+    initialSeconds: 120,
+    active: isPlaying,
+    allowPause: !onMatchFinish,
+    onExpire: () => handleGameOverRef.current(false),
   });
 
   const handleGameOver = useCallback(async (won: boolean) => {
     setIsPlaying(false);
-    const remaining = timeLeftRef.current;
-    const duration = 120 - remaining;
+    const remaining = timer.secondsRef.current;
+    const duration = Math.max(1, timer.elapsedRef.current);
     const score = won ? Math.max(100, Math.round((remaining / 120) * 1000)) : 50;
-    const stars = won ? (remaining > 60 ? 3 : 2) : 1;
+    const stars = won ? (remaining > 60 ? 3 : 2) : 0;
 
-    Haptics.notificationAsync(
+    void Haptics.notificationAsync(
       won ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning
     );
 
@@ -81,45 +98,83 @@ export function QueensGame({
       coins: res.coinsEarned,
       xp: res.xpEarned,
       duration,
+      outcome: won ? 'win' : 'loss',
+      subtitle: won ? 'All crowns placed with zero conflicts!' : 'Time expired before all crowns were placed.',
     });
     setShowResults(true);
-  }, [onMatchFinish]);
+  }, [onMatchFinish, timer.secondsRef, timer.elapsedRef]);
 
-  const handleGameOverRef = useRef(handleGameOver);
   useEffect(() => {
     handleGameOverRef.current = handleGameOver;
   }, [handleGameOver]);
 
-  // Timer loop (does not recreate every second)
-  useEffect(() => {
-    if (!isPlaying) return;
-    const interval = setInterval(() => {
-      setTimeLeft(t => {
-        if (t <= 1) {
-          clearInterval(interval);
-          handleGameOverRef.current(false);
-          return 0;
-        }
-        return t - 1;
-      });
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [isPlaying]);
-
   // Tap cell: empty -> cross (dot) -> queen -> empty
   const handleCellTap = (r: number, c: number) => {
-    if (!isPlaying) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (!isPlaying || timer.isPaused) return;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
     setBoard(prev => {
       const next = prev.map(row => [...row]);
       const cur = next[r][c];
-      if (cur === 'empty') next[r][c] = 'cross';
-      else if (cur === 'cross') next[r][c] = 'queen';
-      else next[r][c] = 'empty';
+      if (cur === 'empty') {
+        next[r][c] = 'cross';
+      } else if (cur === 'cross') {
+        next[r][c] = 'queen';
+        if (autoX) {
+          const placedReg = puzzle.regions[r][c];
+          for (let rr = 0; rr < N; rr++) {
+            for (let cc = 0; cc < N; cc++) {
+              if (rr === r && cc === c) continue;
+              if (next[rr][cc] !== 'empty') continue;
+              const sameRowOrCol = rr === r || cc === c;
+              const sameReg = puzzle.regions[rr][cc] === placedReg;
+              const adjacent = Math.abs(rr - r) <= 1 && Math.abs(cc - c) <= 1;
+              if (sameRowOrCol || sameReg || adjacent) {
+                next[rr][cc] = 'cross';
+              }
+            }
+          }
+        }
+      } else {
+        next[r][c] = 'empty';
+      }
       return next;
     });
   };
+
+  const { conflictSet, conflictMessage } = useMemo(() => {
+    const queens: { r: number; c: number; reg: number }[] = [];
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        if (board[r]?.[c] === 'queen') {
+          queens.push({ r, c, reg: puzzle.regions[r][c] });
+        }
+      }
+    }
+    const cSet = new Set<string>();
+    let msg: string | null = null;
+    for (let i = 0; i < queens.length; i++) {
+      for (let j = i + 1; j < queens.length; j++) {
+        const q1 = queens[i];
+        const q2 = queens[j];
+        const sameRow = q1.r === q2.r;
+        const sameCol = q1.c === q2.c;
+        const sameReg = q1.reg === q2.reg;
+        const touches = Math.abs(q1.r - q2.r) <= 1 && Math.abs(q1.c - q2.c) <= 1;
+        if (sameRow || sameCol || sameReg || touches) {
+          cSet.add(`${q1.r}-${q1.c}`);
+          cSet.add(`${q2.r}-${q2.c}`);
+          if (!msg) {
+            if (sameRow) msg = `Row ${q1.r + 1} has multiple Queens`;
+            else if (sameCol) msg = `Column ${String.fromCharCode(65 + q1.c)} has multiple Queens`;
+            else if (sameReg) msg = 'Two Queens share the same color region';
+            else msg = 'Queens cannot touch, even diagonally';
+          }
+        }
+      }
+    }
+    return { conflictSet: cSet, conflictMessage: msg };
+  }, [board, N, puzzle]);
 
   // Check victory condition
   const checkVictory = useCallback(() => {
@@ -168,7 +223,7 @@ export function QueensGame({
     const nextSize = generateQueensPuzzle(nextSeed, level).size;
     if (!seed) setLocalSeed(nextSeed);
     setBoard(Array(nextSize).fill(null).map(() => Array(nextSize).fill('empty')));
-    setTimeLeft(120);
+    timer.reset(120);
     setIsPlaying(true);
     setShowResults(false);
   };
@@ -180,10 +235,10 @@ export function QueensGame({
       <GameHUD
         title={playerLabel ? `QUEENS (${playerLabel})` : 'QUEENS 👑'}
         score={queenCount * 150}
-        timeLeft={timeLeft}
+        timeLeft={timer.seconds}
         combo={queenCount}
         onRestart={restart}
-        onPause={() => Alert.alert('Paused', 'Tap OK to resume', [{ text: 'Resume' }])}
+        onPause={!onMatchFinish ? timer.pause : undefined}
       />
 
       <View style={styles.instructionsBox}>
@@ -191,6 +246,19 @@ export function QueensGame({
           Place <Text style={{ color: '#00E699', fontWeight: '800' }}>{N} Queens</Text> (1 per
           row, col & color zone). Queens cannot touch diagonally.
         </Text>
+        <View style={styles.toolbarRow}>
+          <TouchableOpacity
+            style={[styles.autoXBtn, autoX && styles.autoXBtnActive]}
+            onPress={() => setAutoX(v => !v)}
+          >
+            <Text style={[styles.autoXText, autoX && styles.autoXTextActive]}>
+              Auto-X: {autoX ? 'ON' : 'OFF'}
+            </Text>
+          </TouchableOpacity>
+          {conflictMessage ? (
+            <Text style={styles.conflictBadge} numberOfLines={1}>⚠ {conflictMessage}</Text>
+          ) : null}
+        </View>
       </View>
 
       {/* Dynamic NxN Puzzle Grid */}
@@ -201,13 +269,29 @@ export function QueensGame({
               {row.map((cell, c) => {
                 const reg = puzzle.regions[r]?.[c] ?? 0;
                 const bg = REGION_COLORS[reg % REGION_COLORS.length];
+                const bTop = r === 0 || puzzle.regions[r - 1]?.[c] !== reg ? 2.5 : 0.5;
+                const bBot = r === N - 1 || puzzle.regions[r + 1]?.[c] !== reg ? 2.5 : 0.5;
+                const bLeft = c === 0 || puzzle.regions[r]?.[c - 1] !== reg ? 2.5 : 0.5;
+                const bRight = c === N - 1 || puzzle.regions[r]?.[c + 1] !== reg ? 2.5 : 0.5;
+
+                const isConflict = conflictSet.has(`${r}-${c}`);
 
                 return (
                   <TouchableOpacity
                     key={c}
-                    style={[styles.cell, { backgroundColor: bg }]}
+                    style={[
+                      styles.cell,
+                      {
+                        backgroundColor: isConflict ? '#7F1D1D' : bg,
+                        borderTopWidth: bTop,
+                        borderBottomWidth: bBot,
+                        borderLeftWidth: bLeft,
+                        borderRightWidth: bRight,
+                        borderColor: isConflict ? '#F87171' : '#E2E8F0',
+                      },
+                    ]}
                     onPress={() => handleCellTap(r, c)}
-                    activeOpacity={0.7}
+                    activeOpacity={0.75}
                   >
                     {cell === 'queen' && <Text style={styles.queenIcon}>👑</Text>}
                     {cell === 'cross' && <Text style={styles.crossIcon}>•</Text>}
@@ -227,9 +311,19 @@ export function QueensGame({
         <Text style={styles.footerHint}>Tap once for dot • Twice for Queen</Text>
       </View>
 
+      <PauseOverlay
+        visible={timer.isPaused}
+        gameTitle="Queens Logic"
+        onResume={timer.resume}
+        onRestart={restart}
+        onQuit={onBack}
+      />
+
       <GameResultsModal
         visible={showResults}
         title="Queens Logic 👑"
+        outcome={resultsData.outcome}
+        subtitle={resultsData.subtitle}
         score={resultsData.score}
         stars={resultsData.stars}
         coinsEarned={resultsData.coins}
@@ -308,5 +402,38 @@ const styles = StyleSheet.create({
     color: '#64748B',
     fontSize: 12,
     marginTop: 4,
+  },
+  toolbarRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    marginTop: 8,
+  },
+  autoXBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#334155',
+    backgroundColor: '#0F172A',
+  },
+  autoXBtnActive: {
+    borderColor: '#00E699',
+    backgroundColor: 'rgba(0, 230, 153, 0.14)',
+  },
+  autoXText: {
+    color: '#94A3B8',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  autoXTextActive: {
+    color: '#00E699',
+  },
+  conflictBadge: {
+    color: '#FCA5A5',
+    fontSize: 11,
+    fontWeight: '700',
+    flexShrink: 1,
   },
 });

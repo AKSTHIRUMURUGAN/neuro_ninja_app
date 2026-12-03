@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { GameHUD } from './GameHUD';
 import { GameResultsModal } from './GameResultsModal';
+import { PauseOverlay } from './PauseOverlay';
+import { useGameTimer } from '../../hooks/use-game-timer';
 import { arenaEngine } from '../../services/games/arena-engine';
 import { generateTangoPuzzle } from '../../services/games/engines/puzzle-generators';
 
@@ -33,30 +35,43 @@ export function TangoGame({
   const [board, setBoard] = useState<TangoCell[][]>(() =>
     puzzle.givens.map(row => row.map(mapCell))
   );
-
-  const [timeLeft, setTimeLeft] = useState(120);
-  const timeLeftRef = useRef(120);
-  useEffect(() => {
-    timeLeftRef.current = timeLeft;
-  }, [timeLeft]);
   const [isPlaying, setIsPlaying] = useState(true);
   const [showResults, setShowResults] = useState(false);
-  const [resultsData, setResultsData] = useState({
+  const [resultsData, setResultsData] = useState<{
+    score: number;
+    stars: number;
+    coins: number;
+    xp: number;
+    duration: number;
+    outcome: 'win' | 'loss';
+    subtitle?: string;
+  }>({
     score: 0,
     stars: 1,
     coins: 0,
     xp: 0,
     duration: 0,
+    outcome: 'win',
+  });
+
+  const handleGameOverRef = useRef<(won: boolean) => void>(() => {});
+
+  const timer = useGameTimer({
+    mode: 'countdown',
+    initialSeconds: 120,
+    active: isPlaying,
+    allowPause: !onMatchFinish,
+    onExpire: () => handleGameOverRef.current(false),
   });
 
   const handleGameOver = useCallback(async (won: boolean) => {
     setIsPlaying(false);
-    const remaining = timeLeftRef.current;
-    const duration = 120 - remaining;
+    const remaining = timer.secondsRef.current;
+    const duration = Math.max(1, timer.elapsedRef.current);
     const score = won ? Math.max(120, Math.round((remaining / 120) * 1200)) : 60;
-    const stars = won ? (remaining > 50 ? 3 : 2) : 1;
+    const stars = won ? (remaining > 50 ? 3 : 2) : 0;
 
-    Haptics.notificationAsync(
+    void Haptics.notificationAsync(
       won ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning
     );
 
@@ -73,35 +88,20 @@ export function TangoGame({
       coins: res.coinsEarned,
       xp: res.xpEarned,
       duration,
+      outcome: won ? 'win' : 'loss',
+      subtitle: won ? 'Binary harmony restored!' : 'Time ran out before solving the grid.',
     });
     setShowResults(true);
-  }, [onMatchFinish]);
+  }, [onMatchFinish, timer.secondsRef, timer.elapsedRef]);
 
-  const handleGameOverRef = useRef(handleGameOver);
   useEffect(() => {
     handleGameOverRef.current = handleGameOver;
   }, [handleGameOver]);
 
-  // Timer loop
-  useEffect(() => {
-    if (!isPlaying) return;
-    const interval = setInterval(() => {
-      setTimeLeft(t => {
-        if (t <= 1) {
-          clearInterval(interval);
-          handleGameOverRef.current(false);
-          return 0;
-        }
-        return t - 1;
-      });
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [isPlaying]);
-
   // Tap cycle: empty -> sun -> moon -> empty (locked givens cannot change)
   const handleCellTap = (r: number, c: number) => {
-    if (!isPlaying || puzzle.givens[r]?.[c] !== 0) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (!isPlaying || timer.isPaused || puzzle.givens[r]?.[c] !== 0) return;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
     setBoard(prev => {
       const next = prev.map(row => [...row]);
@@ -112,6 +112,63 @@ export function TangoGame({
       return next;
     });
   };
+
+  // Live conflict highlights (3-in-a-row, over-count, = / x violations)
+  const conflictSet = useMemo(() => {
+    const set = new Set<string>();
+    const half = N / 2;
+
+    for (let r = 0; r < N; r++) {
+      let suns = 0, moons = 0;
+      for (let c = 0; c < N; c++) {
+        const val = board[r]?.[c];
+        if (val === 'sun') suns++;
+        if (val === 'moon') moons++;
+        if (val && val !== 'empty' && c + 2 < N && board[r][c + 1] === val && board[r][c + 2] === val) {
+          set.add(`${r}-${c}`);
+          set.add(`${r}-${c + 1}`);
+          set.add(`${r}-${c + 2}`);
+        }
+      }
+      if (suns > half || moons > half) {
+        for (let c = 0; c < N; c++) {
+          if (board[r]?.[c] !== 'empty') set.add(`${r}-${c}`);
+        }
+      }
+    }
+
+    for (let c = 0; c < N; c++) {
+      let suns = 0, moons = 0;
+      for (let r = 0; r < N; r++) {
+        const val = board[r]?.[c];
+        if (val === 'sun') suns++;
+        if (val === 'moon') moons++;
+        if (val && val !== 'empty' && r + 2 < N && board[r + 1]?.[c] === val && board[r + 2]?.[c] === val) {
+          set.add(`${r}-${c}`);
+          set.add(`${r + 1}-${c}`);
+          set.add(`${r + 2}-${c}`);
+        }
+      }
+      if (suns > half || moons > half) {
+        for (let r = 0; r < N; r++) {
+          if (board[r]?.[c] !== 'empty') set.add(`${r}-${c}`);
+        }
+      }
+    }
+
+    for (const ct of puzzle.constraints) {
+      const v1 = board[ct.r1]?.[ct.c1];
+      const v2 = board[ct.r2]?.[ct.c2];
+      if (v1 && v2 && v1 !== 'empty' && v2 !== 'empty') {
+        if ((ct.type === '=' && v1 !== v2) || (ct.type === 'x' && v1 === v2)) {
+          set.add(`${ct.r1}-${ct.c1}`);
+          set.add(`${ct.r2}-${ct.c2}`);
+        }
+      }
+    }
+
+    return set;
+  }, [board, N, puzzle.constraints]);
 
   // Check victory: equal suns/moons (N/2 each), no 3-in-a-row, and all = / x constraints satisfied
   const checkVictory = useCallback(() => {
@@ -165,7 +222,7 @@ export function TangoGame({
     const nextPuzzle = generateTangoPuzzle(nextSeed, level);
     if (!seed) setLocalSeed(nextSeed);
     setBoard(nextPuzzle.givens.map(row => row.map(mapCell)));
-    setTimeLeft(120);
+    timer.reset(120);
     setIsPlaying(true);
     setShowResults(false);
   };
@@ -177,36 +234,59 @@ export function TangoGame({
       <GameHUD
         title={playerLabel ? `TANGO (${playerLabel})` : 'TANGO ☀️🌙'}
         score={filledCount * 35}
-        timeLeft={timeLeft}
+        timeLeft={timer.seconds}
         combo={puzzle.constraints.length}
         onRestart={restart}
-        onPause={() => Alert.alert('Paused', 'Tap OK to resume', [{ text: 'Resume' }])}
+        onPause={!onMatchFinish ? timer.pause : undefined}
       />
 
       <View style={styles.instructionsBox}>
         <Text style={styles.instructionsText}>
-          Fill {N}×{N} with <Text style={{ color: '#F59E0B', fontWeight: '800' }}>{N / 2} Suns ☀️</Text> &{' '}
-          <Text style={{ color: '#818CF8', fontWeight: '800' }}>{N / 2} Moons 🌙</Text> per row/col.
-          {puzzle.constraints.length > 0 ? ` Obey ${puzzle.constraints.map(c => `(${c.r1 + 1},${c.c1 + 1})${c.type}(${c.r2 + 1},${c.c2 + 1})`).slice(0, 3).join(' ')}` : ''}
+          Fill {N}×{N} with {N / 2} Suns & {N / 2} Moons per row/col. No 3-in-a-row. Obey border = and × badges.
         </Text>
       </View>
 
-      {/* 6x6 Tango Grid */}
+      {/* NxN Tango Grid with inline border badges */}
       <View style={styles.boardCard}>
         <View style={styles.grid}>
           {board.map((row, r) => (
             <View key={r} style={styles.gridRow}>
-              {row.map((cell, c) => (
-                <TouchableOpacity
-                  key={c}
-                  style={styles.cell}
-                  onPress={() => handleCellTap(r, c)}
-                  activeOpacity={0.7}
-                >
-                  {cell === 'sun' && <Text style={styles.symbol}>☀️</Text>}
-                  {cell === 'moon' && <Text style={styles.symbol}>🌙</Text>}
-                </TouchableOpacity>
-              ))}
+              {row.map((cell, c) => {
+                const isGiven = puzzle.givens[r]?.[c] !== 0;
+                const rightBadge = puzzle.constraints.find(
+                  (ct) => (ct.r1 === r && ct.c1 === c && ct.r2 === r && ct.c2 === c + 1) || (ct.r2 === r && ct.c2 === c && ct.r1 === r && ct.c1 === c + 1)
+                );
+                const bottomBadge = puzzle.constraints.find(
+                  (ct) => (ct.r1 === r && ct.c1 === c && ct.r2 === r + 1 && ct.c2 === c) || (ct.r2 === r && ct.c2 === c && ct.r1 === r + 1 && ct.c1 === c)
+                );
+                const isConflict = conflictSet.has(`${r}-${c}`);
+                return (
+                  <View key={c} style={{ position: 'relative', flex: 1 }}>
+                    <TouchableOpacity
+                      style={[
+                        styles.cell,
+                        isGiven && { backgroundColor: '#1E293B', borderColor: '#475569' },
+                        isConflict && { backgroundColor: 'rgba(239, 68, 68, 0.25)', borderColor: '#EF4444', borderWidth: 1.5 },
+                      ]}
+                      onPress={() => handleCellTap(r, c)}
+                      activeOpacity={isGiven ? 1 : 0.7}
+                    >
+                      {cell === 'sun' && <Text style={styles.symbol}>☀️</Text>}
+                      {cell === 'moon' && <Text style={styles.symbol}>🌙</Text>}
+                    </TouchableOpacity>
+                    {rightBadge && (
+                      <View style={{ position: 'absolute', right: -10, top: 15, width: 20, height: 20, borderRadius: 10, backgroundColor: '#0E1117', borderWidth: 1, borderColor: '#64748B', alignItems: 'center', justifyContent: 'center', zIndex: 10 }}>
+                        <Text style={{ color: '#F0F6FC', fontSize: 11, fontWeight: '900' }}>{rightBadge.type}</Text>
+                      </View>
+                    )}
+                    {bottomBadge && (
+                      <View style={{ position: 'absolute', bottom: -10, left: 15, width: 20, height: 20, borderRadius: 10, backgroundColor: '#0E1117', borderWidth: 1, borderColor: '#64748B', alignItems: 'center', justifyContent: 'center', zIndex: 10 }}>
+                        <Text style={{ color: '#F0F6FC', fontSize: 11, fontWeight: '900' }}>{bottomBadge.type}</Text>
+                      </View>
+                    )}
+                  </View>
+                );
+              })}
             </View>
           ))}
         </View>
@@ -216,9 +296,19 @@ export function TangoGame({
         <Text style={styles.footerHint}>Tap once for Sun ☀️ • Twice for Moon 🌙</Text>
       </View>
 
+      <PauseOverlay
+        visible={timer.isPaused}
+        gameTitle="Tango Logic"
+        onResume={timer.resume}
+        onRestart={restart}
+        onQuit={onBack}
+      />
+
       <GameResultsModal
         visible={showResults}
         title="Tango Logic ☀️🌙"
+        outcome={resultsData.outcome}
+        subtitle={resultsData.subtitle}
         score={resultsData.score}
         stars={resultsData.stars}
         coinsEarned={resultsData.coins}

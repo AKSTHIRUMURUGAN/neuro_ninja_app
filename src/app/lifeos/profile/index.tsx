@@ -46,17 +46,18 @@ export default function NinjaProfileScreen() {
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [draftName, setDraftName] = useState('Shadow Disciple');
   const [draftAvatar, setDraftAvatar] = useState('ninja_master');
-
-  const ninjaTag = '#NINJA-8492';
+  const [ninjaTag, setNinjaTag] = useState('#NINJA');
 
   const loadData = useCallback(async () => {
     try {
-      const [p, b, d, bg, friends] = await Promise.all([
+      const { realmSyncService } = await import('../../../services/shinobi-realm/realm-sync-service');
+      const [p, b, d, bg, friends, boot] = await Promise.all([
         unifiedGamificationEngine.getPlayerRpgState(),
         walletService.getBalance(),
         unifiedGamificationEngine.getDomainMasteries(),
         unifiedGamificationEngine.getNinjaBadges(),
         unifiedGamificationEngine.getFriends(),
+        realmSyncService.fetchBootstrap().catch(() => null),
       ]);
       setPlayer(p);
       setBalance(b);
@@ -65,6 +66,9 @@ export default function NinjaProfileScreen() {
       setFriendsCount(friends.length);
       setDraftName(p.customName || 'Shadow Disciple');
       setDraftAvatar(p.customAvatar || 'ninja_master');
+      if (boot?.profile?.ninjaTag) {
+        setNinjaTag(boot.profile.ninjaTag);
+      }
     } catch (e) {
       console.warn('[NinjaProfileScreen] load error:', e);
     }
