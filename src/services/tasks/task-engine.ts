@@ -470,6 +470,14 @@ export async function toggleTaskComplete(taskId: string): Promise<{
       "UPDATE tasks SET verification_status = 'pending' WHERE task_id = ?",
       taskId
     );
+    void enqueueSyncItem('verification_request', vreqId, 'create', {
+      id: vreqId,
+      taskId,
+      verifierId: existing.verifierId,
+      verifierEmail: existing.verifierEmail || null,
+      type: 'task',
+      createdAt: now,
+    });
   }
 
   let nextOccurrence: LifeOSTask | null = null;

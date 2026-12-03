@@ -539,6 +539,227 @@ class SyncEngine {
           case 'user_stats':
             endpoint = `${apiUrl}/api/user/sync-stats`;
             break;
+          case 'verifier': {
+            if (item.action === 'delete') {
+              const res = await fetch(`${apiUrl}/api/verifiers/${item.entity_id}`, {
+                method: 'DELETE',
+                headers,
+              });
+              if (res.status === 401) {
+                await this.handleUnauthorizedResponse('drainOutbox');
+                throw new Error('Session expired. Please sign in again.');
+              }
+              if (res.ok || res.status === 404) {
+                await db.runAsync('DELETE FROM sync_outbox WHERE outbox_id = ?', item.outbox_id);
+                successCount++;
+              } else {
+                const nextAttempts = (item.attempts ?? 0) + 1;
+                await db.runAsync(
+                  'UPDATE sync_outbox SET status = ?, attempts = ?, last_error = ? WHERE outbox_id = ?',
+                  nextAttempts >= 5 ? 'failed' : 'pending',
+                  nextAttempts,
+                  `HTTP ${res.status}`,
+                  item.outbox_id
+                );
+              }
+              continue;
+            }
+
+            const vEmail = String(payload.verifierEmail || '').trim().toLowerCase();
+            const res = await fetch(`${apiUrl}/api/verifiers`, {
+              method: 'POST',
+              headers,
+              body: JSON.stringify({
+                verifierEmail: vEmail,
+                verifierName: payload.verifierName,
+                relationship: payload.relationship || 'friend',
+              }),
+            });
+            if (res.status === 401) {
+              await this.handleUnauthorizedResponse('drainOutbox');
+              throw new Error('Session expired. Please sign in again.');
+            }
+            let serverVerifier: any = null;
+            if (res.ok) {
+              serverVerifier = await res.json();
+            } else if (res.status === 400 && vEmail) {
+              const listRes = await fetch(`${apiUrl}/api/verifiers`, { headers });
+              if (listRes.ok) {
+                const list = await listRes.json();
+                if (Array.isArray(list)) {
+                  serverVerifier = list.find(
+                    (v: any) => String(v.verifierEmail || '').toLowerCase() === vEmail
+                  );
+                }
+              }
+            }
+            if (serverVerifier) {
+              await db.runAsync(
+                `UPDATE verifiers SET user_id = ?, status = ?, sync_status = 'synced' WHERE id = ? OR LOWER(verifier_email) = ?`,
+                serverVerifier.verifierId || null,
+                serverVerifier.status || 'pending',
+                item.entity_id,
+                vEmail
+              );
+              await db.runAsync('DELETE FROM sync_outbox WHERE outbox_id = ?', item.outbox_id);
+              successCount++;
+            } else {
+              const nextAttempts = (item.attempts ?? 0) + 1;
+              const isPermanent = res.status === 400 || res.status === 422 || nextAttempts >= 5;
+              await db.runAsync(
+                'UPDATE sync_outbox SET status = ?, attempts = ?, last_error = ? WHERE outbox_id = ?',
+                isPermanent ? 'failed' : 'pending',
+                nextAttempts,
+                `HTTP ${res.status}`,
+                item.outbox_id
+              );
+            }
+            continue;
+          }
+          case 'verification_request': {
+            if (item.action === 'verify' || item.action === 'reject' || item.action === 'respond') {
+              const res = await fetch(`${apiUrl}/api/verification-requests/${item.entity_id}`, {
+                method: 'PATCH',
+                headers,
+                body: JSON.stringify({
+                  action: payload.action || item.action,
+                  verifierNotes: payload.verifierNotes,
+                }),
+              });
+              if (res.status === 401) {
+                await this.handleUnauthorizedResponse('drainOutbox');
+                throw new Error('Session expired. Please sign in again.');
+              }
+              if (res.ok || res.status === 404) {
+                await db.runAsync('DELETE FROM sync_outbox WHERE outbox_id = ?', item.outbox_id);
+                successCount++;
+              } else {
+                const nextAttempts = (item.attempts ?? 0) + 1;
+                const isPermanent = res.status === 400 || res.status === 403 || res.status === 422 || nextAttempts >= 5;
+                await db.runAsync(
+                  'UPDATE sync_outbox SET status = ?, attempts = ?, last_error = ? WHERE outbox_id = ?',
+                  isPermanent ? 'failed' : 'pending',
+                  nextAttempts,
+                  `HTTP ${res.status}`,
+                  item.outbox_id
+                );
+              }
+              continue;
+            }
+
+            // Resolve Web verifierId (users.id) from local verifiers table or remote /api/verifiers
+            let resolvedVerifierId = String(payload.verifierId || '');
+            let verifierEmail = payload.verifierEmail ? String(payload.verifierEmail).trim().toLowerCase() : '';
+            const localV = await db.getFirstAsync<{ user_id: string | null; verifier_email: string }>(
+              'SELECT user_id, verifier_email FROM verifiers WHERE id = ? OR user_id = ? OR LOWER(verifier_email) = ?',
+              resolvedVerifierId,
+              resolvedVerifierId,
+              verifierEmail
+            );
+            if (localV) {
+              verifierEmail = verifierEmail || localV.verifier_email.toLowerCase();
+              if (localV.user_id && localV.user_id !== 'local_user') {
+                resolvedVerifierId = localV.user_id;
+              }
+            }
+            if (!resolvedVerifierId || resolvedVerifierId.startsWith('vrf_') || resolvedVerifierId === 'local_user') {
+              const listRes = await fetch(`${apiUrl}/api/verifiers`, { headers });
+              if (listRes.ok) {
+                const list = await listRes.json();
+                if (Array.isArray(list)) {
+                  const match = list.find(
+                    (v: any) =>
+                      (verifierEmail && String(v.verifierEmail || '').toLowerCase() === verifierEmail) ||
+                      v.id === resolvedVerifierId
+                  );
+                  if (match?.verifierId) {
+                    resolvedVerifierId = match.verifierId;
+                    await db.runAsync(
+                      'UPDATE verifiers SET user_id = ? WHERE id = ? OR LOWER(verifier_email) = ?',
+                      match.verifierId,
+                      payload.verifierId,
+                      verifierEmail
+                    );
+                  }
+                }
+              }
+            }
+
+            let res = await fetch(`${apiUrl}/api/verification-requests`, {
+              method: 'POST',
+              headers,
+              body: JSON.stringify({
+                taskId: payload.taskId || undefined,
+                habitId: payload.habitId || undefined,
+                verifierId: resolvedVerifierId,
+                notes: payload.notes || undefined,
+              }),
+            });
+
+            // If task wasn't on Web yet, push it and retry once
+            if (res.status === 404 && payload.taskId) {
+              const taskRow = await db.getFirstAsync<any>('SELECT * FROM tasks WHERE task_id = ?', payload.taskId);
+              if (taskRow) {
+                await fetch(`${apiUrl}/api/tasks`, {
+                  method: 'POST',
+                  headers,
+                  body: JSON.stringify({
+                    id: taskRow.task_id,
+                    title: taskRow.title,
+                    description: taskRow.description || '',
+                    status: taskRow.status || 'completed',
+                    completed: taskRow.status === 'completed',
+                    priority: taskRow.priority || 'medium',
+                    category: taskRow.list_id || 'inbox',
+                  }),
+                });
+                res = await fetch(`${apiUrl}/api/verification-requests`, {
+                  method: 'POST',
+                  headers,
+                  body: JSON.stringify({
+                    taskId: payload.taskId || undefined,
+                    habitId: payload.habitId || undefined,
+                    verifierId: resolvedVerifierId,
+                    notes: payload.notes || undefined,
+                  }),
+                });
+              }
+            }
+
+            if (res.status === 401) {
+              await this.handleUnauthorizedResponse('drainOutbox');
+              throw new Error('Session expired. Please sign in again.');
+            }
+            if (res.ok) {
+              const created = await res.json();
+              const serverId = created?.id;
+              if (serverId && serverId !== item.entity_id) {
+                await db.runAsync(
+                  `UPDATE verification_requests SET id = ?, sync_status = 'synced' WHERE id = ?`,
+                  serverId,
+                  item.entity_id
+                );
+              } else {
+                await db.runAsync(
+                  `UPDATE verification_requests SET sync_status = 'synced' WHERE id = ?`,
+                  item.entity_id
+                );
+              }
+              await db.runAsync('DELETE FROM sync_outbox WHERE outbox_id = ?', item.outbox_id);
+              successCount++;
+            } else {
+              const nextAttempts = (item.attempts ?? 0) + 1;
+              const isPermanent = res.status === 400 || res.status === 404 || res.status === 422 || nextAttempts >= 5;
+              await db.runAsync(
+                'UPDATE sync_outbox SET status = ?, attempts = ?, last_error = ? WHERE outbox_id = ?',
+                isPermanent ? 'failed' : 'pending',
+                nextAttempts,
+                `HTTP ${res.status}`,
+                item.outbox_id
+              );
+            }
+            continue;
+          }
           default:
             await db.runAsync(
               "UPDATE sync_outbox SET status = 'failed', attempts = attempts + 1, last_error = ? WHERE outbox_id = ?",
@@ -859,6 +1080,84 @@ class SyncEngine {
     }
 
     await this.syncWellbeingData().catch(() => {});
+
+    // 6. Pull Verifiers & Verification Requests
+    try {
+      const [vRes, vrRes] = await Promise.all([
+        fetch(`${apiUrl}/api/verifiers`, { headers }),
+        fetch(`${apiUrl}/api/verification-requests`, { headers }),
+      ]);
+      if (vRes.ok) {
+        const verifiers = await vRes.json();
+        if (Array.isArray(verifiers)) {
+          for (const v of verifiers) {
+            if (!v.id || !v.verifierEmail) continue;
+            await db.runAsync(
+              `INSERT INTO verifiers (id, user_id, verifier_email, verifier_name, relationship, status, created_at, sync_status)
+               VALUES (?, ?, ?, ?, ?, ?, ?, 'synced')
+               ON CONFLICT(id) DO UPDATE SET
+                 user_id = COALESCE(excluded.user_id, verifiers.user_id),
+                 verifier_name = excluded.verifier_name,
+                 status = excluded.status,
+                 sync_status = 'synced'`,
+              [
+                v.id,
+                v.verifierId || null,
+                String(v.verifierEmail).toLowerCase(),
+                v.verifierName || v.verifierEmail,
+                v.relationship || 'friend',
+                v.status || 'pending',
+                v.createdAt || new Date().toISOString(),
+              ]
+            );
+          }
+        }
+      }
+      if (vrRes.ok) {
+        const requests = await vrRes.json();
+        if (Array.isArray(requests)) {
+          for (const r of requests) {
+            if (!r.id) continue;
+            const reqType = r.taskId ? 'task' : 'habit';
+            await db.runAsync(
+              `INSERT INTO verification_requests (
+                id, task_id, habit_id, user_id, verifier_id, verifier_email,
+                type, status, notes, verifier_notes, created_at, responded_at, sync_status
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'synced')
+              ON CONFLICT(id) DO UPDATE SET
+                status = excluded.status,
+                verifier_notes = excluded.verifier_notes,
+                responded_at = excluded.responded_at,
+                sync_status = 'synced'`,
+              [
+                r.id,
+                r.taskId || null,
+                r.habitId || null,
+                r.userId || 'local_user',
+                r.verifierId || '',
+                r.verifier?.email || null,
+                reqType,
+                r.status || 'pending',
+                r.notes || null,
+                r.verifierNotes || null,
+                r.requestedAt || r.createdAt || new Date().toISOString(),
+                r.respondedAt || null,
+              ]
+            );
+            if (r.taskId && (r.status === 'verified' || r.status === 'rejected')) {
+              await db.runAsync(
+                'UPDATE tasks SET verification_status = ?, verified_at = ? WHERE task_id = ?',
+                r.status,
+                r.respondedAt || new Date().toISOString(),
+                r.taskId
+              );
+            }
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('[SyncEngine] Pull verifiers/requests failed:', err);
+    }
 
     try {
       const { realmSyncService } = await import('../shinobi-realm/realm-sync-service');

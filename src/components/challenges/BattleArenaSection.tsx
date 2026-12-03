@@ -15,6 +15,8 @@ import {
   getBattleArenas,
   createBattleArena,
   joinArena,
+  completeArenaTask,
+  completeArenaHabit,
 } from '../../services/challenges/battle-arena-service';
 import type {
   BattleArena,
@@ -352,9 +354,26 @@ export default function BattleArenaSection() {
               {/* Tasks Checklist */}
               {selectedArena?.tasks && selectedArena.tasks.length > 0 && (
                 <View style={styles.detailSection}>
-                  <Text style={styles.detailSectionTitle}>ARENA TASKS</Text>
+                  <Text style={styles.detailSectionTitle}>ARENA TASKS (TAP TO COMPLETE)</Text>
                   {selectedArena.tasks.map((t) => (
-                    <View key={t.id} style={styles.taskItem}>
+                    <TouchableOpacity
+                      key={t.id}
+                      style={styles.taskItem}
+                      disabled={t.completed}
+                      onPress={() => {
+                        void (async () => {
+                          const res = await completeArenaTask(selectedArena.id, t.id);
+                          setArenas(res.arenas);
+                          setSelectedArena(res.arenas.find((a) => a.id === selectedArena.id) ?? selectedArena);
+                          showToast({
+                            title: res.ok ? 'Arena Task Completed! ⚔️' : 'Arena Sync Info',
+                            message: res.ok ? `Completed "${t.title}" (+${t.points} pts)` : res.message || 'Could not complete task',
+                            type: res.ok ? 'success' : 'warning',
+                            icon: 'check-circle',
+                          });
+                        })();
+                      }}
+                    >
                       <Ionicons
                         name={t.completed ? 'checkbox' : 'square-outline'}
                         size={18}
@@ -363,7 +382,7 @@ export default function BattleArenaSection() {
                       <Text style={[styles.taskItemText, t.completed && { textDecorationLine: 'line-through', color: '#64748B' }]}>
                         {t.title} (+{t.points} pts)
                       </Text>
-                    </View>
+                    </TouchableOpacity>
                   ))}
                 </View>
               )}
@@ -371,14 +390,30 @@ export default function BattleArenaSection() {
               {/* Habits Checklist */}
               {selectedArena?.habits && selectedArena.habits.length > 0 && (
                 <View style={styles.detailSection}>
-                  <Text style={styles.detailSectionTitle}>ARENA HABITS</Text>
+                  <Text style={styles.detailSectionTitle}>ARENA HABITS (TAP TO LOG TODAY)</Text>
                   {selectedArena.habits.map((h) => (
-                    <View key={h.id} style={styles.taskItem}>
+                    <TouchableOpacity
+                      key={h.id}
+                      style={styles.taskItem}
+                      onPress={() => {
+                        void (async () => {
+                          const res = await completeArenaHabit(selectedArena.id, h.id);
+                          setArenas(res.arenas);
+                          setSelectedArena(res.arenas.find((a) => a.id === selectedArena.id) ?? selectedArena);
+                          showToast({
+                            title: res.ok ? 'Arena Habit Logged! 🔥' : 'Arena Sync Info',
+                            message: res.ok ? `Logged "${h.title}" (+${h.points} pts)` : res.message || 'Could not log habit',
+                            type: res.ok ? 'success' : 'warning',
+                            icon: 'fire',
+                          });
+                        })();
+                      }}
+                    >
                       <MaterialCommunityIcons name="fire" size={18} color="#F59E0B" />
                       <Text style={styles.taskItemText}>
                         {h.title} ({h.completedDays || 0}/{h.targetDays || 7} days) · +{h.points} pts
                       </Text>
-                    </View>
+                    </TouchableOpacity>
                   ))}
                 </View>
               )}

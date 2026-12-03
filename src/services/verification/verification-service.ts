@@ -1,6 +1,7 @@
 import { getDatabase, generateUuid } from '../database/database';
 import { VerifierRecord, VerificationRequestRecord, VerificationStatus } from '../habits/habit-types';
 import { walletService } from '../wallet/wallet-service';
+import { syncEngine } from '../sync/sync-engine';
 
 export async function getVerifiers(): Promise<VerifierRecord[]> {
   const db = await getDatabase();
@@ -57,6 +58,8 @@ export async function addVerifier(input: {
       now
     );
   });
+
+  void syncEngine.syncNow();
 
   return {
     id,
@@ -135,6 +138,8 @@ export async function createVerificationRequest(input: {
       now
     );
   });
+
+  void syncEngine.syncNow();
 
   return {
     id,
@@ -274,4 +279,6 @@ export async function respondToVerificationRequest(
       now
     );
   });
+
+  void syncEngine.syncNow();
 }

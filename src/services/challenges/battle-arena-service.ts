@@ -99,7 +99,7 @@ export async function createBattleArena(params: {
   try {
     const [token, apiUrl] = await Promise.all([syncEngine.getAuthToken(), syncEngine.getApiUrl()]);
     if (token && apiUrl) {
-      await fetch(`${apiUrl}/api/challenges`, {
+      const res = await fetch(`${apiUrl}/api/challenges`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -107,18 +107,51 @@ export async function createBattleArena(params: {
         },
         body: JSON.stringify(newArena),
       });
+      if (res.ok) {
+        const created = (await res.json()) as { id?: string; challenge?: BattleArena } & Partial<BattleArena>;
+        const serverArena = created?.challenge ?? created;
+        if (serverArena?.id) {
+          newArena.id = serverArena.id;
+        }
+      }
     }
   } catch {
     // Non-fatal; persisted locally
   }
 
   const current = await getBattleArenas();
-  const updated = [newArena, ...current];
+  const updated = [newArena, ...current.filter((a) => a.id !== newArena.id)];
   await saveBattleArenas(updated);
   return newArena;
 }
 
-export async function joinArena(arenaId: string): Promise<BattleArena[]> {
+export async function joinArena(arenaId: string, bidAmount = 0): Promise<BattleArena[]> {
+  try {
+    const [token, apiUrl] = await Promise.all([syncEngine.getAuthToken(), syncEngine.getApiUrl()]);
+    if (token && apiUrl) {
+      if (bidAmount > 0) {
+        await fetch(`${apiUrl}/api/challenges/${arenaId}/bid`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ bidAmount }),
+        });
+      } else {
+        await fetch(`${apiUrl}/api/challenges/${arenaId}/start`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        });
+      }
+    }
+  } catch {
+    // Non-fatal local fallback
+  }
+
   const arenas = await getBattleArenas();
   const updated = arenas.map((a) => {
     if (a.id === arenaId) {
@@ -146,4 +179,81 @@ export async function joinArena(arenaId: string): Promise<BattleArena[]> {
 
   await saveBattleArenas(updated);
   return updated;
+}
+
+export async function completeArenaTask(
+  arenaId: string,
+  taskId: string
+): Promise<{ ok: boolean; arenas: BattleArena[]; message?: string }> {
+  try {
+    const [token, apiUrl] = await Promise.all([syncEngine.getAuthToken(), syncEngine.getApiUrl()]);
+    if (token && apiUrl) {
+      const res = await fetch(`${apiUrl}/api/challenges/${arenaId}/complete-task`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ taskId }),
+      });
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        return { ok: false, arenas: await getBattleArenas(), message: err.error || `HTTP ${res.status}` };
+      }
+    }
+  } catch {
+    // Offline fallback
+  }
+
+  const arenas = await getBattleArenas();
+  const updated = arenas.map((a) => {
+    if (a.id !== arenaId) return a;
+    return {
+      ...a,
+      tasks: (a.tasks || []).map((t) => (t.id === taskId ? { ...t, completed: true } : t)),
+    };
+  });
+  await saveBattleArenas(updated);
+  const refreshed = await getBattleArenas();
+  return { ok: true, arenas: refreshed };
+}
+
+export async function completeArenaHabit(
+  arenaId: string,
+  habitId: string
+): Promise<{ ok: boolean; arenas: BattleArena[]; message?: string }> {
+  const today = new Date().toISOString().split('T')[0];
+  try {
+    const [token, apiUrl] = await Promise.all([syncEngine.getAuthToken(), syncEngine.getApiUrl()]);
+    if (token && apiUrl) {
+      const res = await fetch(`${apiUrl}/api/challenges/${arenaId}/complete-habit`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ habitId, date: today, action: 'complete' }),
+      });
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        return { ok: false, arenas: await getBattleArenas(), message: err.error || `HTTP ${res.status}` };
+      }
+    }
+  } catch {
+    // Offline fallback
+  }
+
+  const arenas = await getBattleArenas();
+  const updated = arenas.map((a) => {
+    if (a.id !== arenaId) return a;
+    return {
+      ...a,
+      habits: (a.habits || []).map((h) =>
+        h.id === habitId ? { ...h, completedDays: (h.completedDays || 0) + 1 } : h
+      ),
+    };
+  });
+  await saveBattleArenas(updated);
+  const refreshed = await getBattleArenas();
+  return { ok: true, arenas: refreshed };
 }

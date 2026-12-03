@@ -19,6 +19,7 @@ import { useRouter } from 'expo-router';
 import { useNinjaBack } from '../../../hooks/use-ninja-back';
 import { useNinjaAlert } from '../../../context/ninja-alert-context';
 import { unifiedGamificationEngine } from '../../../services/gamification/unified-gamification-engine';
+import { syncEngine } from '../../../services/sync/sync-engine';
 import { walletService } from '../../../services/wallet/wallet-service';
 import type { PlayerRpgState, DomainMastery, NinjaBadge } from '../../../services/gamification/gamification-types';
 import type { WalletBalance } from '../../../services/wallet/wallet-types';
@@ -105,8 +106,11 @@ export default function NinjaProfileScreen() {
       const lv = player?.playerLevel || 1;
       const belt = player?.ninjaBelt || 'White Belt';
       const bosses = (player?.dailyDefeatedCount || 0) + (player?.weeklyDefeatedCount || 0);
+      const status = await syncEngine.getStatus();
+      const profileId = status.user?.id || ninjaTag;
+      const profileUrl = `https://neuroninja.vercel.app/p/${encodeURIComponent(profileId)}`;
       const res = await Share.share({
-        message: `🥷 ${name} (${belt} · Lv.${lv}) on NeuroNinja!\n⚔️ ${bosses} Bosses Slain | 🏅 ${badges.length} Badges\nJoin my Ninja Clan (${ninjaTag}): https://neuroninja.app/join/${ninjaTag}`,
+        message: `🥷 ${name} (${belt} · Lv.${lv}) on NeuroNinja!\n⚔️ ${bosses} Bosses Slain | 🏅 ${badges.length} Badges\nView my Shinobi Card (${ninjaTag}): ${profileUrl}`,
       });
       if (res.action === Share.sharedAction) {
         const pulse = await unifiedGamificationEngine.claimSocialShareReward();
