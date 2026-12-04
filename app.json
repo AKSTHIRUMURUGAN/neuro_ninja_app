@@ -3,6 +3,9 @@
     "name": "NeuroNinja",
     "slug": "neuro-ninja",
     "version": "1.0.2",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "neuroninja",
@@ -21,6 +24,7 @@
     },
     "android": {
       "package": "com.neuroninja.app",
+      "versionCode": 3,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#0F172A",
@@ -119,6 +123,7 @@
       ],
       "expo-asset",
       "./plugins/withNotificationIcons",
+      "./plugins/withNeuroNinjaNative",
       "@sentry/react-native",
       "@react-native-firebase/app",
       "@react-native-firebase/analytics",
