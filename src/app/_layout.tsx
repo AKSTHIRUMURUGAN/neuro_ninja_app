@@ -1,4 +1,4 @@
-import { DarkTheme, ThemeProvider, Stack, useRouter } from 'expo-router';
+import { DarkTheme, ThemeProvider, Stack, usePathname, useRouter } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as SplashScreen from 'expo-splash-screen';
 import * as Notifications from 'expo-notifications';
@@ -13,6 +13,9 @@ import { NinjaProvider } from '../context/ninja-context';
 import { NinjaAlertProvider } from '../context/ninja-alert-context';
 import { blockerEngine } from '../services/blocker/blocker-engine';
 import { NinjaAssistantOverlay } from '../components/voice/NinjaAssistantOverlay';
+import { Sentry, telemetry } from '../services/telemetry/telemetry-service';
+
+telemetry.init();
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -27,6 +30,13 @@ Notifications.setNotificationHandler({
 
 function RootNavigator() {
   const router = useRouter();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    if (pathname) {
+      telemetry.trackScreen(pathname);
+    }
+  }, [pathname]);
 
   useEffect(() => {
     // Hide Floating HUD overlay immediately inside NeuroNinja
@@ -120,7 +130,7 @@ function RootNavigator() {
   );
 }
 
-export default function RootLayout() {
+function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <NinjaProvider>
@@ -131,3 +141,5 @@ export default function RootLayout() {
     </GestureHandlerRootView>
   );
 }
+
+export default Sentry.wrap(RootLayout);

@@ -37,6 +37,7 @@ import {
 } from '../../../services/tasks/task-engine';
 import { parseTaskNaturalLanguage } from '../../../services/tasks/nlp-parser';
 import { useNinja } from '../../../context/ninja-context';
+import { telemetry } from '../../../services/telemetry/telemetry-service';
 
 type ViewMode = 'list' | 'kanban' | 'matrix' | 'stats';
 type ListFilter = 'inbox' | 'today' | 'upcoming' | 'completed' | string;
@@ -126,6 +127,10 @@ export default function TasksScreen() {
           ? listFilter
           : 'list_inbox',
       source: useNlp ? 'nlp' : source,
+    });
+    telemetry.trackEvent('task_created', {
+      source: useNlp ? 'nlp' : source,
+      priority: useNlp && parsed.priority ? parsed.priority : 'normal',
     });
 
     setQuickInput('');

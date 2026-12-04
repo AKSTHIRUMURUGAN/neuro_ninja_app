@@ -18,11 +18,8 @@ import { voiceService } from '../../services/voice/voice-service';
 import { findBestMatchingApp, normalizeVoiceTranscript } from '../../services/voice/voice-normalizer';
 import { voiceBridge } from '../../services/finance/native-finance-bridge';
 import { assistantController } from '../../services/voice/assistant-controller';
-import {
-  localLlmService,
-  type AiLanguageMode,
-  type NinjaVoiceIntent,
-} from '../../services/ai/local-llm-service';
+import { localLlmService, type AiLanguageMode, type NinjaVoiceIntent } from '../../services/ai/local-llm-service';
+import { telemetry } from '../../services/telemetry/telemetry-service';
 import {
   cancelPendingVoiceAction,
   confirmPendingVoiceAction,
@@ -238,6 +235,10 @@ export function NinjaAssistantOverlay() {
       let postSpeechRes: VoiceToolResult | null = null;
       if (intent.intent !== 'CHAT') {
         postSpeechRes = await executeVoiceAgentTool(intent);
+        telemetry.trackEvent('voice_command_executed', {
+          intent: intent.intent,
+          ok: postSpeechRes.ok,
+        });
         setToolResult(postSpeechRes);
         setReply(postSpeechRes.spokenReply);
         setStage('speaking');

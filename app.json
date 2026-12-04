@@ -117,7 +117,8 @@
         }
       ],
       "expo-asset",
-      "./plugins/withNotificationIcons"
+      "./plugins/withNotificationIcons",
+      "@sentry/react-native"
     ],
     "extra": {
       "eas": {

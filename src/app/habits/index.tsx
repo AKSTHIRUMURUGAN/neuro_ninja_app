@@ -38,6 +38,7 @@ import { getAlarms } from '../../services/alarms/alarm-engine';
 import { voiceService } from '../../services/voice/voice-service';
 import { normalizeVoiceTranscript } from '../../services/voice/voice-normalizer';
 import { useNinja } from '../../context/ninja-context';
+import { telemetry } from '../../services/telemetry/telemetry-service';
 import { useNinjaBack } from '../../hooks/use-ninja-back';
 import HabitCycleToggle from '../../components/habits/HabitCycleToggle';
 import HabitCalendarMatrix from '../../components/habits/HabitCalendarMatrix';
@@ -232,6 +233,7 @@ export default function HabitsScreen() {
       verifierEmail,
       schedule,
     });
+    telemetry.trackEvent('habit_created', { category: newCat, recurrence: recurrenceType });
 
     setNewTitle('');
     setNewDesc('');
