@@ -29,16 +29,25 @@ if (fs.existsSync(patchesDir) && fs.existsSync(blockerRoot)) {
   }
 }
 
-// Ensure llama.rn enables buildConfig for AGP 9+
+// Ensure llama.rn enables buildConfig for AGP 9+ and uses short CMake staging dir on Windows
 const llamaBuildGradle = path.join(__dirname, '..', 'node_modules', 'llama.rn', 'android', 'build.gradle');
 if (fs.existsSync(llamaBuildGradle)) {
-  const raw = fs.readFileSync(llamaBuildGradle, 'utf8');
+  let raw = fs.readFileSync(llamaBuildGradle, 'utf8');
+  let changed = false;
   if (!raw.includes('buildFeatures') && raw.includes('android {')) {
-    fs.writeFileSync(
-      llamaBuildGradle,
-      raw.replace('android {\n', 'android {\n  buildFeatures {\n    buildConfig true\n  }\n'),
-      'utf8'
-    );
+    raw = raw.replace('android {\n', 'android {\n  buildFeatures {\n    buildConfig true\n  }\n');
+    changed = true;
     console.log('[apply-patches] Enabled buildFeatures.buildConfig in llama.rn');
+  }
+  if (!raw.includes('C:/ll_cxx') && raw.includes('android {')) {
+    raw = raw.replace(
+      'android {\n',
+      "android {\n  if (System.getProperty('os.name').toLowerCase().contains('windows')) {\n    externalNativeBuild {\n      cmake {\n        buildStagingDirectory file(\"C:/ll_cxx\")\n      }\n    }\n  }\n"
+    );
+    changed = true;
+    console.log('[apply-patches] Set Windows buildStagingDirectory C:/ll_cxx in llama.rn');
+  }
+  if (changed) {
+    fs.writeFileSync(llamaBuildGradle, raw, 'utf8');
   }
 }
