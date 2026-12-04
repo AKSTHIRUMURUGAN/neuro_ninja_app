@@ -891,8 +891,12 @@ class ExpoAppBlockerModule : Module() {
     // ─────────────────────────────────────────────────────────────
 
     AsyncFunction("isNotificationListenerGranted") {
-      val enabledPackages = NotificationManagerCompat.getEnabledListenerPackages(context)
-      enabledPackages.contains(context.packageName)
+      if (NinjaNotificationListener.isConnected) return@AsyncFunction true
+      val enabledListeners = Settings.Secure.getString(
+        context.contentResolver,
+        "enabled_notification_listeners"
+      ) ?: ""
+      enabledListeners.contains("NinjaNotificationListener")
     }
 
     Function("openNotificationListenerSettings") {
