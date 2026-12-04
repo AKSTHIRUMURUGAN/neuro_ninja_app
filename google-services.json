@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "870019362463",
+    "project_id": "neuronninja-9f863",
+    "storage_bucket": "neuronninja-9f863.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:870019362463:android:5dc7405966a500b0b53caa",
+        "android_client_info": {
+          "package_name": "com.neuroninja.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "870019362463-f7f2qrr4jl868r2bdm0u1sgliv4tejs5.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCrPyXqkKqIbAC1jzEG_P1O7-jg7s2L_s8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "870019362463-f7f2qrr4jl868r2bdm0u1sgliv4tejs5.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
