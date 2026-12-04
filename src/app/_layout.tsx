@@ -15,6 +15,7 @@ import { blockerEngine } from '../services/blocker/blocker-engine';
 import { NinjaAssistantOverlay } from '../components/voice/NinjaAssistantOverlay';
 import { Sentry, telemetry } from '../services/telemetry/telemetry-service';
 import { fcmService } from '../services/telemetry/fcm-service';
+import { RootErrorBoundary } from '../components/telemetry/RootErrorBoundary';
 
 telemetry.init();
 
@@ -135,11 +136,13 @@ function RootNavigator() {
 function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <NinjaProvider>
-        <NinjaAlertProvider>
-          <RootNavigator />
-        </NinjaAlertProvider>
-      </NinjaProvider>
+      <RootErrorBoundary>
+        <NinjaProvider>
+          <NinjaAlertProvider>
+            <RootNavigator />
+          </NinjaAlertProvider>
+        </NinjaProvider>
+      </RootErrorBoundary>
     </GestureHandlerRootView>
   );
 }

@@ -5,6 +5,9 @@ export interface TelemetryRemoteConfig {
   posthog_enabled: boolean;
   sentry_traces_sample_rate: number;
   voice_stt_default_mode: 'hybrid_best' | 'strict_offline';
+  onboarding_variant: 'control' | 'quick_permissions';
+  focus_default_minutes: number;
+  guardian_nudge_variant: 'standard' | 'streak_risk';
 }
 
 const DEFAULTS: TelemetryRemoteConfig = {
@@ -12,6 +15,9 @@ const DEFAULTS: TelemetryRemoteConfig = {
   posthog_enabled: true,
   sentry_traces_sample_rate: 0.1,
   voice_stt_default_mode: 'hybrid_best',
+  onboarding_variant: 'control',
+  focus_default_minutes: 25,
+  guardian_nudge_variant: 'standard',
 };
 
 const CACHE_KEY = '@nn_remote_config_v1';
@@ -22,6 +28,10 @@ class RemoteConfigService {
 
   getConfig(): TelemetryRemoteConfig {
     return this.current;
+  }
+
+  getExperimentVariant<K extends keyof TelemetryRemoteConfig>(key: K): TelemetryRemoteConfig[K] {
+    return this.current[key];
   }
 
   async init(): Promise<TelemetryRemoteConfig> {
@@ -35,7 +45,7 @@ class RemoteConfigService {
       }
     } catch {}
 
-    // Optional Firebase Remote Config (Spark Free Plan) when native module is linked
+    // Firebase Remote Config + A/B Testing (Spark Free Plan)
     try {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const rcMod = require('@react-native-firebase/remote-config');
@@ -55,6 +65,18 @@ class RemoteConfigService {
             rc.getValue('voice_stt_default_mode').asString() === 'strict_offline'
               ? 'strict_offline'
               : 'hybrid_best',
+          onboarding_variant:
+            rc.getValue('onboarding_variant').asString() === 'quick_permissions'
+              ? 'quick_permissions'
+              : 'control',
+          focus_default_minutes: Math.max(
+            5,
+            Math.min(120, rc.getValue('focus_default_minutes').asNumber() || 25)
+          ),
+          guardian_nudge_variant:
+            rc.getValue('guardian_nudge_variant').asString() === 'streak_risk'
+              ? 'streak_risk'
+              : 'standard',
         };
         await AsyncStorage.setItem(CACHE_KEY, JSON.stringify(this.current));
       }

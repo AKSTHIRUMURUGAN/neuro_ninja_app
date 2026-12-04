@@ -23,6 +23,7 @@ import { launchApplication } from '../../services/launcher/launcher-service';
 import { sanitizeDopamineAlert } from '../../services/notifications/notification-firewall';
 import { AppIcon } from '../../components/ui/app-icon';
 import { useNinjaBack } from '../../hooks/use-ninja-back';
+import { telemetry } from '../../services/telemetry/telemetry-service';
 import {
   groupNotificationsByApp,
   deduplicateNotifications,
@@ -82,6 +83,9 @@ export default function NotificationIntelligenceScreen() {
       setPostNotifGranted(canPost);
       setIsListenerGranted(status.granted);
       setIsListenerConnected(status.connected);
+      telemetry.setUserProperties({
+        has_notif_filter: status.granted && status.connected && isFiltering,
+      });
       if (!status.granted && !permPromptDismissed) {
         setShowPermModal(true);
       } else if (status.granted) {

@@ -16,6 +16,7 @@ import { FocusAudioPlayer } from '../../components/focus-audio-player';
 import { YouTubeStudyPortal } from '../../components/youtube-study-portal';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
 import { deepWorkEngine } from '../../services/focus/deep-work-engine';
+import { telemetry } from '../../services/telemetry/telemetry-service';
 import {
   FluidRadialTimer,
   type ClockFace,
@@ -223,6 +224,10 @@ export default function PomodoroFocusScreen() {
       });
 
       setCurrentSessionId(session.id);
+      telemetry.trackEvent('focus_started', {
+        minutes: Math.round(totalSeconds / 60),
+        preset: selectedPreset,
+      });
     } catch (e) {
       console.warn('[Pomodoro] start session error:', e);
     }

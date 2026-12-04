@@ -32,6 +32,12 @@ class FcmService {
         telemetry.trackEvent('fcm_token_registered', { platform: Platform.OS });
       }
 
+      // Subscribe to free FCM broadcast topics for Firebase Messaging console
+      void messaging.subscribeToTopic('all_users').catch(() => {});
+      if (Platform.OS === 'android') {
+        void messaging.subscribeToTopic('android_users').catch(() => {});
+      }
+
       messaging.onTokenRefresh((nextToken: string) => {
         this.cachedToken = nextToken;
         void AsyncStorage.setItem(FCM_TOKEN_KEY, nextToken);

@@ -20,6 +20,7 @@ import { NinjaPalette } from '../constants/theme';
 import { blockerEngine } from '../services/blocker/blocker-engine';
 import { BrandLogo } from '../components/ui/brand-logo';
 import { ProminentDisclosureModal } from '../components/ProminentDisclosureModal';
+import { telemetry } from '../services/telemetry/telemetry-service';
 
 export default function OnboardingScreen() {
   const router = useRouter();
@@ -100,6 +101,8 @@ export default function OnboardingScreen() {
       await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     } catch {}
     await completeOnboarding();
+    telemetry.trackEvent('onboarding_completed', { platform: Platform.OS });
+    telemetry.setUserProperties({ onboarding_completed: true });
     router.replace('/(tabs)' as any);
   };
 

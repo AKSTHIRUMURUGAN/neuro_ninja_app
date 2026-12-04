@@ -212,6 +212,7 @@ export function NinjaAssistantOverlay() {
         } catch {}
       }
 
+      const voiceTrace = await telemetry.startTrace('voice_stt_to_intent');
       const intent = await localLlmService.parseVoiceCommand(spoken, {
         languageMode: aiLang,
         appNames,
@@ -225,6 +226,7 @@ export function NinjaAssistantOverlay() {
           enqueueSpeech(sentence);
         },
       });
+      await voiceTrace.stop();
 
       if (!activeSessionRef.current || bargedInRef.current) {
         stopBargeIn();

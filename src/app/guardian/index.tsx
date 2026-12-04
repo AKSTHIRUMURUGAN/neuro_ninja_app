@@ -21,6 +21,7 @@ import { blockerEngine } from '../../services/blocker/blocker-engine';
 import { useNinja } from '../../context/ninja-context';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
 import { TOP_10_DNS_PRESETS, type DnsPreset } from '../../constants/dns-presets';
+import { telemetry } from '../../services/telemetry/telemetry-service';
 import type { GuardianStats } from 'expo-app-blocker';
 
 export default function SafeInternetGuardianScreen() {
@@ -138,6 +139,8 @@ export default function SafeInternetGuardianScreen() {
           const started = await blockerEngine.startGuardianVpn();
           if (started) {
             setIsVpnActive(true);
+            telemetry.trackEvent('guardian_vpn_toggled', { enabled: true });
+            telemetry.setUserProperties({ has_vpn_shield: true });
             showToast({
               title: 'Shield Activated',
               message: `DNS firewall routing via ${selectedPreset.name} (${selectedPreset.primaryIp}).`,

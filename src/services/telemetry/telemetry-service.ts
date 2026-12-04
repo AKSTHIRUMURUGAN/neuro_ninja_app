@@ -43,12 +43,29 @@ interface FirebaseAnalyticsLike {
   logEvent: (name: string, params?: Record<string, unknown>) => Promise<void>;
   logScreenView: (params: { screen_name: string; screen_class?: string }) => Promise<void>;
   setUserId: (id: string | null) => Promise<void>;
+  setUserProperties: (properties: Record<string, string | null>) => Promise<void>;
 }
 
 interface FirebaseCrashlyticsLike {
   recordError: (err: Error, jsErrorName?: string) => void;
   setUserId: (id: string) => Promise<void>;
+  setAttribute: (name: string, value: string) => Promise<void>;
+  setAttributes: (attributes: Record<string, string>) => Promise<void>;
   log: (message: string) => void;
+}
+
+interface FirebasePerfTraceLike {
+  putAttribute: (attribute: string, value: string) => void;
+  putMetric: (metricName: string, value: number) => void;
+  stop: () => Promise<void>;
+}
+
+interface FirebasePerfLike {
+  startTrace: (identifier: string) => Promise<FirebasePerfTraceLike>;
+}
+
+export interface ActivePerfTrace {
+  stop: (metrics?: Record<string, number>) => Promise<void>;
 }
 
 class TelemetryService {
@@ -77,6 +94,16 @@ class TelemetryService {
     }
   }
 
+  private getFirebasePerf(): FirebasePerfLike | null {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const mod = require('@react-native-firebase/perf');
+      return typeof mod?.default === 'function' ? (mod.default() as FirebasePerfLike) : null;
+    } catch {
+      return null;
+    }
+  }
+
   init(): void {
     if (this.initialized) return;
     this.initialized = true;
@@ -97,6 +124,13 @@ class TelemetryService {
         replaysOnErrorSampleRate: 0,
         enableAutoSessionTracking: true,
         attachStacktrace: true,
+        ignoreErrors: [
+          'Network request failed',
+          'AbortError',
+          'User cancelled',
+          'Cancelled',
+          'Timeout',
+        ],
         beforeSend(event) {
           if (event.user) {
             delete event.user.email;
@@ -138,6 +172,72 @@ class TelemetryService {
     void this.getFirebaseCrashlytics()?.setUserId(anonymousId).catch(() => {});
   }
 
+  setUserProperties(props: Record<string, string | boolean | number>): void {
+    const cfg = remoteConfigService.getConfig();
+    if (!cfg.telemetry_enabled) return;
+
+    const strProps: Record<string, string> = {};
+    for (const [k, v] of Object.entries(props)) {
+      if (!SENSITIVE_KEYS.has(k.toLowerCase())) {
+        strProps[k] = String(v).slice(0, 36);
+      }
+    }
+
+    void this.getFirebaseAnalytics()?.setUserProperties(strProps).catch(() => {});
+    void this.getFirebaseCrashlytics()?.setAttributes(strProps).catch(() => {});
+    if (this.posthog && cfg.posthog_enabled) {
+      this.posthog.capture('$set', { $set: strProps });
+    }
+    if (this.sentryEnabled) {
+      Sentry.setTags(strProps);
+    }
+  }
+
+  getFeatureFlag(flagKey: string, fallback: string | boolean = false): string | boolean {
+    if (this.posthog) {
+      const val = this.posthog.getFeatureFlag(flagKey);
+      if (val !== undefined && val !== null) return val as string | boolean;
+    }
+    const rc = remoteConfigService.getConfig() as unknown as Record<string, unknown>;
+    if (flagKey in rc && rc[flagKey] !== undefined) {
+      return rc[flagKey] as string | boolean;
+    }
+    return fallback;
+  }
+
+  async startTrace(
+    name: string,
+    attributes?: Record<string, string>
+  ): Promise<ActivePerfTrace> {
+    const perf = this.getFirebasePerf();
+    let fbTrace: FirebasePerfTraceLike | null = null;
+    if (perf) {
+      try {
+        fbTrace = await perf.startTrace(name);
+        if (attributes) {
+          for (const [k, v] of Object.entries(attributes)) {
+            fbTrace.putAttribute(k, String(v).slice(0, 40));
+          }
+        }
+      } catch {
+        fbTrace = null;
+      }
+    }
+    return {
+      stop: async (metrics?: Record<string, number>) => {
+        if (!fbTrace) return;
+        try {
+          if (metrics) {
+            for (const [k, v] of Object.entries(metrics)) {
+              fbTrace.putMetric(k, Math.round(v));
+            }
+          }
+          await fbTrace.stop();
+        } catch {}
+      },
+    };
+  }
+
   trackScreen(pathname: string): void {
     const clean = (pathname || '/').split('?')[0];
     if (!clean || clean === this.lastScreen) return;
@@ -149,6 +249,7 @@ class TelemetryService {
     if (this.sentryEnabled) {
       Sentry.addBreadcrumb({ category: 'navigation', message: clean, level: 'info' });
     }
+    void this.getFirebaseCrashlytics()?.setAttribute('screen', clean).catch(() => {});
     if (this.posthog && cfg.posthog_enabled) {
       this.posthog.screen(clean);
     }
@@ -178,7 +279,13 @@ class TelemetryService {
     if (this.sentryEnabled) {
       Sentry.captureException(err, { extra: safeCtx });
     }
-    this.getFirebaseCrashlytics()?.recordError(err);
+    const crashlytics = this.getFirebaseCrashlytics();
+    if (crashlytics) {
+      if (safeCtx.subsystem) {
+        crashlytics.log(`subsystem=${String(safeCtx.subsystem)}`);
+      }
+      crashlytics.recordError(err);
+    }
   }
 }
 
