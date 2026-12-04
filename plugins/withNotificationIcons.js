@@ -44,12 +44,19 @@ module.exports = function withNotificationIcons(config) {
     'android',
     async (cfg) => {
       const projectRoot = cfg.modRequest.projectRoot;
-      const srcLogo = path.join(projectRoot, 'assets', 'images', 'logo.png');
       const dstDir = path.join(cfg.modRequest.platformProjectRoot, 'app', 'src', 'main', 'res', 'drawable-xxhdpi');
+      fs.mkdirSync(dstDir, { recursive: true });
+
+      const srcLogo = path.join(projectRoot, 'assets', 'images', 'logo.png');
       const dstLogo = path.join(dstDir, 'ic_notification_logo_color.png');
       if (fs.existsSync(srcLogo)) {
-        fs.mkdirSync(dstDir, { recursive: true });
         fs.copyFileSync(srcLogo, dstLogo);
+      }
+
+      const srcSmall = path.join(projectRoot, 'assets', 'images', 'notification_icon.png');
+      const dstSmall = path.join(dstDir, 'ic_notification_ninja.png');
+      if (fs.existsSync(srcSmall)) {
+        fs.copyFileSync(srcSmall, dstSmall);
       }
       return cfg;
     },

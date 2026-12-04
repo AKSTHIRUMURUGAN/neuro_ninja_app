@@ -83,6 +83,17 @@ module.exports = function withNeuroNinjaNative(config) {
         }
       }
 
+      const srcLibsDir = path.join(projectRoot, 'native-android', 'libs');
+      const dstLibsDir = path.join(androidRoot, 'app', 'libs');
+      if (fs.existsSync(srcLibsDir)) {
+        fs.mkdirSync(dstLibsDir, { recursive: true });
+        for (const file of fs.readdirSync(srcLibsDir)) {
+          if (file.endsWith('.aar') || file.endsWith('.jar')) {
+            fs.copyFileSync(path.join(srcLibsDir, file), path.join(dstLibsDir, file));
+          }
+        }
+      }
+
       const proguardPath = path.join(androidRoot, 'app', 'proguard-rules.pro');
       if (fs.existsSync(proguardPath)) {
         const current = fs.readFileSync(proguardPath, 'utf8');
@@ -120,10 +131,24 @@ module.exports = function withNeuroNinjaNative(config) {
     let contents = cfg.modResults.contents;
 
     const mlkitDep = 'implementation("com.google.mlkit:text-recognition:16.0.1")';
+    const onnxDep = 'implementation("com.microsoft.onnxruntime:onnxruntime-android:1.19.2")';
+    const sherpaDep = 'implementation(files("libs/sherpa-onnx.aar"))';
     if (!contents.includes('com.google.mlkit:text-recognition')) {
       contents = contents.replace(
         'implementation("com.facebook.react:react-android")',
         `implementation("com.facebook.react:react-android")\n    ${mlkitDep}`
+      );
+    }
+    if (!contents.includes('com.microsoft.onnxruntime:onnxruntime-android')) {
+      contents = contents.replace(
+        'implementation("com.facebook.react:react-android")',
+        `implementation("com.facebook.react:react-android")\n    ${onnxDep}`
+      );
+    }
+    if (!contents.includes('libs/sherpa-onnx.aar')) {
+      contents = contents.replace(
+        'implementation("com.facebook.react:react-android")',
+        `implementation("com.facebook.react:react-android")\n    ${sherpaDep}`
       );
     }
 
