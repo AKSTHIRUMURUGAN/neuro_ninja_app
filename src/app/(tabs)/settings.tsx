@@ -11,6 +11,7 @@ import {
   TextInput,
   Keyboard,
   Linking,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
@@ -378,7 +379,16 @@ export default function SettingsScreen() {
                 {!androidDetails?.usageStats && (
                   <TouchableOpacity
                     style={styles.actionBtn}
-                    onPress={() => blockerEngine.openUsageStatsSettings()}
+                    onPress={() => {
+                      Alert.alert(
+                        'Usage Access Disclosure',
+                        'NeuroNinja uses Android Usage Access solely on-device to measure app screen time and enforce your personal app timers and quotas. App usage records are never sold.',
+                        [
+                          { text: 'Not Now', style: 'cancel' },
+                          { text: 'Continue to Settings', onPress: () => blockerEngine.openUsageStatsSettings() },
+                        ]
+                      );
+                    }}
                   >
                     <Text style={styles.actionBtnText}>Grant</Text>
                   </TouchableOpacity>
@@ -401,7 +411,16 @@ export default function SettingsScreen() {
                 {!androidDetails?.notificationListener && (
                   <TouchableOpacity
                     style={[styles.actionBtn, { borderColor: '#EC4899', backgroundColor: 'rgba(236, 72, 153, 0.15)' }]}
-                    onPress={() => blockerEngine.openNotificationListenerSettings()}
+                    onPress={() => {
+                      Alert.alert(
+                        'Notification Access Disclosure',
+                        'NeuroNinja uses Android Notification Access locally on-device to hold distracting alerts in your quiet vault. Notification text is never uploaded or sold.',
+                        [
+                          { text: 'Not Now', style: 'cancel' },
+                          { text: 'Continue to Settings', onPress: () => blockerEngine.openNotificationListenerSettings() },
+                        ]
+                      );
+                    }}
                   >
                     <Text style={[styles.actionBtnText, { color: '#EC4899' }]}>Enable</Text>
                   </TouchableOpacity>
@@ -1224,7 +1243,7 @@ export default function SettingsScreen() {
           {/* Accessibility Service Status & 2-Second Filter Intimation */}
           <TouchableOpacity
             style={[styles.actionRow, { borderBottomWidth: 0, marginTop: 8 }]}
-            onPress={() => blockerEngine.openAccessibilitySettings()}
+            onPress={() => setShowDisclosureModal(true)}
           >
             <MaterialCommunityIcons
               name={accessibilityRunning ? 'check-decagram' : 'gesture-swipe-vertical'}

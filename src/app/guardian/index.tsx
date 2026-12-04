@@ -16,6 +16,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import * as Clipboard from 'expo-clipboard';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { blockerEngine } from '../../services/blocker/blocker-engine';
 import { useNinja } from '../../context/ninja-context';
@@ -55,6 +56,8 @@ export default function SafeInternetGuardianScreen() {
 
   // Custom lists modal
   const [showListModal, setShowListModal] = useState<boolean>(false);
+  const [showVpnDisclosure, setShowVpnDisclosure] = useState<boolean>(false);
+  const [vpnConsentAccepted, setVpnConsentAccepted] = useState<boolean>(false);
   const [listType, setListType] = useState<'block' | 'allow'>('block');
   const [domainInput, setDomainInput] = useState<string>('');
   const [customBlocked, setCustomBlocked] = useState<string[]>([]);
@@ -121,44 +124,61 @@ export default function SafeInternetGuardianScreen() {
     };
   }, []);
 
+  useEffect(() => {
+    void AsyncStorage.getItem('@nn_vpn_disclosure_v1').then((v) => {
+      if (v === '1') setVpnConsentAccepted(true);
+    });
+  }, []);
+
+  const activateVpnAfterConsent = async () => {
+    const prepared = await blockerEngine.prepareGuardianVpn();
+    if (prepared) {
+      const started = await blockerEngine.startGuardianVpn();
+      if (started) {
+        setIsVpnActive(true);
+        telemetry.trackEvent('guardian_vpn_toggled', { enabled: true });
+        telemetry.setUserProperties({ has_vpn_shield: true });
+        showToast({
+          title: 'Shield Activated',
+          message: `DNS firewall routing via ${selectedPreset.name} (${selectedPreset.primaryIp}).`,
+          type: 'success',
+          icon: 'shield-check',
+        });
+      }
+    } else {
+      awaitingVpnAuthRef.current = true;
+      showToast({
+        title: 'Tap OK to Allow VPN',
+        message: 'Safe Internet will start automatically once you approve the Android dialog.',
+        type: 'info',
+        icon: 'shield-lock-outline',
+      });
+    }
+    await refreshState();
+  };
+
   const handleToggleVpn = async () => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     try {
       if (isVpnActive) {
         await blockerEngine.stopGuardianVpn();
         setIsVpnActive(false);
+        telemetry.trackEvent('guardian_vpn_toggled', { enabled: false });
+        telemetry.setUserProperties({ has_vpn_shield: false });
         showToast({
           title: 'Shield Offline',
           message: 'Safe Internet DNS Firewall is paused.',
           type: 'info',
           icon: 'shield-outline',
         });
+        await refreshState();
       } else {
-        const prepared = await blockerEngine.prepareGuardianVpn();
-        if (prepared) {
-          const started = await blockerEngine.startGuardianVpn();
-          if (started) {
-            setIsVpnActive(true);
-            telemetry.trackEvent('guardian_vpn_toggled', { enabled: true });
-            telemetry.setUserProperties({ has_vpn_shield: true });
-            showToast({
-              title: 'Shield Activated',
-              message: `DNS firewall routing via ${selectedPreset.name} (${selectedPreset.primaryIp}).`,
-              type: 'success',
-              icon: 'shield-check',
-            });
-          }
-        } else {
-          awaitingVpnAuthRef.current = true;
-          showToast({
-            title: 'Tap OK to Allow VPN',
-            message: 'Safe Internet will start automatically once you approve the Android dialog.',
-            type: 'info',
-            icon: 'shield-lock-outline',
-          });
+        if (!vpnConsentAccepted) {
+          setShowVpnDisclosure(true);
+          return;
         }
+        await activateVpnAfterConsent();
       }
-      await refreshState();
     } catch (e) {
       console.warn('[SafeInternetGuardian] toggle error:', e);
     }
@@ -671,6 +691,41 @@ export default function SafeInternetGuardianScreen() {
                 ))
               )}
             </ScrollView>
+          </View>
+        </View>
+      </Modal>
+      {/* VPN Prominent Disclosure Modal (Google Play VpnService Policy) */}
+      <Modal
+        visible={showVpnDisclosure}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowVpnDisclosure(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalBox}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Safe Internet VPN Disclosure</Text>
+              <TouchableOpacity onPress={() => setShowVpnDisclosure(false)}>
+                <Ionicons name="close-circle" size={22} color="#94A3B8" />
+              </TouchableOpacity>
+            </View>
+            <Text style={{ color: '#CBD5E1', fontSize: 13, lineHeight: 19, marginBottom: 12 }}>
+              NeuroNinja uses Android&apos;s local <Text style={{ fontWeight: '800', color: '#00E699' }}>VpnService</Text> exclusively on your device to filter DNS requests for Safe Internet &amp; Parental Controls.
+              {'\n\n'}• No remote VPN proxy server is used.
+              {'\n'}• Browsing history and DNS queries are never uploaded, sold, or shared.
+              {'\n'}• You can disable protection at any time.
+            </Text>
+            <TouchableOpacity
+              style={[styles.toggleBtn, styles.toggleBtnInactive, { marginTop: 4 }]}
+              onPress={() => {
+                setVpnConsentAccepted(true);
+                setShowVpnDisclosure(false);
+                void AsyncStorage.setItem('@nn_vpn_disclosure_v1', '1');
+                void activateVpnAfterConsent();
+              }}
+            >
+              <Text style={[styles.toggleBtnText, { color: '#070A11' }]}>Agree &amp; Activate Shield</Text>
+            </TouchableOpacity>
           </View>
         </View>
       </Modal>

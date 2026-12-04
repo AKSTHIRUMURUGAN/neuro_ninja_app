@@ -331,7 +331,7 @@ export default function StatsScreen() {
             <TouchableOpacity
               style={{ flex: 1, alignItems: 'center' }}
               disabled={notifListenerGranted}
-              onPress={() => blockerEngine.openNotificationListenerSettings()}
+              onPress={() => router.push('/notifications' as any)}
             >
               <Text style={{ color: '#F8FAFC', fontSize: 22, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
                 {activeDay?.notificationsCount ?? 0}

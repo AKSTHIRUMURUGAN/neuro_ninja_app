@@ -7,6 +7,7 @@ import {
   Platform,
   ScrollView,
   Image,
+  Alert,
   AppState,
   type AppStateStatus,
 } from 'react-native';
@@ -256,7 +257,16 @@ export default function OnboardingScreen() {
                 {!usageStatsGranted ? (
                   <TouchableOpacity
                     style={styles.grantButton}
-                    onPress={() => blockerEngine.openUsageStatsSettings()}
+                    onPress={() => {
+                      Alert.alert(
+                        'Usage Access Disclosure',
+                        'NeuroNinja uses Usage Access locally on-device to measure screen time and enforce your app limits. Your app usage is never sold.',
+                        [
+                          { text: 'Not Now', style: 'cancel' },
+                          { text: 'Continue to Settings', onPress: () => blockerEngine.openUsageStatsSettings() },
+                        ]
+                      );
+                    }}
                   >
                     <Text style={styles.grantButtonText}>Enable</Text>
                   </TouchableOpacity>
@@ -285,7 +295,16 @@ export default function OnboardingScreen() {
                 {!notificationListenerGranted ? (
                   <TouchableOpacity
                     style={[styles.grantButton, { borderColor: '#EC4899' }]}
-                    onPress={() => blockerEngine.openNotificationListenerSettings()}
+                    onPress={() => {
+                      Alert.alert(
+                        'Notification Access Disclosure',
+                        'NeuroNinja uses Notification Access locally on-device to silence and hold distracting notifications. Notification content never leaves your device.',
+                        [
+                          { text: 'Not Now', style: 'cancel' },
+                          { text: 'Continue to Settings', onPress: () => blockerEngine.openNotificationListenerSettings() },
+                        ]
+                      );
+                    }}
                   >
                     <Text style={[styles.grantButtonText, { color: '#EC4899' }]}>Enable</Text>
                   </TouchableOpacity>
