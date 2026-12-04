@@ -14,6 +14,7 @@ import { NinjaAlertProvider } from '../context/ninja-alert-context';
 import { blockerEngine } from '../services/blocker/blocker-engine';
 import { NinjaAssistantOverlay } from '../components/voice/NinjaAssistantOverlay';
 import { Sentry, telemetry } from '../services/telemetry/telemetry-service';
+import { fcmService } from '../services/telemetry/fcm-service';
 
 telemetry.init();
 
@@ -42,6 +43,7 @@ function RootNavigator() {
     // Hide Floating HUD overlay immediately inside NeuroNinja
     hideFloatingHud();
     void syncAllActiveReminders();
+    void fcmService.init();
 
     const appStateSub = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active') {

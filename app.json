@@ -21,6 +21,7 @@
     },
     "android": {
       "package": "com.neuroninja.app",
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#0F172A",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -118,7 +119,12 @@
       ],
       "expo-asset",
       "./plugins/withNotificationIcons",
-      "@sentry/react-native"
+      "@sentry/react-native",
+      "@react-native-firebase/app",
+      "@react-native-firebase/analytics",
+      "@react-native-firebase/crashlytics",
+      "@react-native-firebase/perf",
+      "@react-native-firebase/messaging"
     ],
     "extra": {
       "eas": {
