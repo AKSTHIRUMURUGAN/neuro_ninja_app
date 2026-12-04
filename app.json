@@ -18,13 +18,23 @@
       "entitlements": {
         "com.apple.developer.family-controls": true,
         "com.apple.security.application-groups": [
+          "group.com.neuroninja.app.blocker",
           "group.com.neuroninja.app.blocker"
+        ]
+      },
+      "privacyManifests": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1"
+            ]
+          }
         ]
       }
     },
     "android": {
       "package": "com.neuroninja.app",
-      "versionCode": 3,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#0F172A",
@@ -46,7 +56,35 @@
         "READ_CALENDAR",
         "WRITE_CALENDAR",
         "READ_CONTACTS",
-        "RECORD_AUDIO"
+        "RECORD_AUDIO",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_CALENDAR",
+        "android.permission.WRITE_CALENDAR",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+        "QUERY_ALL_PACKAGES",
+        "PACKAGE_USAGE_STATS",
+        "SYSTEM_ALERT_WINDOW",
+        "FOREGROUND_SERVICE",
+        "POST_NOTIFICATIONS",
+        "SCHEDULE_EXACT_ALARM",
+        "USE_FULL_SCREEN_INTENT",
+        "WAKE_LOCK",
+        "CAMERA",
+        "ACTIVITY_RECOGNITION",
+        "READ_CALENDAR",
+        "WRITE_CALENDAR",
+        "READ_CONTACTS",
+        "RECORD_AUDIO",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_CALENDAR",
+        "android.permission.WRITE_CALENDAR",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
       ]
     },
     "web": {
@@ -129,7 +167,10 @@
       "@react-native-firebase/analytics",
       "@react-native-firebase/crashlytics",
       "@react-native-firebase/perf",
-      "@react-native-firebase/messaging"
+      "@react-native-firebase/messaging",
+      "expo-image",
+      "expo-status-bar",
+      "expo-web-browser"
     ],
     "extra": {
       "eas": {
@@ -138,8 +179,8 @@
             "ios": {
               "appExtensions": [
                 {
-                  "targetName": "DeviceActivityMonitor",
                   "bundleIdentifier": "com.neuroninja.app.DeviceActivityMonitor",
+                  "targetName": "DeviceActivityMonitor",
                   "entitlements": {
                     "com.apple.developer.family-controls": true,
                     "com.apple.security.application-groups": [
@@ -148,8 +189,8 @@
                   }
                 },
                 {
-                  "targetName": "ShieldAction",
                   "bundleIdentifier": "com.neuroninja.app.ShieldAction",
+                  "targetName": "ShieldAction",
                   "entitlements": {
                     "com.apple.developer.family-controls": true,
                     "com.apple.security.application-groups": [
@@ -158,8 +199,38 @@
                   }
                 },
                 {
-                  "targetName": "ShieldConfiguration",
                   "bundleIdentifier": "com.neuroninja.app.ShieldConfiguration",
+                  "targetName": "ShieldConfiguration",
+                  "entitlements": {
+                    "com.apple.developer.family-controls": true,
+                    "com.apple.security.application-groups": [
+                      "group.com.neuroninja.app.blocker"
+                    ]
+                  }
+                },
+                {
+                  "bundleIdentifier": "com.neuroninja.app.DeviceActivityMonitor",
+                  "targetName": "DeviceActivityMonitor",
+                  "entitlements": {
+                    "com.apple.developer.family-controls": true,
+                    "com.apple.security.application-groups": [
+                      "group.com.neuroninja.app.blocker"
+                    ]
+                  }
+                },
+                {
+                  "bundleIdentifier": "com.neuroninja.app.ShieldAction",
+                  "targetName": "ShieldAction",
+                  "entitlements": {
+                    "com.apple.developer.family-controls": true,
+                    "com.apple.security.application-groups": [
+                      "group.com.neuroninja.app.blocker"
+                    ]
+                  }
+                },
+                {
+                  "bundleIdentifier": "com.neuroninja.app.ShieldConfiguration",
+                  "targetName": "ShieldConfiguration",
                   "entitlements": {
                     "com.apple.developer.family-controls": true,
                     "com.apple.security.application-groups": [
@@ -170,12 +241,22 @@
               ]
             }
           }
+        },
+        "projectId": "1b61dada-649b-471b-8370-5968c99fa226"
+      },
+      "router": {
+        "asyncRoutes": {
+          "web": true
         }
       }
     },
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "owner": "aksthirumurugan",
+    "updates": {
+      "url": "https://u.expo.dev/1b61dada-649b-471b-8370-5968c99fa226"
     }
   }
 }
