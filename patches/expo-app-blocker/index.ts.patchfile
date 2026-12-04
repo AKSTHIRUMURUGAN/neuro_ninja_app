@@ -732,6 +732,18 @@ export function rebindNotificationListener(): boolean {
   }
 }
 
+export function refreshConsolidatedNotification(): boolean {
+  if (Platform.OS !== "android") return false;
+  try {
+    if (typeof NativeModule.refreshConsolidatedNotification === "function") {
+      return Boolean(NativeModule.refreshConsolidatedNotification());
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 export function openNotificationListenerSettings(): boolean {
   if (Platform.OS !== "android") return false;
   try {

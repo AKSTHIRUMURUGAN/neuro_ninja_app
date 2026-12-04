@@ -512,6 +512,10 @@ class BlockerEngine {
     return ExpoAppBlocker.rebindNotificationListener();
   }
 
+  public refreshConsolidatedNotification(): boolean {
+    return ExpoAppBlocker.refreshConsolidatedNotification();
+  }
+
   public openNotificationListenerSettings(): boolean {
     return ExpoAppBlocker.openNotificationListenerSettings();
   }

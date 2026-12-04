@@ -7,6 +7,7 @@ import {
   ScrollView,
   Switch,
   Platform,
+  PermissionsAndroid,
   AppState,
   Modal,
   TextInput,
@@ -46,6 +47,7 @@ export default function NotificationIntelligenceScreen() {
   // Native Service State
   const [isListenerGranted, setIsListenerGranted] = useState<boolean>(true);
   const [isListenerConnected, setIsListenerConnected] = useState<boolean>(true);
+  const [postNotifGranted, setPostNotifGranted] = useState<boolean>(true);
   const [showPermModal, setShowPermModal] = useState<boolean>(false);
   const [permPromptDismissed, setPermPromptDismissed] = useState<boolean>(false);
   const [filterEnabled, setFilterEnabled] = useState<boolean>(true);
@@ -68,19 +70,25 @@ export default function NotificationIntelligenceScreen() {
       return;
     }
     try {
-      const [status, items, isFiltering, isAllNonVip, vips] = await Promise.all([
+      const [status, permStatus, items, isFiltering, isAllNonVip, vips] = await Promise.all([
         blockerEngine.getNotificationListenerStatus(),
+        blockerEngine.checkPermissions(),
         blockerEngine.getSuppressedNotifications(),
         Promise.resolve(blockerEngine.isNotificationFilterEnabled()),
         Promise.resolve(blockerEngine.isSuppressAllNonVip()),
         Promise.resolve(blockerEngine.getVipPackages()),
       ]);
+      const canPost = permStatus.details?.platform === 'android' ? permStatus.details.notifications : true;
+      setPostNotifGranted(canPost);
       setIsListenerGranted(status.granted);
       setIsListenerConnected(status.connected);
       if (!status.granted && !permPromptDismissed) {
         setShowPermModal(true);
       } else if (status.granted) {
         setShowPermModal(false);
+      }
+      if (canPost && status.granted && status.connected) {
+        blockerEngine.refreshConsolidatedNotification();
       }
       setNotifications(deduplicateNotifications(items || []));
       setFilterEnabled(isFiltering);
@@ -323,6 +331,34 @@ export default function NotificationIntelligenceScreen() {
         }
       >
         {/* Real-Time Permission & Service Status Card */}
+        {!postNotifGranted && (
+          <TouchableOpacity
+            style={styles.permBanner}
+            onPress={() => {
+              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+              void PermissionsAndroid.request(
+                PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS
+              ).then((res) => {
+                if (res !== PermissionsAndroid.RESULTS.GRANTED) {
+                  blockerEngine.openAppNotificationSettings('com.neuroninja.app');
+                }
+                return fetchVaultData();
+              });
+            }}
+          >
+            <View style={styles.permIconBox}>
+              <MaterialCommunityIcons name="bell-plus-outline" size={24} color="#F59E0B" />
+            </View>
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={styles.permTitle}>Allow Status Bar Digest — Tap to Allow</Text>
+              <Text style={styles.permSub}>
+                Grant Notification permission so NeuroNinja can show held alerts in your notification shade.
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color="#F59E0B" />
+          </TouchableOpacity>
+        )}
+
         {!isListenerGranted ? (
           <TouchableOpacity style={styles.permBanner} onPress={handleOpenListenerSettings}>
             <View style={styles.permIconBox}>

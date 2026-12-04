@@ -939,6 +939,21 @@ class ExpoAppBlockerModule : Module() {
       }
     }
 
+    Function("refreshConsolidatedNotification") {
+      try {
+        val listener = NinjaNotificationListener.instance
+        if (listener != null) {
+          listener.updateConsolidatedSummaryNotification()
+          true
+        } else {
+          AppBlockerService.instance?.updateForegroundNotification()
+          AppBlockerService.instance != null
+        }
+      } catch (_: Exception) {
+        false
+      }
+    }
+
     AsyncFunction("getSuppressedNotifications") {
       val items = SuppressedNotificationStore.getNotifications(context)
       items.map { it.toMap() }
