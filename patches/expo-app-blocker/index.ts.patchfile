@@ -707,6 +707,31 @@ export async function isNotificationListenerGranted(): Promise<boolean> {
   }
 }
 
+export async function getNotificationListenerStatus(): Promise<{ granted: boolean; connected: boolean }> {
+  if (Platform.OS !== "android") return { granted: false, connected: false };
+  try {
+    if (typeof NativeModule.getNotificationListenerStatus === "function") {
+      return await NativeModule.getNotificationListenerStatus();
+    }
+    const granted = await NativeModule.isNotificationListenerGranted();
+    return { granted: Boolean(granted), connected: Boolean(granted) };
+  } catch {
+    return { granted: false, connected: false };
+  }
+}
+
+export function rebindNotificationListener(): boolean {
+  if (Platform.OS !== "android") return false;
+  try {
+    if (typeof NativeModule.rebindNotificationListener === "function") {
+      return Boolean(NativeModule.rebindNotificationListener());
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 export function openNotificationListenerSettings(): boolean {
   if (Platform.OS !== "android") return false;
   try {

@@ -201,6 +201,11 @@ export default function GhostLauncherScreen() {
   // Android Launcher State
   const [isDefaultLauncher, setIsDefaultLauncher] = useState<boolean>(false);
   const [isLauncherSupported, setIsLauncherSupported] = useState<boolean>(Platform.OS === 'android');
+  const [notifFilterStatus, setNotifFilterStatus] = useState<{
+    granted: boolean;
+    connected: boolean;
+    count: number;
+  }>({ granted: true, connected: true, count: 0 });
   const [showSettingsModal, setShowSettingsModal] = useState<boolean>(false);
   const [showGuidedModal, setShowGuidedModal] = useState<boolean>(false);
   const [bannerDismissed, setBannerDismissed] = useState<boolean>(false);
@@ -450,6 +455,22 @@ export default function GhostLauncherScreen() {
         setIsLauncherSupported(status.isSupported);
       }
     });
+    const refreshNotifStatus = () => {
+      if (Platform.OS !== 'android') return;
+      void Promise.all([
+        blockerEngine.getNotificationListenerStatus(),
+        blockerEngine.getSuppressedNotifications(),
+      ]).then(([st, items]) => {
+        if (isMounted) {
+          setNotifFilterStatus({
+            granted: st.granted,
+            connected: st.connected,
+            count: (items || []).length,
+          });
+        }
+      }).catch(() => {});
+    };
+    refreshNotifStatus();
 
     const sub = AppState.addEventListener('change', (nextAppState) => {
       if (nextAppState === 'active') {
@@ -459,6 +480,7 @@ export default function GhostLauncherScreen() {
             setIsLauncherSupported(status.isSupported);
           }
         });
+        refreshNotifStatus();
         void loadInstalledApps(true);
       }
     });
@@ -759,6 +781,31 @@ export default function GhostLauncherScreen() {
                 />
                 <Text style={[styles.statusText, { color: themeStyles.subtext }]}>
                   {isDefaultLauncher ? 'Default Home: Active' : 'Default Home: Tap to Enable'}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.statusPillRow}
+                onPress={() => router.push('/notifications' as never)}
+                activeOpacity={0.7}
+              >
+                <View
+                  style={[
+                    styles.statusDot,
+                    {
+                      backgroundColor: !notifFilterStatus.granted
+                        ? '#F59E0B'
+                        : notifFilterStatus.connected
+                          ? '#00E699'
+                          : '#38BDF8',
+                    },
+                  ]}
+                />
+                <Text style={[styles.statusText, { color: themeStyles.subtext }]}>
+                  {!notifFilterStatus.granted
+                    ? 'Notif Filter: Tap to Turn On'
+                    : notifFilterStatus.connected
+                      ? `Notif Filter: Working (${notifFilterStatus.count})`
+                      : 'Notif Filter: Connecting…'}
                 </Text>
               </TouchableOpacity>
             </View>

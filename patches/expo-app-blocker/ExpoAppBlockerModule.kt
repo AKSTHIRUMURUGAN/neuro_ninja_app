@@ -899,6 +899,33 @@ class ExpoAppBlockerModule : Module() {
       enabledListeners.contains("NinjaNotificationListener")
     }
 
+    AsyncFunction("getNotificationListenerStatus") {
+      val enabledListeners = Settings.Secure.getString(
+        context.contentResolver,
+        "enabled_notification_listeners"
+      ) ?: ""
+      val granted = NinjaNotificationListener.isConnected || enabledListeners.contains("NinjaNotificationListener")
+      mapOf(
+        "granted" to granted,
+        "connected" to NinjaNotificationListener.isConnected
+      )
+    }
+
+    Function("rebindNotificationListener") {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+        try {
+          android.service.notification.NotificationListenerService.requestRebind(
+            ComponentName(context, NinjaNotificationListener::class.java)
+          )
+          true
+        } catch (_: Exception) {
+          false
+        }
+      } else {
+        false
+      }
+    }
+
     Function("openNotificationListenerSettings") {
       try {
         val intent = Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS").apply {

@@ -504,6 +504,14 @@ class BlockerEngine {
     return await ExpoAppBlocker.isNotificationListenerGranted();
   }
 
+  public async getNotificationListenerStatus(): Promise<{ granted: boolean; connected: boolean }> {
+    return await ExpoAppBlocker.getNotificationListenerStatus();
+  }
+
+  public rebindNotificationListener(): boolean {
+    return ExpoAppBlocker.rebindNotificationListener();
+  }
+
   public openNotificationListenerSettings(): boolean {
     return ExpoAppBlocker.openNotificationListenerSettings();
   }

@@ -45,6 +45,9 @@ export default function NotificationIntelligenceScreen() {
 
   // Native Service State
   const [isListenerGranted, setIsListenerGranted] = useState<boolean>(true);
+  const [isListenerConnected, setIsListenerConnected] = useState<boolean>(true);
+  const [showPermModal, setShowPermModal] = useState<boolean>(false);
+  const [permPromptDismissed, setPermPromptDismissed] = useState<boolean>(false);
   const [filterEnabled, setFilterEnabled] = useState<boolean>(true);
   const [suppressAllNonVip, setSuppressAllNonVip] = useState<boolean>(true);
   const [dopamineObfuscation, setDopamineObfuscation] = useState<boolean>(true);
@@ -65,14 +68,20 @@ export default function NotificationIntelligenceScreen() {
       return;
     }
     try {
-      const [granted, items, isFiltering, isAllNonVip, vips] = await Promise.all([
-        blockerEngine.isNotificationListenerGranted(),
+      const [status, items, isFiltering, isAllNonVip, vips] = await Promise.all([
+        blockerEngine.getNotificationListenerStatus(),
         blockerEngine.getSuppressedNotifications(),
         Promise.resolve(blockerEngine.isNotificationFilterEnabled()),
         Promise.resolve(blockerEngine.isSuppressAllNonVip()),
         Promise.resolve(blockerEngine.getVipPackages()),
       ]);
-      setIsListenerGranted(granted);
+      setIsListenerGranted(status.granted);
+      setIsListenerConnected(status.connected);
+      if (!status.granted && !permPromptDismissed) {
+        setShowPermModal(true);
+      } else if (status.granted) {
+        setShowPermModal(false);
+      }
       setNotifications(deduplicateNotifications(items || []));
       setFilterEnabled(isFiltering);
       setSuppressAllNonVip(isAllNonVip);
@@ -82,7 +91,7 @@ export default function NotificationIntelligenceScreen() {
     } finally {
       setIsInitialLoading(false);
     }
-  }, []);
+  }, [permPromptDismissed]);
 
   useEffect(() => {
     let isSubscribed = true;
@@ -313,20 +322,57 @@ export default function NotificationIntelligenceScreen() {
           <RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} tintColor="#00E699" />
         }
       >
-        {/* Permission Banner if not granted */}
-        {!isListenerGranted && (
+        {/* Real-Time Permission & Service Status Card */}
+        {!isListenerGranted ? (
           <TouchableOpacity style={styles.permBanner} onPress={handleOpenListenerSettings}>
             <View style={styles.permIconBox}>
               <MaterialCommunityIcons name="bell-alert" size={24} color="#F59E0B" />
             </View>
             <View style={{ flex: 1, marginLeft: 12 }}>
-              <Text style={styles.permTitle}>Notification Access Required</Text>
+              <Text style={styles.permTitle}>Notification Access Off — Tap to Turn On</Text>
               <Text style={styles.permSub}>
-                Tap to grant permission so NeuroNinja can intercept, mute, and hold distracting alerts.
+                Enable &quot;NeuroNinja Notif Filter&quot; in Android Notification Access to intercept and hold alerts.
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={20} color="#F59E0B" />
           </TouchableOpacity>
+        ) : !isListenerConnected ? (
+          <TouchableOpacity
+            style={[styles.permBanner, { borderColor: 'rgba(56,189,248,0.35)', backgroundColor: 'rgba(56,189,248,0.1)' }]}
+            onPress={() => {
+              blockerEngine.rebindNotificationListener();
+              void handleRefresh();
+            }}
+          >
+            <View style={[styles.permIconBox, { backgroundColor: 'rgba(56,189,248,0.18)' }]}>
+              <MaterialCommunityIcons name="sync" size={22} color="#38BDF8" />
+            </View>
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={[styles.permTitle, { color: '#38BDF8' }]}>Permission Granted • Connecting…</Text>
+              <Text style={styles.permSub}>
+                Tap to bind NeuroNinja Notif Filter service now.
+              </Text>
+            </View>
+          </TouchableOpacity>
+        ) : (
+          <View
+            style={[
+              styles.liveStatusPill,
+              !filterEnabled && { borderColor: 'rgba(148,163,184,0.3)', backgroundColor: 'rgba(148,163,184,0.08)' },
+            ]}
+          >
+            <View
+              style={[
+                styles.liveDot,
+                { backgroundColor: filterEnabled ? '#00E699' : '#94A3B8' },
+              ]}
+            />
+            <Text style={[styles.liveStatusText, !filterEnabled && { color: '#94A3B8' }]}>
+              {filterEnabled
+                ? `Working • Intercepting Notifications Live (${notifications.length} held)`
+                : 'Paused • Firewall Toggle Off'}
+            </Text>
+          </View>
         )}
 
         {/* Master Control Card */}
@@ -716,6 +762,46 @@ export default function NotificationIntelligenceScreen() {
           </View>
         </SafeAreaView>
       </Modal>
+      {/* Real-Time Notification Access Modal */}
+      <Modal
+        visible={showPermModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {
+          setPermPromptDismissed(true);
+          setShowPermModal(false);
+        }}
+      >
+        <View style={styles.permModalOverlay}>
+          <View style={styles.permModalBox}>
+            <MaterialCommunityIcons name="bell-ring-outline" size={34} color="#F59E0B" />
+            <Text style={styles.permModalTitle}>Turn On Notif Filter</Text>
+            <Text style={styles.permModalBody}>
+              NeuroNinja Notif Filter needs Android Notification Access to silence distracting alerts and hold them in your vault.
+              {'\n\n'}In the next screen, toggle ON{' '}
+              <Text style={{ fontWeight: '800', color: '#00E699' }}>NeuroNinja Notif Filter</Text>.
+            </Text>
+            <TouchableOpacity
+              style={styles.permModalBtn}
+              onPress={() => {
+                setShowPermModal(false);
+                handleOpenListenerSettings();
+              }}
+            >
+              <Text style={styles.permModalBtnText}>Open Notification Access</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={{ paddingVertical: 8 }}
+              onPress={() => {
+                setPermPromptDismissed(true);
+                setShowPermModal(false);
+              }}
+            >
+              <Text style={{ color: '#94A3B8', fontSize: 13, fontWeight: '700' }}>Not Now</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -799,6 +885,69 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 14,
     marginBottom: 16,
+  },
+  liveStatusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(0, 230, 153, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(0, 230, 153, 0.3)',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginBottom: 14,
+  },
+  liveDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  liveStatusText: {
+    color: '#00E699',
+    fontSize: 12.5,
+    fontWeight: '800',
+    flex: 1,
+  },
+  permModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(2, 6, 23, 0.78)',
+    justifyContent: 'center',
+    padding: 22,
+  },
+  permModalBox: {
+    backgroundColor: '#0F1829',
+    borderRadius: 20,
+    padding: 22,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(245, 158, 11, 0.35)',
+    gap: 10,
+  },
+  permModalTitle: {
+    color: '#F8FAFC',
+    fontSize: 18,
+    fontWeight: '900',
+  },
+  permModalBody: {
+    color: '#CBD5E1',
+    fontSize: 13,
+    lineHeight: 19,
+    textAlign: 'center',
+  },
+  permModalBtn: {
+    backgroundColor: '#00E699',
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    width: '100%',
+    alignItems: 'center',
+    marginTop: 6,
+  },
+  permModalBtnText: {
+    color: '#070A11',
+    fontSize: 14,
+    fontWeight: '900',
   },
   permIconBox: {
     width: 40,
