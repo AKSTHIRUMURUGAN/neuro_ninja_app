@@ -312,7 +312,8 @@ module.exports = function withNeuroNinjaNative(config) {
       }
     };
 
-    upsertProp('org.gradle.jvmargs', '-Xmx2560m -XX:MaxMetaspaceSize=512m');
+    upsertProp('org.gradle.jvmargs', '-Xmx2048m -XX:MaxMetaspaceSize=384m');
+    upsertProp('kotlin.daemon.jvmargs', '-Xmx1024m -XX:MaxMetaspaceSize=256m');
     upsertProp('org.gradle.parallel', 'false');
     upsertProp('org.gradle.workers.max', '1');
     upsertProp('reactNativeArchitectures', 'arm64-v8a,armeabi-v7a');
