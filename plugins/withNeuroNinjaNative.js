@@ -209,6 +209,23 @@ module.exports = function withNeuroNinjaNative(config) {
       ensurePermission(manifest, perm);
     }
 
+    manifest['uses-feature'] = manifest['uses-feature'] || [];
+    const optionalFeatures = [
+      'android.hardware.camera',
+      'android.hardware.camera.autofocus',
+      'android.hardware.microphone',
+    ];
+    for (const feat of optionalFeatures) {
+      const existing = manifest['uses-feature'].find((f) => f.$?.['android:name'] === feat);
+      if (existing) {
+        existing.$['android:required'] = 'false';
+      } else {
+        manifest['uses-feature'].push({
+          $: { 'android:name': feat, 'android:required': 'false' },
+        });
+      }
+    }
+
     manifest.queries = manifest.queries || [{}];
     const queries = manifest.queries[0];
     queries.intent = queries.intent || [];
@@ -320,7 +337,7 @@ module.exports = function withNeuroNinjaNative(config) {
     upsertProp('kotlin.daemon.jvmargs', '-Xmx1024m -XX:MaxMetaspaceSize=256m');
     upsertProp('org.gradle.parallel', 'false');
     upsertProp('org.gradle.workers.max', '1');
-    upsertProp('reactNativeArchitectures', 'arm64-v8a');
+    upsertProp('reactNativeArchitectures', 'arm64-v8a,armeabi-v7a');
     upsertProp('rnllamaVariants', 'rnllama');
     return cfg;
   });
