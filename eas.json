@@ -25,7 +25,7 @@
         "EXPO_PUBLIC_APP_ENV": "preview",
         "EXPO_PUBLIC_POSTHOG_HOST": "https://us.i.posthog.com",
         "SENTRY_DISABLE_AUTO_UPLOAD": "true",
-        "CMAKE_BUILD_PARALLEL_LEVEL": "2"
+        "CMAKE_BUILD_PARALLEL_LEVEL": "3"
       }
     },
     "production": {
@@ -40,7 +40,7 @@
         "EXPO_PUBLIC_POSTHOG_HOST": "https://us.i.posthog.com",
         "SENTRY_DISABLE_AUTO_UPLOAD": "true",
         "EAS_BUILD_NO_EXPO_GO_WARNING": "true",
-        "CMAKE_BUILD_PARALLEL_LEVEL": "2"
+        "CMAKE_BUILD_PARALLEL_LEVEL": "3"
       }
     }
   },
