@@ -17,6 +17,7 @@ web-build/
 *.jks
 *.keystore
 keystore.properties
+keystores/
 *.p8
 *.p12
 *.key

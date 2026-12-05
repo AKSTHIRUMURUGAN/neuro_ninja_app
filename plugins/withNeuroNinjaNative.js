@@ -95,6 +95,12 @@ module.exports = function withNeuroNinjaNative(config) {
         }
       }
 
+      const srcKeystoreProps = path.join(projectRoot, 'keystores', 'keystore.properties');
+      const dstKeystoreProps = path.join(androidRoot, 'keystore.properties');
+      if (fs.existsSync(srcKeystoreProps)) {
+        fs.copyFileSync(srcKeystoreProps, dstKeystoreProps);
+      }
+
       const proguardPath = path.join(androidRoot, 'app', 'proguard-rules.pro');
       if (fs.existsSync(proguardPath)) {
         const current = fs.readFileSync(proguardPath, 'utf8');
@@ -172,15 +178,13 @@ module.exports = function withNeuroNinjaNative(config) {
       contents = contents.replace('    signingConfigs {', cmakeBlock);
     }
 
-    if (!contents.includes("keystore.properties") && contents.includes('signingConfigs {')) {
+    if (!contents.includes("signingConfigs.release") && contents.includes('signingConfigs {')) {
       const releaseSigning = `        release {\n            def ksPropsFile = rootProject.file('keystore.properties')\n            if (ksPropsFile.exists()) {\n                def ksProps = new Properties()\n                ksProps.load(new FileInputStream(ksPropsFile))\n                storeFile file(ksProps['storeFile'])\n                storePassword ksProps['storePassword']\n                keyAlias ksProps['keyAlias']\n                keyPassword ksProps['keyPassword']\n            } else {\n                storeFile file('debug.keystore')\n                storePassword 'android'\n                keyAlias 'androiddebugkey'\n                keyPassword 'android'\n            }\n        }`;
-      if (!/signingConfigs\s*\{[\s\S]*?release\s*\{/.test(contents)) {
-        contents = contents.replace('    signingConfigs {', `    signingConfigs {\n${releaseSigning}`);
-        contents = contents.replace(
-          /buildTypes\s*\{\s*debug\s*\{[\s\S]*?\}\s*release\s*\{\s*signingConfig\s+signingConfigs\.debug/,
-          (match) => match.replace('signingConfig signingConfigs.debug', 'signingConfig signingConfigs.release')
-        );
-      }
+      contents = contents.replace('    signingConfigs {', `    signingConfigs {\n${releaseSigning}`);
+      contents = contents.replace(
+        /(buildTypes\s*\{[\s\S]*?release\s*\{[\s\S]*?)signingConfig\s+signingConfigs\.debug/,
+        '$1signingConfig signingConfigs.release'
+      );
     }
 
     cfg.modResults.contents = contents;
@@ -317,6 +321,7 @@ module.exports = function withNeuroNinjaNative(config) {
     upsertProp('org.gradle.parallel', 'false');
     upsertProp('org.gradle.workers.max', '1');
     upsertProp('reactNativeArchitectures', 'arm64-v8a');
+    upsertProp('rnllamaVariants', 'rnllama');
     return cfg;
   });
 
