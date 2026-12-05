@@ -1,0 +1,35 @@
+# Dependencies & VCS (EAS runs npm ci and does not need 248MB .git)
+node_modules/
+.git/
+
+# Generated native folders (reproduced by expo prebuild + plugins/withNeuroNinjaNative)
+/ios
+/android
+.expo/
+.kotlin/
+dist/
+web-build/
+*.tsbuildinfo
+
+# Local secrets & signing files
+.env
+.env*.local
+*.jks
+*.keystore
+keystore.properties
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+
+# Non-build docs, references, and scratch files
+docs/
+REFERENCE/
+scratch/
+screen_*.png
+.playwright-mcp/
+.vscode/
+.claude/
+*.md
+!README.md
