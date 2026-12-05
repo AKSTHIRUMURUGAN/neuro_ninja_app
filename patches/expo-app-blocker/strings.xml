@@ -1,0 +1,4 @@
+<resources>
+    <string name="accessibility_service_label">NeuroNinja Reels Guardian</string>
+    <string name="accessibility_service_description">Tracks vertical reels and shorts viewing in real-time, displays the floating Ninja guardian, filters accidental swipes with a 2-second view threshold, and protects against doomscrolling.</string>
+</resources>

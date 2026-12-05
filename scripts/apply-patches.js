@@ -5,6 +5,7 @@ const patchesDir = path.join(__dirname, '..', 'patches', 'expo-app-blocker');
 const blockerRoot = path.join(__dirname, '..', 'node_modules', 'expo-app-blocker');
 const javaTargetDir = path.join(blockerRoot, 'android', 'src', 'main', 'java', 'expo', 'modules', 'appblocker');
 const xmlTargetFile = path.join(blockerRoot, 'android', 'src', 'main', 'res', 'xml', 'accessibility_service_config.xml');
+const stringsTargetFile = path.join(blockerRoot, 'android', 'src', 'main', 'res', 'values', 'strings.xml');
 const manifestTargetFile = path.join(blockerRoot, 'android', 'src', 'main', 'AndroidManifest.xml');
 const tsIndexTargetFile = path.join(blockerRoot, 'src', 'index.ts');
 
@@ -19,6 +20,10 @@ if (fs.existsSync(patchesDir) && fs.existsSync(blockerRoot)) {
       fs.mkdirSync(path.dirname(xmlTargetFile), { recursive: true });
       fs.copyFileSync(src, xmlTargetFile);
       console.log(`[apply-patches] Synced ${file} to res/xml`);
+    } else if (file === 'strings.xml') {
+      fs.mkdirSync(path.dirname(stringsTargetFile), { recursive: true });
+      fs.copyFileSync(src, stringsTargetFile);
+      console.log(`[apply-patches] Synced ${file} to res/values`);
     } else if (file === 'AndroidManifest.xml') {
       fs.copyFileSync(src, manifestTargetFile);
       console.log(`[apply-patches] Synced ${file} to android/src/main`);
