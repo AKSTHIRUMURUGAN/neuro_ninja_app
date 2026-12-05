@@ -4,6 +4,7 @@ const {
   withAndroidManifest,
   withAppBuildGradle,
   withDangerousMod,
+  withGradleProperties,
   withMainApplication,
 } = require('expo/config-plugins');
 
@@ -297,6 +298,23 @@ module.exports = function withNeuroNinjaNative(config) {
       }
     }
 
+    return cfg;
+  });
+
+  // 5. Tune Gradle memory/parallelism in gradle.properties so EAS Free Tier builders do not OOM-kill the daemon
+  config = withGradleProperties(config, (cfg) => {
+    const upsertProp = (key, value) => {
+      const idx = cfg.modResults.findIndex((item) => item.type === 'property' && item.key === key);
+      if (idx >= 0) {
+        cfg.modResults[idx].value = value;
+      } else {
+        cfg.modResults.push({ type: 'property', key, value });
+      }
+    };
+
+    upsertProp('org.gradle.jvmargs', '-Xmx3072m -XX:MaxMetaspaceSize=512m');
+    upsertProp('org.gradle.parallel', 'false');
+    upsertProp('org.gradle.workers.max', '2');
     return cfg;
   });
 
