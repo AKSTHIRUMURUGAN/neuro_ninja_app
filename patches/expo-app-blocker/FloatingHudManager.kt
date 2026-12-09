@@ -34,6 +34,10 @@ class FloatingHudManager(private val context: Context) {
     var instance: FloatingHudManager? = null
       private set
 
+    fun getOrCreate(context: Context): FloatingHudManager {
+      return instance ?: FloatingHudManager(context.applicationContext)
+    }
+
     fun recordGlobalScroll(packageName: String) {
       instance?.recordScroll(packageName)
     }
@@ -266,6 +270,22 @@ class FloatingHudManager(private val context: Context) {
     if (isOurAppForeground()) {
       hide()
       return
+    }
+    if (AppBlockerService.instance == null) {
+      val activeWinPkg = try {
+        NinjaAccessibilityService.activeInstance?.rootInActiveWindow?.packageName?.toString()
+      } catch (_: Exception) {
+        null
+      }
+      if (activeWinPkg != null && activeWinPkg != currentPackage && activeWinPkg != "com.android.systemui" && activeWinPkg != "android") {
+        if (PaymentAppSecurityController.isBankingApp(activeWinPkg)) {
+          PaymentAppSecurityController.onBankingAppForeground(context, activeWinPkg)
+        }
+        val prevPkg = currentPackage
+        hide()
+        resetSession(prevPkg)
+        return
+      }
     }
     val now = SystemClock.elapsedRealtime()
     lastMonitoredActiveMs = now

@@ -56,6 +56,7 @@ class NinjaAccessibilityService : AccessibilityService() {
     )
 
     surgicalReelsBlocker = SurgicalReelsBlocker(this)
+    FloatingHudManager.getOrCreate(this)
 
     refreshServiceScope(this)
   }
@@ -189,6 +190,15 @@ class NinjaAccessibilityService : AccessibilityService() {
 
     if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
       AppBlockerService.notifyWindowStateChanged(this, pkg)
+    }
+
+    if (AppBlockerService.instance == null &&
+      AppBlockerPrefs.isFloatingHudEnabled(this) &&
+      (pkg == "com.google.android.youtube" || pkg == "com.instagram.android")
+    ) {
+      android.os.Handler(android.os.Looper.getMainLooper()).post {
+        FloatingHudManager.getOrCreate(this).show(pkg)
+      }
     }
 
     // 1. Surgical Reels / Shorts auto-block check
