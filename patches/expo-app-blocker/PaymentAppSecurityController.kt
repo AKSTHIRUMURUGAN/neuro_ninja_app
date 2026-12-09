@@ -4,10 +4,14 @@ import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -110,6 +114,60 @@ object PaymentAppSecurityController {
 
   @Volatile
   private var wasAccessibilityActiveBeforePayment: Boolean = false
+  private val exitWatcherHandler = Handler(Looper.getMainLooper())
+  private var exitWatcherRunnable: Runnable? = null
+  private var exitWatcherTicks = 0
+
+  private fun stopExitWatcher() {
+    exitWatcherRunnable?.let { exitWatcherHandler.removeCallbacks(it) }
+    exitWatcherRunnable = null
+    exitWatcherTicks = 0
+  }
+
+  private fun startPaymentExitWatcher(context: Context) {
+    val appCtx = context.applicationContext
+    stopExitWatcher()
+    val runnable = object : Runnable {
+      override fun run() {
+        exitWatcherTicks++
+        if (!AppBlockerPrefs.isPausedForPayment(appCtx) || exitWatcherTicks > 150) {
+          stopExitWatcher()
+          return
+        }
+        val fgPkg = queryForegroundPackageQuick(appCtx)
+        if (fgPkg != null && fgPkg != "com.android.systemui" && fgPkg != "android" && !isBankingApp(fgPkg)) {
+          Log.i(TAG, "💳 Payment exit watcher detected non-banking app: $fgPkg -> showing 1-tap resume")
+          stopExitWatcher()
+          onBankingAppBackground(appCtx)
+          return
+        }
+        exitWatcherHandler.postDelayed(this, 2000L)
+      }
+    }
+    exitWatcherRunnable = runnable
+    exitWatcherHandler.postDelayed(runnable, 2500L)
+  }
+
+  private fun queryForegroundPackageQuick(context: Context): String? {
+    val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager ?: return null
+    val end = System.currentTimeMillis()
+    return try {
+      val events = usm.queryEvents(end - 5_000L, end)
+      val ev = UsageEvents.Event()
+      var latest: String? = null
+      while (events.hasNextEvent()) {
+        events.getNextEvent(ev)
+        if (ev.eventType == UsageEvents.Event.ACTIVITY_RESUMED ||
+          ev.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND
+        ) {
+          if (!ev.packageName.isNullOrBlank()) latest = ev.packageName
+        }
+      }
+      latest
+    } catch (_: Exception) {
+      null
+    }
+  }
 
   fun onBankingAppForeground(context: Context, packageName: String) {
     if (isPaymentAppActive && activeBankingPackage == packageName) return
@@ -150,6 +208,7 @@ object PaymentAppSecurityController {
       try {
         NinjaAccessibilityService.activeInstance?.disableSelf()
         AppBlockerPrefs.setPausedForPayment(context, true)
+        startPaymentExitWatcher(context)
         Log.i(TAG, "✅ Auto-paused AccessibilityService via disableSelf() for safe payment in $packageName")
       } catch (e: Exception) {
         Log.w(TAG, "Failed calling disableSelf() on banking app entry", e)

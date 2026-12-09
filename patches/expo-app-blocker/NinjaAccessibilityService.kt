@@ -70,14 +70,16 @@ class NinjaAccessibilityService : AccessibilityService() {
       val blocked = AppBlockerPrefs.getBlockedPackages(context)
 
       if (!isShieldOn && !isReelsGuardOn) {
-        // Idle minimal footprint: do not inspect any external app while Lock & Reels Guard are off.
+        // Idle minimal footprint: only listen to banking packages (for instant GPay auto-pause) + our app.
+        val idlePkgs = mutableSetOf(context.packageName)
+        idlePkgs.addAll(AppBlockerPrefs.BANKING_PACKAGES)
         info.eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
         info.feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
         info.notificationTimeout = 100
         info.flags = 0
-        info.packageNames = arrayOf(context.packageName)
+        info.packageNames = idlePkgs.toTypedArray()
         serviceInfo = info
-        Log.d(TAG, "refreshServiceScope: idle (only ${context.packageName})")
+        Log.d(TAG, "refreshServiceScope: idle (only ${context.packageName} + banking auto-pause)")
         return
       }
 
@@ -105,9 +107,10 @@ class NinjaAccessibilityService : AccessibilityService() {
     if (AppBlockerPrefs.isShieldEnabled(context)) {
       result.addAll(AppBlockerPrefs.getBlockedPackages(context))
     }
+    // Include banking/UPI packages solely so TYPE_WINDOW_STATE_CHANGED triggers immediate disableSelf() on GPay entry.
+    result.addAll(AppBlockerPrefs.BANKING_PACKAGES)
     result.add(context.packageName)
-    // Exclude any banking or financial packages
-    return result.filter { !PaymentAppSecurityController.isBankingApp(it) }.toTypedArray()
+    return result.toTypedArray()
   }
 
   private var lastMonitoredPackage: String? = null

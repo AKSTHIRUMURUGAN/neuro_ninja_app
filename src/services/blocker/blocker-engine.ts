@@ -427,6 +427,15 @@ class BlockerEngine {
     return ExpoAppBlocker.isAccessibilityServiceRunning();
   }
 
+  public pauseAccessibilityForPayment(): boolean {
+    if (Platform.OS !== 'android') return false;
+    try {
+      return Boolean((ExpoAppBlocker as any).pauseAccessibilityForPayment?.());
+    } catch {
+      return false;
+    }
+  }
+
   public async checkAccessibilityPermission(): Promise<boolean> {
     if (Platform.OS !== 'android') return false;
     return await ExpoAppBlocker.checkAccessibilityPermission();

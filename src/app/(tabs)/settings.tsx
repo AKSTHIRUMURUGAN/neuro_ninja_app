@@ -1264,6 +1264,25 @@ export default function SettingsScreen() {
             </View>
             <MaterialCommunityIcons name="chevron-right" size={20} color="#64748B" />
           </TouchableOpacity>
+
+          {accessibilityRunning && (
+            <TouchableOpacity
+              style={[styles.actionRow, { borderBottomWidth: 0, marginTop: 4 }]}
+              onPress={() => {
+                blockerEngine.pauseAccessibilityForPayment();
+                setAccessibilityRunning(false);
+              }}
+            >
+              <MaterialCommunityIcons name="credit-card-check-outline" size={22} color="#F59E0B" />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.actionRowTitle}>Pause Guard for GPay / UPI</Text>
+                <Text style={styles.actionRowSub}>
+                  1-tap disable Accessibility for safe payments (or use Quick Settings tile).
+                </Text>
+              </View>
+              <MaterialCommunityIcons name="chevron-right" size={20} color="#64748B" />
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* Unified Connections & Services Card */}
