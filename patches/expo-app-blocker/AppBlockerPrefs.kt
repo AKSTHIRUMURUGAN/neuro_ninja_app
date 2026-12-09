@@ -838,4 +838,40 @@ object AppBlockerPrefs {
     val prefs = context.getSharedPreferences("guardian_notif_stats", Context.MODE_PRIVATE)
     return (0..23).map { h -> prefs.getInt("hr_${dateKey}_${pkg}_$h", 0) }
   }
+
+  private const val KEY_SHIELD_ENABLED = "shield_enabled"
+  private const val KEY_AUTO_PAUSE_A11Y_ON_PAYMENT = "auto_pause_a11y_on_payment"
+  private const val KEY_PAUSED_FOR_PAYMENT = "paused_for_payment"
+
+  fun isShieldEnabled(context: Context): Boolean =
+    get(context).getBoolean(KEY_SHIELD_ENABLED, false)
+
+  fun setShieldEnabled(context: Context, enabled: Boolean) {
+    get(context).edit().putBoolean(KEY_SHIELD_ENABLED, enabled).apply()
+  }
+
+  fun isAutoPauseA11yOnPayment(context: Context): Boolean =
+    get(context).getBoolean(KEY_AUTO_PAUSE_A11Y_ON_PAYMENT, true)
+
+  fun setAutoPauseA11yOnPayment(context: Context, enabled: Boolean) {
+    get(context).edit().putBoolean(KEY_AUTO_PAUSE_A11Y_ON_PAYMENT, enabled).apply()
+  }
+
+  fun isPausedForPayment(context: Context): Boolean =
+    get(context).getBoolean(KEY_PAUSED_FOR_PAYMENT, false)
+
+  fun setPausedForPayment(context: Context, paused: Boolean) {
+    get(context).edit().putBoolean(KEY_PAUSED_FOR_PAYMENT, paused).apply()
+  }
+
+  /**
+   * Foreground service & overlays should ONLY run when a lock/shield, study lock,
+   * or explicit eye-shield is actually enabled.
+   */
+  fun shouldRunForegroundService(context: Context): Boolean {
+    val hasBlocked = getBlockedPackages(context).isNotEmpty()
+    return (isShieldEnabled(context) && hasBlocked) ||
+      isEyeShieldEnabled(context) ||
+      isStudyLockActive(context)
+  }
 }

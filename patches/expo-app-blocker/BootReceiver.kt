@@ -10,9 +10,13 @@ import android.util.Log
 class BootReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
-      Log.d(TAG, "BootReceiver: BOOT_COMPLETED received, starting service")
       val appCtx = context.applicationContext
-      AppBlockerService.start(appCtx)
+      if (AppBlockerPrefs.shouldRunForegroundService(appCtx)) {
+        Log.d(TAG, "BootReceiver: BOOT_COMPLETED received, shield active -> starting service")
+        AppBlockerService.start(appCtx)
+      } else {
+        Log.d(TAG, "BootReceiver: BOOT_COMPLETED received, lock disabled -> skipping foreground service")
+      }
 
       // Re-cycle NotificationListenerService component to force Android to rebind after boot
       try {

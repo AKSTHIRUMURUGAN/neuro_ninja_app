@@ -70,10 +70,10 @@ export default function OnboardingScreen() {
 
   const totalPermissions = isIOS ? 1 : 5;
 
-  // Essential permissions required to proceed (Overlay + Usage + Accessibility)
+  // Essential permissions required to proceed (Overlay + Usage Access; Accessibility is optional & GPay-safe)
   const canContinue = isIOS
     ? iosGranted
-    : (overlayGranted && usageStatsGranted && accessibilityGranted);
+    : (overlayGranted && usageStatsGranted);
 
   const handleRequestIOS = async () => {
     setChecking(true);
@@ -178,12 +178,12 @@ export default function OnboardingScreen() {
                 <View style={{ flex: 1 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <Text style={styles.permTitle}>Reels &amp; Shorts Guardian</Text>
-                    <View style={styles.essentialBadge}>
-                      <Text style={styles.essentialBadgeText}>CORE</Text>
+                    <View style={styles.optionalBadge}>
+                      <Text style={styles.optionalBadgeText}>OPTIONAL</Text>
                     </View>
                   </View>
                   <Text style={styles.permSub}>
-                    Detects Instagram Reels &amp; YouTube Shorts to track scroll counts and enforce mindful breaks.
+                    Only monitors Instagram, YouTube &amp; locked apps for Reels/Shorts tracking. Auto-pauses when GPay/UPI opens.
                   </Text>
                 </View>
                 {!accessibilityGranted ? (
@@ -509,6 +509,20 @@ const styles = StyleSheet.create({
     fontSize: 9,
     fontWeight: '800',
     color: '#F59E0B',
+    letterSpacing: 0.5,
+  },
+  optionalBadge: {
+    backgroundColor: 'rgba(56, 189, 248, 0.14)',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    borderWidth: 0.5,
+    borderColor: 'rgba(56, 189, 248, 0.4)',
+  },
+  optionalBadgeText: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: '#38BDF8',
     letterSpacing: 0.5,
   },
   grantButton: {

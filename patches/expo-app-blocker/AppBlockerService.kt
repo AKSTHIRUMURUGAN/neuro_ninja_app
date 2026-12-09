@@ -51,6 +51,15 @@ class AppBlockerService : Service() {
   private fun isOurAppForeground(): Boolean = AppForegroundTracker.isMainActivityResumed
 
   private fun tick() {
+    if (!AppBlockerPrefs.shouldRunForegroundService(this)) {
+      Log.d(TAG, "Lock/guard disabled — stopping foreground service")
+      floatingHudManager.hide()
+      clearBlock()
+      EyeProtectionOverlayManager.hide(this)
+      stopSelf()
+      return
+    }
+
     if (isOurAppForeground()) {
       currentForeground = packageName
       lastForegroundPackage = packageName
@@ -332,6 +341,13 @@ class AppBlockerService : Service() {
   }
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    if (intent?.action == null && !AppBlockerPrefs.shouldRunForegroundService(this)) {
+      Log.d(TAG, "onStartCommand: lock/guard not enabled -> stopping self")
+      floatingHudManager.hide()
+      clearBlock()
+      stopSelf()
+      return START_NOT_STICKY
+    }
     when (intent?.action) {
       ACTION_TEMPORARY_UNLOCK -> {
         val minutes = intent.getIntExtra(EXTRA_DURATION_MINUTES, 0)
@@ -513,12 +529,16 @@ class AppBlockerService : Service() {
       val service = instance
       if (service != null) {
         service.handleWindowStateChanged(packageName)
-      } else {
+      } else if (AppBlockerPrefs.shouldRunForegroundService(context)) {
         start(context)
       }
     }
 
     fun start(context: Context) {
+      if (!AppBlockerPrefs.shouldRunForegroundService(context)) {
+        Log.d(TAG, "start() skipped: lock/guard is not enabled")
+        return
+      }
       startCommand(context, Intent(context, AppBlockerService::class.java))
     }
 

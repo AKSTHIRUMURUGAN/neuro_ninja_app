@@ -1258,8 +1258,8 @@ export default function SettingsScreen() {
               </Text>
               <Text style={styles.actionRowSub}>
                 {accessibilityRunning
-                  ? 'Filtering accidental flings with 2-second dwell threshold across Reels, Shorts & TikTok'
-                  : 'Tap to grant Accessibility for exact reel count & surgical auto-blocking.'}
+                  ? 'Scoped to Instagram, YouTube & locked apps only. Auto-pauses on GPay/UPI.'
+                  : 'Optional: enable for Instagram Reels & YouTube Shorts tracking (auto-pauses on GPay/UPI).'}
               </Text>
             </View>
             <MaterialCommunityIcons name="chevron-right" size={20} color="#64748B" />

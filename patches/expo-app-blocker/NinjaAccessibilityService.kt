@@ -57,25 +57,54 @@ class NinjaAccessibilityService : AccessibilityService() {
 
     surgicalReelsBlocker = SurgicalReelsBlocker(this)
 
-    // Throttled content-change support: TYPE_WINDOW_CONTENT_CHANGED is debounced on background thread (zero-jank)
-    serviceInfo = serviceInfo.apply {
-      eventTypes = AccessibilityEvent.TYPE_VIEW_SCROLLED or
+    refreshServiceScope(this)
+  }
+
+  fun refreshServiceScope(context: android.content.Context = this) {
+    try {
+      val info = serviceInfo ?: AccessibilityServiceInfo()
+      val isShieldOn = AppBlockerPrefs.isShieldEnabled(context)
+      val isReelsGuardOn = AppBlockerPrefs.isSurgicalReelsBlockEnabled(context) ||
+        AppBlockerPrefs.isFloatingHudEnabled(context)
+      val blocked = AppBlockerPrefs.getBlockedPackages(context)
+
+      if (!isShieldOn && !isReelsGuardOn) {
+        // Idle minimal footprint: do not inspect any external app while Lock & Reels Guard are off.
+        info.eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+        info.feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
+        info.notificationTimeout = 100
+        info.flags = 0
+        info.packageNames = arrayOf(context.packageName)
+        serviceInfo = info
+        Log.d(TAG, "refreshServiceScope: idle (only ${context.packageName})")
+        return
+      }
+
+      info.eventTypes = AccessibilityEvent.TYPE_VIEW_SCROLLED or
         AccessibilityEvent.TYPE_VIEW_SELECTED or
         AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or
         AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
-      feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
-      notificationTimeout = 100
-      flags = AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
-      packageNames = getMonitoredPackages()
+      info.feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
+      info.notificationTimeout = 100
+      info.flags = AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
+      info.packageNames = getMonitoredPackages(context)
+      serviceInfo = info
+      Log.d(TAG, "refreshServiceScope: active packages=${info.packageNames?.joinToString(",")}")
+    } catch (e: Exception) {
+      Log.w(TAG, "Failed to refresh AccessibilityServiceInfo scope", e)
     }
   }
 
-  fun getMonitoredPackages(): Array<String> {
+  fun getMonitoredPackages(context: android.content.Context = this): Array<String> {
     val result = mutableSetOf<String>()
-    result.addAll(AppBlockerPrefs.DEFAULT_MONITORED_PACKAGES)
-    result.addAll(AppBlockerPrefs.getMonitoredHudPackages(this))
-    result.addAll(AppBlockerPrefs.getBlockedPackages(this))
-    result.add(packageName)
+    if (AppBlockerPrefs.isSurgicalReelsBlockEnabled(context) || AppBlockerPrefs.isFloatingHudEnabled(context)) {
+      result.add("com.google.android.youtube")
+      result.add("com.instagram.android")
+    }
+    if (AppBlockerPrefs.isShieldEnabled(context)) {
+      result.addAll(AppBlockerPrefs.getBlockedPackages(context))
+    }
+    result.add(context.packageName)
     // Exclude any banking or financial packages
     return result.filter { !PaymentAppSecurityController.isBankingApp(it) }.toTypedArray()
   }
@@ -130,17 +159,17 @@ class NinjaAccessibilityService : AccessibilityService() {
       return
     }
 
-    val monitored = AppBlockerPrefs.getMonitoredHudPackages(this)
-    val isCandidateApp = (pkg in monitored ||
-      pkg in AppBlockerPrefs.DEFAULT_MONITORED_PACKAGES ||
-      pkg.contains("youtube") ||
-      pkg.contains("instagram") ||
-      pkg.contains("tiktok") ||
-      pkg.contains("musically") ||
-      pkg.contains("snapchat") ||
-      pkg.contains("facebook.katana")) &&
-      !pkg.contains("whatsapp") &&
-      !pkg.contains("facebook.orca")
+    val isShieldOn = AppBlockerPrefs.isShieldEnabled(this)
+    val isReelsGuardOn = AppBlockerPrefs.isSurgicalReelsBlockEnabled(this) ||
+      AppBlockerPrefs.isFloatingHudEnabled(this)
+    if (!isShieldOn && !isReelsGuardOn) {
+      return
+    }
+
+    val isBlockedApp = isShieldOn && (pkg in AppBlockerPrefs.getBlockedPackages(this))
+    val isReelsApp = isReelsGuardOn &&
+      (pkg == "com.google.android.youtube" || pkg == "com.instagram.android")
+    val isCandidateApp = isBlockedApp || isReelsApp
 
     if (!isCandidateApp) {
       if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {

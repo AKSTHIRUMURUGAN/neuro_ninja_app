@@ -118,10 +118,11 @@ object PaymentAppSecurityController {
     activeBankingPackage = packageName
     Log.i(TAG, "💳 Banking / Payment app entered foreground: $packageName. Pausing accessibility safely (wasActive: $wasAccessibilityActiveBeforePayment).")
 
-    // 1. Immediately drop any floating HUD or blocker overlays
+    // 1. Immediately drop any floating HUD, eye-shield, or blocker overlays
     try {
       FloatingHudManager.instance?.hide()
       OverlayManager.instance?.hide()
+      EyeProtectionOverlayManager.hide(context)
     } catch (e: Exception) {
       Log.w(TAG, "Error hiding overlays", e)
     }
@@ -142,24 +143,59 @@ object PaymentAppSecurityController {
       } catch (e: Exception) {
         Log.e(TAG, "Failed to update secure settings", e)
       }
+    } else if (wasAccessibilityActiveBeforePayment && AppBlockerPrefs.isAutoPauseA11yOnPayment(context)) {
+      // On Play Store builds without WRITE_SECURE_SETTINGS, disableSelf() is the only way
+      // to immediately unblock GPay/UPI payments. AppBlockerService (UsageStats) will detect
+      // when the user exits GPay and show a 1-tap notification to re-enable Reels Guard.
+      try {
+        NinjaAccessibilityService.activeInstance?.disableSelf()
+        AppBlockerPrefs.setPausedForPayment(context, true)
+        Log.i(TAG, "✅ Auto-paused AccessibilityService via disableSelf() for safe payment in $packageName")
+      } catch (e: Exception) {
+        Log.w(TAG, "Failed calling disableSelf() on banking app entry", e)
+        showPaymentActiveNotification(context, packageName)
+      }
     } else {
-      Log.i(TAG, "WRITE_SECURE_SETTINGS not granted. Overlays hidden; preserving user accessibility toggle.")
+      Log.i(TAG, "WRITE_SECURE_SETTINGS not granted and auto-pause disabled. Overlays hidden.")
       showPaymentActiveNotification(context, packageName)
     }
   }
 
+  fun pauseAccessibilityForPayment(context: Context): Boolean {
+    return try {
+      FloatingHudManager.instance?.hide()
+      OverlayManager.instance?.hide()
+      EyeProtectionOverlayManager.hide(context)
+      if (hasWriteSecureSettings(context)) {
+        setAccessibilityEnabled(context, false)
+      } else {
+        NinjaAccessibilityService.activeInstance?.disableSelf()
+      }
+      AppBlockerPrefs.setPausedForPayment(context, true)
+      true
+    } catch (e: Exception) {
+      Log.w(TAG, "pauseAccessibilityForPayment failed", e)
+      false
+    }
+  }
+
   fun onBankingAppBackground(context: Context) {
-    if (!isPaymentAppActive) return
+    if (!isPaymentAppActive && !AppBlockerPrefs.isPausedForPayment(context)) return
     val exitedPkg = activeBankingPackage
     val shouldRestore = wasAccessibilityActiveBeforePayment
+    val wasAutoPaused = AppBlockerPrefs.isPausedForPayment(context)
     isPaymentAppActive = false
     activeBankingPackage = null
     wasAccessibilityActiveBeforePayment = false
-    Log.i(TAG, "💳 Exited payment app ($exitedPkg). Restoring accessibility: $shouldRestore")
+    Log.i(TAG, "💳 Exited payment app ($exitedPkg). Restoring accessibility: $shouldRestore (wasAutoPaused=$wasAutoPaused)")
     cancelNotification(context)
 
     if (shouldRestore && hasWriteSecureSettings(context)) {
+      AppBlockerPrefs.setPausedForPayment(context, false)
       setAccessibilityEnabled(context, true)
+    } else if (wasAutoPaused && !isAccessibilityEnabled(context)) {
+      AppBlockerPrefs.setPausedForPayment(context, false)
+      showPaymentDoneNotification(context)
     }
   }
 

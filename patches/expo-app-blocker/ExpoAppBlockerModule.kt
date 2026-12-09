@@ -331,6 +331,10 @@ class ExpoAppBlockerModule : Module() {
 
     Function("setBlockedApps") { packageNames: List<String> ->
       AppBlockerPrefs.setBlockedPackages(context, packageNames)
+      NinjaAccessibilityService.activeInstance?.refreshServiceScope(context)
+      if (!AppBlockerPrefs.shouldRunForegroundService(context)) {
+        AppBlockerService.stop(context)
+      }
       Log.d(TAG, "setBlockedApps: $packageNames")
     }
 
@@ -343,13 +347,20 @@ class ExpoAppBlockerModule : Module() {
     }
 
     Function("startMonitoring") {
+      AppBlockerPrefs.setShieldEnabled(context, true)
       AppBlockerService.start(context)
-      Log.d(TAG, "startMonitoring called")
+      NinjaAccessibilityService.activeInstance?.refreshServiceScope(context)
+      Log.d(TAG, "startMonitoring called (shieldEnabled=true)")
     }
 
     Function("stopMonitoring") {
+      AppBlockerPrefs.setShieldEnabled(context, false)
+      FloatingHudManager.instance?.hide()
+      OverlayManager.instance?.hide()
+      EyeProtectionOverlayManager.hide(context)
       AppBlockerService.stop(context)
-      Log.d(TAG, "stopMonitoring called")
+      NinjaAccessibilityService.activeInstance?.refreshServiceScope(context)
+      Log.d(TAG, "stopMonitoring called (shieldEnabled=false)")
     }
 
     Function("temporaryUnlockAndroid") { durationMinutes: Int, packageName: String? ->
@@ -730,6 +741,12 @@ class ExpoAppBlockerModule : Module() {
 
     Function("setFloatingHudEnabled") { enabled: Boolean ->
       AppBlockerPrefs.setFloatingHudEnabled(context, enabled)
+      NinjaAccessibilityService.activeInstance?.refreshServiceScope(context)
+      if (!enabled) {
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+          FloatingHudManager.instance?.hide()
+        }
+      }
     }
 
     Function("hideFloatingHud") {
@@ -834,6 +851,7 @@ class ExpoAppBlockerModule : Module() {
 
     Function("setSurgicalReelsBlockEnabled") { enabled: Boolean ->
       AppBlockerPrefs.setSurgicalReelsBlockEnabled(context, enabled)
+      NinjaAccessibilityService.activeInstance?.refreshServiceScope(context)
     }
 
     Function("getReelDailyBudget") {
@@ -1134,6 +1152,18 @@ class ExpoAppBlockerModule : Module() {
 
     Function("setAccessibilityServiceEnabled") { enabled: Boolean ->
       PaymentAppSecurityController.setAccessibilityEnabled(context, enabled)
+    }
+
+    Function("setAutoPauseA11yOnPayment") { enabled: Boolean ->
+      AppBlockerPrefs.setAutoPauseA11yOnPayment(context, enabled)
+    }
+
+    Function("isAutoPauseA11yOnPayment") {
+      AppBlockerPrefs.isAutoPauseA11yOnPayment(context)
+    }
+
+    Function("pauseAccessibilityForPayment") {
+      PaymentAppSecurityController.pauseAccessibilityForPayment(context)
     }
 
     Function("isAccessibilityServiceEnabled") {
