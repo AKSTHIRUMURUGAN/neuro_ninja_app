@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import {
   FamilyActivityPickerView,
   BlockedAppsNativeList,
@@ -262,6 +263,22 @@ export default function BlocklistScreen() {
               >
                 <MaterialCommunityIcons name="lock-open-outline" size={14} color="#94A3B8" />
                 <Text style={[styles.profileBtnText, { color: '#94A3B8' }]}>Unseal All</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.profileBtn, { borderColor: '#F59E0B' }]}
+                onPress={() => router.push('/lifeos/ai/eye-care' as any)}
+              >
+                <MaterialCommunityIcons name="eye-outline" size={14} color="#F59E0B" />
+                <Text style={[styles.profileBtnText, { color: '#F59E0B' }]}>Eye Care</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.profileBtn, { borderColor: '#A78BFA' }]}
+                onPress={() => router.push('/focus/study-rooms' as any)}
+              >
+                <MaterialCommunityIcons name="account-school-outline" size={14} color="#A78BFA" />
+                <Text style={[styles.profileBtnText, { color: '#A78BFA' }]}>Study Rooms</Text>
               </TouchableOpacity>
             </ScrollView>
           </View>

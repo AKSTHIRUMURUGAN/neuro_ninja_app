@@ -22,10 +22,13 @@ import {
   type LoungeBreachLog,
 } from '../../services/focus/study-lounge-service';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
+import { socialService } from '../../services/social/social-service';
+import { saveNotificationIntelSettings } from '../../services/notifications/notification-intelligence';
 
 export default function StudyChamberScreen() {
   const router = useRouter();
-  const { title = 'Multiplayer Study Chamber', hostName = 'Host' } = useLocalSearchParams<{
+  const { roomId = '', title = 'Multiplayer Study Chamber', hostName = 'Host' } = useLocalSearchParams<{
+    roomId?: string;
     title: string;
     hostName: string;
   }>();
@@ -34,15 +37,50 @@ export default function StudyChamberScreen() {
   const [cycle, setCycle] = useState<StudyLoungeCycleState>(getSynchronizedLoungeCycle());
   const [participants, setParticipants] = useState<LoungeParticipant[]>(getInitialLoungeParticipants());
   const [breaches, setBreaches] = useState<LoungeBreachLog[]>([]);
+  const [studyFilterOn, setStudyFilterOn] = useState(false);
 
   // AppState listener to detect focus exit/breach
   const appStateRef = useRef<AppStateStatus>((AppState.currentState ?? 'active') as AppStateStatus);
 
   useEffect(() => {
-    // 1-second interval to tick the synchronized clock
+    let elapsedTicks = 0;
+    // 1-second interval to tick the synchronized clock & update real focus minutes
     const timer = setInterval(() => {
       setCycle(getSynchronizedLoungeCycle());
+      elapsedTicks += 1;
+      if (elapsedTicks % 60 === 0) {
+        setParticipants((prev) =>
+          prev
+            .map((p) =>
+              p.id === 'user_self' && p.status === 'focused'
+                ? { ...p, focusMinutesToday: p.focusMinutesToday + 1 }
+                : p
+            )
+            .sort((a, b) => b.focusMinutesToday - a.focusMinutesToday)
+        );
+      }
     }, 1000);
+
+    if (roomId) {
+      void socialService.getRoomDetail(roomId).then((res) => {
+        if (res.ok && res.data?.participants && res.data.participants.length > 0) {
+          const mapped: LoungeParticipant[] = res.data.participants.map((p: any, idx: number) => ({
+            id: p.userId || `p_${idx}`,
+            name: p.displayName || p.userId || `Ninja ${idx + 1}`,
+            avatar: '🥷',
+            role: p.role || 'Focused',
+            status: p.status === 'left' ? 'breached' : 'focused',
+            focusMinutesToday: Number(p.focusedMinutes || 0),
+            streakDays: Number(p.streakDays || 0),
+          }));
+          setParticipants((prev) => {
+            const self = prev.find((x) => x.id === 'user_self');
+            const merged = self ? [self, ...mapped.filter((m) => m.id !== self.id)] : mapped;
+            return merged.sort((a, b) => b.focusMinutesToday - a.focusMinutesToday);
+          });
+        }
+      }).catch(() => {});
+    }
 
     const subscription = AppState.addEventListener('change', (nextAppState) => {
       if (
@@ -114,6 +152,24 @@ export default function StudyChamberScreen() {
           <Text style={styles.badge}>LIVE SYNCHRONOUS LOUNGE</Text>
           <Text style={styles.title} numberOfLines={1}>{title}</Text>
         </View>
+        <TouchableOpacity
+          style={[
+            styles.liveIndicator,
+            { marginRight: 6, borderColor: studyFilterOn ? '#10B981' : '#334155' },
+          ]}
+          onPress={async () => {
+            const next = !studyFilterOn;
+            setStudyFilterOn(next);
+            await saveNotificationIntelSettings({ studyModeActive: next });
+            showToast({
+              title: next ? 'Study Mode Shield ON' : 'Study Mode Shield OFF',
+              message: next ? 'Low-priority notifications held while studying.' : 'Notification filter restored.',
+              type: 'info',
+            });
+          }}
+        >
+          <Text style={styles.liveText}>{studyFilterOn ? 'Shield ON' : 'Shield'}</Text>
+        </TouchableOpacity>
         <View style={styles.liveIndicator}>
           <View style={styles.liveDot} />
           <Text style={styles.liveText}>Sync Live</Text>

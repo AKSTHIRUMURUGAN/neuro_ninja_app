@@ -1,0 +1,351 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import {
+  addTripExpense,
+  deleteTrip,
+  getTrips,
+  saveTrip,
+} from '../../services/finance/finance-service';
+import type { FinanceTrip } from '../../services/finance/finance-types';
+
+export interface TravelPlannerViewProps {
+  currencySymbol: string;
+}
+
+export function TravelPlannerView({ currencySymbol }: TravelPlannerViewProps) {
+  const [trips, setTrips] = useState<FinanceTrip[]>([]);
+  const [showNewTrip, setShowNewTrip] = useState(false);
+  const [name, setName] = useState('');
+  const [destination, setDestination] = useState('');
+  const [budget, setBudget] = useState('');
+  const [travelersText, setTravelersText] = useState('Me, Friend');
+
+  const [expenseTripId, setExpenseTripId] = useState<string | null>(null);
+  const [expAmt, setExpAmt] = useState('');
+  const [expDesc, setExpDesc] = useState('');
+
+  const refresh = async () => {
+    const list = await getTrips();
+    setTrips(list);
+  };
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const list = await getTrips();
+      if (active) setTrips(list);
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSaveTrip = async () => {
+    if (!name.trim()) return;
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    const travelersCount = Math.max(
+      1,
+      travelersText
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean).length
+    );
+    await saveTrip({
+      name: name.trim(),
+      destination: destination.trim() || undefined,
+      budgetAmount: Number(budget) || 0,
+      travelersCount,
+      status: 'active',
+    });
+    setName('');
+    setDestination('');
+    setBudget('');
+    setShowNewTrip(false);
+    await refresh();
+  };
+
+  const handleAddExpense = async () => {
+    const amt = Number(expAmt.replace(/[^0-9.]/g, ''));
+    if (!expenseTripId || !amt || amt <= 0) return;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    await addTripExpense(expenseTripId, amt, expDesc.trim() || 'Trip Expense');
+    setExpAmt('');
+    setExpDesc('');
+    setExpenseTripId(null);
+    await refresh();
+  };
+
+  return (
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.container}>
+      <View style={styles.headerRow}>
+        <View>
+          <Text style={styles.tag}>TRAVEL BUDGET PLANNER</Text>
+          <Text style={styles.title}>Trips &amp; Group Settlements</Text>
+        </View>
+        <TouchableOpacity style={styles.addBtn} onPress={() => setShowNewTrip(true)}>
+          <Ionicons name="add" size={16} color="#070A11" />
+          <Text style={styles.addBtnText}>New Trip</Text>
+        </TouchableOpacity>
+      </View>
+
+      {trips.length === 0 ? (
+        <View style={styles.emptyCard}>
+          <MaterialCommunityIcons name="airplane-takeoff" size={34} color="#38BDF8" />
+          <Text style={styles.emptyTitle}>Plan Your Next Trip Budget</Text>
+          <Text style={styles.emptySub}>
+            Set a trip budget, add travelers, log trip expenses in 1 tap, and auto-calculate per-person split.
+          </Text>
+        </View>
+      ) : (
+        trips.map((trip) => {
+          const pct = trip.budgetAmount > 0 ? Math.min(100, Math.round((trip.spentAmount / trip.budgetAmount) * 100)) : 0;
+          const over = trip.budgetAmount > 0 && trip.spentAmount > trip.budgetAmount;
+          const headCount = Math.max(1, trip.travelersCount || 1);
+          const perPerson = Math.round(trip.spentAmount / headCount);
+
+          return (
+            <View key={trip.id} style={styles.tripCard}>
+              <View style={styles.tripTop}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.tripName}>{trip.name}</Text>
+                  <Text style={styles.tripMeta}>
+                    {trip.destination ? `${trip.destination} • ` : ''}
+                    {headCount} {headCount === 1 ? 'traveler' : 'travelers'}
+                  </Text>
+                </View>
+                <TouchableOpacity onPress={() => void deleteTrip(trip.id).then(() => refresh())}>
+                  <Ionicons name="trash-outline" size={16} color="#64748B" />
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.tripStats}>
+                <View>
+                  <Text style={styles.statLabel}>SPENT</Text>
+                  <Text style={[styles.statVal, over && { color: '#F43F5E' }]}>
+                    {currencySymbol}{Math.round(trip.spentAmount).toLocaleString()}
+                  </Text>
+                </View>
+                <View>
+                  <Text style={styles.statLabel}>BUDGET</Text>
+                  <Text style={styles.statVal}>{currencySymbol}{Math.round(trip.budgetAmount).toLocaleString()}</Text>
+                </View>
+                <View>
+                  <Text style={styles.statLabel}>PER PERSON</Text>
+                  <Text style={[styles.statVal, { color: '#38BDF8' }]}>
+                    {currencySymbol}{perPerson.toLocaleString()}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.track}>
+                <View
+                  style={[
+                    styles.fill,
+                    { width: `${pct}%`, backgroundColor: over ? '#F43F5E' : '#10B981' },
+                  ]}
+                />
+              </View>
+
+              <TouchableOpacity
+                style={styles.logExpBtn}
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  setExpenseTripId(trip.id);
+                }}
+              >
+                <MaterialCommunityIcons name="cash-plus" size={16} color="#00E699" />
+                <Text style={styles.logExpText}>Log Trip Expense</Text>
+              </TouchableOpacity>
+            </View>
+          );
+        })
+      )}
+
+      {/* New Trip Modal */}
+      <Modal visible={showNewTrip} transparent animationType="slide" onRequestClose={() => setShowNewTrip(false)}>
+        <View style={styles.backdrop}>
+          <View style={styles.sheet}>
+            <Text style={styles.modalTitle}>Create Trip Budget</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Trip Name (e.g. Goa Weekend)"
+              placeholderTextColor="#475569"
+              value={name}
+              onChangeText={setName}
+            />
+            <TextInput
+              style={styles.input}
+              placeholder="Destination (optional)"
+              placeholderTextColor="#475569"
+              value={destination}
+              onChangeText={setDestination}
+            />
+            <TextInput
+              style={styles.input}
+              placeholder={`Total Budget (${currencySymbol})`}
+              placeholderTextColor="#475569"
+              keyboardType="numeric"
+              value={budget}
+              onChangeText={setBudget}
+            />
+            <TextInput
+              style={styles.input}
+              placeholder="Travelers comma-separated (e.g. Me, Sam, Priya)"
+              placeholderTextColor="#475569"
+              value={travelersText}
+              onChangeText={setTravelersText}
+            />
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+              <TouchableOpacity style={styles.cancelBtn} onPress={() => setShowNewTrip(false)}>
+                <Text style={styles.cancelText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.saveBtn} onPress={handleSaveTrip}>
+                <Text style={styles.saveText}>Create Trip</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Log Trip Expense Modal */}
+      <Modal
+        visible={!!expenseTripId}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setExpenseTripId(null)}
+      >
+        <View style={styles.backdrop}>
+          <View style={styles.sheet}>
+            <Text style={styles.modalTitle}>Log Trip Expense</Text>
+            <TextInput
+              style={styles.input}
+              placeholder={`Amount (${currencySymbol})`}
+              placeholderTextColor="#475569"
+              keyboardType="numeric"
+              value={expAmt}
+              onChangeText={setExpAmt}
+            />
+            <TextInput
+              style={styles.input}
+              placeholder="What was it for? (e.g. Hotel, Dinner, Cab)"
+              placeholderTextColor="#475569"
+              value={expDesc}
+              onChangeText={setExpDesc}
+            />
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+              <TouchableOpacity style={styles.cancelBtn} onPress={() => setExpenseTripId(null)}>
+                <Text style={styles.cancelText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.saveBtn} onPress={handleAddExpense}>
+                <Text style={styles.saveText}>Add Expense</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { padding: 16, paddingBottom: 40, gap: 14 },
+  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  tag: { color: '#38BDF8', fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
+  title: { color: '#F8FAFC', fontSize: 18, fontWeight: '800', marginTop: 2 },
+  addBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#00E699',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+  },
+  addBtnText: { color: '#070A11', fontSize: 12, fontWeight: '800' },
+  emptyCard: {
+    backgroundColor: '#0F172A',
+    borderRadius: 16,
+    padding: 24,
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+  },
+  emptyTitle: { color: '#F8FAFC', fontSize: 15, fontWeight: '800' },
+  emptySub: { color: '#94A3B8', fontSize: 12, textAlign: 'center', lineHeight: 17 },
+  tripCard: {
+    backgroundColor: '#0F172A',
+    borderRadius: 16,
+    padding: 14,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+  },
+  tripTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  tripName: { color: '#F8FAFC', fontSize: 16, fontWeight: '800' },
+  tripMeta: { color: '#64748B', fontSize: 11, marginTop: 2 },
+  tripStats: { flexDirection: 'row', justifyContent: 'space-between' },
+  statLabel: { color: '#64748B', fontSize: 10, fontWeight: '800', letterSpacing: 0.6 },
+  statVal: { color: '#F8FAFC', fontSize: 15, fontWeight: '800', marginTop: 2 },
+  track: { height: 6, backgroundColor: '#1E293B', borderRadius: 3, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: 3 },
+  logExpBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 9,
+    borderRadius: 10,
+    backgroundColor: 'rgba(0,230,153,0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(0,230,153,0.28)',
+  },
+  logExpText: { color: '#00E699', fontSize: 12, fontWeight: '800' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(2,6,23,0.8)', justifyContent: 'flex-end' },
+  sheet: {
+    backgroundColor: '#0F172A',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 20,
+    borderTopWidth: 1,
+    borderColor: '#1E293B',
+  },
+  modalTitle: { color: '#F8FAFC', fontSize: 16, fontWeight: '800', marginBottom: 10 },
+  input: {
+    backgroundColor: '#070A11',
+    borderWidth: 1,
+    borderColor: '#1E293B',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    color: '#F8FAFC',
+    fontSize: 14,
+    marginTop: 8,
+  },
+  cancelBtn: {
+    flex: 1,
+    borderRadius: 12,
+    paddingVertical: 12,
+    alignItems: 'center',
+    backgroundColor: '#1E293B',
+  },
+  cancelText: { color: '#CBD5E1', fontWeight: '700' },
+  saveBtn: {
+    flex: 1,
+    borderRadius: 12,
+    paddingVertical: 12,
+    alignItems: 'center',
+    backgroundColor: '#10B981',
+  },
+  saveText: { color: '#070A11', fontWeight: '800' },
+});

@@ -7,6 +7,7 @@ import {
   ScrollView,
   Modal,
   TextInput,
+  Share,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
@@ -40,6 +41,7 @@ export default function StudyRoomsScreen() {
   const [newTitle, setNewTitle] = useState('');
   const [newCategory, setNewCategory] = useState<'exam' | 'craft' | 'reading'>('exam');
   const [newDuration, setNewDuration] = useState('25m Pomodoro');
+  const [joinCode, setJoinCode] = useState('');
 
   useEffect(() => {
     void (async () => {
@@ -93,6 +95,29 @@ export default function StudyRoomsScreen() {
     setShowCreateModal(true);
   };
 
+  const handleJoinByCode = async () => {
+    const code = joinCode.trim();
+    if (!code) return;
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const res = await socialService.joinRoom(code).catch(() => null);
+    if (res?.ok && res.data?.roomId) {
+      router.push(`/social/rooms/${res.data.roomId}` as any);
+      return;
+    }
+    router.push({
+      pathname: '/focus/study-chamber' as any,
+      params: { roomId: code, title: `Room ${code}`, hostName: 'Live Host' },
+    });
+  };
+
+  const handleShareRoom = async (room: StudyRoom) => {
+    try {
+      await Share.share({
+        message: `Join my live NeuroNinja Study Room "${room.title}"! Room Code: ${room.id}`,
+      });
+    } catch {}
+  };
+
   const handleSaveCustomRoom = async () => {
     if (!newTitle.trim()) {
       showToast({
@@ -104,8 +129,21 @@ export default function StudyRoomsScreen() {
       return;
     }
     await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    let roomId = `custom_room_${Date.now()}`;
+    try {
+      const remote = await socialService.createRoom({
+        title: newTitle.trim(),
+        template: 'pomodoro_25_5',
+        mode: 'cooperative',
+        timing: 'live',
+      });
+      if (remote.ok && remote.data?.room?.roomId) {
+        roomId = remote.data.room.roomId;
+      }
+    } catch {}
+
     const newRoom: StudyRoom = {
-      id: `custom_room_${Date.now()}`,
+      id: roomId,
       title: newTitle.trim(),
       category: newCategory,
       activeParticipants: 1,
@@ -168,6 +206,38 @@ export default function StudyRoomsScreen() {
           </View>
         </View>
 
+        {/* Join by Room Code */}
+        <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
+          <TextInput
+            style={{
+              flex: 1,
+              backgroundColor: '#0F172A',
+              borderWidth: 1,
+              borderColor: '#1E293B',
+              borderRadius: 12,
+              paddingHorizontal: 14,
+              paddingVertical: 10,
+              color: '#F8FAFC',
+              fontSize: 13,
+            }}
+            placeholder="Enter Room Code / Invite ID to join live..."
+            placeholderTextColor="#64748B"
+            value={joinCode}
+            onChangeText={setJoinCode}
+          />
+          <TouchableOpacity
+            style={{
+              backgroundColor: '#00E699',
+              borderRadius: 12,
+              paddingHorizontal: 16,
+              justifyContent: 'center',
+            }}
+            onPress={() => void handleJoinByCode()}
+          >
+            <Text style={{ color: '#070A11', fontSize: 13, fontWeight: '800' }}>Join</Text>
+          </TouchableOpacity>
+        </View>
+
         {/* Category Filters - Horizontal Scroll to prevent chip squeezing */}
         <View style={styles.filterContainer}>
           <ScrollView
@@ -210,6 +280,12 @@ export default function StudyRoomsScreen() {
                     <Text style={styles.roomTitle}>{room.title}</Text>
                     <Text style={styles.hostText}>Hosted by {room.hostName}</Text>
                   </View>
+                  <TouchableOpacity
+                    style={{ padding: 6, marginRight: 6 }}
+                    onPress={() => void handleShareRoom(room)}
+                  >
+                    <Ionicons name="share-social-outline" size={18} color="#38BDF8" />
+                  </TouchableOpacity>
                   <View style={styles.livePill}>
                     <View style={styles.liveDot} />
                     <Text style={styles.liveText}>{room.activeParticipants} Live</Text>

@@ -164,10 +164,14 @@ export function VoiceExpenseModal({
     setIsSaving(true);
     try {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      const matchedCatObj = categories.find(
+        (c) => c.name.toLowerCase() === matchedCategory.toLowerCase()
+      );
       await onSaveTransaction({
         amount: finalAmount,
         type: parsed?.type || 'expense',
         category: matchedCategory,
+        categoryGroup: matchedCatObj?.group || 'personal',
         date: parsed?.date || new Date().toISOString().split('T')[0],
         paymentMethod: parsed?.paymentMethod || 'upi',
         description: parsed?.description || transcript.trim(),

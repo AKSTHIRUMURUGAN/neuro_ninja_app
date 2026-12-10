@@ -237,6 +237,19 @@ export default function LifeOSHubScreen() {
         {/* 1. Plan & Execute */}
         <Text style={styles.cardLabel}>PLAN &amp; EXECUTE</Text>
         <View style={styles.hubGrid}>
+          {/* Neuro AI Companion */}
+          <TouchableOpacity
+            style={styles.hubCard}
+            onPress={() => router.push('/lifeos/ai' as any)}
+          >
+            <View style={[styles.hubIcon, { backgroundColor: 'rgba(16, 185, 129, 0.14)' }]}>
+              <MaterialCommunityIcons name="robot-excited-outline" size={24} color="#10B981" />
+            </View>
+            <Text style={styles.hubTitle}>Neuro AI</Text>
+            <Text style={styles.hubMeta}>Unified Companion</Text>
+            <Text style={styles.hubSub}>Chat, Safe Search, Eye Care, Alerts &amp; Undo</Text>
+          </TouchableOpacity>
+
           <TouchableOpacity
             style={styles.hubCard}
             onPress={() => router.push('/lifeos/tasks' as any)}
@@ -360,6 +373,32 @@ export default function LifeOSHubScreen() {
             <Text style={styles.hubMeta}>Markdown Hub</Text>
             <Text style={styles.hubSub}>Instant offline capture, tagging & categorization</Text>
           </TouchableOpacity>
+
+          {/* Study Rooms */}
+          <TouchableOpacity
+            style={styles.hubCard}
+            onPress={() => router.push('/focus/study-rooms' as any)}
+          >
+            <View style={[styles.hubIcon, { backgroundColor: 'rgba(167, 139, 250, 0.14)' }]}>
+              <MaterialCommunityIcons name="account-school-outline" size={24} color="#A78BFA" />
+            </View>
+            <Text style={styles.hubTitle}>Study Rooms</Text>
+            <Text style={styles.hubMeta}>Co-Focus Chambers</Text>
+            <Text style={styles.hubSub}>Join live focus rooms, study timers &amp; accountability</Text>
+          </TouchableOpacity>
+
+          {/* Notification Center */}
+          <TouchableOpacity
+            style={styles.hubCard}
+            onPress={() => router.push('/notifications' as any)}
+          >
+            <View style={[styles.hubIcon, { backgroundColor: 'rgba(56, 189, 248, 0.14)' }]}>
+              <MaterialCommunityIcons name="bell-ring-outline" size={24} color="#38BDF8" />
+            </View>
+            <Text style={styles.hubTitle}>Notification Vault</Text>
+            <Text style={styles.hubMeta}>Firewall &amp; Digest</Text>
+            <Text style={styles.hubSub}>Review held alerts, VIP whitelist &amp; AI triage</Text>
+          </TouchableOpacity>
         </View>
 
         {/* 3. Finance, Vitality & Utility */}
@@ -441,6 +480,19 @@ export default function LifeOSHubScreen() {
             <Text style={styles.hubTitle}>NeuroHealth Mind</Text>
             <Text style={styles.hubMeta}>Breathwork & Radar</Text>
             <Text style={styles.hubSub}>Box breathing, mood radar & binaural timer</Text>
+          </TouchableOpacity>
+
+          {/* Neuro Health & Vitals */}
+          <TouchableOpacity
+            style={styles.hubCard}
+            onPress={() => router.push('/lifeos/vitals' as any)}
+          >
+            <View style={[styles.hubIcon, { backgroundColor: 'rgba(16, 185, 129, 0.14)' }]}>
+              <MaterialCommunityIcons name="heart-box-outline" size={24} color="#10B981" />
+            </View>
+            <Text style={styles.hubTitle}>Health &amp; Vitals</Text>
+            <Text style={styles.hubMeta}>Steps, Meds &amp; Sleep</Text>
+            <Text style={styles.hubSub}>Pedometer, vitals, workouts, meds &amp; quests</Text>
           </TouchableOpacity>
         </View>
 

@@ -15,8 +15,14 @@ import {
   saveSalaryV2,
   deleteSalaryV2,
   getCombinedHouseholdIncome,
+  getFreelanceInvoices,
+  saveFreelanceInvoice,
+  markFreelanceInvoicePaid,
+  deleteFreelanceInvoice,
+  getEmisV2,
+  getBillReminders,
 } from '../../services/finance/finance-service';
-import { SalaryProfile } from '../../services/finance/finance-types';
+import { SalaryProfile, FreelanceInvoice } from '../../services/finance/finance-types';
 
 export interface SalaryManagerViewProps {
   currencySymbol: string;
@@ -39,6 +45,16 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
   });
 
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [invoices, setInvoices] = useState<FreelanceInvoice[]>([]);
+  const [fixedOutflow, setFixedOutflow] = useState(0);
+  const [allocPreset, setAllocPreset] = useState<'50_30_20' | '40_30_30' | '60_20_20'>('50_30_20');
+
+  // Add / Edit Invoice Modal
+  const [isInvModalOpen, setIsInvModalOpen] = useState(false);
+  const [clientName, setClientName] = useState('');
+  const [projectTitle, setProjectTitle] = useState('');
+  const [invAmount, setInvAmount] = useState('');
+  const [invDueDate, setInvDueDate] = useState('');
 
   // Add / Edit Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -53,9 +69,19 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
 
   const loadSalaries = async () => {
     try {
-      const [list, hh] = await Promise.all([getSalariesV2(), getCombinedHouseholdIncome()]);
+      const [list, hh, invs, loans, bills] = await Promise.all([
+        getSalariesV2(),
+        getCombinedHouseholdIncome(),
+        getFreelanceInvoices(),
+        getEmisV2(),
+        getBillReminders(),
+      ]);
       setProfiles(list);
       setHousehold(hh);
+      setInvoices(invs);
+      const emiSum = loans.filter((l) => l.isActive && l.outstandingPrincipal > 0).reduce((s, l) => s + l.emiAmount, 0);
+      const billSum = bills.filter((b) => b.enabled && b.subscriptionStatus !== 'cancelled').reduce((s, b) => s + b.amount, 0);
+      setFixedOutflow(emiSum + billSum);
       if (list.length > 0 && !expandedId) {
         setExpandedId(list[0].id);
       }
@@ -68,10 +94,20 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
     let isMounted = true;
     const fetchInit = async () => {
       try {
-        const [list, hh] = await Promise.all([getSalariesV2(), getCombinedHouseholdIncome()]);
+        const [list, hh, invs, loans, bills] = await Promise.all([
+          getSalariesV2(),
+          getCombinedHouseholdIncome(),
+          getFreelanceInvoices(),
+          getEmisV2(),
+          getBillReminders(),
+        ]);
         if (isMounted) {
           setProfiles(list);
           setHousehold(hh);
+          setInvoices(invs);
+          const emiSum = loans.filter((l) => l.isActive && l.outstandingPrincipal > 0).reduce((s, l) => s + l.emiAmount, 0);
+          const billSum = bills.filter((b) => b.enabled && b.subscriptionStatus !== 'cancelled').reduce((s, b) => s + b.amount, 0);
+          setFixedOutflow(emiSum + billSum);
           if (list.length > 0 && !expandedId) {
             setExpandedId(list[0].id);
           }
@@ -85,6 +121,25 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
       isMounted = false;
     };
   }, [expandedId]);
+
+  const handleSaveInvoice = async () => {
+    const amt = Number(invAmount.replace(/[^0-9.]/g, ''));
+    if (!amt || amt <= 0 || !clientName.trim()) return;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    await saveFreelanceInvoice({
+      clientName: clientName.trim(),
+      projectTitle: projectTitle.trim() || 'Retainer / Project',
+      amount: amt,
+      dueDate: invDueDate.trim() || new Date().toISOString().substring(0, 10),
+      status: 'pending',
+    });
+    setClientName('');
+    setProjectTitle('');
+    setInvAmount('');
+    setInvDueDate('');
+    setIsInvModalOpen(false);
+    await loadSalaries();
+  };
 
   const handleSaveSalary = async () => {
     const grossNum = Number(gross.replace(/[^0-9.]/g, ''));
@@ -298,6 +353,139 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
         })
       )}
 
+      {/* Payday Auto-Allocator */}
+      <View style={styles.premiumCard}>
+        <View style={styles.premiumHeader}>
+          <View>
+            <Text style={styles.premiumTag}>PAYDAY AUTO-ALLOCATOR</Text>
+            <Text style={styles.premiumTitle}>Salary Split Blueprint</Text>
+          </View>
+          <View style={styles.presetRow}>
+            {([
+              { id: '50_30_20', label: '50/30/20' },
+              { id: '40_30_30', label: '40/30/30' },
+              { id: '60_20_20', label: '60/20/20' },
+            ] as const).map((p) => (
+              <TouchableOpacity
+                key={p.id}
+                style={[styles.presetPill, allocPreset === p.id && styles.presetPillActive]}
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  setAllocPreset(p.id);
+                }}
+              >
+                <Text style={[styles.presetText, allocPreset === p.id && styles.presetTextActive]}>
+                  {p.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+        {(() => {
+          const base = household.effectiveTotalMonthlyIncome;
+          const [needsPct, wantsPct, savePct] =
+            allocPreset === '40_30_30' ? [40, 30, 30] : allocPreset === '60_20_20' ? [60, 20, 20] : [50, 30, 20];
+          const needsAmt = Math.round((base * needsPct) / 100);
+          const saveAmt = Math.round((base * savePct) / 100);
+          const wantsAmt = Math.max(0, base - needsAmt - saveAmt);
+          const afterFixed = Math.max(0, base - fixedOutflow - saveAmt);
+          const dailySafe = Math.round(afterFixed / 30);
+          return (
+            <View style={{ gap: 8, marginTop: 10 }}>
+              <View style={styles.allocRow}>
+                <Text style={styles.allocLabel}>Needs & Bills ({needsPct}%)</Text>
+                <Text style={styles.allocVal}>{currencySymbol}{needsAmt.toLocaleString()}</Text>
+              </View>
+              <View style={styles.allocRow}>
+                <Text style={styles.allocLabel}>Goals & SIPs ({savePct}%)</Text>
+                <Text style={[styles.allocVal, { color: '#10B981' }]}>{currencySymbol}{saveAmt.toLocaleString()}</Text>
+              </View>
+              <View style={styles.allocRow}>
+                <Text style={styles.allocLabel}>Lifestyle & Wants ({wantsPct}%)</Text>
+                <Text style={[styles.allocVal, { color: '#38BDF8' }]}>{currencySymbol}{wantsAmt.toLocaleString()}</Text>
+              </View>
+              <View style={styles.allocHighlight}>
+                <Text style={styles.allocHighlightText}>
+                  After {currencySymbol}{Math.round(fixedOutflow).toLocaleString()} EMIs/Bills & {savePct}% savings, safe daily spend is{' '}
+                  <Text style={{ color: '#00E699', fontWeight: '900' }}>{currencySymbol}{dailySafe.toLocaleString()}/day</Text>
+                </Text>
+              </View>
+            </View>
+          );
+        })()}
+      </View>
+
+      {/* Freelance & Irregular Income Tracker */}
+      <View style={styles.premiumCard}>
+        <View style={styles.premiumHeader}>
+          <View>
+            <Text style={[styles.premiumTag, { color: '#38BDF8' }]}>FREELANCE & INVOICES</Text>
+            <Text style={styles.premiumTitle}>
+              Pending: {currencySymbol}
+              {invoices.filter((i) => i.status !== 'paid').reduce((s, i) => s + i.amount, 0).toLocaleString()}
+            </Text>
+          </View>
+          <TouchableOpacity
+            style={styles.addInvBtn}
+            onPress={() => {
+              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              setIsInvModalOpen(true);
+            }}
+          >
+            <Ionicons name="add" size={16} color="#070A11" />
+            <Text style={styles.addInvText}>Invoice</Text>
+          </TouchableOpacity>
+        </View>
+
+        {invoices.length === 0 ? (
+          <Text style={styles.emptyInvText}>
+            Track client retainers, due dates & mark paid in 1 tap (auto-logs to Business workspace).
+          </Text>
+        ) : (
+          <View style={{ gap: 8, marginTop: 10 }}>
+            {invoices.map((inv) => (
+              <View key={inv.id} style={styles.invRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.invClient}>{inv.clientName}</Text>
+                  <Text style={styles.invMeta}>
+                    {inv.projectTitle} • Due {inv.dueDate}
+                  </Text>
+                </View>
+                <View style={{ alignItems: 'flex-end', gap: 4 }}>
+                  <Text style={[styles.invAmt, inv.status === 'paid' && { color: '#10B981' }]}>
+                    {currencySymbol}{inv.amount.toLocaleString()}
+                  </Text>
+                  <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+                    {inv.status !== 'paid' ? (
+                      <TouchableOpacity
+                        style={styles.markPaidBtn}
+                        onPress={async () => {
+                          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                          await markFreelanceInvoicePaid(inv.id);
+                          await loadSalaries();
+                        }}
+                      >
+                        <Text style={styles.markPaidText}>Mark Paid</Text>
+                      </TouchableOpacity>
+                    ) : (
+                      <Text style={styles.paidBadge}>PAID</Text>
+                    )}
+                    <TouchableOpacity
+                      onPress={async () => {
+                        await deleteFreelanceInvoice(inv.id);
+                        await loadSalaries();
+                      }}
+                    >
+                      <Ionicons name="trash-outline" size={14} color="#64748B" />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </View>
+            ))}
+          </View>
+        )}
+      </View>
+
       {/* Add Earner Modal */}
       <Modal visible={isModalOpen} animationType="slide" transparent onRequestClose={() => setIsModalOpen(false)}>
         <View style={styles.modalOverlay}>
@@ -403,6 +591,58 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
 
               <TouchableOpacity style={styles.submitBtn} onPress={handleSaveSalary}>
                 <Text style={styles.submitBtnText}>Save Salary Profile</Text>
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Add Freelance Invoice Modal */}
+      <Modal visible={isInvModalOpen} animationType="slide" transparent onRequestClose={() => setIsInvModalOpen(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>New Freelance Invoice</Text>
+              <TouchableOpacity onPress={() => setIsInvModalOpen(false)}>
+                <Ionicons name="close" size={22} color="#94A3B8" />
+              </TouchableOpacity>
+            </View>
+            <ScrollView style={styles.modalScroll} showsVerticalScrollIndicator={false}>
+              <Text style={styles.inputLabel}>Client Name</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="e.g. Acme Studio"
+                placeholderTextColor="#64748B"
+                value={clientName}
+                onChangeText={setClientName}
+              />
+              <Text style={styles.inputLabel}>Project / Deliverable</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="e.g. App UI Sprint"
+                placeholderTextColor="#64748B"
+                value={projectTitle}
+                onChangeText={setProjectTitle}
+              />
+              <Text style={styles.inputLabel}>Invoice Amount ({currencySymbol})</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="25000"
+                placeholderTextColor="#64748B"
+                keyboardType="numeric"
+                value={invAmount}
+                onChangeText={setInvAmount}
+              />
+              <Text style={styles.inputLabel}>Due Date (YYYY-MM-DD)</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="2026-12-31"
+                placeholderTextColor="#64748B"
+                value={invDueDate}
+                onChangeText={setInvDueDate}
+              />
+              <TouchableOpacity style={styles.submitBtn} onPress={handleSaveInvoice}>
+                <Text style={styles.submitBtnText}>Save Invoice</Text>
               </TouchableOpacity>
             </ScrollView>
           </View>
@@ -679,5 +919,145 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '800',
     color: '#070A11',
+  },
+  premiumCard: {
+    backgroundColor: '#0F1829',
+    borderRadius: 16,
+    padding: 16,
+    marginTop: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  premiumHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  premiumTag: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#00E699',
+    letterSpacing: 0.8,
+  },
+  premiumTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#F8FAFC',
+    marginTop: 2,
+  },
+  presetRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  presetPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    backgroundColor: '#070A11',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+  },
+  presetPillActive: {
+    backgroundColor: 'rgba(0, 230, 153, 0.16)',
+    borderColor: '#00E699',
+  },
+  presetText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#94A3B8',
+  },
+  presetTextActive: {
+    color: '#00E699',
+  },
+  allocRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  allocLabel: {
+    fontSize: 13,
+    color: '#CBD5E1',
+    fontWeight: '600',
+  },
+  allocVal: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#F8FAFC',
+  },
+  allocHighlight: {
+    backgroundColor: 'rgba(0, 230, 153, 0.08)',
+    borderRadius: 10,
+    padding: 10,
+    marginTop: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 230, 153, 0.2)',
+  },
+  allocHighlightText: {
+    fontSize: 12,
+    color: '#CBD5E1',
+    lineHeight: 17,
+  },
+  addInvBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#38BDF8',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+  },
+  addInvText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#070A11',
+  },
+  emptyInvText: {
+    fontSize: 12,
+    color: '#64748B',
+    marginTop: 10,
+    lineHeight: 17,
+  },
+  invRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#070A11',
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.06)',
+  },
+  invClient: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#F8FAFC',
+  },
+  invMeta: {
+    fontSize: 11,
+    color: '#64748B',
+    marginTop: 2,
+  },
+  invAmt: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#F8FAFC',
+  },
+  markPaidBtn: {
+    backgroundColor: 'rgba(16, 185, 129, 0.18)',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(16, 185, 129, 0.4)',
+  },
+  markPaidText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#10B981',
+  },
+  paidBadge: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#10B981',
   },
 });

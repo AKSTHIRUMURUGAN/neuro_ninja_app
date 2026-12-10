@@ -515,6 +515,16 @@ class SyncEngine {
           case 'finance_networth':
             endpoint = `${apiUrl}/api/finance/net-worth-items`;
             break;
+          case 'finance_category':
+          case 'finance_member':
+          case 'finance_goal':
+          case 'finance_profile':
+          case 'finance_account':
+          case 'finance_split':
+            // Local-first finance metadata: clear outbox cleanly until dedicated endpoints exist
+            await db.runAsync('DELETE FROM sync_outbox WHERE outbox_id = ?', item.outbox_id);
+            successCount++;
+            continue;
           case 'body_water':
             endpoint = `${apiUrl}/api/body/water`;
             break;
@@ -980,10 +990,14 @@ class SyncEngine {
         for (const exp of items) {
           const expId = exp.id || exp._id;
           if (!expId) continue;
+          const txDate = exp.date || exp.timestamp || new Date().toISOString();
+          const nowIso = new Date().toISOString();
           await db.runAsync(
             `INSERT INTO finance_transactions_v2 (
-              id, amount, type, category, category_group, spent_on, payment_method, description, timestamp, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              id, amount, type, category, category_group, spent_on, payment_method,
+              date, description, source, merchant_name, utr_ref, confidence, is_verified,
+              created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
               amount = excluded.amount,
               type = excluded.type,
@@ -991,8 +1005,9 @@ class SyncEngine {
               category_group = excluded.category_group,
               spent_on = excluded.spent_on,
               payment_method = excluded.payment_method,
+              date = excluded.date,
               description = excluded.description,
-              timestamp = excluded.timestamp`,
+              updated_at = excluded.updated_at`,
             [
               expId,
               Number(exp.amount) || 0,
@@ -1001,9 +1016,15 @@ class SyncEngine {
               exp.categoryGroup || 'personal',
               exp.spentOn || 'personal',
               exp.paymentMethod || 'upi',
+              txDate,
               exp.description || '',
-              exp.date || exp.timestamp || new Date().toISOString(),
-              exp.createdAt || new Date().toISOString(),
+              exp.source || 'cloud_sync',
+              exp.merchantName || null,
+              exp.utrRef || null,
+              typeof exp.confidence === 'number' ? exp.confidence : 1.0,
+              exp.isVerified === false ? 0 : 1,
+              exp.createdAt || txDate,
+              exp.updatedAt || nowIso,
             ]
           );
         }

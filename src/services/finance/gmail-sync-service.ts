@@ -134,7 +134,21 @@ class GmailSyncService {
       const snippet = detail.snippet || '';
       const internalDateMs = detail.internalDate ? Number(detail.internalDate) : Date.now();
 
-      const parsed = parseGmailReceipt({ from, subject, snippet, internalDateMs });
+      let parsed = parseGmailReceipt({ from, subject, snippet, internalDateMs });
+      if (!parsed) {
+        // Fallback to full message body when snippet lacks amount/order total
+        const fullRes = await fetch(
+          `https://www.googleapis.com/gmail/v1/users/me/messages/${msg.id}?format=full`,
+          { headers: { Authorization: `Bearer ${stored.token}` } }
+        );
+        if (fullRes.ok) {
+          const fullJson = await fullRes.json();
+          const bodyText = this.extractPlainBody(fullJson.payload);
+          if (bodyText) {
+            parsed = parseGmailReceipt({ from, subject, snippet, bodyText, internalDateMs });
+          }
+        }
+      }
       if (!parsed) continue;
 
       const res = await financeIngestionEngine.ingestCandidate(parsed);
@@ -145,6 +159,33 @@ class GmailSyncService {
 
     await financeIngestionEngine.setSyncSourceState('gmail_oauth', true, stored.email);
     return summary;
+  }
+
+  private extractPlainBody(payload: any): string {
+    if (!payload) return '';
+    const decodeBase64Url = (raw?: string): string => {
+      if (!raw) return '';
+      try {
+        const normalized = raw.replace(/-/g, '+').replace(/_/g, '/');
+        return typeof atob === 'function' ? atob(normalized) : '';
+      } catch {
+        return '';
+      }
+    };
+
+    if (payload.mimeType === 'text/plain' && payload.body?.data) {
+      return decodeBase64Url(payload.body.data);
+    }
+    if (Array.isArray(payload.parts)) {
+      for (const part of payload.parts) {
+        const found = this.extractPlainBody(part);
+        if (found) return found;
+      }
+    }
+    if (payload.body?.data) {
+      return decodeBase64Url(payload.body.data).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+    return '';
   }
 }
 

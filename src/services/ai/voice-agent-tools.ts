@@ -88,12 +88,35 @@ export type NinjaIntentType =
   // Notes, Journal, Shopping & Goals
   | 'QUICK_NOTE'
   | 'LIST_NOTES'
+  | 'SEARCH_NOTES'
+  | 'SUMMARIZE_NOTE'
+  | 'EXTRACT_TASKS_FROM_NOTE'
+  | 'APPEND_TO_NOTE'
+  | 'DELETE_NOTE'
   | 'LOG_JOURNAL'
   | 'ADD_SHOPPING'
   | 'LIST_SHOPPING'
   | 'CREATE_GOAL'
   | 'QUERY_GOALS'
-  // Control
+  // Eye Protection, Notification Intelligence & Safe Search
+  | 'TOGGLE_EYE_PROTECTION'
+  | 'SCHEDULE_EYE_COMFORT'
+  | 'SUMMARIZE_NOTIFICATIONS'
+  | 'CONFIGURE_NOTIFICATION_RULE'
+  | 'SAFE_SEARCH'
+  // Control & Omnipotent Extensions
+  | 'QUERY_SCREEN_TIME'
+  | 'SET_APP_QUOTA'
+  | 'TOGGLE_APP_BLOCK'
+  | 'SCHEDULE_MASCOT_POPUP'
+  | 'UPDATE_MASCOT_MESSAGE'
+  | 'LOG_MOOD'
+  | 'LOG_WORKOUT'
+  | 'LOG_STEPS'
+  | 'LOG_VITAL'
+  | 'LOG_MEDICATION_STATUS'
+  | 'WEEKLY_WELLNESS_REVIEW'
+  | 'EXPLAIN_HEALTH_REPORT'
   | 'UNDO_LAST'
   | 'CONFIRM_ACTION'
   | 'CANCEL_ACTION'
@@ -1103,6 +1126,340 @@ export async function executeVoiceAgentTool(intent: NinjaVoiceIntent): Promise<V
           `${pendingHabits.length} habits remaining, ${blocks.length} calendar blocks, ` +
           `${body.waterTotalMl} ml water logged, and ${Math.round(todaySpend)} rupees spent.`,
         items,
+      };
+    }
+
+    case 'QUERY_SCREEN_TIME': {
+      const { loadNinjaSettings } = await import('../storage');
+      const { calculateFocusScore, formatHoursMinutes } = await import('../wellbeing/quota-service');
+      const settings = await loadNinjaSettings();
+      const today = todayKey();
+      const stat = settings.dailyStats?.[today];
+      const totalMins = stat?.totalScreenTimeMinutes || 0;
+      const focus = calculateFocusScore(stat, settings.totalInterceptsCount);
+      return {
+        ok: true,
+        displayTitle: 'Screen Time & Shield',
+        spokenReply: `Today's screen time is ${formatHoursMinutes(totalMins)}, ${stat?.phoneUnlocksCount || 0} unlocks, Focus Score ${focus.score}/100 (${focus.label}), Focus Shield is ${settings.shieldActive ? 'ON' : 'OFF'}.`,
+      };
+    }
+
+    case 'SET_APP_QUOTA': {
+      const { loadNinjaSettings, saveNinjaSettings } = await import('../storage');
+      const settings = await loadNinjaSettings();
+      const appQuery = (intent.appName || intent.title || 'instagram').toLowerCase();
+      const mins = Math.max(5, Math.min(480, intent.minutes || 30));
+      const pkg =
+        settings.androidBlockedPackages.find((p) => p.toLowerCase().includes(appQuery)) ||
+        (appQuery.includes('insta')
+          ? 'com.instagram.android'
+          : appQuery.includes('you')
+            ? 'com.google.android.youtube'
+            : appQuery);
+      settings.dailyQuotas[pkg] = mins;
+      await saveNinjaSettings(settings);
+      return {
+        ok: true,
+        displayTitle: 'App Quota Updated',
+        spokenReply: `Set daily limit for ${intent.appName || pkg} to ${mins} minutes.`,
+      };
+    }
+
+    case 'TOGGLE_APP_BLOCK': {
+      const { loadNinjaSettings, saveNinjaSettings } = await import('../storage');
+      const settings = await loadNinjaSettings();
+      if (!intent.appName && !intent.title) {
+        settings.shieldActive = !settings.shieldActive;
+        await saveNinjaSettings(settings);
+        return {
+          ok: true,
+          displayTitle: 'Focus Shield',
+          spokenReply: `Focus Shield is now ${settings.shieldActive ? 'ENABLED' : 'PAUSED'}.`,
+        };
+      }
+      const q = (intent.appName || intent.title || '').toLowerCase();
+      const pkg = q.includes('insta')
+        ? 'com.instagram.android'
+        : q.includes('you')
+          ? 'com.google.android.youtube'
+          : q;
+      const exists = settings.androidBlockedPackages.includes(pkg);
+      settings.androidBlockedPackages = exists
+        ? settings.androidBlockedPackages.filter((p) => p !== pkg)
+        : [...settings.androidBlockedPackages, pkg];
+      await saveNinjaSettings(settings);
+      return {
+        ok: true,
+        displayTitle: 'Blocklist Updated',
+        spokenReply: `${exists ? 'Unblocked' : 'Blocked'} ${intent.appName || pkg}.`,
+      };
+    }
+
+    case 'SCHEDULE_MASCOT_POPUP': {
+      const { scheduleMascotPopup } = await import('./mascot-scheduler');
+      const title = (intent.title || 'Scheduled Task').trim();
+      const parsed = parseNaturalTime(intent.timeText || 'in 1 minute');
+      const triggerAt = parsed ? parsed.date : new Date(Date.now() + 60_000);
+      const res = await scheduleMascotPopup({
+        id: `mascot_${Date.now()}`,
+        triggerAt,
+        title,
+        customMessage: intent.reply || undefined,
+      });
+      return {
+        ok: true,
+        displayTitle: 'Mascot Popup Scheduled',
+        spokenReply: `NeuroNinja Mascot scheduled for ${triggerAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}: "${title}" (${res.scheduledNative ? 'System Overlay' : 'Notification'}).`,
+      };
+    }
+
+    case 'UPDATE_MASCOT_MESSAGE': {
+      const { saveMascotPersonaConfig } = await import('./neuro-ai-persona');
+      const tone =
+        intent.filter === 'strict_sensei' ||
+        intent.filter === 'friendly_buddy' ||
+        intent.filter === 'hype_coach' ||
+        intent.filter === 'calm_monk'
+          ? intent.filter
+          : undefined;
+      await saveMascotPersonaConfig({
+        ...(tone ? { tone } : {}),
+        ...(intent.title ? { mascotName: intent.title } : {}),
+        ...(intent.reply ? { customPopupTemplate: intent.reply } : {}),
+      });
+      return {
+        ok: true,
+        displayTitle: 'Mascot Customized',
+        spokenReply: `Updated NeuroNinja Mascot settings.`,
+      };
+    }
+
+    case 'LOG_MOOD': {
+      const score = Math.max(1, Math.min(10, intent.score || 7));
+      const mood = score >= 8 ? 'great' : score >= 6 ? 'good' : score >= 4 ? 'okay' : 'stressed';
+      await neuroHealthEngine.saveLog(mood as any, score, {
+        stress: 10 - score,
+        anxiety: 10 - score,
+        energy: score,
+        motivation: score,
+        focus: score,
+        happiness: score,
+      });
+      return {
+        ok: true,
+        displayTitle: 'Mood Logged',
+        spokenReply: `Logged your mood as ${mood} (${score}/10).`,
+      };
+    }
+
+    case 'LOG_WORKOUT': {
+      const { saveWorkout } = await import('../health/vitals-service');
+      const wk = await saveWorkout({
+        title: intent.title || 'Workout Session',
+        durationMin: intent.minutes || 30,
+        type: (intent.category as any) || 'walking',
+      });
+      return {
+        ok: true,
+        displayTitle: 'Workout Logged',
+        spokenReply: `Logged ${wk.title} (${wk.durationMin} min)${wk.isPr ? ' — New Personal Record!' : '.'}`,
+      };
+    }
+
+    case 'LOG_STEPS': {
+      const { saveDailySteps } = await import('../health/vitals-service');
+      const stepsVal = Math.max(0, Math.round(intent.amount || 2000));
+      const res = await saveDailySteps(stepsVal);
+      return {
+        ok: true,
+        displayTitle: 'Steps Updated',
+        spokenReply: `Updated today's steps to ${res.steps.toLocaleString()} (${res.distanceKm} km).`,
+      };
+    }
+
+    case 'LOG_VITAL': {
+      const { saveVitalReading } = await import('../health/vitals-service');
+      const kind = (intent.category as any) || 'hr';
+      const unit = kind === 'spo2' ? '%' : kind === 'bp' ? 'mmHg' : 'bpm';
+      await saveVitalReading({
+        kind,
+        valuePrimary: intent.amount || 72,
+        unit,
+      });
+      return {
+        ok: true,
+        displayTitle: 'Vital Recorded',
+        spokenReply: `Recorded ${kind.toUpperCase()}: ${intent.amount || 72} ${unit}.`,
+      };
+    }
+
+    case 'LOG_MEDICATION_STATUS': {
+      const { getMedications, logMedicationStatus } = await import('../health/vitals-service');
+      const meds = await getMedications();
+      const target = meds.find((m) =>
+        intent.title ? m.name.toLowerCase().includes(intent.title.toLowerCase()) : true
+      );
+      if (!target) return { ok: false, spokenReply: 'No matching medication found in your schedule.' };
+      const status = intent.filter === 'skipped' ? 'skipped' : intent.filter === 'snoozed' ? 'snoozed' : 'taken';
+      await logMedicationStatus(target.id, status);
+      return {
+        ok: true,
+        displayTitle: 'Medication Updated',
+        spokenReply: `Marked ${target.name} as ${status}.`,
+      };
+    }
+
+    case 'WEEKLY_WELLNESS_REVIEW': {
+      const { getHealthPatternInsights } = await import('../health/vitals-service');
+      const insights = await getHealthPatternInsights();
+      return {
+        ok: true,
+        displayTitle: 'Weekly Wellness Review',
+        spokenReply: insights.join(' '),
+      };
+    }
+
+    case 'EXPLAIN_HEALTH_REPORT': {
+      return {
+        ok: true,
+        displayTitle: 'Health Report Terms',
+        spokenReply:
+          intent.reply ||
+          'I can explain general lab terms in plain language. Please discuss exact clinical interpretation and treatment with your doctor.',
+      };
+    }
+
+    case 'SEARCH_NOTES': {
+      const notes = await getNotes({ search: intent.title || intent.filter || '' });
+      return {
+        ok: true,
+        displayTitle: `Notes (${notes.length})`,
+        spokenReply:
+          notes.length === 0
+            ? 'No matching notes found.'
+            : `Found ${notes.length} note(s): ${notes.slice(0, 3).map((n) => n.title).join(', ')}.`,
+        items: notes.slice(0, 8).map((n) => ({
+          id: n.id,
+          title: n.title,
+          subtitle: n.content.slice(0, 80),
+          badge: n.category,
+          kind: 'note' as const,
+        })),
+      };
+    }
+
+    case 'SUMMARIZE_NOTE': {
+      const notes = await getNotes({ search: intent.title || '' });
+      const target = notes[0];
+      if (!target) return { ok: false, spokenReply: 'No matching note found to summarize.' };
+      const lines = target.content
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+      const summary = lines.slice(0, 4).join(' • ') || target.content.slice(0, 180);
+      return {
+        ok: true,
+        displayTitle: `Summary: ${target.title}`,
+        spokenReply: `Summary of "${target.title}": ${summary}`,
+      };
+    }
+
+    case 'EXTRACT_TASKS_FROM_NOTE': {
+      const notes = await getNotes({ search: intent.title || '' });
+      const target = notes[0];
+      if (!target) return { ok: false, spokenReply: 'No matching note found to extract tasks from.' };
+      const actionLines = target.content
+        .split(/\r?\n/)
+        .map((l) => l.replace(/^[-*•\[\]\s]+/, '').trim())
+        .filter((l) => l.length > 4)
+        .slice(0, 5);
+      for (const line of actionLines) {
+        await createTask({ title: line, priority: 'normal' });
+      }
+      return {
+        ok: true,
+        displayTitle: 'Action Items Extracted',
+        spokenReply: `Extracted ${actionLines.length} task(s) from "${target.title}".`,
+      };
+    }
+
+    case 'APPEND_TO_NOTE': {
+      const notes = await getNotes({ search: intent.title || '' });
+      const target = notes[0];
+      if (!target) {
+        const created = await saveNote({
+          title: intent.title || 'AI Note',
+          content: intent.reply || '',
+          category: intent.category || 'General',
+        });
+        return { ok: true, displayTitle: 'Note Created', spokenReply: `Created note "${created.title}".` };
+      }
+      await saveNote({
+        ...target,
+        content: `${target.content}\n${intent.reply || ''}`.trim(),
+      });
+      return { ok: true, displayTitle: 'Note Updated', spokenReply: `Appended details to "${target.title}".` };
+    }
+
+    case 'DELETE_NOTE': {
+      const { deleteNote } = await import('../notes/notes-service');
+      const notes = await getNotes({ search: intent.title || '' });
+      const target = notes[0];
+      if (!target) return { ok: false, spokenReply: 'No matching note found to delete.' };
+      await deleteNote(target.id);
+      return { ok: true, displayTitle: 'Note Deleted', spokenReply: `Deleted note "${target.title}".` };
+    }
+
+    case 'TOGGLE_EYE_PROTECTION':
+    case 'SCHEDULE_EYE_COMFORT': {
+      const { getEyeProtectionConfig, saveEyeProtectionConfig } = await import('../health/eye-protection-service');
+      const cur = await getEyeProtectionConfig();
+      const nextWarm = intent.intent === 'SCHEDULE_EYE_COMFORT' ? true : !cur.warmFilterEnabled;
+      const updated = await saveEyeProtectionConfig({
+        warmFilterEnabled: nextWarm,
+        nightScheduleEnabled: intent.intent === 'SCHEDULE_EYE_COMFORT' ? true : cur.nightScheduleEnabled,
+        breakReminder202020: true,
+      });
+      return {
+        ok: true,
+        displayTitle: 'Eye Protection Updated',
+        spokenReply: `Warm Eye Filter is now ${updated.warmFilterEnabled ? 'ON' : 'OFF'} with 20-20-20 break reminders active.`,
+      };
+    }
+
+    case 'SUMMARIZE_NOTIFICATIONS': {
+      const { buildNotificationDailySummary } = await import('../notifications/notification-intelligence');
+      const summary = await buildNotificationDailySummary();
+      return {
+        ok: true,
+        displayTitle: 'Notification Intelligence',
+        spokenReply: summary.summaryText,
+      };
+    }
+
+    case 'CONFIGURE_NOTIFICATION_RULE': {
+      const { saveNotificationIntelSettings } = await import('../notifications/notification-intelligence');
+      const studyMode = /study|focus/i.test(`${intent.title || ''} ${intent.filter || ''}`);
+      await saveNotificationIntelSettings({
+        studyModeActive: studyMode,
+        suppressPromotional: true,
+      });
+      return {
+        ok: true,
+        displayTitle: 'Notification Rules Updated',
+        spokenReply: studyMode
+          ? 'Study Mode notification filter enabled. Critical OTP, emergency, and bank alerts remain safety-locked.'
+          : 'Notification Intelligence filter updated. Promotional clutter will be held in your Mindful Vault.',
+      };
+    }
+
+    case 'SAFE_SEARCH': {
+      const { runSafeSearch } = await import('./safe-search-service');
+      const res = await runSafeSearch(intent.title || intent.reply || '');
+      return {
+        ok: !res.blockedBySafety,
+        displayTitle: `Safe Search (${res.mode})`,
+        spokenReply: res.summary,
       };
     }
 

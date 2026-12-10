@@ -16,7 +16,9 @@ import {
   deleteEmiV2,
   getEMISafety,
   calculateEMI,
+  recordEmiPayment,
 } from '../../services/finance/finance-service';
+import { syncBillReminderNotifications } from '../../services/finance/bill-reminder-service';
 import { EMIRecord, EMISafetyInfo, LoanType, ObligationType } from '../../services/finance/finance-types';
 
 export interface EMIManagerViewProps {
@@ -48,7 +50,7 @@ export function EMIManagerView({ currencySymbol }: EMIManagerViewProps) {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [loanName, setLoanName] = useState('');
   const [loanType, setLoanType] = useState<LoanType>('personal');
-  const obligationType: ObligationType = 'term_loan';
+  const [obligationType, setObligationType] = useState<ObligationType>('term_loan');
   const [principal, setPrincipal] = useState('');
   const [interestRate, setInterestRate] = useState('10.5');
   const [tenureMonths, setTenureMonths] = useState('12');
@@ -60,6 +62,7 @@ export function EMIManagerView({ currencySymbol }: EMIManagerViewProps) {
   const [calcPrincipal, setCalcPrincipal] = useState('500000');
   const [calcRate, setCalcRate] = useState('8.5');
   const [calcTenure, setCalcTenure] = useState('60');
+  const [calcExtraPrepay, setCalcExtraPrepay] = useState('0');
 
   const loadData = async () => {
     try {
@@ -125,14 +128,34 @@ export function EMIManagerView({ currencySymbol }: EMIManagerViewProps) {
   const handleDelete = async (id: string) => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     await deleteEmiV2(id);
+    await syncBillReminderNotifications();
     await loadData();
   };
 
-  const calcResult = calculateEMI(
-    Number(calcPrincipal.replace(/[^0-9.]/g, '')) || 0,
-    Number(calcRate.replace(/[^0-9.]/g, '')) || 0,
-    Number(calcTenure.replace(/[^0-9.]/g, '')) || 1
-  );
+  const simPrincipal = Number(calcPrincipal.replace(/[^0-9.]/g, '')) || 0;
+  const simRate = Number(calcRate.replace(/[^0-9.]/g, '')) || 0;
+  const simTenure = Number(calcTenure.replace(/[^0-9.]/g, '')) || 1;
+  const calcResult = calculateEMI(simPrincipal, simRate, simTenure);
+
+  const extraPay = Number(calcExtraPrepay.replace(/[^0-9.]/g, '')) || 0;
+  let prepayMonthsSaved = 0;
+  let prepayInterestSaved = 0;
+  if (extraPay > 0 && simPrincipal > 0 && calcResult.monthlyEMI > 0) {
+    const r = simRate / 12 / 100;
+    let bal = simPrincipal;
+    let months = 0;
+    let interestPaid = 0;
+    while (bal > 0.5 && months < simTenure * 2) {
+      const mInt = bal * r;
+      interestPaid += mInt;
+      const principalPay = Math.min(bal, calcResult.monthlyEMI + extraPay - mInt);
+      if (principalPay <= 0) break;
+      bal -= principalPay;
+      months++;
+    }
+    prepayMonthsSaved = Math.max(0, simTenure - months);
+    prepayInterestSaved = Math.max(0, Math.round(calcResult.totalInterest - interestPaid));
+  }
 
   const statusColor = safety.status === 'safe' ? '#00E699' : safety.status === 'moderate' ? '#F59E0B' : '#F43F5E';
   const totalMonthlyEMI = emis.reduce((sum, e) => sum + e.emiAmount, 0);
@@ -206,6 +229,19 @@ export function EMIManagerView({ currencySymbol }: EMIManagerViewProps) {
         </TouchableOpacity>
       </View>
 
+      {/* Active Loans List + Snowball vs Avalanche Order */}
+      {emis.length >= 2 && (
+        <View style={[styles.heroCard, { alignItems: 'flex-start', marginBottom: 14 }]}>
+          <Text style={styles.heroTag}>DEBT PAYOFF STRATEGY (AVALANCHE VS SNOWBALL)</Text>
+          <Text style={[styles.heroSub, { textAlign: 'left', marginTop: 6, marginBottom: 4 }]}>
+            • Avalanche Order: {[...emis].sort((a, b) => b.interestRate - a.interestRate).map((x) => `${x.loanName} (${x.interestRate}%)`).join(' → ')}
+          </Text>
+          <Text style={[styles.heroSub, { textAlign: 'left', marginBottom: 0 }]}>
+            • Snowball Order: {[...emis].sort((a, b) => a.outstandingPrincipal - b.outstandingPrincipal).map((x) => `${x.loanName} (${currencySymbol}${Math.round(x.outstandingPrincipal).toLocaleString()})`).join(' → ')}
+          </Text>
+        </View>
+      )}
+
       {/* Active Loans List */}
       <Text style={styles.sectionHeader}>ACTIVE DEBT OBLIGATIONS ({emis.length})</Text>
 
@@ -255,6 +291,41 @@ export function EMIManagerView({ currencySymbol }: EMIManagerViewProps) {
                     {e.outstandingPrincipal.toLocaleString()}
                   </Text>
                 </View>
+                {e.isActive && e.outstandingPrincipal > 0 && (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
+                    <Text style={{ color: '#94A3B8', fontSize: 11 }}>
+                      Est. Monthly Int: {currencySymbol}{Math.round((e.outstandingPrincipal * e.interestRate) / 12 / 100).toLocaleString()}
+                    </Text>
+                    <TouchableOpacity
+                      style={{
+                        backgroundColor: 'rgba(0,230,153,0.16)',
+                        paddingHorizontal: 10,
+                        paddingVertical: 5,
+                        borderRadius: 8,
+                        borderWidth: 1,
+                        borderColor: 'rgba(0,230,153,0.35)',
+                      }}
+                      onPress={() => {
+                        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                        void recordEmiPayment(e.id).then(() => loadData());
+                      }}
+                    >
+                      <Text style={{ color: '#00E699', fontSize: 11, fontWeight: '800' }}>Log EMI Paid</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
+                {(e.repaymentHistory || []).length > 0 && (
+                  <View style={{ marginTop: 8, paddingTop: 6, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.06)' }}>
+                    <Text style={{ color: '#64748B', fontSize: 10, fontWeight: '800', marginBottom: 2 }}>
+                      RECENT PAYMENTS
+                    </Text>
+                    {(e.repaymentHistory || []).slice(0, 3).map((hp) => (
+                      <Text key={hp.id} style={{ color: '#94A3B8', fontSize: 10.5 }}>
+                        {hp.date}: {currencySymbol}{hp.amount.toLocaleString()} (Prin {currencySymbol}{hp.principalPortion.toLocaleString()} / Int {currencySymbol}{hp.interestPortion.toLocaleString()})
+                      </Text>
+                    ))}
+                  </View>
+                )}
               </View>
 
               <TouchableOpacity style={styles.delBtn} onPress={() => handleDelete(e.id)}>
@@ -285,6 +356,32 @@ export function EMIManagerView({ currencySymbol }: EMIManagerViewProps) {
                 value={loanName}
                 onChangeText={setLoanName}
               />
+
+              <Text style={styles.inputLabel}>Obligation Type</Text>
+              <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
+                {([
+                  { id: 'term_loan', label: 'Bank Loan' },
+                  { id: 'consumer_emi', label: 'No-Cost EMI' },
+                  { id: 'borrowed_personal', label: 'Family / Friend' },
+                ] as const).map((ot) => (
+                  <TouchableOpacity
+                    key={ot.id}
+                    onPress={() => setObligationType(ot.id)}
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 6,
+                      borderRadius: 8,
+                      backgroundColor: obligationType === ot.id ? 'rgba(56,189,248,0.2)' : '#070A11',
+                      borderWidth: 1,
+                      borderColor: obligationType === ot.id ? '#38BDF8' : 'rgba(255,255,255,0.08)',
+                    }}
+                  >
+                    <Text style={{ color: obligationType === ot.id ? '#38BDF8' : '#94A3B8', fontSize: 11, fontWeight: '700' }}>
+                      {ot.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
 
               <Text style={styles.inputLabel}>Principal Loan Amount</Text>
               <TextInput
@@ -411,6 +508,18 @@ export function EMIManagerView({ currencySymbol }: EMIManagerViewProps) {
                 </View>
               </View>
 
+              <View style={{ marginBottom: 10 }}>
+                <Text style={styles.inputLabel}>Extra Monthly Prepayment ({currencySymbol})</Text>
+                <TextInput
+                  style={styles.input}
+                  keyboardType="numeric"
+                  placeholder="0"
+                  placeholderTextColor="#475569"
+                  value={calcExtraPrepay}
+                  onChangeText={setCalcExtraPrepay}
+                />
+              </View>
+
               {/* Simulation Result Box */}
               <View style={styles.simCard}>
                 <Text style={styles.simLabel}>CALCULATED MONTHLY EMI</Text>
@@ -434,6 +543,18 @@ export function EMIManagerView({ currencySymbol }: EMIManagerViewProps) {
                     {calcResult.totalPayable.toLocaleString()}
                   </Text>
                 </View>
+
+                {extraPay > 0 && (
+                  <View style={styles.simRow}>
+                    <Text style={[styles.simMeta, { color: '#38BDF8' }]}>
+                      Prepay Impact ({prepayMonthsSaved} mos faster)
+                    </Text>
+                    <Text style={[styles.simMetaVal, { color: '#10B981' }]}>
+                      Save {currencySymbol}
+                      {prepayInterestSaved.toLocaleString()}
+                    </Text>
+                  </View>
+                )}
 
                 <View style={[styles.simSafetyBanner, { borderColor: calcResult.monthlyEMI <= safety.remainingCapacity ? '#00E69940' : '#F43F5E40' }]}>
                   <MaterialCommunityIcons

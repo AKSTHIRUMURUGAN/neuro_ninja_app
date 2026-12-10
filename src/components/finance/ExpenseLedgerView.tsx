@@ -10,6 +10,11 @@ import {
 } from 'react-native';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { QuickSpendBar } from './QuickSpendBar';
+import {
+  checkManualDuplicate,
+  saveCategorySplitTransaction,
+} from '../../services/finance/finance-service';
 import {
   FinanceTransaction,
   CustomCategory,
@@ -54,6 +59,21 @@ export function ExpenseLedgerView({
   const [description, setDescription] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<string>('ALL');
+  const [filterDateRange, setFilterDateRange] = useState<'all' | '7d' | '30d'>('all');
+  const [renderNowMs] = useState(() => Date.now());
+  const [filterMethod, setFilterMethod] = useState<string>('ALL');
+  const [workspaceFilter, setWorkspaceFilter] = useState<'all' | 'personal' | 'business'>('all');
+  const [workspace, setWorkspace] = useState<'personal' | 'business'>('personal');
+  const [subcategory, setSubcategory] = useState('');
+  const [tagsInput, setTagsInput] = useState('');
+  const [receiptUrl, setReceiptUrl] = useState('');
+  const [isRecurring, setIsRecurring] = useState(false);
+  const [isRefund, setIsRefund] = useState(false);
+  const [isSplitMode, setIsSplitMode] = useState(false);
+  const [splitCat2, setSplitCat2] = useState('Other');
+  const [splitAmt2, setSplitAmt2] = useState('');
+  const [dupWarning, setDupWarning] = useState(false);
+  const [budgetWarning, setBudgetWarning] = useState<string | null>(null);
 
   // Filtered categories for currently selected group
   const groupCategories = categories.filter((c) => c.group === selectedGroup);
@@ -61,27 +81,97 @@ export function ExpenseLedgerView({
   const handleSave = async () => {
     const num = Number(amount.replace(/[^0-9.]/g, ''));
     if (!num || num <= 0) return;
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const todayStr = new Date().toISOString().substring(0, 10);
 
-    await onAddTransaction({
-      amount: num,
-      type,
-      category: selectedCategory,
-      categoryGroup: selectedGroup,
-      spentOn: selectedMember,
-      paymentMethod,
-      description: description.trim() || undefined,
-      date: new Date().toISOString().substring(0, 10),
-      tags: [selectedCategory.toLowerCase()],
-    });
+    if (!dupWarning && !isSplitMode) {
+      const dup = await checkManualDuplicate(num, type, todayStr, selectedCategory);
+      if (dup) {
+        setDupWarning(true);
+        return;
+      }
+    }
+
+    if (!budgetWarning && type === 'expense') {
+      const catObj = categories.find((c) => c.name === selectedCategory);
+      if (catObj?.budgetLimit && catObj.budgetLimit > 0) {
+        const monthKey = todayStr.substring(0, 7);
+        const spentSoFar = transactions
+          .filter((t) => t.type === 'expense' && t.category === selectedCategory && t.date.startsWith(monthKey))
+          .reduce((s, t) => s + t.amount, 0);
+        if (spentSoFar + num > catObj.budgetLimit) {
+          setBudgetWarning(`Warning: ${selectedCategory} budget (${currencySymbol}${catObj.budgetLimit.toLocaleString()}) will be exceeded!`);
+          return;
+        }
+      }
+    }
+
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const parsedTags = tagsInput
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    if (isSplitMode && Number(splitAmt2) > 0 && Number(splitAmt2) < num) {
+      const amt2 = Number(splitAmt2);
+      const amt1 = num - amt2;
+      await saveCategorySplitTransaction(
+        {
+          type,
+          categoryGroup: selectedGroup,
+          spentOn: selectedMember,
+          paymentMethod,
+          workspace,
+          description: description.trim() || undefined,
+          date: todayStr,
+          tags: parsedTags.length > 0 ? parsedTags : [selectedCategory.toLowerCase()],
+        },
+        [
+          { category: selectedCategory, amount: amt1, subcategory: subcategory.trim() || undefined },
+          { category: splitCat2, amount: amt2 },
+        ]
+      );
+    } else {
+      await onAddTransaction({
+        amount: num,
+        type,
+        category: selectedCategory,
+        subcategory: subcategory.trim() || undefined,
+        categoryGroup: selectedGroup,
+        spentOn: selectedMember,
+        paymentMethod,
+        workspace,
+        isRecurring,
+        isRefund,
+        receiptUrl: receiptUrl.trim() || undefined,
+        description: description.trim() || undefined,
+        date: todayStr,
+        tags: parsedTags.length > 0 ? parsedTags : [selectedCategory.toLowerCase()],
+      });
+    }
 
     setAmount('');
     setDescription('');
+    setSubcategory('');
+    setTagsInput('');
+    setReceiptUrl('');
+    setSplitAmt2('');
+    setIsRecurring(false);
+    setIsRefund(false);
+    setIsSplitMode(false);
+    setDupWarning(false);
+    setBudgetWarning(null);
     setIsModalOpen(false);
   };
 
   const filteredTransactions = transactions.filter((t) => {
     if (filterType !== 'ALL' && t.type !== filterType) return false;
+    if (workspaceFilter !== 'all' && (t.workspace || 'personal') !== workspaceFilter) return false;
+    if (filterMethod !== 'ALL' && t.paymentMethod !== filterMethod) return false;
+    if (filterDateRange !== 'all') {
+      const days = filterDateRange === '7d' ? 7 : 30;
+      const cutoff = new Date(renderNowMs - days * 86400000).toISOString().substring(0, 10);
+      if (t.date < cutoff) return false;
+    }
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       const matchCat = t.category.toLowerCase().includes(q);
@@ -94,6 +184,8 @@ export function ExpenseLedgerView({
 
   return (
     <View style={styles.container}>
+      <QuickSpendBar currencySymbol={currencySymbol} onQuickLog={onAddTransaction} />
+
       {/* Top Action Bar */}
       <View style={styles.topBar}>
         <TouchableOpacity
@@ -136,7 +228,7 @@ export function ExpenseLedgerView({
         </View>
 
         <View style={styles.filterPills}>
-          {['ALL', 'expense', 'income'].map((ft) => {
+          {['ALL', 'expense', 'income', 'transfer'].map((ft) => {
             const active = filterType === ft;
             return (
               <TouchableOpacity
@@ -145,12 +237,53 @@ export function ExpenseLedgerView({
                 onPress={() => setFilterType(ft)}
               >
                 <Text style={[styles.filterPillText, active && styles.filterPillTextActive]}>
-                  {ft === 'ALL' ? 'All' : ft === 'expense' ? 'Expenses' : 'Income'}
+                  {ft === 'ALL' ? 'All' : ft === 'expense' ? 'Expenses' : ft === 'income' ? 'Income' : 'Transfers'}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+          {(['all', 'personal', 'business'] as const).map((ws) => {
+            const active = workspaceFilter === ws;
+            return (
+              <TouchableOpacity
+                key={ws}
+                style={[
+                  styles.filterPill,
+                  active && { backgroundColor: 'rgba(56,189,248,0.18)', borderColor: '#38BDF8' },
+                ]}
+                onPress={() => setWorkspaceFilter(ws)}
+              >
+                <Text style={[styles.filterPillText, active && { color: '#38BDF8', fontWeight: '800' }]}>
+                  {ws === 'all' ? 'All Spaces' : ws === 'personal' ? 'Personal' : 'Business'}
                 </Text>
               </TouchableOpacity>
             );
           })}
         </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterPills}>
+          {(['all', '7d', '30d'] as const).map((dr) => (
+            <TouchableOpacity
+              key={dr}
+              style={[styles.filterPill, filterDateRange === dr && styles.filterPillActive]}
+              onPress={() => setFilterDateRange(dr)}
+            >
+              <Text style={[styles.filterPillText, filterDateRange === dr && styles.filterPillTextActive]}>
+                {dr === 'all' ? 'All Dates' : dr === '7d' ? 'Last 7D' : 'Last 30D'}
+              </Text>
+            </TouchableOpacity>
+          ))}
+          {(['ALL', 'upi', 'cash', 'credit_card'] as const).map((pm) => (
+            <TouchableOpacity
+              key={pm}
+              style={[styles.filterPill, filterMethod === pm && styles.filterPillActive]}
+              onPress={() => setFilterMethod(pm)}
+            >
+              <Text style={[styles.filterPillText, filterMethod === pm && styles.filterPillTextActive]}>
+                {pm === 'ALL' ? 'All Methods' : pm.replace('_', ' ').toUpperCase()}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
       </View>
 
       {/* Transactions Feed */}
@@ -247,6 +380,35 @@ export function ExpenseLedgerView({
                 >
                   <Text style={[styles.typeBtnText, type === 'income' && styles.typeBtnTextActive]}>Income</Text>
                 </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.typeBtn, type === 'transfer' && { backgroundColor: 'rgba(56,189,248,0.2)' }]}
+                  onPress={() => setType('transfer')}
+                >
+                  <Text style={[styles.typeBtnText, type === 'transfer' && { color: '#38BDF8' }]}>Transfer</Text>
+                </TouchableOpacity>
+              </View>
+
+              {/* Workspace Selector (Personal vs Business) */}
+              <View style={[styles.typeSwitcher, { marginTop: 4 }]}>
+                {(['personal', 'business'] as const).map((ws) => (
+                  <TouchableOpacity
+                    key={ws}
+                    style={[
+                      styles.typeBtn,
+                      workspace === ws && { backgroundColor: ws === 'business' ? 'rgba(56,189,248,0.22)' : 'rgba(16,185,129,0.2)' },
+                    ]}
+                    onPress={() => setWorkspace(ws)}
+                  >
+                    <Text
+                      style={[
+                        styles.typeBtnText,
+                        workspace === ws && { color: ws === 'business' ? '#38BDF8' : '#10B981' },
+                      ]}
+                    >
+                      {ws === 'personal' ? 'Personal' : 'Business / Side'}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
               </View>
 
               {/* Amount Display */}
@@ -352,9 +514,89 @@ export function ExpenseLedgerView({
                 })}
               </ScrollView>
 
+              {/* Subcategory, Tags & Toggles */}
+              <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+                <TextInput
+                  style={[styles.descInput, { flex: 1, marginBottom: 0 }]}
+                  placeholder="Subcategory (e.g. Coffee)"
+                  placeholderTextColor="#64748B"
+                  value={subcategory}
+                  onChangeText={setSubcategory}
+                />
+                <TextInput
+                  style={[styles.descInput, { flex: 1, marginBottom: 0 }]}
+                  placeholder="Tags (comma-separated)"
+                  placeholderTextColor="#64748B"
+                  value={tagsInput}
+                  onChangeText={setTagsInput}
+                />
+              </View>
+
+              <TextInput
+                style={[styles.descInput, { marginTop: 8, marginBottom: 0 }]}
+                placeholder="Receipt / Attachment URI or Note (optional)"
+                placeholderTextColor="#64748B"
+                value={receiptUrl}
+                onChangeText={setReceiptUrl}
+              />
+
+              <View style={[styles.filterPills, { marginTop: 10, marginBottom: 8 }]}>
+                <TouchableOpacity
+                  style={[styles.filterPill, isRecurring && styles.filterPillActive]}
+                  onPress={() => setIsRecurring(!isRecurring)}
+                >
+                  <Text style={[styles.filterPillText, isRecurring && styles.filterPillTextActive]}>Recurring</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.filterPill, isRefund && styles.filterPillActive]}
+                  onPress={() => setIsRefund(!isRefund)}
+                >
+                  <Text style={[styles.filterPillText, isRefund && styles.filterPillTextActive]}>Refund / Reversal</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.filterPill, isSplitMode && styles.filterPillActive]}
+                  onPress={() => setIsSplitMode(!isSplitMode)}
+                >
+                  <Text style={[styles.filterPillText, isSplitMode && styles.filterPillTextActive]}>Split Categories</Text>
+                </TouchableOpacity>
+              </View>
+
+              {isSplitMode && (
+                <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
+                  <TextInput
+                    style={[styles.descInput, { flex: 1, marginBottom: 0 }]}
+                    placeholder="2nd Category (e.g. Shopping)"
+                    placeholderTextColor="#64748B"
+                    value={splitCat2}
+                    onChangeText={setSplitCat2}
+                  />
+                  <TextInput
+                    style={[styles.descInput, { width: 110, marginBottom: 0 }]}
+                    placeholder={`Split ${currencySymbol}`}
+                    placeholderTextColor="#64748B"
+                    keyboardType="numeric"
+                    value={splitAmt2}
+                    onChangeText={setSplitAmt2}
+                  />
+                </View>
+              )}
+
+              {dupWarning && (
+                <Text style={{ color: '#F59E0B', fontSize: 12, fontWeight: '700', marginBottom: 6 }}>
+                  Possible duplicate detected for today. Tap Record again to confirm.
+                </Text>
+              )}
+              {budgetWarning && (
+                <Text style={{ color: '#F43F5E', fontSize: 12, fontWeight: '700', marginBottom: 6 }}>
+                  {budgetWarning} Tap Record again to proceed anyway.
+                </Text>
+              )}
+
               {/* Action Buttons */}
               <TouchableOpacity style={styles.submitBtn} onPress={handleSave}>
-                <Text style={styles.submitBtnText}>Record Transaction</Text>
+                <Text style={styles.submitBtnText}>
+                  {dupWarning || budgetWarning ? 'Confirm & Save Anyway' : 'Record Transaction'}
+                </Text>
               </TouchableOpacity>
             </ScrollView>
           </View>

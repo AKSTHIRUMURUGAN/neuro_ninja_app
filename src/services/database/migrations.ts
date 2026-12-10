@@ -2071,5 +2071,400 @@ export async function runMigrations(db: SQLite.SQLiteDatabase): Promise<void> {
     );
     await db.execAsync('PRAGMA user_version = 23');
   }
+
+  if (currentVersion < 24) {
+    console.log('[SQLite] Migrating to v24 (Neuro Finance Accounts, Splits, Cycles & Category Seeds)...');
+    await db.execAsync(`
+      INSERT OR IGNORE INTO finance_categories (id, name, icon_type, icon_value, group_name, color, budget_limit, is_system, created_at) VALUES
+      ('Office Commute', 'Office Commute', 'emoji', '🚇', 'office', '#6366F1', 3000, 1, datetime('now')),
+      ('Work Tools & SaaS', 'Work Tools & SaaS', 'emoji', '💻', 'office', '#38BDF8', 2500, 1, datetime('now')),
+      ('Parents Care', 'Parents Care', 'emoji', '❤️', 'parents', '#F43F5E', 5000, 1, datetime('now')),
+      ('Family Groceries', 'Family Groceries', 'emoji', '🛒', 'parents', '#10B981', 6000, 1, datetime('now'));
+
+      CREATE TABLE IF NOT EXISTS finance_accounts (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        type TEXT NOT NULL,
+        institution TEXT,
+        last4 TEXT,
+        current_balance REAL NOT NULL DEFAULT 0,
+        credit_limit REAL,
+        billing_day INTEGER,
+        due_day INTEGER,
+        include_in_networth INTEGER NOT NULL DEFAULT 1,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS finance_splits (
+        id TEXT PRIMARY KEY,
+        transaction_id TEXT NOT NULL,
+        member_id TEXT NOT NULL,
+        member_name TEXT NOT NULL,
+        share_amount REAL NOT NULL,
+        is_settled INTEGER NOT NULL DEFAULT 0,
+        settled_at TEXT,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_finance_splits_tx ON finance_splits(transaction_id);
+      CREATE INDEX IF NOT EXISTS idx_finance_splits_settled ON finance_splits(is_settled);
+    `);
+
+    const txCols = [
+      'ALTER TABLE finance_transactions_v2 ADD COLUMN account_id TEXT',
+      'ALTER TABLE finance_transactions_v2 ADD COLUMN is_self_transfer INTEGER NOT NULL DEFAULT 0',
+      'ALTER TABLE finance_transactions_v2 ADD COLUMN linked_transaction_id TEXT',
+    ];
+    for (const stmt of txCols) {
+      try {
+        await db.execAsync(stmt);
+      } catch {
+        // Column may already exist
+      }
+    }
+
+    const profileCols = [
+      'ALTER TABLE finance_profile_v2 ADD COLUMN budget_cycle_start_day INTEGER NOT NULL DEFAULT 1',
+      'ALTER TABLE finance_profile_v2 ADD COLUMN rollover_enabled INTEGER NOT NULL DEFAULT 0',
+    ];
+    for (const stmt of profileCols) {
+      try {
+        await db.execAsync(stmt);
+      } catch {
+        // Column may already exist
+      }
+    }
+
+    await db.execAsync('PRAGMA user_version = 24');
+  }
+
+  if (currentVersion < 25) {
+    console.log('[SQLite] Migrating to v25 (Daily Limit & Bill Reminders)...');
+    try {
+      await db.execAsync(
+        'ALTER TABLE finance_profile_v2 ADD COLUMN daily_limit REAL NOT NULL DEFAULT 330'
+      );
+    } catch {
+      // Column may already exist
+    }
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS finance_bill_reminders (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        category TEXT NOT NULL,
+        amount REAL NOT NULL DEFAULT 0,
+        due_day INTEGER NOT NULL,
+        last_paid_month TEXT,
+        enabled INTEGER NOT NULL DEFAULT 1,
+        updated_at TEXT NOT NULL
+      );
+    `);
+    await db.execAsync('PRAGMA user_version = 25');
+  }
+
+  if (currentVersion < 26) {
+    console.log('[SQLite] Migrating to v26 (P2P Loans, Vault, Credit Score, Sub Lifecycle)...');
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS finance_loans_p2p (
+        id TEXT PRIMARY KEY,
+        direction TEXT NOT NULL,
+        person_name TEXT NOT NULL,
+        amount REAL NOT NULL,
+        paid_amount REAL NOT NULL DEFAULT 0,
+        due_date TEXT,
+        note TEXT,
+        is_settled INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS finance_vault_items (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        title TEXT NOT NULL,
+        provider_or_section TEXT,
+        amount REAL NOT NULL DEFAULT 0,
+        renewal_or_date TEXT,
+        notes TEXT,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS finance_credit_scores (
+        id TEXT PRIMARY KEY,
+        score INTEGER NOT NULL,
+        provider TEXT NOT NULL DEFAULT 'CIBIL',
+        recorded_date TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+    `);
+    for (const stmt of [
+      "ALTER TABLE finance_bill_reminders ADD COLUMN status TEXT NOT NULL DEFAULT 'active'",
+      'ALTER TABLE finance_bill_reminders ADD COLUMN is_trial INTEGER NOT NULL DEFAULT 0',
+    ]) {
+      try {
+        await db.execAsync(stmt);
+      } catch {
+        // ignore if already exists
+      }
+    }
+    await db.execAsync('PRAGMA user_version = 26');
+  }
+
+  if (currentVersion < 27) {
+    console.log('[SQLite] Migrating to v27 (Finance Quests, Realm Relics & Villain Breaches)...');
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS finance_quest_claims (
+        claim_key TEXT PRIMARY KEY,
+        quest_id TEXT NOT NULL,
+        period_key TEXT NOT NULL,
+        boss_damage INTEGER NOT NULL DEFAULT 0,
+        castle_stone INTEGER NOT NULL DEFAULT 0,
+        claimed_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS finance_realm_assets (
+        asset_id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        icon TEXT NOT NULL,
+        bonus_label TEXT NOT NULL,
+        unlocked_by TEXT NOT NULL,
+        unlocked_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS finance_breach_log (
+        breach_key TEXT PRIMARY KEY,
+        reason TEXT NOT NULL,
+        hp_boost INTEGER NOT NULL,
+        atk_boost INTEGER NOT NULL,
+        created_at TEXT NOT NULL
+      );
+    `);
+    await db.execAsync('PRAGMA user_version = 27');
+  }
+
+  if (currentVersion < 28) {
+    console.log('[SQLite] Migrating to v28 (Freelance, Travel Trips, NetWorth Timeline, Vault Attachments)...');
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS finance_freelance_invoices (
+        id TEXT PRIMARY KEY,
+        client_name TEXT NOT NULL,
+        project_title TEXT NOT NULL,
+        amount REAL NOT NULL,
+        due_date TEXT,
+        status TEXT NOT NULL DEFAULT 'pending',
+        paid_at TEXT,
+        created_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS finance_trips (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        destination TEXT,
+        start_date TEXT,
+        end_date TEXT,
+        budget_amount REAL NOT NULL DEFAULT 0,
+        spent_amount REAL NOT NULL DEFAULT 0,
+        travelers_count INTEGER NOT NULL DEFAULT 1,
+        status TEXT NOT NULL DEFAULT 'active',
+        created_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS finance_networth_snapshots (
+        month_key TEXT PRIMARY KEY,
+        total_assets REAL NOT NULL DEFAULT 0,
+        total_liabilities REAL NOT NULL DEFAULT 0,
+        net_worth REAL NOT NULL DEFAULT 0,
+        health_score INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+      );
+    `);
+
+    for (const stmt of [
+      "ALTER TABLE finance_transactions_v2 ADD COLUMN workspace TEXT NOT NULL DEFAULT 'personal'",
+      'ALTER TABLE finance_transactions_v2 ADD COLUMN trip_id TEXT',
+      'ALTER TABLE finance_vault_items ADD COLUMN attachment_uri TEXT',
+      'ALTER TABLE finance_vault_items ADD COLUMN coverage_amount REAL',
+      'ALTER TABLE finance_vault_items ADD COLUMN policy_number TEXT',
+      'ALTER TABLE finance_vault_items ADD COLUMN nominee TEXT',
+    ]) {
+      try {
+        await db.execAsync(stmt);
+      } catch {
+        // ignore if already exists
+      }
+    }
+
+    await db.execAsync('PRAGMA user_version = 28');
+  }
+
+  if (currentVersion < 29) {
+    console.log('[SQLite] Migrating to v29 (Full A-I Parity: Subcategories, Refunds, Zero-Based/Envelope, EMI History, CC APR, Family Roles, Student Allowances)...');
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS finance_member_permissions (
+        member_id TEXT PRIMARY KEY,
+        role TEXT NOT NULL DEFAULT 'editor',
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS finance_student_allowances (
+        id TEXT PRIMARY KEY,
+        member_id TEXT NOT NULL,
+        member_name TEXT NOT NULL,
+        monthly_allowance REAL NOT NULL DEFAULT 0,
+        updated_at TEXT NOT NULL
+      );
+    `);
+
+    for (const stmt of [
+      'ALTER TABLE finance_transactions_v2 ADD COLUMN subcategory TEXT',
+      'ALTER TABLE finance_transactions_v2 ADD COLUMN is_refund INTEGER NOT NULL DEFAULT 0',
+      'ALTER TABLE finance_transactions_v2 ADD COLUMN refund_of_id TEXT',
+      'ALTER TABLE finance_transactions_v2 ADD COLUMN split_group_id TEXT',
+      "ALTER TABLE finance_profile_v2 ADD COLUMN budget_period TEXT NOT NULL DEFAULT 'monthly'",
+      "ALTER TABLE finance_profile_v2 ADD COLUMN budget_mode TEXT NOT NULL DEFAULT 'standard'",
+      'ALTER TABLE finance_profile_v2 ADD COLUMN household_budget REAL NOT NULL DEFAULT 0',
+      'ALTER TABLE finance_profile_v2 ADD COLUMN is_irregular_income INTEGER NOT NULL DEFAULT 0',
+      'ALTER TABLE finance_goals_v2 ADD COLUMN monthly_allocation REAL NOT NULL DEFAULT 0',
+      "ALTER TABLE finance_goals_v2 ADD COLUMN priority TEXT NOT NULL DEFAULT 'high'",
+      'ALTER TABLE finance_goals_v2 ADD COLUMN is_shared INTEGER NOT NULL DEFAULT 0',
+      'ALTER TABLE finance_investments_v2 ADD COLUMN linked_goal_id TEXT',
+      'ALTER TABLE finance_investments_v2 ADD COLUMN units REAL',
+      'ALTER TABLE finance_investments_v2 ADD COLUMN maturity_date TEXT',
+      'ALTER TABLE finance_investments_v2 ADD COLUMN interest_rate REAL',
+      'ALTER TABLE finance_investments_v2 ADD COLUMN is_etf INTEGER NOT NULL DEFAULT 0',
+      "ALTER TABLE finance_emis_v2 ADD COLUMN repayment_history_json TEXT NOT NULL DEFAULT '[]'",
+      'ALTER TABLE finance_accounts ADD COLUMN apr REAL NOT NULL DEFAULT 0',
+      'ALTER TABLE finance_accounts ADD COLUMN min_due REAL NOT NULL DEFAULT 0',
+      'ALTER TABLE finance_accounts ADD COLUMN late_fee REAL NOT NULL DEFAULT 0',
+      'ALTER TABLE finance_accounts ADD COLUMN is_private INTEGER NOT NULL DEFAULT 0',
+      'ALTER TABLE finance_accounts ADD COLUMN owner_member_id TEXT',
+      'ALTER TABLE finance_bill_reminders ADD COLUMN trial_end_date TEXT',
+      "ALTER TABLE finance_bill_reminders ADD COLUMN price_history_json TEXT NOT NULL DEFAULT '[]'",
+      'ALTER TABLE finance_bill_reminders ADD COLUMN last_used_date TEXT',
+      "ALTER TABLE finance_splits ADD COLUMN paid_by_member_id TEXT NOT NULL DEFAULT 'personal'",
+    ]) {
+      try {
+        await db.execAsync(stmt);
+      } catch {
+        // ignore if already exists
+      }
+    }
+
+    await db.execAsync('PRAGMA user_version = 29');
+  }
+
+  if (currentVersion < 30) {
+    console.log('[SQLite] Migrating to v30 (Ensure accounts, bill_reminders, splits columns exist)...');
+    for (const stmt of [
+      'ALTER TABLE finance_accounts ADD COLUMN apr REAL NOT NULL DEFAULT 0',
+      'ALTER TABLE finance_accounts ADD COLUMN min_due REAL NOT NULL DEFAULT 0',
+      'ALTER TABLE finance_accounts ADD COLUMN late_fee REAL NOT NULL DEFAULT 0',
+      'ALTER TABLE finance_accounts ADD COLUMN is_private INTEGER NOT NULL DEFAULT 0',
+      'ALTER TABLE finance_accounts ADD COLUMN owner_member_id TEXT',
+      'ALTER TABLE finance_bill_reminders ADD COLUMN trial_end_date TEXT',
+      "ALTER TABLE finance_bill_reminders ADD COLUMN price_history_json TEXT NOT NULL DEFAULT '[]'",
+      'ALTER TABLE finance_bill_reminders ADD COLUMN last_used_date TEXT',
+      "ALTER TABLE finance_splits ADD COLUMN paid_by_member_id TEXT NOT NULL DEFAULT 'personal'",
+    ]) {
+      try {
+        await db.execAsync(stmt);
+      } catch {
+        // ignore if already exists
+      }
+    }
+    await db.execAsync('PRAGMA user_version = 30');
+  }
+
+  if (currentVersion < 31) {
+    console.log('[SQLite] Migrating to v31 (Neuro Health & Vitals: Workouts, Steps, Vitals, Medications, Health Vault, Preventive, Quests)...');
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS health_workouts (
+        id TEXT PRIMARY KEY,
+        type TEXT NOT NULL,
+        title TEXT NOT NULL,
+        duration_min INTEGER NOT NULL DEFAULT 30,
+        distance_km REAL,
+        sets_json TEXT,
+        calories_est INTEGER,
+        rpe_fatigue INTEGER,
+        is_pr INTEGER NOT NULL DEFAULT 0,
+        date TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS health_steps_daily (
+        date TEXT PRIMARY KEY,
+        steps INTEGER NOT NULL DEFAULT 0,
+        goal_steps INTEGER NOT NULL DEFAULT 8000,
+        active_minutes INTEGER NOT NULL DEFAULT 0,
+        distance_km REAL NOT NULL DEFAULT 0,
+        source TEXT NOT NULL DEFAULT 'manual',
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS health_vitals_readings (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        value_primary REAL NOT NULL,
+        value_secondary REAL,
+        unit TEXT NOT NULL,
+        waist_cm REAL,
+        hip_cm REAL,
+        body_fat_pct REAL,
+        muscle_mass_kg REAL,
+        source TEXT NOT NULL DEFAULT 'manual',
+        recorded_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS health_medications (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        dosage TEXT NOT NULL,
+        schedule_time TEXT NOT NULL DEFAULT '08:00',
+        kind TEXT NOT NULL DEFAULT 'medicine',
+        refill_date TEXT,
+        expiry_date TEXT,
+        enabled INTEGER NOT NULL DEFAULT 1,
+        notes TEXT,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS health_med_logs (
+        id TEXT PRIMARY KEY,
+        med_id TEXT NOT NULL,
+        date TEXT NOT NULL,
+        status TEXT NOT NULL,
+        logged_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS health_records_vault (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        title TEXT NOT NULL,
+        subtitle TEXT,
+        date TEXT,
+        attachment_uri TEXT,
+        notes TEXT,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS health_preventive_reminders (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        title TEXT NOT NULL,
+        cadence_days INTEGER NOT NULL DEFAULT 180,
+        next_due_date TEXT NOT NULL,
+        enabled INTEGER NOT NULL DEFAULT 1
+      );
+
+      CREATE TABLE IF NOT EXISTS health_quest_claims (
+        claim_key TEXT PRIMARY KEY,
+        quest_id TEXT NOT NULL,
+        period_key TEXT NOT NULL,
+        xp_awarded INTEGER NOT NULL DEFAULT 0,
+        claimed_at TEXT NOT NULL
+      );
+    `);
+    await db.execAsync('PRAGMA user_version = 31');
+  }
 }
 

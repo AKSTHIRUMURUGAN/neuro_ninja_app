@@ -19,6 +19,7 @@ import { findBestMatchingApp, normalizeVoiceTranscript } from '../../services/vo
 import { voiceBridge } from '../../services/finance/native-finance-bridge';
 import { assistantController } from '../../services/voice/assistant-controller';
 import { localLlmService, type AiLanguageMode, type NinjaVoiceIntent } from '../../services/ai/local-llm-service';
+import { runNeuroAiCommand } from '../../services/ai/neuro-ai-router';
 import { telemetry } from '../../services/telemetry/telemetry-service';
 import {
   cancelPendingVoiceAction,
@@ -111,17 +112,23 @@ export function NinjaAssistantOverlay() {
       setTranscript(commandText);
       setStage('thinking');
       setToolResult(null);
-      const intent = await localLlmService.parseVoiceCommand(commandText, { languageMode: aiLang });
-      setIntentInfo(intent);
-      const res = await executeVoiceAgentTool(intent);
-      setToolResult(res);
-      setReply(res.spokenReply);
+      const aiRes = await runNeuroAiCommand(commandText);
+      const firstAction = aiRes.executedActions[0] || null;
+      setIntentInfo({
+        intent: firstAction ? 'DAILY_BRIEFING' : 'CHAT',
+        reply: aiRes.reply,
+        modelId: aiRes.providerUsed,
+      });
+      setToolResult(firstAction);
+      setReply(aiRes.reply);
       setStage('speaking');
-      await voiceService.speak(res.spokenReply, { lang: speechLang });
+      await voiceService.speak(aiRes.reply, { lang: speechLang });
       setStage('done');
-      await runNavigationOrLaunch(res);
+      if (firstAction) {
+        await runNavigationOrLaunch(firstAction);
+      }
     },
-    [aiLang, runNavigationOrLaunch, speechLang]
+    [runNavigationOrLaunch, speechLang]
   );
 
   const startAssistantSession = useCallback(
@@ -204,51 +211,31 @@ export function NinjaAssistantOverlay() {
         });
       }
 
-      let appNames: string[] = [];
-      if (Platform.OS === 'android') {
-        try {
-          const apps = await getRealtimeInstalledLauncherApps();
-          appNames = apps.slice(0, 18).map((a) => a.name);
-        } catch {}
-      }
-
       const voiceTrace = await telemetry.startTrace('voice_stt_to_intent');
-      const intent = await localLlmService.parseVoiceCommand(spoken, {
-        languageMode: aiLang,
-        appNames,
-        onToken: (acc) => {
-          if (!acc.trimStart().startsWith('{')) {
-            setReply(acc);
-          }
-        },
-        onSentence: (sentence) => {
-          setStage('speaking');
-          enqueueSpeech(sentence);
-        },
-      });
+      const aiRes = await runNeuroAiCommand(spoken);
       await voiceTrace.stop();
 
       if (!activeSessionRef.current || bargedInRef.current) {
         stopBargeIn();
         return;
       }
-      setIntentInfo(intent);
 
-      let postSpeechRes: VoiceToolResult | null = null;
-      if (intent.intent !== 'CHAT') {
-        postSpeechRes = await executeVoiceAgentTool(intent);
+      const postSpeechRes = aiRes.executedActions[0] || null;
+      setIntentInfo({
+        intent: postSpeechRes ? 'DAILY_BRIEFING' : 'CHAT',
+        reply: aiRes.reply,
+        modelId: aiRes.providerUsed,
+      });
+      if (postSpeechRes) {
         telemetry.trackEvent('voice_command_executed', {
-          intent: intent.intent,
+          intent: aiRes.providerUsed,
           ok: postSpeechRes.ok,
         });
-        setToolResult(postSpeechRes);
-        setReply(postSpeechRes.spokenReply);
-        setStage('speaking');
-        enqueueSpeech(postSpeechRes.spokenReply);
-      } else {
-        setReply(intent.reply);
-        setStage('speaking');
       }
+      setToolResult(postSpeechRes);
+      setReply(aiRes.reply);
+      setStage('speaking');
+      enqueueSpeech(aiRes.reply);
 
       await ttsQueueRef.current;
       stopBargeIn();
@@ -315,7 +302,7 @@ export function NinjaAssistantOverlay() {
                   : stage === 'listening'
                     ? 'Listening to you…'
                     : stage === 'thinking'
-                      ? 'Thinking offline…'
+                      ? 'Thinking (Gemini / OpenRouter / Local)…'
                       : stage === 'speaking'
                         ? 'Speaking… (speak anytime to interrupt)'
                         : 'Ready'}

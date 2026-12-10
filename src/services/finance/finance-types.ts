@@ -222,6 +222,16 @@ export interface FinanceTransaction {
   receiptUrl?: string;
   confidence?: number;
   isVerified?: boolean;
+  accountId?: string;
+  isSelfTransfer?: boolean;
+  linkedTransactionId?: string;
+  workspace?: 'personal' | 'business';
+  tripId?: string;
+  subcategory?: string;
+  isRefund?: boolean;
+  refundOfId?: string;
+  splitGroupId?: string;
+  isRecurring?: boolean;
   createdAt: string;
   updatedAt: string;
   syncStatus?: 'synced' | 'pending' | 'error';
@@ -280,6 +290,14 @@ export type LoanType =
 
 export type ObligationType = 'term_loan' | 'consumer_emi' | 'borrowed_personal';
 
+export interface EMIRepaymentEntry {
+  id: string;
+  date: string;
+  amount: number;
+  principalPortion: number;
+  interestPortion: number;
+}
+
 export interface EMIRecord {
   id: string;
   loanName: string;
@@ -297,6 +315,7 @@ export interface EMIRecord {
   remainingMonths: number;
   totalInterestPayable?: number;
   outstandingPrincipal: number;
+  repaymentHistory?: EMIRepaymentEntry[];
   isActive: boolean;
   notes?: string;
   createdAt: string;
@@ -331,6 +350,8 @@ export interface InvestmentRecord {
   sipDayOfMonth?: number;
   maturityDate?: string;
   interestRate?: number;
+  linkedGoalId?: string;
+  isEtf?: boolean;
   returnsPercent: number;
   notes?: string;
   createdAt: string;
@@ -392,6 +413,7 @@ export type FinancialGoalCategory =
   | 'emergency'
   | 'retirement'
   | 'gadget'
+  | 'business_startup'
   | 'other';
 
 export interface FinancialGoal {
@@ -403,6 +425,7 @@ export interface FinancialGoal {
   priority: 'high' | 'medium' | 'low';
   category: FinancialGoalCategory;
   monthlyAllocation?: number;
+  isShared?: boolean;
   createdAt: string;
   updatedAt: string;
   syncStatus?: 'synced' | 'pending' | 'error';
@@ -419,7 +442,161 @@ export interface FinancialProfile {
   fireTarget: number;
   fireAgeTarget: number;
   categoryBudgets: Record<string, number>;
+  budgetCycleStartDay?: number;
+  rolloverEnabled?: boolean;
+  dailyLimit?: number;
+  budgetPeriod?: 'monthly' | 'weekly' | 'custom';
+  budgetMode?: 'standard' | 'zero_based' | 'envelope';
+  householdBudget?: number;
+  isIrregularIncome?: boolean;
   updatedAt: string;
+}
+
+export type FinanceAccountType = 'bank' | 'credit_card' | 'cash' | 'wallet';
+
+export interface FinanceAccount {
+  id: string;
+  name: string;
+  type: FinanceAccountType;
+  institution?: string;
+  last4?: string;
+  currentBalance: number;
+  creditLimit?: number;
+  billingDay?: number;
+  dueDay?: number;
+  apr?: number;
+  minDue?: number;
+  lateFee?: number;
+  isPrivate?: boolean;
+  ownerMemberId?: string;
+  includeInNetworth: boolean;
+  updatedAt: string;
+}
+
+export interface FinanceSplit {
+  id: string;
+  transactionId: string;
+  memberId: string;
+  memberName: string;
+  shareAmount: number;
+  paidByMemberId?: string;
+  isSettled: boolean;
+  settledAt?: string;
+  createdAt: string;
+}
+
+export interface RecurringBill {
+  id: string;
+  merchant: string;
+  category: string;
+  amount: number;
+  cadenceDays: number;
+  nextDueDate: string;
+  lastPaidDate: string;
+  occurrences: number;
+}
+
+export interface DailyLimitStatus {
+  todaySpent: number;
+  dailyLimit: number;
+  remainingToday: number;
+  isOverLimit: boolean;
+  percentUsed: number;
+  underLimitStreakDays: number;
+}
+
+export interface BillReminder {
+  id: string;
+  name: string;
+  category: 'emi' | 'rent' | 'recharge' | 'credit_card' | 'utility' | 'ott' | 'education' | 'other';
+  amount: number;
+  dueDay: number; // 1-28
+  lastPaidMonth?: string; // YYYY-MM
+  enabled: boolean;
+  subscriptionStatus?: 'active' | 'paused' | 'cancelled';
+  isTrial?: boolean;
+  trialEndDate?: string;
+  priceHistory?: number[];
+  lastUsedDate?: string;
+  updatedAt: string;
+}
+
+export interface FinancialHealthScore {
+  score: number;
+  grade: 'Excellent' | 'Good' | 'Fair' | 'Needs Focus';
+  breakdown: {
+    savings: number; // max 25
+    budget: number; // max 25
+    debt: number; // max 25
+    runway: number; // max 25
+  };
+}
+
+export interface P2PLoanRecord {
+  id: string;
+  direction: 'lent' | 'borrowed';
+  personName: string;
+  amount: number;
+  paidAmount: number;
+  dueDate?: string;
+  note?: string;
+  isSettled: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FinanceVaultItem {
+  id: string;
+  kind: 'insurance' | 'tax_deduction' | 'document';
+  title: string;
+  providerOrSection?: string;
+  amount: number;
+  renewalOrDate?: string;
+  notes?: string;
+  attachmentUri?: string;
+  coverageAmount?: number;
+  policyNumber?: string;
+  nominee?: string;
+  updatedAt: string;
+}
+
+export interface CreditScoreEntry {
+  id: string;
+  score: number;
+  provider: string;
+  recordedDate: string;
+}
+
+export interface FreelanceInvoice {
+  id: string;
+  clientName: string;
+  projectTitle: string;
+  amount: number;
+  dueDate?: string;
+  status: 'pending' | 'paid' | 'overdue';
+  paidAt?: string;
+  createdAt: string;
+}
+
+export interface FinanceTrip {
+  id: string;
+  name: string;
+  destination?: string;
+  startDate?: string;
+  endDate?: string;
+  budgetAmount: number;
+  spentAmount: number;
+  travelersCount: number;
+  status: 'active' | 'completed';
+  createdAt: string;
+}
+
+export interface NetWorthSnapshot {
+  monthKey: string;
+  totalAssets: number;
+  totalLiabilities: number;
+  netWorth: number;
+  healthScore: number;
 }
 
 export interface EMISafetyInfo {
@@ -427,6 +604,14 @@ export interface EMISafetyInfo {
   remainingCapacity: number;
   status: 'safe' | 'moderate' | 'critical';
   percentage: number; // DTI %
+}
+
+export interface StudentAllowance {
+  id: string;
+  memberId: string;
+  memberName: string;
+  monthlyAllowance: number;
+  spentThisMonth?: number;
 }
 
 export interface NetWorthSummary {

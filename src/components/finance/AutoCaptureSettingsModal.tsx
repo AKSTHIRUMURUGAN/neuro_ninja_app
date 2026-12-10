@@ -34,7 +34,9 @@ export function AutoCaptureSettingsModal({
 }: AutoCaptureSettingsModalProps) {
   const [notifEnabled, setNotifEnabled] = useState(false);
   const [gmailConnected, setGmailConnected] = useState(false);
-  const [googleClientId, setGoogleClientId] = useState('');
+  const [googleClientId, setGoogleClientId] = useState(
+    process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID || ''
+  );
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -11,6 +11,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { CustomCategory, FinanceTransaction } from '../../services/finance/finance-types';
+import { getBudgetIntelligence, getProfileV2, saveProfileV2 } from '../../services/finance/finance-service';
 import { CategoryIcon } from './CategoryIcon';
 
 export interface CategoryBudgetsViewProps {
@@ -28,6 +29,35 @@ export function CategoryBudgetsView({
 }: CategoryBudgetsViewProps) {
   const [selectedCat, setSelectedCat] = useState<CustomCategory | null>(null);
   const [budgetInput, setBudgetInput] = useState('');
+  const [periodMode, setPeriodMode] = useState<'monthly' | 'weekly' | 'custom'>('monthly');
+  const [budgetStyle, setBudgetStyle] = useState<'standard' | 'zero_based' | 'envelope'>('standard');
+  const [householdBudget, setHouseholdBudget] = useState('');
+  const [isIrregularIncome, setIsIrregularIncome] = useState(false);
+  const [intel, setIntel] = useState<{
+    totalBudget: number;
+    totalSpent: number;
+    prevTotalSpent: number;
+    rolloverAmount: number;
+    zeroBasedUnallocated: number;
+    categoryDeltas: { category: string; current: number; prev: number; limit: number; suggested: number }[];
+  } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const [data, prof] = await Promise.all([getBudgetIntelligence(), getProfileV2()]);
+      if (active) {
+        setIntel(data);
+        if (prof.budgetPeriod) setPeriodMode(prof.budgetPeriod);
+        if (prof.budgetMode) setBudgetStyle(prof.budgetMode);
+        if (prof.householdBudget) setHouseholdBudget(String(prof.householdBudget));
+        setIsIrregularIncome(Boolean(prof.isIrregularIncome));
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [transactions.length, categories]);
 
   // Calculate this month's spending per category
   const currentMonthKey = new Date().toISOString().substring(0, 7);
@@ -56,16 +86,122 @@ export function CategoryBudgetsView({
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
       <View style={styles.headerBox}>
-        <Text style={styles.headerTag}>EXPENDITURE CEILINGS & DISCIPLINE</Text>
-        <Text style={styles.headerTitle}>Category Monthly Budgets</Text>
+        <Text style={styles.headerTag}>EXPENDITURE CEILINGS &amp; DISCIPLINE</Text>
+        <Text style={styles.headerTitle}>Smart Category Budgets</Text>
         <Text style={styles.headerSub}>
-          Real-time burn indicators protecting you from silent lifestyle inflation.
+          Switch between Standard, Zero-Based, or Envelope mode with rollover &amp; AI suggestions.
         </Text>
+        <View style={{ flexDirection: 'row', gap: 6, marginTop: 10 }}>
+          {(['monthly', 'weekly', 'custom'] as const).map((p) => (
+            <TouchableOpacity
+              key={p}
+              onPress={() => {
+                setPeriodMode(p);
+                void saveProfileV2({ budgetPeriod: p });
+              }}
+              style={{
+                paddingHorizontal: 10,
+                paddingVertical: 5,
+                borderRadius: 8,
+                backgroundColor: periodMode === p ? 'rgba(56,189,248,0.2)' : '#070A11',
+                borderWidth: 1,
+                borderColor: periodMode === p ? '#38BDF8' : '#1E293B',
+              }}
+            >
+              <Text style={{ color: periodMode === p ? '#38BDF8' : '#94A3B8', fontSize: 11, fontWeight: '700' }}>
+                {p === 'monthly' ? 'Monthly' : p === 'weekly' ? 'Weekly' : 'Custom Cycle'}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+        <View style={{ flexDirection: 'row', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
+          {(['standard', 'zero_based', 'envelope'] as const).map((m) => (
+            <TouchableOpacity
+              key={m}
+              onPress={() => {
+                setBudgetStyle(m);
+                void saveProfileV2({ budgetMode: m });
+              }}
+              style={{
+                paddingHorizontal: 10,
+                paddingVertical: 5,
+                borderRadius: 8,
+                backgroundColor: budgetStyle === m ? 'rgba(0,230,153,0.16)' : '#070A11',
+                borderWidth: 1,
+                borderColor: budgetStyle === m ? '#00E699' : '#1E293B',
+              }}
+            >
+              <Text style={{ color: budgetStyle === m ? '#00E699' : '#94A3B8', fontSize: 11, fontWeight: '700' }}>
+                {m === 'standard' ? 'Standard' : m === 'zero_based' ? 'Zero-Based' : 'Envelope'}
+              </Text>
+            </TouchableOpacity>
+          ))}
+          <TouchableOpacity
+            onPress={() => {
+              const next = !isIrregularIncome;
+              setIsIrregularIncome(next);
+              void saveProfileV2({ isIrregularIncome: next });
+            }}
+            style={{
+              paddingHorizontal: 10,
+              paddingVertical: 5,
+              borderRadius: 8,
+              backgroundColor: isIrregularIncome ? 'rgba(245,158,11,0.16)' : '#070A11',
+              borderWidth: 1,
+              borderColor: isIrregularIncome ? '#F59E0B' : '#1E293B',
+            }}
+          >
+            <Text style={{ color: isIrregularIncome ? '#F59E0B' : '#94A3B8', fontSize: 11, fontWeight: '700' }}>
+              {isIrregularIncome ? 'Flex Income: ON' : 'Flex Income'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 8, alignItems: 'center' }}>
+          <TextInput
+            style={{
+              flex: 1,
+              backgroundColor: '#070A11',
+              borderRadius: 8,
+              borderWidth: 1,
+              borderColor: '#1E293B',
+              color: '#F8FAFC',
+              paddingHorizontal: 10,
+              paddingVertical: 6,
+              fontSize: 12,
+            }}
+            placeholder={`Shared Household Cap (${currencySymbol})`}
+            placeholderTextColor="#475569"
+            keyboardType="numeric"
+            value={householdBudget}
+            onChangeText={setHouseholdBudget}
+          />
+          <TouchableOpacity
+            style={{ backgroundColor: '#38BDF8', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7 }}
+            onPress={() => void saveProfileV2({ householdBudget: Number(householdBudget) || 0 })}
+          >
+            <Text style={{ color: '#070A11', fontSize: 11, fontWeight: '800' }}>Save</Text>
+          </TouchableOpacity>
+        </View>
+        {intel && (
+          <View style={{ marginTop: 10, backgroundColor: '#070A11', borderRadius: 10, padding: 10, gap: 4 }}>
+            <Text style={{ color: '#CBD5E1', fontSize: 11.5, fontWeight: '700' }}>
+              vs Last Month: {currencySymbol}{intel.totalSpent.toLocaleString()} vs {currencySymbol}{intel.prevTotalSpent.toLocaleString()}
+              {intel.rolloverAmount > 0 ? ` • Rollover: +${currencySymbol}${intel.rolloverAmount.toLocaleString()}` : ''}
+            </Text>
+            {budgetStyle === 'zero_based' && (
+              <Text style={{ color: intel.zeroBasedUnallocated === 0 ? '#10B981' : '#F59E0B', fontSize: 11, fontWeight: '700' }}>
+                Zero-Based Unallocated: {currencySymbol}{intel.zeroBasedUnallocated.toLocaleString()}
+              </Text>
+            )}
+          </View>
+        )}
       </View>
 
       {categories.map((c) => {
-        const spent = spendingMap.get(c.name) || 0;
-        const limit = c.budgetLimit || 0;
+        const rawSpent = spendingMap.get(c.name) || 0;
+        const spent = periodMode === 'weekly' ? Math.round(rawSpent / 4) : rawSpent;
+        const rawLimit = c.budgetLimit || 0;
+        const limit = periodMode === 'weekly' ? Math.round(rawLimit / 4) : rawLimit;
         const hasLimit = limit > 0;
         const pct = hasLimit ? Math.round((spent / limit) * 100) : 0;
         const isOver = hasLimit && spent > limit;
@@ -84,7 +220,19 @@ export function CategoryBudgetsView({
               <CategoryIcon iconType={c.iconType} iconValue={c.iconValue} color={c.color} size={38} />
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <Text style={styles.catName}>{c.name}</Text>
-                <Text style={styles.catGroup}>{(c.group || 'other').toUpperCase()}</Text>
+                <Text style={styles.catGroup}>
+                  {(c.group || 'other').toUpperCase()}
+                  {budgetStyle === 'envelope' && hasLimit ? ` • Env Left: ${currencySymbol}${Math.max(0, limit - spent).toLocaleString()}` : ''}
+                </Text>
+                {(() => {
+                  const delta = intel?.categoryDeltas.find((d) => d.category === c.name);
+                  if (!delta) return null;
+                  return (
+                    <Text style={{ color: '#64748B', fontSize: 10.5, marginTop: 2 }}>
+                      Prev: {currencySymbol}{delta.prev.toLocaleString()} • AI Cap: {currencySymbol}{delta.suggested.toLocaleString()}
+                    </Text>
+                  );
+                })()}
               </View>
               <View style={{ alignItems: 'flex-end' }}>
                 <Text style={styles.spentAmount}>

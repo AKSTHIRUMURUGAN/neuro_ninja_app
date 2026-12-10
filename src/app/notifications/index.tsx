@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
@@ -417,7 +418,22 @@ export default function NotificationIntelligenceScreen() {
 
         {/* Master Control Card */}
         <View style={styles.card}>
-          <Text style={styles.cardHeading}>SHIELD ENGINE CONFIGURATION</Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+            <Text style={[styles.cardHeading, { marginBottom: 0 }]}>SHIELD ENGINE CONFIGURATION</Text>
+            <TouchableOpacity
+              onPress={() => router.push('/lifeos/ai/notifications' as any)}
+              style={{
+                backgroundColor: 'rgba(16,185,129,0.14)',
+                borderWidth: 1,
+                borderColor: '#10B981',
+                borderRadius: 8,
+                paddingHorizontal: 10,
+                paddingVertical: 4,
+              }}
+            >
+              <Text style={{ color: '#10B981', fontSize: 11, fontWeight: '800' }}>AI Triage Rules →</Text>
+            </TouchableOpacity>
+          </View>
 
           <View style={styles.row}>
             <MaterialCommunityIcons name="bell-cancel" size={22} color="#00E699" />

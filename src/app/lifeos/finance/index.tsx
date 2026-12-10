@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
+  AppState,
   View,
   Text,
   StyleSheet,
@@ -24,12 +25,16 @@ import {
   saveTransactionV2,
   deleteTransactionV2,
   getProfileV2,
+  saveProfileV2,
   getNetWorthSummaryV2,
   getEMISafety,
+  getDailyLimitStatus,
 } from '../../../services/finance/finance-service';
 import {
   CustomCategory,
+  DailyLimitStatus,
   FamilyMember,
+  FinancialProfile,
   FinanceTransaction,
   NetWorthSummary,
   EMISafetyInfo,
@@ -50,28 +55,56 @@ import { VoiceExpenseModal } from '../../../components/finance/VoiceExpenseModal
 import { ReceiptScannerModal } from '../../../components/finance/ReceiptScannerModal';
 import { AutoCaptureInboxModal } from '../../../components/finance/AutoCaptureInboxModal';
 import { AutoCaptureSettingsModal } from '../../../components/finance/AutoCaptureSettingsModal';
+import { FinancialProfileModal } from '../../../components/finance/FinancialProfileModal';
+import { AccountsCardsView } from '../../../components/finance/AccountsCardsView';
+import { RecurringBillsView } from '../../../components/finance/RecurringBillsView';
+import { SplitsManagerView } from '../../../components/finance/SplitsManagerView';
+import { CsvImportModal } from '../../../components/finance/CsvImportModal';
+import { MoneyHomeView } from '../../../components/finance/MoneyHomeView';
+import { FinanceAiBuddyView } from '../../../components/finance/FinanceAiBuddyView';
+import { FinanceVaultView } from '../../../components/finance/FinanceVaultView';
+import { FinancialCalendarView } from '../../../components/finance/FinancialCalendarView';
+import { TravelPlannerView } from '../../../components/finance/TravelPlannerView';
 import { financeIngestionEngine } from '../../../services/finance/finance-ingestion-engine';
 import { drainNotificationsToEngine } from '../../../services/finance/native-finance-bridge';
+import { syncBillReminderNotifications } from '../../../services/finance/bill-reminder-service';
+import { checkAndTriggerFinanceBreach } from '../../../services/finance/finance-gamification-engine';
 
 type FinanceTab =
+  | 'overview'
   | 'ledger'
+  | 'ai_buddy'
+  | 'accounts'
+  | 'bills'
+  | 'splits'
   | 'analytics'
   | 'networth'
   | 'salaries'
   | 'emis'
   | 'investments'
   | 'planning'
-  | 'budgets';
+  | 'budgets'
+  | 'vault'
+  | 'calendar'
+  | 'travel';
 
 const TABS: { id: FinanceTab; label: string; icon: string }[] = [
+  { id: 'overview', label: 'Money Home', icon: 'view-dashboard-outline' },
+  { id: 'calendar', label: 'Calendar', icon: 'calendar-month-outline' },
   { id: 'ledger', label: 'Transactions', icon: 'receipt' },
+  { id: 'ai_buddy', label: 'Ask Neuro AI', icon: 'robot-happy-outline' },
+  { id: 'accounts', label: 'Accounts & Cards', icon: 'credit-card-multiple-outline' },
+  { id: 'bills', label: 'Bills & Alerts', icon: 'calendar-clock' },
+  { id: 'splits', label: 'Splits & Family', icon: 'account-group-outline' },
+  { id: 'travel', label: 'Travel Budget', icon: 'airplane-takeoff' },
   { id: 'analytics', label: 'Analytics & Burn', icon: 'chart-pie' },
   { id: 'networth', label: 'Net Worth', icon: 'scale-balance' },
-  { id: 'salaries', label: 'Salary Manager', icon: 'account-cash' },
+  { id: 'salaries', label: 'Salary & Freelance', icon: 'account-cash' },
   { id: 'emis', label: 'Loans & EMIs', icon: 'credit-card-clock' },
   { id: 'investments', label: 'Investments', icon: 'chart-line' },
   { id: 'planning', label: 'Planning & FIRE', icon: 'radar' },
   { id: 'budgets', label: 'Category Budgets', icon: 'wallet-outline' },
+  { id: 'vault', label: 'Vault & Tax', icon: 'shield-lock-outline' },
 ];
 
 export default function NeuroFinanceMasterScreen() {
@@ -80,7 +113,7 @@ export default function NeuroFinanceMasterScreen() {
   });
   const { showToast } = useNinjaAlert();
 
-  const [activeTab, setActiveTab] = useState<FinanceTab>('ledger');
+  const [activeTab, setActiveTab] = useState<FinanceTab>('overview');
   const [currencySymbol, setCurrencySymbol] = useState('₹');
 
   // Master Data State
@@ -101,6 +134,14 @@ export default function NeuroFinanceMasterScreen() {
     status: 'safe',
     percentage: 0,
   });
+  const [dailyStatus, setDailyStatus] = useState<DailyLimitStatus>({
+    todaySpent: 0,
+    dailyLimit: 330,
+    remainingToday: 330,
+    isOverLimit: false,
+    percentUsed: 0,
+    underLimitStreakDays: 0,
+  });
 
   // Modals State
   const [isCatModalOpen, setIsCatModalOpen] = useState(false);
@@ -110,11 +151,28 @@ export default function NeuroFinanceMasterScreen() {
   const [isScannerModalOpen, setIsScannerModalOpen] = useState(false);
   const [isInboxModalOpen, setIsInboxModalOpen] = useState(false);
   const [isSourcesModalOpen, setIsSourcesModalOpen] = useState(false);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [isCsvModalOpen, setIsCsvModalOpen] = useState(false);
   const [pendingInboxCount, setPendingInboxCount] = useState(0);
+  const [profile, setProfile] = useState<FinancialProfile>({
+    id: 'current',
+    currency: '₹',
+    monthlyBudget: 25000,
+    savingsGoal: 10000,
+    emergencyFundCurrent: 0,
+    emergencyFundTarget: 150000,
+    monthlyExpenses: 25000,
+    fireTarget: 15000000,
+    fireAgeTarget: 45,
+    categoryBudgets: {},
+    budgetCycleStartDay: 1,
+    rolloverEnabled: false,
+    updatedAt: new Date().toISOString(),
+  });
 
   const loadAllData = useCallback(async () => {
     try {
-      const [cats, mems, txs, prof, nw, emi, pending] = await Promise.all([
+      const [cats, mems, txs, prof, nw, emi, pending, daily] = await Promise.all([
         getCategories(),
         getFamilyMembers(),
         getTransactionsV2({ limit: 100 }),
@@ -122,14 +180,18 @@ export default function NeuroFinanceMasterScreen() {
         getNetWorthSummaryV2(),
         getEMISafety(),
         financeIngestionEngine.getPendingItems(),
+        getDailyLimitStatus(),
       ]);
       setCategories(cats);
       setMembers(mems);
       setTransactions(txs);
+      setProfile(prof);
       setCurrencySymbol(prof.currency || '₹');
       setNetWorth(nw);
       setEmiSafety(emi);
       setPendingInboxCount(pending.length);
+      setDailyStatus(daily);
+      void syncBillReminderNotifications();
     } catch (e) {
       console.warn('[NeuroFinance] Error loading master data:', e);
     }
@@ -159,34 +221,24 @@ export default function NeuroFinanceMasterScreen() {
   );
 
   useEffect(() => {
-    let isMounted = true;
-    const fetchInitial = async () => {
-      try {
-        const [cats, mems, txs, prof, nw, emi] = await Promise.all([
-          getCategories(),
-          getFamilyMembers(),
-          getTransactionsV2({ limit: 100 }),
-          getProfileV2(),
-          getNetWorthSummaryV2(),
-          getEMISafety(),
-        ]);
-        if (isMounted) {
-          setCategories(cats);
-          setMembers(mems);
-          setTransactions(txs);
-          setCurrencySymbol(prof.currency || '₹');
-          setNetWorth(nw);
-          setEmiSafety(emi);
-        }
-      } catch (e) {
-        console.warn('[NeuroFinance] Error loading initial master data:', e);
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        void (async () => {
+          const res = await drainNotificationsToEngine();
+          await loadAllData();
+          if (res.saved > 0 || res.queued > 0) {
+            showToast({
+              title: 'Auto-Finance Synced',
+              message: `${res.saved} auto-logged, ${res.queued} in Review Inbox.`,
+              type: 'success',
+              icon: 'radar',
+            });
+          }
+        })();
       }
-    };
-    void fetchInitial();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+    });
+    return () => sub.remove();
+  }, [loadAllData, showToast]);
 
   const handleTabChange = (t: FinanceTab) => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -196,13 +248,32 @@ export default function NeuroFinanceMasterScreen() {
   // Transaction Handler
   const handleAddTransaction = async (t: Partial<FinanceTransaction>) => {
     await saveTransactionV2(t);
+    if (t.merchantName && t.category) {
+      await financeIngestionEngine.learnMerchantRule({
+        merchantRaw: t.merchantName,
+        normalizedName: t.merchantName,
+        category: t.category,
+        categoryGroup: t.categoryGroup || 'personal',
+        spentOn: t.spentOn || 'personal',
+        paymentMethod: t.paymentMethod,
+      });
+    }
     showToast({
-      title: t.type === 'expense' ? 'Expense Logged' : 'Income Added',
+      title: t.type === 'expense' ? 'Expense Logged' : t.type === 'transfer' ? 'Transfer Logged' : 'Income Added',
       message: `${currencySymbol}${t.amount?.toLocaleString()} recorded to local SQLite ledger.`,
       type: 'success',
       icon: 'check-circle',
     });
     await loadAllData();
+    const breach = await checkAndTriggerFinanceBreach();
+    if (breach.triggered) {
+      showToast({
+        title: 'Villain Powered Up!',
+        message: 'Daily spend limit exceeded — active Boss gained +35 HP & +5 ATK!',
+        type: 'error',
+        icon: 'skull-outline',
+      });
+    }
   };
 
   const handleDeleteTransaction = async (id: string) => {
@@ -302,6 +373,17 @@ export default function NeuroFinanceMasterScreen() {
           <Text style={styles.headerTitle}>Neuro Finance</Text>
         </View>
 
+        {/* Profile & Cycle Settings Button */}
+        <TouchableOpacity
+          style={[styles.shareBtn, { marginRight: 8 }]}
+          onPress={() => {
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            setIsProfileModalOpen(true);
+          }}
+        >
+          <MaterialCommunityIcons name="tune-variant" size={20} color="#38BDF8" />
+        </TouchableOpacity>
+
         {/* Share Snapshot Button */}
         <TouchableOpacity
           style={styles.shareBtn}
@@ -343,6 +425,56 @@ export default function NeuroFinanceMasterScreen() {
           </Text>
         </View>
       </View>
+
+      {/* Daily Spend Limit Gauge (Turns RED when over ₹330/day) */}
+      <TouchableOpacity
+        activeOpacity={0.85}
+        onPress={() => setIsProfileModalOpen(true)}
+        style={[
+          styles.dailyLimitCard,
+          dailyStatus.isOverLimit && styles.dailyLimitCardOver,
+        ]}
+      >
+        <View style={styles.dailyLimitTop}>
+          <Text
+            style={[
+              styles.dailyLimitTitle,
+              dailyStatus.isOverLimit && { color: '#F43F5E' },
+            ]}
+          >
+            {dailyStatus.isOverLimit ? 'OVER DAILY LIMIT' : 'TODAY SPEND LIMIT'} •{' '}
+            {currencySymbol}
+            {dailyStatus.todaySpent.toLocaleString()} / {currencySymbol}
+            {dailyStatus.dailyLimit.toLocaleString()}
+          </Text>
+          <View style={styles.dailyStreakRow}>
+            <Text style={styles.dailyStreakText}>
+              🔥 {dailyStatus.underLimitStreakDays}d streak
+            </Text>
+            <Text
+              style={[
+                styles.dailyRemainText,
+                { color: dailyStatus.isOverLimit ? '#F43F5E' : '#10B981' },
+              ]}
+            >
+              {dailyStatus.isOverLimit
+                ? `-${currencySymbol}${Math.abs(dailyStatus.remainingToday).toLocaleString()} over`
+                : `${currencySymbol}${dailyStatus.remainingToday.toLocaleString()} left`}
+            </Text>
+          </View>
+        </View>
+        <View style={styles.dailyBarTrack}>
+          <View
+            style={[
+              styles.dailyBarFill,
+              {
+                width: `${dailyStatus.percentUsed}%`,
+                backgroundColor: dailyStatus.isOverLimit ? '#F43F5E' : dailyStatus.percentUsed >= 80 ? '#F59E0B' : '#10B981',
+              },
+            ]}
+          />
+        </View>
+      </TouchableOpacity>
 
       {/* Auto-Capture Quick Action Bar */}
       <View style={styles.captureBar}>
@@ -389,6 +521,17 @@ export default function NeuroFinanceMasterScreen() {
           style={styles.captureChip}
           onPress={() => {
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            setIsCsvModalOpen(true);
+          }}
+        >
+          <MaterialCommunityIcons name="file-delimited-outline" size={15} color="#A855F7" />
+          <Text style={styles.captureChipText}>CSV</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.captureChip}
+          onPress={() => {
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             setIsSourcesModalOpen(true);
           }}
         >
@@ -422,6 +565,20 @@ export default function NeuroFinanceMasterScreen() {
 
       {/* Tab View Body */}
       <View style={styles.body}>
+        {activeTab === 'overview' && (
+          <MoneyHomeView currencySymbol={currencySymbol} onNavigateTab={setActiveTab} />
+        )}
+
+        {activeTab === 'calendar' && (
+          <FinancialCalendarView currencySymbol={currencySymbol} onNavigateTab={(tab) => setActiveTab(tab as FinanceTab)} />
+        )}
+
+        {activeTab === 'travel' && <TravelPlannerView currencySymbol={currencySymbol} />}
+
+        {activeTab === 'ai_buddy' && <FinanceAiBuddyView currencySymbol={currencySymbol} />}
+
+        {activeTab === 'vault' && <FinanceVaultView currencySymbol={currencySymbol} />}
+
         {activeTab === 'ledger' && (
           <ExpenseLedgerView
             transactions={transactions}
@@ -432,6 +589,20 @@ export default function NeuroFinanceMasterScreen() {
             onDeleteTransaction={handleDeleteTransaction}
             onOpenCategoryManager={() => setIsCatModalOpen(true)}
             onOpenMemberManager={() => setIsMemberModalOpen(true)}
+          />
+        )}
+
+        {activeTab === 'accounts' && (
+          <AccountsCardsView currencySymbol={currencySymbol} onDataChanged={loadAllData} />
+        )}
+
+        {activeTab === 'bills' && <RecurringBillsView currencySymbol={currencySymbol} />}
+
+        {activeTab === 'splits' && (
+          <SplitsManagerView
+            transactions={transactions}
+            members={members}
+            currencySymbol={currencySymbol}
           />
         )}
 
@@ -474,6 +645,33 @@ export default function NeuroFinanceMasterScreen() {
         onSaveMember={handleSaveMember}
         onDeleteMember={handleDeleteMember}
       />
+
+      {/* CSV Statement Import & Export Modal */}
+      <CsvImportModal
+        visible={isCsvModalOpen}
+        onClose={() => setIsCsvModalOpen(false)}
+        transactions={transactions}
+        onImported={loadAllData}
+      />
+
+      {/* Financial Profile & Budget Cycle Modal */}
+      {isProfileModalOpen && (
+        <FinancialProfileModal
+          visible={isProfileModalOpen}
+          onClose={() => setIsProfileModalOpen(false)}
+          profile={profile}
+          onSave={async (updates) => {
+            await saveProfileV2(updates);
+            await loadAllData();
+            showToast({
+              title: 'Profile Updated',
+              message: 'Currency, budget cycle, and FIRE targets saved.',
+              type: 'success',
+              icon: 'check-circle',
+            });
+          }}
+        />
+      )}
 
       {/* Wealth Zen Share Modal */}
       <WealthZenShareModal
@@ -645,6 +843,55 @@ const styles = StyleSheet.create({
     color: '#E2E8F0',
     fontSize: 11.5,
     fontWeight: '700',
+  },
+  dailyLimitCard: {
+    marginHorizontal: 16,
+    marginBottom: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 12,
+    backgroundColor: '#0F1829',
+    borderWidth: 1,
+    borderColor: 'rgba(16, 185, 129, 0.25)',
+  },
+  dailyLimitCardOver: {
+    backgroundColor: 'rgba(244, 63, 94, 0.14)',
+    borderColor: '#F43F5E',
+  },
+  dailyLimitTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  dailyLimitTitle: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#E2E8F0',
+  },
+  dailyStreakRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  dailyStreakText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#F59E0B',
+  },
+  dailyRemainText: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  dailyBarTrack: {
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: '#1E293B',
+    overflow: 'hidden',
+  },
+  dailyBarFill: {
+    height: 5,
+    borderRadius: 3,
   },
   tabBarWrapper: {
     borderBottomWidth: 1,

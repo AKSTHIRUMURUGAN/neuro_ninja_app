@@ -15,8 +15,9 @@ import {
   saveInvestmentV2,
   deleteInvestmentV2,
   getInvestmentSummary,
+  getGoalsV2,
 } from '../../services/finance/finance-service';
-import { InvestmentRecord, InvestmentType } from '../../services/finance/finance-types';
+import { FinancialGoal, InvestmentRecord, InvestmentType } from '../../services/finance/finance-types';
 
 export interface InvestmentsViewProps {
   currencySymbol: string;
@@ -29,7 +30,8 @@ const ASSET_TYPES: { id: InvestmentType; label: string; icon: string; color: str
   { id: 'crypto', label: 'Crypto & Web3', icon: '🪙', color: '#F97316' },
   { id: 'ppf', label: 'PPF (Public Provident)', icon: '🔒', color: '#8B5CF6' },
   { id: 'epf', label: 'EPF / VPF', icon: '🏦', color: '#A855F7' },
-  { id: 'fd', label: 'Fixed Deposits (FD)', icon: '🛡️', color: '#06B6D4' },
+  { id: 'nps', label: 'NPS (Retirement)', icon: '🏛️', color: '#0EA5E9' },
+  { id: 'fd', label: 'Fixed / Recurring Deposit', icon: '🛡️', color: '#06B6D4' },
   { id: 'real_estate', label: 'Real Estate / REIT', icon: '🏢', color: '#EC4899' },
   { id: 'other', label: 'Other Investments', icon: '💎', color: '#64748B' },
 ];
@@ -61,12 +63,19 @@ export function InvestmentsView({ currencySymbol }: InvestmentsViewProps) {
   const [sipAmount, setSipAmount] = useState('');
   const [sipDay, setSipDay] = useState('10');
   const [platform, setPlatform] = useState('');
+  const [goals, setGoals] = useState<FinancialGoal[]>([]);
+  const [linkedGoalId, setLinkedGoalId] = useState('');
+  const [maturityDate, setMaturityDate] = useState('');
+  const [interestRate, setInterestRate] = useState('');
+  const [units, setUnits] = useState('');
+  const [isEtf, setIsEtf] = useState(false);
 
   const loadData = async () => {
     try {
-      const [list, sum] = await Promise.all([getInvestmentsV2(), getInvestmentSummary()]);
+      const [list, sum, gList] = await Promise.all([getInvestmentsV2(), getInvestmentSummary(), getGoalsV2()]);
       setInvestments(list);
       setSummary(sum);
+      setGoals(gList);
     } catch (e) {
       console.warn('[InvestmentsView] Error loading data:', e);
     }
@@ -76,10 +85,11 @@ export function InvestmentsView({ currencySymbol }: InvestmentsViewProps) {
     let isMounted = true;
     const fetchInit = async () => {
       try {
-        const [list, sum] = await Promise.all([getInvestmentsV2(), getInvestmentSummary()]);
+        const [list, sum, gList] = await Promise.all([getInvestmentsV2(), getInvestmentSummary(), getGoalsV2()]);
         if (isMounted) {
           setInvestments(list);
           setSummary(sum);
+          setGoals(gList);
         }
       } catch (e) {
         console.warn('[InvestmentsView] Error loading data:', e);
@@ -108,6 +118,11 @@ export function InvestmentsView({ currencySymbol }: InvestmentsViewProps) {
       sipAmount: sipNum,
       sipDayOfMonth: sipDayNum,
       platform: platform.trim() || undefined,
+      linkedGoalId: linkedGoalId || undefined,
+      maturityDate: maturityDate.trim() || undefined,
+      interestRate: Number(interestRate) || undefined,
+      units: Number(units) || undefined,
+      isEtf,
     });
 
     setName('');
@@ -115,6 +130,11 @@ export function InvestmentsView({ currencySymbol }: InvestmentsViewProps) {
     setCurrentValue('');
     setSipAmount('');
     setPlatform('');
+    setLinkedGoalId('');
+    setMaturityDate('');
+    setInterestRate('');
+    setUnits('');
+    setIsEtf(false);
     setIsModalOpen(false);
     await loadData();
   };
@@ -185,6 +205,11 @@ export function InvestmentsView({ currencySymbol }: InvestmentsViewProps) {
       {summary.byAssetClass.length > 0 && (
         <View style={styles.sectionCard}>
           <Text style={styles.sectionTitle}>ASSET CLASS BREAKDOWN</Text>
+          <View style={{ flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', marginBottom: 12, backgroundColor: '#070A11' }}>
+            {summary.byAssetClass.map((cls) => (
+              <View key={cls.type} style={{ width: `${Math.max(2, cls.percentage)}%`, backgroundColor: cls.color }} />
+            ))}
+          </View>
           <View style={styles.distGrid}>
             {summary.byAssetClass.map((cls) => (
               <View key={cls.type} style={styles.distCard}>
@@ -244,6 +269,11 @@ export function InvestmentsView({ currencySymbol }: InvestmentsViewProps) {
                   Invested: {currencySymbol}
                   {inv.investedAmount.toLocaleString()}
                 </Text>
+                {inv.linkedGoalId ? (
+                  <Text style={{ color: '#38BDF8', fontSize: 10.5, fontWeight: '700' }}>
+                    Goal: {goals.find((g) => g.id === inv.linkedGoalId)?.name || 'Linked'}
+                  </Text>
+                ) : null}
                 {inv.sipAmount ? (
                   <View style={styles.sipBadge}>
                     <Text style={styles.sipBadgeText}>
@@ -356,6 +386,76 @@ export function InvestmentsView({ currencySymbol }: InvestmentsViewProps) {
                   );
                 })}
               </ScrollView>
+
+              <View style={styles.formRow}>
+                <View style={{ flex: 1, marginRight: 8 }}>
+                  <Text style={styles.inputLabel}>Interest Rate % (FD/RD/PPF)</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="7.1"
+                    placeholderTextColor="#64748B"
+                    keyboardType="numeric"
+                    value={interestRate}
+                    onChangeText={setInterestRate}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.inputLabel}>Maturity Date (YYYY-MM-DD)</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="2028-06-01"
+                    placeholderTextColor="#64748B"
+                    value={maturityDate}
+                    onChangeText={setMaturityDate}
+                  />
+                </View>
+              </View>
+
+              <View style={styles.formRow}>
+                <View style={{ flex: 1, marginRight: 8 }}>
+                  <Text style={styles.inputLabel}>Units / Shares (Optional)</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="10"
+                    placeholderTextColor="#64748B"
+                    keyboardType="numeric"
+                    value={units}
+                    onChangeText={setUnits}
+                  />
+                </View>
+                <View style={{ flex: 1, justifyContent: 'center' }}>
+                  <TouchableOpacity
+                    style={[styles.typeChip, isEtf && { borderColor: '#38BDF8', backgroundColor: 'rgba(56,189,248,0.2)' }]}
+                    onPress={() => setIsEtf(!isEtf)}
+                  >
+                    <Text style={[styles.typeChipText, isEtf && { color: '#38BDF8', fontWeight: '800' }]}>
+                      {isEtf ? 'ETF: YES' : 'Mark as ETF'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              {goals.length > 0 && (
+                <>
+                  <Text style={styles.inputLabel}>Link to Savings Goal (Optional)</Text>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.typeScroll}>
+                    {goals.map((g) => {
+                      const active = linkedGoalId === g.id;
+                      return (
+                        <TouchableOpacity
+                          key={g.id}
+                          style={[styles.typeChip, active && { borderColor: '#38BDF8', backgroundColor: 'rgba(56,189,248,0.2)' }]}
+                          onPress={() => setLinkedGoalId(active ? '' : g.id)}
+                        >
+                          <Text style={[styles.typeChipText, active && { color: '#38BDF8', fontWeight: '800' }]}>
+                            {g.name}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
+                </>
+              )}
 
               <TouchableOpacity style={styles.submitBtn} onPress={handleSave}>
                 <Text style={styles.submitBtnText}>Save Asset</Text>

@@ -93,15 +93,21 @@ export function ReceiptScannerModal({
     setIsSaving(true);
     try {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      const finalCategory = selectedCategory || parsed?.suggestedCategory || 'Shopping';
+      const matchedCatObj = categories.find(
+        (c) => c.name.toLowerCase() === finalCategory.toLowerCase()
+      );
       await onSaveTransaction({
         amount: finalAmount,
         type: 'expense',
-        category: selectedCategory || parsed?.suggestedCategory || 'Shopping',
+        category: finalCategory,
+        categoryGroup: matchedCatObj?.group || 'personal',
         date: parsed?.date || new Date().toISOString().split('T')[0],
         paymentMethod: parsed?.paymentMethod || 'debit_card',
         description:
           parsed?.description ||
           `Bill: ${merchantOverride || parsed?.merchantNormalized || 'Receipt'}`,
+        spentOn: 'personal',
         source: 'ocr',
         merchantName: merchantOverride || parsed?.merchantNormalized,
         receiptUrl: capturedUri || undefined,

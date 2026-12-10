@@ -76,6 +76,7 @@ export default function SettingsScreen() {
   const [eyeShieldEnabled, setEyeShieldEnabled] = useState(false);
   const [eyeShieldMode, setEyeShieldMode] = useState<'EYE_SAFE' | 'LOW_DOPAMINE'>('EYE_SAFE');
   const [eyeShieldIntensity, setEyeShieldIntensity] = useState(35);
+  const [eyeShieldColorHex, setEyeShieldColorHex] = useState('#DA7C22');
   const [allAppChildShield, setAllAppChildShield] = useState(false);
   const [autoShieldOnScroll, setAutoShieldOnScroll] = useState(true);
   const [autoShieldLimit, setAutoShieldLimit] = useState(10);
@@ -87,6 +88,7 @@ export default function SettingsScreen() {
       enabled: boolean;
       mode: 'EYE_SAFE' | 'LOW_DOPAMINE';
       intensity: number;
+      colorHex: string;
       allAppChildMode: boolean;
       autoOnScrollLimit: boolean;
       scrollLimit: number;
@@ -96,6 +98,7 @@ export default function SettingsScreen() {
         enabled: overrides.enabled ?? eyeShieldEnabled,
         mode: overrides.mode ?? eyeShieldMode,
         intensity: overrides.intensity ?? eyeShieldIntensity,
+        colorHex: overrides.colorHex ?? eyeShieldColorHex,
         allAppChildMode: overrides.allAppChildMode ?? allAppChildShield,
         autoOnScrollLimit: overrides.autoOnScrollLimit ?? autoShieldOnScroll,
         scrollLimit: overrides.scrollLimit ?? autoShieldLimit,
@@ -106,6 +109,7 @@ export default function SettingsScreen() {
       eyeShieldEnabled,
       eyeShieldMode,
       eyeShieldIntensity,
+      eyeShieldColorHex,
       allAppChildShield,
       autoShieldOnScroll,
       autoShieldLimit,
@@ -880,35 +884,96 @@ export default function SettingsScreen() {
             ))}
           </View>
 
-          {/* Intensity Presets */}
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+          {/* Color Tint Setter */}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }} contentContainerStyle={{ gap: 6 }}>
             {[
-              { label: 'Gentle 25%', val: 25 },
-              { label: 'Study 35%', val: 35 },
-              { label: 'Deep Night 55%', val: 55 },
-            ].map((preset) => (
+              { label: 'Warm Amber', hex: '#DA7C22', mode: 'EYE_SAFE' as const },
+              { label: 'Soft Sepia', hex: '#B48246', mode: 'EYE_SAFE' as const },
+              { label: 'Paper Cream', hex: '#EBDEB9', mode: 'EYE_SAFE' as const },
+              { label: 'Deep Night', hex: '#C32A1E', mode: 'EYE_SAFE' as const },
+              { label: 'Grayscale', hex: '#26221C', mode: 'LOW_DOPAMINE' as const },
+            ].map((tint) => {
+              const active = eyeShieldColorHex.toUpperCase() === tint.hex;
+              return (
+                <TouchableOpacity
+                  key={tint.label}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 6,
+                    paddingVertical: 6,
+                    paddingHorizontal: 10,
+                    borderRadius: 8,
+                    backgroundColor: active ? '#1E293B' : '#0F172A',
+                    borderWidth: 1,
+                    borderColor: active ? '#00E699' : 'rgba(255,255,255,0.08)',
+                  }}
+                  onPress={() => {
+                    setEyeShieldColorHex(tint.hex);
+                    setEyeShieldMode(tint.mode);
+                    applyEyeShield({ colorHex: tint.hex, mode: tint.mode, enabled: true });
+                    setEyeShieldEnabled(true);
+                  }}
+                >
+                  <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: tint.hex }} />
+                  <Text style={{ color: '#E2E8F0', fontSize: 11, fontWeight: '700' }}>{tint.label}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+
+          {/* Smooth Intensity Stepper & Presets */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
+            <Text style={{ color: '#94A3B8', fontSize: 11, fontWeight: '800' }}>
+              OVERLAY OPACITY: {eyeShieldIntensity}%
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 6 }}>
               <TouchableOpacity
-                key={preset.val}
+                style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, backgroundColor: '#0F172A' }}
+                onPress={() => {
+                  const next = Math.max(5, eyeShieldIntensity - 5);
+                  setEyeShieldIntensity(next);
+                  applyEyeShield({ intensity: next });
+                }}
+              >
+                <Text style={{ color: '#F8FAFC', fontSize: 12, fontWeight: '800' }}>-5%</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, backgroundColor: '#0F172A' }}
+                onPress={() => {
+                  const next = Math.min(85, eyeShieldIntensity + 5);
+                  setEyeShieldIntensity(next);
+                  applyEyeShield({ intensity: next });
+                }}
+              >
+                <Text style={{ color: '#F8FAFC', fontSize: 12, fontWeight: '800' }}>+5%</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
+            {[15, 30, 45, 65, 80].map((val) => (
+              <TouchableOpacity
+                key={val}
                 style={{
                   flex: 1,
                   paddingVertical: 6,
                   borderRadius: 8,
                   alignItems: 'center',
-                  backgroundColor: eyeShieldIntensity === preset.val ? '#00E699' : '#0F172A',
+                  backgroundColor: eyeShieldIntensity === val ? '#00E699' : '#0F172A',
                 }}
                 onPress={() => {
-                  setEyeShieldIntensity(preset.val);
-                  applyEyeShield({ intensity: preset.val });
+                  setEyeShieldIntensity(val);
+                  applyEyeShield({ intensity: val });
                 }}
               >
                 <Text
                   style={{
-                    color: eyeShieldIntensity === preset.val ? '#070A11' : '#94A3B8',
+                    color: eyeShieldIntensity === val ? '#070A11' : '#94A3B8',
                     fontSize: 11,
                     fontWeight: '800',
                   }}
                 >
-                  {preset.label}
+                  {val}%
                 </Text>
               </TouchableOpacity>
             ))}
@@ -1283,6 +1348,109 @@ export default function SettingsScreen() {
               <MaterialCommunityIcons name="chevron-right" size={20} color="#64748B" />
             </TouchableOpacity>
           )}
+        </View>
+
+        {/* Neuro AI, Safety & Wellbeing Card */}
+        <View style={styles.card}>
+          <Text style={styles.cardHeading}>NEURO AI, SAFETY &amp; WELLBEING</Text>
+
+          <TouchableOpacity
+            style={styles.actionRow}
+            onPress={() => router.push('/lifeos/ai/settings' as any)}
+          >
+            <MaterialCommunityIcons name="robot-outline" size={22} color={NinjaPalette.emerald} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.actionRowTitle}>Neuro AI Privacy, 6 Modes &amp; Undo</Text>
+              <Text style={styles.actionRowSub}>
+                Per-module permissions, scoped memory &amp; 1-tap AI undo log
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color="#64748B" />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.actionRow}
+            onPress={() => router.push('/lifeos/ai/notifications' as any)}
+          >
+            <MaterialCommunityIcons name="bell-check-outline" size={22} color={NinjaPalette.emerald} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.actionRowTitle}>Notification Intelligence &amp; Safety Lock</Text>
+              <Text style={styles.actionRowSub}>
+                10-category triage, study filter &amp; OTP/emergency protection
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color="#64748B" />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.actionRow}
+            onPress={() => router.push('/notifications' as any)}
+          >
+            <MaterialCommunityIcons name="bell-ring-outline" size={22} color="#38BDF8" />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.actionRowTitle}>Notification Center &amp; Vault</Text>
+              <Text style={styles.actionRowSub}>
+                View held alerts, VIP app whitelist &amp; calm digest
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color="#64748B" />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.actionRow}
+            onPress={() => router.push('/lifeos/ai/eye-care' as any)}
+          >
+            <MaterialCommunityIcons name="eye-outline" size={22} color={NinjaPalette.amber} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.actionRowTitle}>Eye Protection &amp; Screen Comfort</Text>
+              <Text style={styles.actionRowSub}>
+                Warm blue-light filter, night schedule &amp; 20-20-20 breaks
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color="#64748B" />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.actionRow}
+            onPress={() => router.push('/lifeos/ai/safe-search' as any)}
+          >
+            <MaterialCommunityIcons name="web-check" size={22} color="#38BDF8" />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.actionRowTitle}>Safe Search &amp; Research</Text>
+              <Text style={styles.actionRowSub}>
+                Strict/Moderate web filtering, phishing guard &amp; Save to Notes
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color="#64748B" />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.actionRow}
+            onPress={() => router.push('/social/settings' as any)}
+          >
+            <MaterialCommunityIcons name="account-cog-outline" size={22} color="#A78BFA" />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.actionRowTitle}>Social Privacy &amp; Study Rooms</Text>
+              <Text style={styles.actionRowSub}>
+                Friend visibility, room invites &amp; leaderboard privacy
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color="#64748B" />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.actionRow, { borderBottomWidth: 0 }]}
+            onPress={() => router.push('/lifeos/guardian/parental-controls' as any)}
+          >
+            <MaterialCommunityIcons name="shield-account-outline" size={22} color={NinjaPalette.amber} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.actionRowTitle}>Guardian Parental Controls</Text>
+              <Text style={styles.actionRowSub}>
+                Manage child device rules, safe browsing &amp; screen quotas
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color="#64748B" />
+          </TouchableOpacity>
         </View>
 
         {/* Unified Connections & Services Card */}

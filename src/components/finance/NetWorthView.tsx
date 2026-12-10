@@ -15,11 +15,14 @@ import {
   saveNetWorthItemV2,
   deleteNetWorthItemV2,
   getNetWorthSummaryV2,
+  recordMonthlyNetWorthSnapshot,
+  getNetWorthTimeline,
 } from '../../services/finance/finance-service';
 import {
   AssetItem,
   LiabilityItem,
   NetWorthSummary,
+  NetWorthSnapshot,
   AssetCategory,
   LiabilityCategory,
 } from '../../services/finance/finance-types';
@@ -61,6 +64,7 @@ export function NetWorthView({ currencySymbol }: NetWorthViewProps) {
   });
   const [assets, setAssets] = useState<AssetItem[]>([]);
   const [liabilities, setLiabilities] = useState<LiabilityItem[]>([]);
+  const [timeline, setTimeline] = useState<NetWorthSnapshot[]>([]);
 
   // Add Item Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -72,10 +76,16 @@ export function NetWorthView({ currencySymbol }: NetWorthViewProps) {
 
   const loadData = async () => {
     try {
-      const [sum, items] = await Promise.all([getNetWorthSummaryV2(), getNetWorthItemsV2()]);
+      await recordMonthlyNetWorthSnapshot();
+      const [sum, items, tl] = await Promise.all([
+        getNetWorthSummaryV2(),
+        getNetWorthItemsV2(),
+        getNetWorthTimeline(),
+      ]);
       setSummary(sum);
       setAssets(items.assets);
       setLiabilities(items.liabilities);
+      setTimeline(tl);
     } catch (e) {
       console.warn('[NetWorthView] Error loading data:', e);
     }
@@ -85,11 +95,17 @@ export function NetWorthView({ currencySymbol }: NetWorthViewProps) {
     let isMounted = true;
     const fetchInit = async () => {
       try {
-        const [sum, items] = await Promise.all([getNetWorthSummaryV2(), getNetWorthItemsV2()]);
+        await recordMonthlyNetWorthSnapshot();
+        const [sum, items, tl] = await Promise.all([
+          getNetWorthSummaryV2(),
+          getNetWorthItemsV2(),
+          getNetWorthTimeline(),
+        ]);
         if (isMounted) {
           setSummary(sum);
           setAssets(items.assets);
           setLiabilities(items.liabilities);
+          setTimeline(tl);
         }
       } catch (e) {
         console.warn('[NetWorthView] Error loading data:', e);
@@ -239,6 +255,47 @@ export function NetWorthView({ currencySymbol }: NetWorthViewProps) {
               </View>
             );
           })
+        )}
+      </View>
+
+      {/* Financial Timeline */}
+      <View style={styles.sectionCard}>
+        <View style={styles.sectionHeader}>
+          <MaterialCommunityIcons name="timeline-clock-outline" size={18} color="#38BDF8" />
+          <Text style={styles.sectionTitle}>FINANCIAL TIMELINE ({timeline.length} MO)</Text>
+        </View>
+        {timeline.length === 0 ? (
+          <Text style={styles.emptyText}>Monthly snapshots record automatically as you track assets &amp; debts.</Text>
+        ) : (
+          <View style={{ gap: 8, marginTop: 6 }}>
+            {(() => {
+              const maxAbs = Math.max(1, ...timeline.map((t) => Math.abs(t.netWorth)));
+              return timeline.slice(-6).map((snap) => {
+                const pct = Math.min(100, Math.round((Math.abs(snap.netWorth) / maxAbs) * 100));
+                const positive = snap.netWorth >= 0;
+                return (
+                  <View key={snap.monthKey} style={{ gap: 4 }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                      <Text style={{ color: '#94A3B8', fontSize: 11, fontWeight: '700' }}>{snap.monthKey}</Text>
+                      <Text style={{ color: positive ? '#00E699' : '#F43F5E', fontSize: 12, fontWeight: '800' }}>
+                        {positive ? '' : '-'}{currencySymbol}{Math.abs(Math.round(snap.netWorth)).toLocaleString()}
+                      </Text>
+                    </View>
+                    <View style={{ height: 6, backgroundColor: '#070A11', borderRadius: 3, overflow: 'hidden' }}>
+                      <View
+                        style={{
+                          height: '100%',
+                          width: `${pct}%`,
+                          backgroundColor: positive ? '#00E699' : '#F43F5E',
+                          borderRadius: 3,
+                        }}
+                      />
+                    </View>
+                  </View>
+                );
+              });
+            })()}
+          </View>
         )}
       </View>
 

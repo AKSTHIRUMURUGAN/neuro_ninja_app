@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Share } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import {
@@ -7,6 +7,13 @@ import {
   getSpendingByGroup,
   getDailyCashflowTrend,
   getBurnRateSummary,
+  getSpendingByMerchant,
+  getLifestyleInflationReport,
+  getCashFlowForecast,
+  getAnnualSummary,
+  getBudgetIntelligence,
+  getDebtPayoffComparison,
+  generatePrintableFinanceReport,
 } from '../../services/finance/finance-service';
 import { FamilyMember, MajorCategoryGroup } from '../../services/finance/finance-types';
 import { MemberAvatar } from './MemberAvatar';
@@ -20,6 +27,12 @@ export function ExpenseAnalyticsView({ currencySymbol }: ExpenseAnalyticsViewPro
   const [personas, setPersonas] = useState<{ persona: FamilyMember; amount: number; percentage: number; count: number }[]>([]);
   const [groups, setGroups] = useState<{ group: MajorCategoryGroup; label: string; icon: string; color: string; amount: number; percentage: number }[]>([]);
   const [cashflow, setCashflow] = useState<{ date: string; displayDate: string; income: number; expense: number; net: number }[]>([]);
+  const [merchants, setMerchants] = useState<{ merchant: string; total: number; count: number }[]>([]);
+  const [inflation, setInflation] = useState<{ recentAvgMonthly: number; priorAvgMonthly: number; inflationPct: number; status: string } | null>(null);
+  const [forecast, setForecast] = useState<{ month: string; projectedNet: number }[]>([]);
+  const [annual, setAnnual] = useState<{ year: number; totalIncome: number; totalExpense: number; netSaved: number; savingsRate: number; topCategory: string } | null>(null);
+  const [momComp, setMomComp] = useState<{ cur: number; prev: number } | null>(null);
+  const [debtSummary, setDebtSummary] = useState<{ totalDebt: number; count: number } | null>(null);
   const [burnRate, setBurnRate] = useState<{
     dailyBurn: number;
     projectedMonthlyExpense: number;
@@ -40,17 +53,29 @@ export function ExpenseAnalyticsView({ currencySymbol }: ExpenseAnalyticsViewPro
     let isMounted = true;
     const fetchAnalytics = async () => {
       try {
-        const [p, g, c, b] = await Promise.all([
+        const [p, g, c, b, m, inf, fc, ann, bi, dp] = await Promise.all([
           getSpendingByPersona(timeRange),
           getSpendingByGroup(timeRange),
           getDailyCashflowTrend(timeRange),
           getBurnRateSummary(timeRange),
+          getSpendingByMerchant(timeRange),
+          getLifestyleInflationReport(),
+          getCashFlowForecast(3),
+          getAnnualSummary(),
+          getBudgetIntelligence(),
+          getDebtPayoffComparison(),
         ]);
         if (isMounted) {
           setPersonas(p);
           setGroups(g);
           setCashflow(c);
           setBurnRate(b);
+          setMerchants(m);
+          setInflation(inf);
+          setForecast(fc);
+          setAnnual(ann);
+          setMomComp({ cur: bi.totalSpent, prev: bi.prevTotalSpent });
+          setDebtSummary({ totalDebt: dp.totalDebt, count: dp.avalancheOrder.length });
         }
       } catch (e) {
         console.warn('[ExpenseAnalytics] Error loading analytics:', e);
@@ -243,6 +268,83 @@ export function ExpenseAnalyticsView({ currencySymbol }: ExpenseAnalyticsViewPro
           })}
         </ScrollView>
       </View>
+
+      {/* Top Merchants Analysis */}
+      {merchants.length > 0 && (
+        <View style={styles.sectionCard}>
+          <Text style={styles.sectionTitle}>TOP MERCHANTS ({timeRange.toUpperCase()})</Text>
+          <View style={{ gap: 8, marginTop: 8 }}>
+            {merchants.slice(0, 6).map((m) => (
+              <View key={m.merchant} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Text style={{ color: '#CBD5E1', fontSize: 12.5, fontWeight: '600' }} numberOfLines={1}>
+                  {m.merchant} ({m.count}x)
+                </Text>
+                <Text style={{ color: '#F8FAFC', fontSize: 13, fontWeight: '800' }}>
+                  {currencySymbol}{m.total.toLocaleString()}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      )}
+
+      {/* Lifestyle Inflation & Cash-Flow Forecast */}
+      {(inflation || forecast.length > 0) && (
+        <View style={styles.sectionCard}>
+          <Text style={styles.sectionTitle}>LIFESTYLE INFLATION &amp; 3-MONTH FORECAST</Text>
+          {inflation && (
+            <Text
+              style={{
+                color: inflation.status === 'alert' ? '#F43F5E' : inflation.status === 'creeping' ? '#F59E0B' : '#10B981',
+                fontSize: 12.5,
+                fontWeight: '700',
+                marginTop: 6,
+              }}
+            >
+              3M Avg {currencySymbol}{inflation.recentAvgMonthly.toLocaleString()} vs Prior 3M {currencySymbol}{inflation.priorAvgMonthly.toLocaleString()} ({inflation.inflationPct >= 0 ? '+' : ''}{inflation.inflationPct}%)
+            </Text>
+          )}
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+            {forecast.map((f) => (
+              <View key={f.month} style={{ flex: 1, backgroundColor: '#070A11', borderRadius: 10, padding: 8 }}>
+                <Text style={{ color: '#64748B', fontSize: 10, fontWeight: '700' }}>{f.month}</Text>
+                <Text style={{ color: f.projectedNet >= 0 ? '#10B981' : '#F43F5E', fontSize: 12.5, fontWeight: '800', marginTop: 2 }}>
+                  {f.projectedNet >= 0 ? '+' : '-'}{currencySymbol}{Math.abs(f.projectedNet).toLocaleString()}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      )}
+
+      {/* Year-End Summary & Downloadable Report */}
+      {annual && (
+        <View style={[styles.sectionCard, { marginBottom: 30 }]}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={styles.sectionTitle}>YEAR-END SUMMARY ({annual.year})</Text>
+            <TouchableOpacity
+              onPress={() => {
+                void generatePrintableFinanceReport().then((txt) => Share.share({ message: txt }));
+              }}
+            >
+              <Text style={{ color: '#00E699', fontSize: 11.5, fontWeight: '800' }}>Export Report →</Text>
+            </TouchableOpacity>
+          </View>
+          <Text style={{ color: '#CBD5E1', fontSize: 12.5, marginTop: 8, lineHeight: 19 }}>
+            Income: {currencySymbol}{annual.totalIncome.toLocaleString()} • Expense: {currencySymbol}{annual.totalExpense.toLocaleString()} • Saved: {currencySymbol}{annual.netSaved.toLocaleString()} ({annual.savingsRate}%) • Top: {annual.topCategory}
+          </Text>
+          {momComp && (
+            <Text style={{ color: '#94A3B8', fontSize: 11.5, marginTop: 6 }}>
+              Month-over-Month Spend: {currencySymbol}{momComp.cur.toLocaleString()} vs {currencySymbol}{momComp.prev.toLocaleString()} last month
+            </Text>
+          )}
+          {debtSummary && (
+            <Text style={{ color: '#F59E0B', fontSize: 11.5, marginTop: 4 }}>
+              Active Debt Load: {currencySymbol}{debtSummary.totalDebt.toLocaleString()} across {debtSummary.count} loan(s)
+            </Text>
+          )}
+        </View>
+      )}
     </ScrollView>
   );
 }

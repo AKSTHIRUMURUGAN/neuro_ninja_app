@@ -376,6 +376,7 @@ class BlockerEngine {
     enabled: boolean;
     mode: 'EYE_SAFE' | 'LOW_DOPAMINE';
     intensity: number;
+    colorHex?: string;
     allAppChildMode: boolean;
     autoOnScrollLimit: boolean;
     scrollLimit: number;
@@ -388,6 +389,7 @@ class BlockerEngine {
     enabled: boolean;
     mode: 'EYE_SAFE' | 'LOW_DOPAMINE';
     intensity: number;
+    colorHex?: string;
     allAppChildMode: boolean;
     autoOnScrollLimit: boolean;
     scrollLimit: number;

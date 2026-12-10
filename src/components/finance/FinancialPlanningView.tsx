@@ -13,7 +13,10 @@ import * as Haptics from 'expo-haptics';
 import {
   getRule50_30_20Breakdown,
   getGoalsV2,
+  getGoalForecasts,
+  getMultiGoalAllocationPlan,
   saveGoalV2,
+  contributeToGoalV2,
   deleteGoalV2,
   getProfileV2,
   getNetWorthSummaryV2,
@@ -33,6 +36,7 @@ const GOAL_CATEGORIES: { id: FinancialGoalCategory; label: string; icon: string 
   { id: 'emergency', label: 'Emergency Fund', icon: '🛡️' },
   { id: 'retirement', label: 'Retirement / FIRE', icon: '🏖️' },
   { id: 'gadget', label: 'Gadget / Tech Gear', icon: '💻' },
+  { id: 'business_startup', label: 'Business Startup Fund', icon: '🚀' },
   { id: 'other', label: 'Other Goal', icon: '🎯' },
 ];
 
@@ -62,27 +66,43 @@ export function FinancialPlanningView({ currencySymbol }: FinancialPlanningViewP
   });
 
   const [goals, setGoals] = useState<FinancialGoal[]>([]);
+  const [forecasts, setForecasts] = useState<
+    { goalId: string; status: 'completed' | 'on_track' | 'behind'; etaMonth: string; tip: string }[]
+  >([]);
+  const [allocPlan, setAllocPlan] = useState<
+    { goalId: string; name: string; priority: string; recommendedMonthly: number }[]
+  >([]);
+  const [celebrateGoalName, setCelebrateGoalName] = useState<string | null>(null);
   const [liquidCash, setLiquidCash] = useState(0);
   const [monthlyExpense, setMonthlyExpense] = useState(25000);
+  const [dependents, setDependents] = useState(1);
+  const [incomeStability, setIncomeStability] = useState<'salaried' | 'freelance'>('salaried');
 
   // Add Goal Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [goalName, setGoalName] = useState('');
   const [targetAmount, setTargetAmount] = useState('');
   const [currentSaved, setCurrentSaved] = useState('');
+  const [monthlyAlloc, setMonthlyAlloc] = useState('');
+  const [priority, setPriority] = useState<'high' | 'medium' | 'low'>('high');
+  const [isSharedGoal, setIsSharedGoal] = useState(false);
   const [targetYearMonth, setTargetYearMonth] = useState('2027-12');
   const [category, setCategory] = useState<FinancialGoalCategory>('house');
 
   const loadData = async () => {
     try {
-      const [r50, gList, prof, nw] = await Promise.all([
+      const [r50, gList, prof, nw, fc, ap] = await Promise.all([
         getRule50_30_20Breakdown(),
         getGoalsV2(),
         getProfileV2(),
         getNetWorthSummaryV2(),
+        getGoalForecasts(),
+        getMultiGoalAllocationPlan(),
       ]);
       setRule5020(r50);
       setGoals(gList);
+      setForecasts(fc);
+      setAllocPlan(ap);
       setLiquidCash(nw.liquidCash);
       setMonthlyExpense(prof.monthlyExpenses ?? 0);
     } catch (e) {
@@ -94,15 +114,19 @@ export function FinancialPlanningView({ currencySymbol }: FinancialPlanningViewP
     let isMounted = true;
     const fetchInit = async () => {
       try {
-        const [r50, gList, prof, nw] = await Promise.all([
+        const [r50, gList, prof, nw, fc, ap] = await Promise.all([
           getRule50_30_20Breakdown(),
           getGoalsV2(),
           getProfileV2(),
           getNetWorthSummaryV2(),
+          getGoalForecasts(),
+          getMultiGoalAllocationPlan(),
         ]);
         if (isMounted) {
           setRule5020(r50);
           setGoals(gList);
+          setForecasts(fc);
+          setAllocPlan(ap);
           setLiquidCash(nw.liquidCash);
           setMonthlyExpense(prof.monthlyExpenses ?? 0);
         }
@@ -129,12 +153,16 @@ export function FinancialPlanningView({ currencySymbol }: FinancialPlanningViewP
       currentSaved: cur,
       targetDate: targetYearMonth.trim() || '2028-12',
       category,
-      priority: 'high',
+      priority,
+      monthlyAllocation: Number(monthlyAlloc.replace(/[^0-9.]/g, '')) || 0,
+      isShared: isSharedGoal,
     });
 
     setGoalName('');
     setTargetAmount('');
     setCurrentSaved('');
+    setMonthlyAlloc('');
+    setIsSharedGoal(false);
     setIsModalOpen(false);
     await loadData();
   };
@@ -145,10 +173,12 @@ export function FinancialPlanningView({ currencySymbol }: FinancialPlanningViewP
     await loadData();
   };
 
-  // Emergency Fund Tiers
+  // Emergency Fund Tiers & Risk-Based Recommendation
   const tier3m = monthlyExpense * 3;
   const tier6m = monthlyExpense * 6;
   const tier12m = monthlyExpense * 12;
+  const recommendedMonths = Math.min(12, (incomeStability === 'freelance' ? 6 : 3) + dependents * 2);
+  const recommendedEmergencyTarget = monthlyExpense * recommendedMonths;
 
   // FIRE Calculation
   const fireNestEgg = monthlyExpense * 12 * 25; // 4% SWR Rule
@@ -207,6 +237,50 @@ export function FinancialPlanningView({ currencySymbol }: FinancialPlanningViewP
       </View>
 
       {/* Emergency Fund Fortress */}
+      <View style={styles.sectionCard}>
+        <View style={styles.sectionHeader}>
+          <MaterialCommunityIcons name="shield-check" size={20} color="#38BDF8" />
+          <Text style={styles.sectionTitle}>RISK-BASED EMERGENCY PLANNER</Text>
+        </View>
+        <Text style={styles.sectionSub}>
+          Recommended buffer: {recommendedMonths} months ({currencySymbol}{recommendedEmergencyTarget.toLocaleString()}) • Current liquid: {currencySymbol}{liquidCash.toLocaleString()}
+        </Text>
+        <View style={styles.riskRow}>
+          <View style={styles.riskGroup}>
+            <Text style={styles.riskLabel}>DEPENDENTS</Text>
+            <View style={styles.riskChips}>
+              {[0, 1, 2, 3].map((d) => (
+                <TouchableOpacity
+                  key={d}
+                  style={[styles.riskChip, dependents === d && styles.riskChipActive]}
+                  onPress={() => setDependents(d)}
+                >
+                  <Text style={[styles.riskChipText, dependents === d && styles.riskChipTextActive]}>
+                    {d === 3 ? '3+' : d}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+          <View style={styles.riskGroup}>
+            <Text style={styles.riskLabel}>INCOME TYPE</Text>
+            <View style={styles.riskChips}>
+              {(['salaried', 'freelance'] as const).map((st) => (
+                <TouchableOpacity
+                  key={st}
+                  style={[styles.riskChip, incomeStability === st && styles.riskChipActive]}
+                  onPress={() => setIncomeStability(st)}
+                >
+                  <Text style={[styles.riskChipText, incomeStability === st && styles.riskChipTextActive]}>
+                    {st === 'salaried' ? 'Salaried' : 'Freelance'}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        </View>
+      </View>
+
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
           <MaterialCommunityIcons name="shield-lock" size={20} color="#38BDF8" />
@@ -327,12 +401,94 @@ export function FinancialPlanningView({ currencySymbol }: FinancialPlanningViewP
                 </View>
               </View>
 
+              {g.currentSaved < g.targetAmount && (
+                <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+                  {[500, 2000, 5000].map((amt) => (
+                    <TouchableOpacity
+                      key={amt}
+                      style={{
+                        paddingHorizontal: 10,
+                        paddingVertical: 5,
+                        borderRadius: 8,
+                        backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                        borderWidth: 1,
+                        borderColor: 'rgba(16, 185, 129, 0.35)',
+                      }}
+                      onPress={() => {
+                        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                        void contributeToGoalV2(g.id, amt).then(() => {
+                          if (g.currentSaved + amt >= g.targetAmount) {
+                            void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                            setCelebrateGoalName(g.name);
+                          }
+                          return loadData();
+                        });
+                      }}
+                    >
+                      <Text style={{ color: '#10B981', fontSize: 11, fontWeight: '800' }}>
+                        +{currencySymbol}
+                        {amt.toLocaleString()}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
+
+              {(() => {
+                const fc = forecasts.find((f) => f.goalId === g.id);
+                if (!fc) return null;
+                return (
+                  <Text
+                    style={{
+                      color: fc.status === 'behind' ? '#F59E0B' : '#10B981',
+                      fontSize: 11,
+                      fontWeight: '700',
+                      marginTop: 6,
+                    }}
+                  >
+                    ETA: {fc.etaMonth} • {fc.tip}
+                  </Text>
+                );
+              })()}
+
               <TouchableOpacity style={styles.delBtn} onPress={() => handleDeleteGoal(g.id)}>
                 <Ionicons name="trash-outline" size={16} color="#64748B" />
               </TouchableOpacity>
             </View>
           );
         })
+      )}
+
+      {allocPlan.length > 0 && (
+        <View style={styles.sectionCard}>
+          <Text style={styles.sectionTitle}>MULTI-GOAL SURPLUS ALLOCATOR</Text>
+          <View style={{ gap: 6, marginTop: 8 }}>
+            {allocPlan.map((a) => (
+              <View key={a.goalId} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Text style={{ color: '#CBD5E1', fontSize: 12 }}>
+                  {a.name} ({a.priority.toUpperCase()})
+                </Text>
+                <Text style={{ color: '#10B981', fontSize: 12.5, fontWeight: '800' }}>
+                  {currencySymbol}{a.recommendedMonthly.toLocaleString()}/mo
+                </Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      )}
+
+      {celebrateGoalName && (
+        <View style={[styles.sectionCard, { borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.12)' }]}>
+          <Text style={{ color: '#10B981', fontSize: 15, fontWeight: '900' }}>
+            Goal Achieved: {celebrateGoalName}!
+          </Text>
+          <Text style={{ color: '#CBD5E1', fontSize: 12, marginTop: 4 }}>
+            Milestone unlocked — your savings discipline just powered up your Neuro Realm.
+          </Text>
+          <TouchableOpacity onPress={() => setCelebrateGoalName(null)} style={{ marginTop: 8 }}>
+            <Text style={{ color: '#38BDF8', fontSize: 12, fontWeight: '800' }}>Dismiss</Text>
+          </TouchableOpacity>
+        </View>
       )}
 
       {/* Add Goal Modal */}
@@ -368,6 +524,40 @@ export function FinancialPlanningView({ currencySymbol }: FinancialPlanningViewP
                     onChangeText={setTargetAmount}
                   />
                 </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.inputLabel}>Monthly Plan ({currencySymbol})</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="5000"
+                    placeholderTextColor="#64748B"
+                    keyboardType="numeric"
+                    value={monthlyAlloc}
+                    onChangeText={setMonthlyAlloc}
+                  />
+                </View>
+              </View>
+              <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
+                {(['high', 'medium', 'low'] as const).map((pr) => (
+                  <TouchableOpacity
+                    key={pr}
+                    style={[styles.riskChip, priority === pr && styles.riskChipActive]}
+                    onPress={() => setPriority(pr)}
+                  >
+                    <Text style={[styles.riskChipText, priority === pr && styles.riskChipTextActive]}>
+                      {pr.toUpperCase()}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+                <TouchableOpacity
+                  style={[styles.riskChip, isSharedGoal && styles.riskChipActive]}
+                  onPress={() => setIsSharedGoal(!isSharedGoal)}
+                >
+                  <Text style={[styles.riskChipText, isSharedGoal && styles.riskChipTextActive]}>
+                    {isSharedGoal ? 'Shared Family' : 'Personal Goal'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+              <View style={styles.formRow}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.inputLabel}>Already Saved</Text>
                   <TextInput
@@ -789,4 +979,19 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#070A11',
   },
+  riskRow: { flexDirection: 'row', gap: 10, marginBottom: 12 },
+  riskGroup: { flex: 1, gap: 6 },
+  riskLabel: { fontSize: 10, fontWeight: '800', color: '#64748B', letterSpacing: 0.6 },
+  riskChips: { flexDirection: 'row', gap: 6 },
+  riskChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+    backgroundColor: '#070A11',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+  },
+  riskChipActive: { borderColor: '#38BDF8', backgroundColor: 'rgba(56,189,248,0.16)' },
+  riskChipText: { fontSize: 11, fontWeight: '700', color: '#94A3B8' },
+  riskChipTextActive: { color: '#38BDF8' },
 });
