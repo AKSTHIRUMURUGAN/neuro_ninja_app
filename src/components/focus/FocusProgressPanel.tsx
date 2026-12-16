@@ -22,8 +22,8 @@ interface Props {
 }
 
 const WEEK_DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-const GOAL_RING_SIZE = 156;
-const GOAL_STROKE = 11;
+const GOAL_RING_SIZE = 132;
+const GOAL_STROKE = 10;
 const GOAL_R = (GOAL_RING_SIZE - GOAL_STROKE * 2) / 2;
 const GOAL_CIRC = 2 * Math.PI * GOAL_R;
 
@@ -293,10 +293,10 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: '#0B1220',
     borderRadius: 22,
-    padding: 16,
+    padding: 14,
     borderWidth: 1,
     borderColor: '#1E293B',
-    gap: 14,
+    gap: 10,
   },
   segmentWrap: {
     flexDirection: 'row',

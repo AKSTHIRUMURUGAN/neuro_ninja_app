@@ -58,6 +58,7 @@ interface NinjaMascotStageProps {
   mode: NinjaStageMode;
   size?: number;
   hintText?: string;
+  transparent?: boolean;
   onPress?: () => void;
 }
 
@@ -65,6 +66,7 @@ export function NinjaMascotStage({
   mode,
   size = 96,
   hintText,
+  transparent = false,
   onPress,
 }: NinjaMascotStageProps) {
   const [walkX] = useState(() => new Animated.Value(0));
@@ -172,24 +174,32 @@ export function NinjaMascotStage({
         },
       ]}
     >
-      <View
-        style={[
-          styles.avatarFrame,
-          {
-            width: boxSize,
-            height: boxSize,
-            borderRadius: boxSize / 2,
-            borderColor: ringColor,
-            backgroundColor: stageBg,
-          },
-        ]}
-      >
+      {transparent ? (
         <SpriteSheetAnimator
           frames={frames}
           fps={mode === 'walk' ? 10 : mode === 'speaking' ? 7 : mode === 'listening' ? 6 : mode === 'thinking' ? 5 : 6}
-          size={spriteSize}
+          size={size}
         />
-      </View>
+      ) : (
+        <View
+          style={[
+            styles.avatarFrame,
+            {
+              width: boxSize,
+              height: boxSize,
+              borderRadius: boxSize / 2,
+              borderColor: ringColor,
+              backgroundColor: stageBg,
+            },
+          ]}
+        >
+          <SpriteSheetAnimator
+            frames={frames}
+            fps={mode === 'walk' ? 10 : mode === 'speaking' ? 7 : mode === 'listening' ? 6 : mode === 'thinking' ? 5 : 6}
+            size={spriteSize}
+          />
+        </View>
+      )}
       {hintText ? <Text style={styles.hint}>{hintText}</Text> : null}
     </Animated.View>
   );

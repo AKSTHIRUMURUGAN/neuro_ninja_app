@@ -20,6 +20,7 @@ interface Props {
   isBreak: boolean;
   species?: string;
   clockFace: ClockFace;
+  hideModeBar?: boolean;
   tagLabel?: string;
   onPressTag?: () => void;
   onTakeBreak?: () => void;
@@ -38,6 +39,7 @@ export function FluidRadialTimer({
   isRunning,
   isBreak,
   clockFace,
+  hideModeBar = false,
   tagLabel = 'Untagged',
   onPressTag,
   onTakeBreak,
@@ -91,31 +93,33 @@ export function FluidRadialTimer({
   return (
     <View style={styles.container}>
       {/* Visual Clock Face Mode Switcher */}
-      <View style={styles.clockModeRow}>
-        {[
-          { id: 'ring' as const, label: 'Fluid Arc', icon: 'circle-slice-8' },
-          { id: 'flip' as const, label: 'Cyber Flip', icon: 'numeric' },
-          { id: 'zen' as const, label: 'Zen HUD', icon: 'eye-off-outline' },
-        ].map((item) => {
-          const active = clockFace === item.id;
-          return (
-            <TouchableOpacity
-              key={item.id}
-              style={[styles.clockModeBtn, active && styles.clockModeBtnActive]}
-              onPress={() => onChangeClockFace(item.id)}
-            >
-              <MaterialCommunityIcons
-                name={item.icon as any}
-                size={14}
-                color={active ? '#00E699' : '#64748B'}
-              />
-              <Text style={[styles.clockModeText, active && styles.clockModeTextActive]}>
-                {item.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+      {!hideModeBar && (
+        <View style={styles.clockModeRow}>
+          {[
+            { id: 'ring' as const, label: 'Fluid Arc', icon: 'circle-slice-8' },
+            { id: 'flip' as const, label: 'Cyber Flip', icon: 'numeric' },
+            { id: 'zen' as const, label: 'Zen HUD', icon: 'eye-off-outline' },
+          ].map((item) => {
+            const active = clockFace === item.id;
+            return (
+              <TouchableOpacity
+                key={item.id}
+                style={[styles.clockModeBtn, active && styles.clockModeBtnActive]}
+                onPress={() => onChangeClockFace(item.id)}
+              >
+                <MaterialCommunityIcons
+                  name={item.icon as any}
+                  size={14}
+                  color={active ? '#00E699' : '#64748B'}
+                />
+                <Text style={[styles.clockModeText, active && styles.clockModeTextActive]}>
+                  {item.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      )}
 
       {/* 1. FLUID ARC (Regain-Style SVG Circular Ring) */}
       {clockFace === 'ring' && (

@@ -197,6 +197,9 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
         {/* STEP 0: HERO RADAR SPLASH */}
         {step === 0 && (
           <View style={styles.centerScreen}>
+            <Text style={{ color: '#00E699', fontSize: 12, fontWeight: '900', letterSpacing: 2.4 }}>
+              NEURONINJA
+            </Text>
             <Text style={styles.heroHeadline}>
               <Text style={{ color: '#00E699' }}>Block distractions</Text> and{'\n'}
               master focus with NeuroNinja

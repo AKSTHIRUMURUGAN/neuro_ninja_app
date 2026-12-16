@@ -33,15 +33,15 @@ import { SessionDebriefModal } from '../../components/focus/session-debrief-moda
 import { NinjaMascotStage } from '../../components/voice/NinjaMascotStage';
 import { loadNinjaSettings, saveNinjaSettings } from '../../services/storage';
 import type { AndroidBlockableApp } from 'expo-app-blocker';
-
-const AURORA_BG = require('../../../assets/focus/aurora_bg.png');
-const SESSION_TAGS = ['Untagged', 'Study', 'Coding', 'Exam Prep', 'Reading'] as const;
-const FOCUS_THEMES = ['Aurora', 'Obsidian Void', 'Dojo Ember'] as const;
 import type {
   PresetType,
   UpperCircuitProfile,
   DistractionImpulse,
 } from '../../services/focus/deep-work-types';
+
+const AURORA_BG = require('../../../assets/focus/aurora_bg.png');
+const SESSION_TAGS = ['Untagged', 'Study', 'Coding', 'Exam Prep', 'Reading'] as const;
+const FOCUS_THEMES = ['Aurora', 'Obsidian Void', 'Dojo Ember'] as const;
 
 export default function PomodoroFocusScreen() {
   const router = useRouter();
@@ -79,12 +79,13 @@ export default function PomodoroFocusScreen() {
   const [showAppPickerModal, setShowAppPickerModal] = useState<boolean>(false);
   const [blockedPackages, setBlockedPackages] = useState<string[]>([]);
   const [installedApps, setInstalledApps] = useState<AndroidBlockableApp[]>([]);
-  const [activityMode, setActivityMode] = useState<'Deep Work' | 'Study' | 'Coding' | 'Reading'>('Deep Work');
+  const [activityMode] = useState<'Deep Work' | 'Study' | 'Coding' | 'Reading'>('Deep Work');
   const [focusTheme, setFocusTheme] = useState<'Aurora' | 'Obsidian Void' | 'Dojo Ember'>('Aurora');
   const [sessionTag, setSessionTag] = useState<string>('Untagged');
   const [showLiveMenuSheet, setShowLiveMenuSheet] = useState(false);
   const [showUltraSheet, setShowUltraSheet] = useState(false);
   const [showTagSheet, setShowTagSheet] = useState(false);
+  const [showClockStyleSheet, setShowClockStyleSheet] = useState(false);
   const [ultraSettings, setUltraSettings] = useState({
     youtubeStudyMode: true,
     uninstallProtection: false,
@@ -106,16 +107,6 @@ export default function PomodoroFocusScreen() {
     setBlockedPackages(next);
     void saveNinjaSettings({ androidBlockedPackages: next });
   }, []);
-
-  const getAppLabel = useCallback(
-    (pkg: string) => {
-      const found = installedApps.find((a) => a.packageName === pkg);
-      if (found?.name) return found.name;
-      const parts = pkg.split('.');
-      return parts[parts.length - 1] || pkg;
-    },
-    [installedApps]
-  );
 
   const { handleSmartBack } = useNinjaBack({
     onBackOverride: () => {
@@ -416,7 +407,7 @@ export default function PomodoroFocusScreen() {
           style={styles.headerActionBtn}
           onPress={() => {
             void Haptics.selectionAsync();
-            setClockFace((prev) => (prev === 'ring' ? 'flip' : prev === 'flip' ? 'zen' : 'ring'));
+            setShowClockStyleSheet(true);
           }}
         >
           <MaterialCommunityIcons name="view-dashboard-outline" size={22} color="#94A3B8" />
@@ -506,7 +497,12 @@ export default function PomodoroFocusScreen() {
         )}
 
         {/* Preset Selector */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.presetScroll}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.presetScroll}
+          contentContainerStyle={{ paddingRight: 18 }}
+        >
           <TouchableOpacity
             style={[styles.presetChip, selectedPreset === 'upper_circuit' && styles.presetChipActive]}
             onPress={() => handleSelectPreset('upper_circuit')}
@@ -611,6 +607,7 @@ export default function PomodoroFocusScreen() {
             isBreak={isBreak}
             species="bonsai"
             clockFace={clockFace}
+            hideModeBar
             tagLabel={sessionTag}
             onPressTag={() => setShowTagSheet(true)}
             onChangeClockFace={setClockFace}
@@ -636,154 +633,59 @@ export default function PomodoroFocusScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Regain-Style Outer Mode & Distraction App Block Deck */}
+        {/* Clean Regain 3-Row Control Deck */}
         <View style={styles.regainDeck}>
-          {/* Active Focus Group & Blocks Cross-Link Bar */}
-          <View style={styles.regainSectionHeader}>
+          <TouchableOpacity
+            style={styles.cleanDeckRow}
+            disabled={isRunning}
+            onPress={() => {
+              void Haptics.selectionAsync();
+              setIsStrictMode((v) => !v);
+            }}
+          >
+            <Ionicons
+              name={isStrictMode ? 'lock-closed' : 'shield-checkmark'}
+              size={18}
+              color={isStrictMode ? '#FCA5A5' : '#00E699'}
+            />
+            <Text style={styles.cleanDeckLabel}>Protection Mode</Text>
+            <Text style={[styles.cleanDeckVal, isStrictMode && { color: '#FCA5A5' }]}>
+              {isStrictMode ? 'Strict Lock' : 'Normal Focus'}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.cleanDeckRow}
+            disabled={isRunning}
+            onPress={() => {
+              void Haptics.selectionAsync();
+              setShowAppPickerModal(true);
+            }}
+          >
+            <Ionicons name="ban-outline" size={18} color="#38BDF8" />
+            <Text style={styles.cleanDeckLabel}>Blocked Apps</Text>
+            <Text style={styles.cleanDeckVal}>
+              {blockedPackages.length > 0 ? `${blockedPackages.length} apps ›` : 'Select ›'}
+            </Text>
+          </TouchableOpacity>
+
+          <View style={{ flexDirection: 'row', gap: 8 }}>
             <TouchableOpacity
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 5,
-                backgroundColor: params.roomId ? 'rgba(0, 230, 153, 0.14)' : '#162238',
-                borderRadius: 999,
-                paddingHorizontal: 10,
-                paddingVertical: 5,
-                borderWidth: 1,
-                borderColor: params.roomId ? 'rgba(0, 230, 153, 0.35)' : '#26354F',
-              }}
+              style={[styles.cleanDeckRow, { flex: 1 }]}
               onPress={() => router.push('/focus/study-rooms' as any)}
             >
-              <Ionicons name="people" size={12} color={params.roomId ? '#00E699' : '#94A3B8'} />
-              <Text style={{ color: params.roomId ? '#00E699' : '#CBD5E1', fontSize: 11, fontWeight: '800' }}>
-                {params.roomName ? `Group: ${params.roomName}` : 'Join Study Group'}
+              <Ionicons name="people-outline" size={16} color="#A78BFA" />
+              <Text style={styles.cleanDeckLabel} numberOfLines={1}>
+                {params.roomName || 'Study Groups'}
               </Text>
             </TouchableOpacity>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <TouchableOpacity
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 4,
-                  backgroundColor: '#162238',
-                  borderRadius: 999,
-                  paddingHorizontal: 10,
-                  paddingVertical: 5,
-                  borderWidth: 1,
-                  borderColor: '#26354F',
-                }}
-                onPress={() => router.push('/focus/schedules' as any)}
-              >
-                <Ionicons name="calendar-outline" size={12} color="#38BDF8" />
-                <Text style={{ color: '#38BDF8', fontSize: 11, fontWeight: '800' }}>Schedule</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 4,
-                  backgroundColor: '#162238',
-                  borderRadius: 999,
-                  paddingHorizontal: 10,
-                  paddingVertical: 5,
-                  borderWidth: 1,
-                  borderColor: '#26354F',
-                }}
-                onPress={() => router.push('/(tabs)/blocklist' as any)}
-              >
-                <Ionicons name="ban-outline" size={12} color="#F59E0B" />
-                <Text style={{ color: '#F59E0B', fontSize: 11, fontWeight: '800' }}>Blocks</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* Focus Mode & Protection Level */}
-          <View style={styles.regainSectionHeader}>
-            <Text style={styles.regainKicker}>FOCUS MODE & SHIELD</Text>
             <TouchableOpacity
-              style={[
-                styles.strictPill,
-                isStrictMode && styles.strictPillActive,
-              ]}
-              disabled={isRunning}
-              onPress={() => {
-                void Haptics.selectionAsync();
-                setIsStrictMode((v) => !v);
-              }}
+              style={[styles.cleanDeckRow, { flex: 1 }]}
+              onPress={() => router.push('/focus/schedules' as any)}
             >
-              <Ionicons
-                name={isStrictMode ? 'lock-closed' : 'shield-checkmark'}
-                size={13}
-                color={isStrictMode ? '#FCA5A5' : '#00E699'}
-              />
-              <Text style={[styles.strictPillText, isStrictMode && { color: '#FCA5A5' }]}>
-                {isStrictMode ? 'Strict Lock' : 'Normal Focus'}
-              </Text>
+              <Ionicons name="calendar-outline" size={16} color="#38BDF8" />
+              <Text style={styles.cleanDeckLabel}>Schedules</Text>
             </TouchableOpacity>
-          </View>
-
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.modeChipRow}>
-            {(['Deep Work', 'Study', 'Coding', 'Reading'] as const).map((m) => {
-              const active = activityMode === m;
-              return (
-                <TouchableOpacity
-                  key={m}
-                  style={[styles.modeChip, active && styles.modeChipActive]}
-                  onPress={() => {
-                    void Haptics.selectionAsync();
-                    setActivityMode(m);
-                    if (!isRunning) setActiveIntent(m);
-                  }}
-                >
-                  <Text style={[styles.modeChipText, active && styles.modeChipTextActive]}>{m}</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-
-          {/* Distraction App Block Card */}
-          <View style={styles.blockCard}>
-            <View style={styles.blockCardHeader}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <MaterialCommunityIcons name="shield-lock-outline" size={16} color="#38BDF8" />
-                <Text style={styles.blockCardTitle}>
-                  Distraction App Block ({blockedPackages.length})
-                </Text>
-              </View>
-              <TouchableOpacity
-                style={styles.editAppsBtn}
-                disabled={isRunning}
-                onPress={() => {
-                  void Haptics.selectionAsync();
-                  setShowAppPickerModal(true);
-                }}
-              >
-                <Ionicons name="apps" size={13} color="#070A11" />
-                <Text style={styles.editAppsText}>
-                  {blockedPackages.length > 0 ? 'Edit Apps' : '+ Select Apps'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            {blockedPackages.length > 0 ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.blockedChipRow}>
-                {blockedPackages.map((pkg) => (
-                  <TouchableOpacity
-                    key={pkg}
-                    style={styles.blockedChip}
-                    disabled={isRunning}
-                    onPress={() => handleUpdateBlockedPackages(blockedPackages.filter((p) => p !== pkg))}
-                  >
-                    <Text style={styles.blockedChipText}>{getAppLabel(pkg)}</Text>
-                    {!isRunning && <Ionicons name="close" size={12} color="#94A3B8" />}
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            ) : (
-              <Text style={styles.blockEmptyHint}>
-                No apps selected yet. Tap + Select Apps to block WhatsApp, Instagram, YouTube, etc.
-              </Text>
-            )}
           </View>
         </View>
 
@@ -831,6 +733,47 @@ export default function PomodoroFocusScreen() {
         onChangePackages={handleUpdateBlockedPackages}
         onClose={() => setShowAppPickerModal(false)}
       />
+
+      {/* Clock Style Preset Sheet */}
+      <Modal
+        visible={showClockStyleSheet}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowClockStyleSheet(false)}
+      >
+        <TouchableOpacity
+          style={styles.sheetBackdrop}
+          activeOpacity={1}
+          onPress={() => setShowClockStyleSheet(false)}
+        >
+          <View style={styles.liveMenuSheet}>
+            <View style={styles.sheetHandle} />
+            <Text style={styles.sheetTitle}>Clock Preset</Text>
+            {[
+              { id: 'ring' as const, label: 'Fluid Arc', icon: 'circle-slice-8' },
+              { id: 'flip' as const, label: 'Cyber Flip', icon: 'numeric' },
+              { id: 'zen' as const, label: 'Zen HUD', icon: 'eye-off-outline' },
+            ].map((item) => (
+              <TouchableOpacity
+                key={item.id}
+                style={styles.menuSheetRow}
+                onPress={() => {
+                  setClockFace(item.id);
+                  setShowClockStyleSheet(false);
+                }}
+              >
+                <MaterialCommunityIcons name={item.icon as any} size={18} color="#00E699" />
+                <Text style={styles.menuSheetLabel}>{item.label}</Text>
+                <Ionicons
+                  name={clockFace === item.id ? 'checkmark-circle' : 'ellipse-outline'}
+                  size={18}
+                  color={clockFace === item.id ? '#00E699' : '#64748B'}
+                />
+              </TouchableOpacity>
+            ))}
+          </View>
+        </TouchableOpacity>
+      </Modal>
 
       {/* Live Menu Bottom Sheet (Music, Themes, Blocked Apps) */}
       <Modal
@@ -1461,5 +1404,27 @@ const styles = StyleSheet.create({
     color: '#070A11',
     fontSize: 14.5,
     fontWeight: '900',
+  },
+  cleanDeckRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#070A11',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    borderWidth: 1,
+    borderColor: '#1E293B',
+  },
+  cleanDeckLabel: {
+    flex: 1,
+    color: '#F8FAFC',
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+  cleanDeckVal: {
+    color: '#94A3B8',
+    fontSize: 12.5,
+    fontWeight: '700',
   },
 });

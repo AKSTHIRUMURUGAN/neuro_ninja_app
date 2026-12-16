@@ -95,8 +95,9 @@ export interface NeuroAiResponse {
 const TOOL_SYSTEM_INSTRUCTIONS = `You are Neuro AI, personal life OS assistant inside NeuroNinja.
 ${PROMPT_INJECTION_GUARDRAIL}
 Respond ONLY with valid JSON:
-{"reply":"concise personalized reply","toolCalls":[{"intent":"INTENT","title":"","amount":0,"category":"","minutes":30,"timeText":"","appName":"","score":8,"filter":"","reply":""}]}
+{"reply":"concise personalized reply","toolCalls":[{"intent":"INTENT","title":"","amount":0,"category":"","minutes":30,"timeText":"","appName":"","route":"","score":8,"filter":"","reply":""}]}
 Intents:
+- Apps/Navigation: OPEN_APP (with appName), NAVIGATE (with route: /alarms, /reminders, /lifeos/calendar, /lifeos/habits, /lifeos/tasks, /lifeos/finance, /lifeos/health, /focus/pomodoro, /(tabs)/blocklist, /(tabs)/stats, /(tabs)/settings)
 - Focus/Apps: QUERY_SCREEN_TIME, SET_APP_QUOTA, TOGGLE_APP_BLOCK, START_FOCUS
 - Habits: ADD_HABIT, LIST_HABITS, COMPLETE_HABIT, UPDATE_HABIT, DELETE_HABIT
 - Tasks/Calendar: ADD_TASK, LIST_TASKS, UPDATE_TASK, COMPLETE_TASK, DELETE_TASK, CREATE_REMINDER, LIST_REMINDERS, DELETE_REMINDER, CREATE_ALARM, TOGGLE_ALARM, DELETE_ALARM, CREATE_CALENDAR_BLOCK, AUTO_TIME_BLOCK_TASKS, LIST_SCHEDULE, SCHEDULE_MASCOT_POPUP
@@ -501,6 +502,7 @@ export async function runNeuroAiCommand(
           minutes: tc.minutes,
           timeText: tc.timeText,
           appName: tc.appName,
+          route: tc.route,
           score: tc.score,
           filter: tc.filter,
         };

@@ -2,14 +2,17 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
+  KeyboardAvoidingView,
   Modal,
   Platform,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
@@ -27,13 +30,15 @@ import {
   appendTurnToConversation,
   createNewConversation,
   getOrCreateActiveConversation,
+  listConversations,
+  setActiveConversationId,
   type AiChatTurn,
+  type AiConversationThread,
 } from '../../services/ai/ai-conversation-store';
 import { telemetry } from '../../services/telemetry/telemetry-service';
 import {
   cancelPendingVoiceAction,
   confirmPendingVoiceAction,
-  executeVoiceAgentTool,
   undoLastVoiceAction,
   type VoiceToolResult,
 } from '../../services/ai/voice-agent-tools';
@@ -41,10 +46,9 @@ import {
   getRealtimeInstalledLauncherApps,
   launchApplication,
 } from '../../services/launcher/launcher-service';
+import { NinjaMascotStage, type NinjaStageMode } from './NinjaMascotStage';
 
 type AssistantStage = 'greeting' | 'listening' | 'thinking' | 'speaking' | 'done';
-
-import { NinjaMascotStage, type NinjaStageMode } from './NinjaMascotStage';
 
 const AI_LANG_OPTIONS: { id: AiLanguageMode; label: string; speechLang: string }[] = [
   { id: 'auto', label: 'Auto (EN+Indic)', speechLang: 'en-IN' },
@@ -57,15 +61,17 @@ export function NinjaAssistantOverlay() {
   const router = useRouter();
   const [visible, setVisible] = useState(false);
   const [stage, setStage] = useState<AssistantStage>('greeting');
-  const [wakeLabel, setWakeLabel] = useState('Hi NeuroNinja');
-  const [aiLang, setAiLang] = useState<AiLanguageMode>(() => localLlmService.getAiLanguageMode());
+  const [aiLang] = useState<AiLanguageMode>(() => localLlmService.getAiLanguageMode());
   const [transcript, setTranscript] = useState('');
   const [reply, setReply] = useState('');
-  const [intentInfo, setIntentInfo] = useState<NinjaVoiceIntent | null>(null);
   const [toolResult, setToolResult] = useState<VoiceToolResult | null>(null);
   const [activeConvId, setActiveConvId] = useState<string | null>(null);
   const [turns, setTurns] = useState<AiChatTurn[]>([]);
   const [pendingApprovals, setPendingApprovals] = useState<PendingApprovalItem[]>([]);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [threads, setThreads] = useState<AiConversationThread[]>([]);
+  const [draftInput, setDraftInput] = useState('');
+  const [isPausingMidSpeech, setIsPausingMidSpeech] = useState(false);
 
   const [pulseAnim] = useState(() => new Animated.Value(1));
   const activeSessionRef = useRef(false);
@@ -144,11 +150,6 @@ export function NinjaAssistantOverlay() {
 
       const aiRes = await runNeuroAiCommand(commandText, undefined, history);
       const firstAction = aiRes.executedActions[0] || null;
-      setIntentInfo({
-        intent: firstAction ? 'DAILY_BRIEFING' : 'CHAT',
-        reply: aiRes.reply,
-        modelId: aiRes.providerUsed,
-      });
       setToolResult(firstAction);
       setPendingApprovals(aiRes.pendingApprovals || []);
       setReply(aiRes.reply);
@@ -186,9 +187,7 @@ export function NinjaAssistantOverlay() {
       const shouldSkipGreeting = skipGreeting || hasHistory || triggeredKeyword === 'Ask Again';
 
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setWakeLabel(triggeredKeyword ? triggeredKeyword.replace(/_/g, ' ') : 'NeuroNinja');
       setTranscript('');
-      setIntentInfo(null);
       setToolResult(null);
       setPendingApprovals([]);
       setVisible(true);
@@ -209,16 +208,29 @@ export function NinjaAssistantOverlay() {
 
       // Listen via 4-tier STT (now with AEC + isolated 512-sample Silero VAD)
       setStage('listening');
+      setIsPausingMidSpeech(false);
       bargedInRef.current = false;
       const offlineEmitter = voiceService.getOfflineEmitter();
       const osEmitter = voiceBridge.getEmitter();
       const subOffline = offlineEmitter?.addListener(
         'NinjaOfflineSpeechPartial',
         (e: { value?: string }) => {
+          setIsPausingMidSpeech(false);
           if (e?.value) setTranscript(normalizeVoiceTranscript(e.value));
         }
       );
+      const subOfflinePause = offlineEmitter?.addListener(
+        'NinjaOfflineSpeechPause',
+        (paused: unknown) => {
+          const val =
+            typeof paused === 'object' && paused !== null && 'value' in paused
+              ? (paused as { value?: unknown }).value
+              : paused;
+          setIsPausingMidSpeech(val === true || val === 'true');
+        }
+      );
       const subOs = osEmitter?.addListener('NinjaVoicePartial', (e: { value?: string }) => {
+        setIsPausingMidSpeech(false);
         if (e?.value) setTranscript(normalizeVoiceTranscript(e.value));
       });
 
@@ -226,16 +238,21 @@ export function NinjaAssistantOverlay() {
       try {
         const res = await voiceService.startListening({
           lang: speechLang,
-          onPartial: (p) => setTranscript(normalizeVoiceTranscript(p)),
+          onPartial: (p) => {
+            setIsPausingMidSpeech(false);
+            setTranscript(normalizeVoiceTranscript(p));
+          },
         });
         spoken = normalizeVoiceTranscript(res.text || '');
-        setTranscript(spoken || '(No speech detected)');
+        setTranscript(spoken || '');
       } catch (e: unknown) {
         setReply(e instanceof Error ? e.message : 'Microphone unavailable.');
         setStage('done');
         return;
       } finally {
+        setIsPausingMidSpeech(false);
         subOffline?.remove();
+        subOfflinePause?.remove();
         subOs?.remove();
       }
 
@@ -271,11 +288,6 @@ export function NinjaAssistantOverlay() {
       }
 
       const postSpeechRes = aiRes.executedActions[0] || null;
-      setIntentInfo({
-        intent: postSpeechRes ? 'DAILY_BRIEFING' : 'CHAT',
-        reply: aiRes.reply,
-        modelId: aiRes.providerUsed,
-      });
       if (postSpeechRes) {
         telemetry.trackEvent('voice_command_executed', {
           intent: aiRes.providerUsed,
@@ -303,7 +315,7 @@ export function NinjaAssistantOverlay() {
         await runNavigationOrLaunch(postSpeechRes);
       }
     },
-    [aiLang, enqueueSpeech, runNavigationOrLaunch, speechLang, stopBargeIn]
+    [enqueueSpeech, runNavigationOrLaunch, speechLang, stopBargeIn]
   );
 
   const closeAssistant = useCallback(() => {
@@ -343,11 +355,81 @@ export function NinjaAssistantOverlay() {
     };
   }, [startAssistantSession]);
 
+  const handleOpenHistory = useCallback(async () => {
+    const list = await listConversations();
+    setThreads(list);
+    setHistoryOpen(true);
+  }, []);
+
+  const handleMascotPress = useCallback(async () => {
+    if (stage === 'listening') {
+      await voiceBridge.stopListening().catch(() => {});
+      await voiceService.stopListening().catch(() => {});
+      return;
+    }
+    const wasSpeaking = stage === 'greeting' || stage === 'speaking';
+    activeSessionRef.current = false;
+    bargedInRef.current = true;
+    stopBargeIn();
+    await voiceService.stopSpeaking();
+    void startAssistantSession(wasSpeaking ? 'Interrupt' : 'Ask Again', true);
+  }, [stage, startAssistantSession, stopBargeIn]);
+
+  const handleSendTyped = useCallback(async () => {
+    const trimmed = draftInput.trim();
+    if (!trimmed) return;
+    setDraftInput('');
+    await runDirectCommand(trimmed);
+  }, [draftInput, runDirectCommand]);
+
+  const mascotStatusText =
+    stage === 'listening'
+      ? isPausingMidSpeech
+        ? 'Still listening… take your time'
+        : 'Listening… tap Ninja to send'
+      : stage === 'thinking'
+        ? 'Thinking…'
+        : stage === 'speaking' || stage === 'greeting'
+          ? 'Speaking… tap Ninja to interrupt'
+          : 'Tap Ninja to speak';
+
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={closeAssistant}>
-      <View style={styles.backdrop}>
-        <View style={styles.sheet}>
-          <View style={styles.topRow}>
+      <SafeAreaView style={styles.backdrop}>
+        <KeyboardAvoidingView
+          style={styles.container}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          {/* Minimal Floating Header: History · New Chat · Close */}
+          <View style={styles.minimalHeader}>
+            <TouchableOpacity onPress={() => void handleOpenHistory()} style={styles.iconBtn}>
+              <Ionicons name="time-outline" size={20} color="#CBD5E1" />
+            </TouchableOpacity>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <TouchableOpacity
+                onPress={() => {
+                  localLlmService.clearConversation();
+                  void createNewConversation('Voice Chat').then((fresh) => {
+                    setActiveConvId(fresh.id);
+                    setTurns([]);
+                    setTranscript('');
+                    setToolResult(null);
+                    setPendingApprovals([]);
+                    setReply('');
+                  });
+                }}
+                style={styles.iconBtn}
+              >
+                <Ionicons name="create-outline" size={20} color="#00E699" />
+              </TouchableOpacity>
+              <TouchableOpacity onPress={closeAssistant} style={styles.iconBtn}>
+                <Ionicons name="close" size={20} color="#CBD5E1" />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Transparent Mascot Hero (No Circle / No Card) */}
+          <View style={styles.mascotHero}>
             <NinjaMascotStage
               mode={
                 (stage === 'done'
@@ -358,295 +440,220 @@ export function NinjaAssistantOverlay() {
                     ? 'walk'
                     : stage) as NinjaStageMode
               }
-              size={88}
-              onPress={async () => {
-                if (stage === 'listening') {
-                  await voiceBridge.stopListening().catch(() => {});
-                  return;
-                }
-                const wasSpeaking = stage === 'greeting' || stage === 'speaking';
-                activeSessionRef.current = false;
-                bargedInRef.current = true;
-                stopBargeIn();
-                await voiceService.stopSpeaking();
-                void startAssistantSession(wasSpeaking ? 'Interrupt' : 'Ask Again', true);
-              }}
+              size={136}
+              transparent
+              onPress={() => void handleMascotPress()}
             />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.brandTag}>NEURONINJA · {wakeLabel}</Text>
-              <Text style={styles.stageTitle}>
-                {stage === 'greeting'
-                  ? 'Ninja is here! Speak anytime…'
-                  : stage === 'listening'
-                    ? 'Listening to you… (tap Ninja to send)'
-                    : stage === 'thinking'
-                      ? 'Ninja is thinking…'
-                      : stage === 'speaking'
-                        ? 'Speaking… (tap Ninja to interrupt)'
-                        : 'Ready for your next command'}
-              </Text>
-            </View>
-            <TouchableOpacity onPress={closeAssistant} style={styles.closeBtn}>
-              <Ionicons name="close" size={20} color="#94A3B8" />
-            </TouchableOpacity>
+            <Text style={styles.mascotStatus}>{mascotStatusText}</Text>
           </View>
 
-          <View style={styles.langRow}>
-            {AI_LANG_OPTIONS.map((opt) => (
-              <TouchableOpacity
-                key={opt.id}
-                style={[styles.langChip, aiLang === opt.id && styles.langChipActive]}
-                onPress={() => {
-                  setAiLang(opt.id);
-                  localLlmService.setAiLanguageMode(opt.id);
-                }}
-              >
-                <Text style={[styles.langChipText, aiLang === opt.id && { color: '#070A11' }]}>
-                  {opt.label}
-                </Text>
-              </TouchableOpacity>
-            ))}
-            <TouchableOpacity
-              style={styles.resetChip}
-              onPress={() => {
-                localLlmService.clearConversation();
-                void createNewConversation('Voice Chat').then((fresh) => {
-                  setActiveConvId(fresh.id);
-                  setTurns([]);
-                  setTranscript('');
-                  setPendingApprovals([]);
-                  setReply('New conversation started. How can I help?');
-                });
-              }}
-            >
-              <Text style={styles.resetChipText}>+ New Chat</Text>
-            </TouchableOpacity>
-          </View>
+          {/* WhatsApp-Style Chat Stream */}
+          <ScrollView
+            ref={chatScrollRef}
+            style={styles.chatScroll}
+            contentContainerStyle={styles.chatContent}
+            showsVerticalScrollIndicator={false}
+            onContentSizeChange={() => chatScrollRef.current?.scrollToEnd({ animated: true })}
+          >
+            {turns.length === 0 && stage !== 'listening' && stage !== 'thinking' && (
+              <View style={styles.waRowLeft}>
+                <View style={styles.waBubbleAi}>
+                  <Text style={styles.waText}>{reply || 'Hi! Tap me and speak anytime.'}</Text>
+                </View>
+              </View>
+            )}
 
-          {(turns.length > 0 || stage === 'listening' || Boolean(transcript.trim())) && (
-            <ScrollView
-              ref={chatScrollRef}
-              style={{ maxHeight: 220, marginBottom: 8 }}
-              contentContainerStyle={{ paddingBottom: 4 }}
-              nestedScrollEnabled
-              onContentSizeChange={() => chatScrollRef.current?.scrollToEnd({ animated: true })}
-            >
-              {turns.slice(-8).map((t, idx, arr) => {
-                const isLatestAssistant = t.role === 'assistant' && idx === arr.length - 1;
-                return (
-                  <View
-                    key={t.id}
-                    style={t.role === 'user' ? styles.bubbleUser : styles.bubbleAi}
-                  >
-                    <Text style={t.role === 'user' ? styles.bubbleLabel : styles.bubbleAiLabel}>
-                      {t.role === 'user' ? 'YOU' : 'NEURONINJA'}
-                    </Text>
-                    <Text style={styles.bubbleText}>{t.text}</Text>
-                    {isLatestAssistant && intentInfo?.modelId ? (
-                      <Text style={styles.metaText}>
-                        {intentInfo.intent} · {intentInfo.modelId}
-                        {intentInfo.tokensPerSec ? ` · ${intentInfo.tokensPerSec.toFixed(1)} tok/s` : ''}
-                      </Text>
+            {turns.slice(-20).map((t, idx, arr) => {
+              const isUser = t.role === 'user';
+              const isLatestAssistant = !isUser && idx === arr.length - 1;
+              return (
+                <View key={t.id} style={isUser ? styles.waRowRight : styles.waRowLeft}>
+                  <View style={isUser ? styles.waBubbleUser : styles.waBubbleAi}>
+                    <Text style={styles.waText}>{t.text}</Text>
+                    {isLatestAssistant && toolResult?.pendingConfirm ? (
+                      <View style={styles.actionBar}>
+                        <TouchableOpacity
+                          style={styles.confirmDangerBtn}
+                          onPress={() => {
+                            void confirmPendingVoiceAction().then((res) => {
+                              setToolResult(res);
+                              setReply(res.spokenReply);
+                            });
+                          }}
+                        >
+                          <Text style={styles.confirmDangerText}>Confirm</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={styles.cancelActionBtn}
+                          onPress={() => {
+                            const res = cancelPendingVoiceAction();
+                            setToolResult(res);
+                            setReply(res.spokenReply);
+                          }}
+                        >
+                          <Text style={styles.cancelActionText}>Cancel</Text>
+                        </TouchableOpacity>
+                      </View>
+                    ) : null}
+                    {isLatestAssistant &&
+                      pendingApprovals.map((apr) => (
+                        <View key={apr.id} style={styles.actionBar}>
+                          <TouchableOpacity
+                            style={styles.confirmDangerBtn}
+                            onPress={() => {
+                              void approvePendingToolCall(apr.intent).then((res) => {
+                                setPendingApprovals((prev) => prev.filter((p) => p.id !== apr.id));
+                                setToolResult(res);
+                                setReply(res.spokenReply);
+                              });
+                            }}
+                          >
+                            <Text style={styles.confirmDangerText}>Confirm</Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            style={styles.cancelActionBtn}
+                            onPress={() => {
+                              setPendingApprovals((prev) => prev.filter((p) => p.id !== apr.id));
+                              setReply('Cancelled.');
+                            }}
+                          >
+                            <Text style={styles.cancelActionText}>Cancel</Text>
+                          </TouchableOpacity>
+                        </View>
+                      ))}
+                    {isLatestAssistant && toolResult?.undoAvailable ? (
+                      <View style={styles.actionBar}>
+                        <TouchableOpacity
+                          style={styles.undoBtn}
+                          onPress={() => {
+                            void undoLastVoiceAction().then((res) => {
+                              setToolResult(res);
+                              setReply(res.spokenReply);
+                            });
+                          }}
+                        >
+                          <Ionicons name="arrow-undo" size={13} color="#FBBF24" />
+                          <Text style={styles.undoText}>Undo</Text>
+                        </TouchableOpacity>
+                      </View>
                     ) : null}
                   </View>
-                );
-              })}
+                </View>
+              );
+            })}
 
-              {(stage === 'listening' || (stage === 'greeting' && transcript.trim().length > 0)) && (
-                <View style={styles.liveSttCard}>
-                  <View style={styles.liveSttHeader}>
-                    <View style={styles.liveSttDot} />
-                    <Text style={styles.liveSttBadge}>LIVE STT · LISTENING</Text>
-                  </View>
-                  <Text style={styles.liveSttText}>
-                    {transcript.trim() ? transcript : 'Listening… speak your command now'}
+            {(stage === 'listening' || (stage === 'greeting' && transcript.trim().length > 0)) && (
+              <View style={styles.waRowRight}>
+                <View style={[styles.waBubbleUser, styles.waBubbleLive]}>
+                  <Text style={styles.waText}>
+                    {transcript.trim() ? transcript : 'Listening…'}
                   </Text>
                 </View>
-              )}
-            </ScrollView>
-          )}
-
-          {(turns.length === 0 ||
-            stage === 'thinking' ||
-            Boolean(toolResult?.pendingConfirm) ||
-            pendingApprovals.length > 0 ||
-            Boolean(toolResult?.undoAvailable)) && (
-            <View style={styles.bubbleAi}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Text style={styles.bubbleAiLabel}>NEURONINJA</Text>
-                {stage === 'thinking' ? <ActivityIndicator size="small" color="#00E699" /> : null}
               </View>
-              {(turns.length === 0 || stage === 'thinking') && (
-                <Text style={styles.bubbleText}>
-                  {stage === 'thinking'
-                    ? 'Thinking & preparing response…'
-                    : reply || 'Hi! How can I help you today?'}
-                </Text>
-              )}
+            )}
 
-            {toolResult?.pendingConfirm ? (
-              <View style={styles.actionBar}>
-                <TouchableOpacity
-                  style={styles.confirmDangerBtn}
-                  onPress={() => {
-                    void confirmPendingVoiceAction().then((res) => {
-                      setToolResult(res);
-                      setReply(res.spokenReply);
-                    });
-                  }}
-                >
-                  <Text style={styles.confirmDangerText}>Confirm Delete</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.cancelActionBtn}
-                  onPress={() => {
-                    const res = cancelPendingVoiceAction();
-                    setToolResult(res);
-                    setReply(res.spokenReply);
-                  }}
-                >
-                  <Text style={styles.cancelActionText}>Cancel</Text>
-                </TouchableOpacity>
-              </View>
-            ) : null}
-
-            {pendingApprovals.map((apr) => (
-              <View key={apr.id} style={styles.actionBar}>
-                <TouchableOpacity
-                  style={styles.confirmDangerBtn}
-                  onPress={() => {
-                    void approvePendingToolCall(apr.intent).then((res) => {
-                      setPendingApprovals((prev) => prev.filter((p) => p.id !== apr.id));
-                      setToolResult(res);
-                      setReply(res.spokenReply);
-                    });
-                  }}
-                >
-                  <Text style={styles.confirmDangerText}>Confirm</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.cancelActionBtn}
-                  onPress={() => {
-                    setPendingApprovals((prev) => prev.filter((p) => p.id !== apr.id));
-                    setReply('Cancelled.');
-                  }}
-                >
-                  <Text style={styles.cancelActionText}>Cancel</Text>
-                </TouchableOpacity>
-              </View>
-            ))}
-
-            {toolResult?.undoAvailable ? (
-              <View style={styles.actionBar}>
-                <TouchableOpacity
-                  style={styles.undoBtn}
-                  onPress={() => {
-                    void undoLastVoiceAction().then((res) => {
-                      setToolResult(res);
-                      setReply(res.spokenReply);
-                    });
-                  }}
-                >
-                  <Ionicons name="arrow-undo" size={14} color="#FBBF24" />
-                  <Text style={styles.undoText}>Undo</Text>
-                </TouchableOpacity>
-              </View>
-            ) : null}
-          </View>
-          )}
-
-          {toolResult?.items && toolResult.items.length > 0 ? (
-            <ScrollView style={styles.resultsScroll} nestedScrollEnabled>
-              {toolResult.items.map((item) => (
-                <View key={`${item.kind}_${item.id}`} style={styles.resultRow}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.resultTitle} numberOfLines={1}>
-                      {item.title}
-                    </Text>
-                    {item.subtitle ? (
-                      <Text style={styles.resultSub} numberOfLines={1}>
-                        {item.subtitle}
-                      </Text>
-                    ) : null}
-                  </View>
-                  {item.badge ? (
-                    <View style={styles.resultBadge}>
-                      <Text style={styles.resultBadgeText}>{item.badge}</Text>
-                    </View>
-                  ) : null}
+            {stage === 'thinking' && (
+              <View style={styles.waRowLeft}>
+                <View style={[styles.waBubbleAi, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
+                  <ActivityIndicator size="small" color="#00E699" />
+                  <Text style={styles.waTextMuted}>Thinking…</Text>
                 </View>
-              ))}
-            </ScrollView>
-          ) : null}
+              </View>
+            )}
 
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.quickChipRow}
-          >
-            {[
-              'Brief me',
-              'Show priority tasks',
-              'Show pending habits',
-              'Start 25m Pomodoro',
-              'Health summary',
-              'Finance summary',
-            ].map((cmd) => (
-              <TouchableOpacity
-                key={cmd}
-                style={styles.quickChip}
-                onPress={() => void runDirectCommand(cmd)}
-              >
-                <Text style={styles.quickChipText}>{cmd}</Text>
-              </TouchableOpacity>
-            ))}
+            {toolResult?.items && toolResult.items.length > 0 ? (
+              <View style={styles.waRowLeft}>
+                <View style={styles.waItemsBubble}>
+                  {toolResult.items.slice(0, 6).map((item) => (
+                    <View key={`${item.kind}_${item.id}`} style={styles.resultRow}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.resultTitle} numberOfLines={1}>
+                          {item.title}
+                        </Text>
+                        {item.subtitle ? (
+                          <Text style={styles.resultSub} numberOfLines={1}>
+                            {item.subtitle}
+                          </Text>
+                        ) : null}
+                      </View>
+                      {item.badge ? (
+                        <View style={styles.resultBadge}>
+                          <Text style={styles.resultBadgeText}>{item.badge}</Text>
+                        </View>
+                      ) : null}
+                    </View>
+                  ))}
+                </View>
+              </View>
+            ) : null}
           </ScrollView>
 
-          <View style={styles.footerRow}>
-            <TouchableOpacity
-              style={[
-                styles.micAgainBtn,
-                (stage === 'greeting' || stage === 'speaking') && { backgroundColor: '#F59E0B' },
-                stage === 'listening' && { backgroundColor: '#38BDF8' },
-              ]}
-              onPress={async () => {
-                if (stage === 'listening') {
-                  await voiceBridge.stopListening().catch(() => {});
-                  return;
-                }
-                const wasSpeaking = stage === 'greeting' || stage === 'speaking';
-                activeSessionRef.current = false;
-                bargedInRef.current = true;
-                stopBargeIn();
-                await voiceService.stopSpeaking();
-                void startAssistantSession(wasSpeaking ? 'Interrupt' : 'Ask Again', true);
-              }}
-            >
-              <Ionicons
-                name={
-                  stage === 'listening'
-                    ? 'checkmark-circle'
-                    : stage === 'greeting' || stage === 'speaking'
-                      ? 'hand-left'
-                      : 'mic'
-                }
-                size={16}
-                color="#070A11"
-              />
-              <Text style={styles.micAgainText}>
-                {stage === 'listening'
-                  ? 'Send Now'
-                  : stage === 'greeting' || stage === 'speaking'
-                    ? 'Interrupt & Speak'
-                    : 'Ask Again'}
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.dismissBtn} onPress={closeAssistant}>
-              <Text style={styles.dismissText}>Close</Text>
-            </TouchableOpacity>
+          {/* Compact WhatsApp-Style Input Pill */}
+          <View style={styles.inputBar}>
+            <TextInput
+              style={styles.textInput}
+              value={draftInput}
+              onChangeText={setDraftInput}
+              placeholder="Message or tap Ninja above…"
+              placeholderTextColor="#64748B"
+              returnKeyType="send"
+              onSubmitEditing={() => void handleSendTyped()}
+            />
+            {draftInput.trim().length > 0 ? (
+              <TouchableOpacity style={styles.sendCircle} onPress={() => void handleSendTyped()}>
+                <Ionicons name="send" size={16} color="#070A11" />
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity style={styles.sendCircle} onPress={() => void handleMascotPress()}>
+                <Ionicons
+                  name={stage === 'listening' ? 'checkmark' : 'mic'}
+                  size={18}
+                  color="#070A11"
+                />
+              </TouchableOpacity>
+            )}
           </View>
-        </View>
-      </View>
+        </KeyboardAvoidingView>
+
+        {/* Minimal History Sheet */}
+        <Modal visible={historyOpen} transparent animationType="slide" onRequestClose={() => setHistoryOpen(false)}>
+          <View style={styles.historyBackdrop}>
+            <View style={styles.historySheet}>
+              <View style={styles.historyHeader}>
+                <Text style={styles.historyTitle}>Chat History</Text>
+                <TouchableOpacity onPress={() => setHistoryOpen(false)}>
+                  <Ionicons name="close" size={20} color="#CBD5E1" />
+                </TouchableOpacity>
+              </View>
+              <ScrollView style={{ maxHeight: 340 }}>
+                {threads.map((th) => {
+                  const active = th.id === activeConvId;
+                  const lastMsg = th.messages[th.messages.length - 1]?.text || 'Empty chat';
+                  return (
+                    <TouchableOpacity
+                      key={th.id}
+                      style={[styles.historyRow, active && styles.historyRowActive]}
+                      onPress={() => {
+                        void setActiveConversationId(th.id);
+                        setActiveConvId(th.id);
+                        setTurns(th.messages);
+                        setHistoryOpen(false);
+                      }}
+                    >
+                      <Text style={styles.historyRowTitle} numberOfLines={1}>
+                        {th.title || 'Voice Chat'}
+                      </Text>
+                      <Text style={styles.historyRowSub} numberOfLines={1}>
+                        {lastMsg}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          </View>
+        </Modal>
+      </SafeAreaView>
     </Modal>
   );
 }
@@ -654,107 +661,113 @@ export function NinjaAssistantOverlay() {
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(2,6,23,0.78)',
+    backgroundColor: 'rgba(5, 10, 20, 0.94)',
+  },
+  container: {
+    flex: 1,
+    paddingHorizontal: 14,
+    paddingBottom: 12,
+  },
+  minimalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 6,
+  },
+  iconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mascotHero: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 4,
+  },
+  mascotStatus: {
+    color: '#94A3B8',
+    fontSize: 12,
+    fontWeight: '600',
+    marginTop: 4,
+  },
+  chatScroll: {
+    flex: 1,
+    marginTop: 8,
+  },
+  chatContent: {
+    paddingVertical: 8,
+    gap: 8,
+  },
+  waRowRight: {
+    flexDirection: 'row',
     justifyContent: 'flex-end',
-    padding: 14,
   },
-  sheet: {
-    backgroundColor: '#0F1829',
-    borderRadius: 24,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: 'rgba(0,230,153,0.4)',
+  waRowLeft: {
+    flexDirection: 'row',
+    justifyContent: 'flex-start',
   },
-  topRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
-  logoRing: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#F1F5F9',
-    borderWidth: 2,
-    borderColor: '#00E699',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 6,
+  waBubbleUser: {
+    maxWidth: '82%',
+    backgroundColor: '#065F46',
+    borderRadius: 16,
+    borderBottomRightRadius: 4,
+    paddingHorizontal: 13,
+    paddingVertical: 9,
   },
-  logoImg: { width: 32, height: 32 },
-  brandTag: { color: '#00E699', fontSize: 10, fontWeight: '800', letterSpacing: 0.9 },
-  stageTitle: { color: '#F8FAFC', fontSize: 15.5, fontWeight: '800', marginTop: 2 },
-  closeBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+  waBubbleLive: {
+    backgroundColor: '#047857',
+  },
+  waBubbleAi: {
+    maxWidth: '84%',
     backgroundColor: '#162238',
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderRadius: 16,
+    borderBottomLeftRadius: 4,
+    paddingHorizontal: 13,
+    paddingVertical: 9,
   },
-  bubbleUser: {
-    backgroundColor: '#070A11',
-    borderRadius: 12,
+  waItemsBubble: {
+    maxWidth: '88%',
+    width: '88%',
+    backgroundColor: '#111B2E',
+    borderRadius: 14,
     padding: 10,
-    marginBottom: 8,
-    borderWidth: 1,
-    borderColor: 'rgba(56,189,248,0.25)',
   },
-  bubbleAi: {
-    backgroundColor: '#09111E',
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(0,230,153,0.25)',
+  waText: {
+    color: '#F8FAFC',
+    fontSize: 14.5,
+    lineHeight: 20,
   },
-  bubbleLabel: { color: '#38BDF8', fontSize: 9.5, fontWeight: '800', marginBottom: 3 },
-  bubbleAiLabel: { color: '#00E699', fontSize: 9.5, fontWeight: '800', marginBottom: 3 },
-  bubbleText: { color: '#F8FAFC', fontSize: 14, lineHeight: 20 },
-  metaText: { color: '#475569', fontSize: 8.5, fontWeight: '600', marginTop: 6, textAlign: 'right' },
-  footerRow: { flexDirection: 'row', gap: 10 },
-  micAgainBtn: {
-    flex: 1.4,
+  waTextMuted: {
+    color: '#CBD5E1',
+    fontSize: 13.5,
+  },
+  inputBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingTop: 8,
+  },
+  textInput: {
+    flex: 1,
+    backgroundColor: '#111B2E',
+    color: '#F8FAFC',
+    borderRadius: 24,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    fontSize: 14.5,
+  },
+  sendCircle: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     backgroundColor: '#00E699',
-    borderRadius: 12,
-    paddingVertical: 11,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  micAgainText: { color: '#070A11', fontWeight: '800', fontSize: 13 },
-  dismissBtn: {
-    flex: 0.8,
-    backgroundColor: '#162238',
-    borderRadius: 12,
-    paddingVertical: 11,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dismissText: { color: '#CBD5E1', fontWeight: '700', fontSize: 13 },
-  langRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginBottom: 10,
-    alignItems: 'center',
-  },
-  langChip: {
-    backgroundColor: '#162238',
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  langChipActive: { backgroundColor: '#38BDF8' },
-  langChipText: { color: '#CBD5E1', fontSize: 11, fontWeight: '800' },
-  resetChip: {
-    marginLeft: 'auto',
-    backgroundColor: 'rgba(0,230,153,0.12)',
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderWidth: 1,
-    borderColor: 'rgba(0,230,153,0.3)',
-  },
-  resetChipText: { color: '#00E699', fontSize: 10.5, fontWeight: '800' },
-  actionBar: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  actionBar: { flexDirection: 'row', gap: 8, marginTop: 8 },
   confirmDangerBtn: {
     backgroundColor: '#EF4444',
     borderRadius: 8,
@@ -777,77 +790,54 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderWidth: 1,
-    borderColor: 'rgba(251,191,36,0.35)',
   },
   undoText: { color: '#FBBF24', fontSize: 12, fontWeight: '800' },
-  resultsScroll: {
-    maxHeight: 155,
-    marginBottom: 10,
-    backgroundColor: '#070A11',
-    borderRadius: 12,
-    padding: 8,
-    borderWidth: 1,
-    borderColor: '#1E293B',
-  },
   resultRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingVertical: 6,
+    paddingVertical: 5,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.05)',
+    borderBottomColor: 'rgba(255,255,255,0.06)',
   },
   resultTitle: { color: '#F8FAFC', fontSize: 12.5, fontWeight: '700' },
   resultSub: { color: '#94A3B8', fontSize: 11, marginTop: 1 },
   resultBadge: {
-    backgroundColor: 'rgba(0,230,153,0.12)',
+    backgroundColor: 'rgba(0,230,153,0.14)',
     borderRadius: 6,
     paddingHorizontal: 7,
     paddingVertical: 3,
   },
   resultBadgeText: { color: '#00E699', fontSize: 10, fontWeight: '800' },
-  quickChipRow: { flexDirection: 'row', gap: 6, paddingBottom: 10 },
-  quickChip: {
-    backgroundColor: '#162238',
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderWidth: 1,
-    borderColor: '#26354F',
+  historyBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(2,6,23,0.72)',
+    justifyContent: 'flex-end',
   },
-  quickChipText: { color: '#CBD5E1', fontSize: 11, fontWeight: '700' },
-  liveSttCard: {
-    backgroundColor: 'rgba(56, 189, 248, 0.14)',
-    borderRadius: 14,
-    padding: 12,
-    borderWidth: 1.5,
-    borderColor: '#38BDF8',
-    marginTop: 2,
-    marginBottom: 4,
+  historySheet: {
+    backgroundColor: '#0F1829',
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    padding: 18,
   },
-  liveSttHeader: {
+  historyHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    marginBottom: 5,
+    justifyContent: 'space-between',
+    marginBottom: 12,
   },
-  liveSttDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#38BDF8',
+  historyTitle: { color: '#F8FAFC', fontSize: 16, fontWeight: '800' },
+  historyRow: {
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    marginBottom: 6,
+    backgroundColor: '#162238',
   },
-  liveSttBadge: {
-    color: '#38BDF8',
-    fontSize: 10,
-    fontWeight: '900',
-    letterSpacing: 0.9,
+  historyRowActive: {
+    borderWidth: 1,
+    borderColor: '#00E699',
   },
-  liveSttText: {
-    color: '#F8FAFC',
-    fontSize: 15,
-    fontWeight: '700',
-    lineHeight: 21,
-  },
+  historyRowTitle: { color: '#F8FAFC', fontSize: 13.5, fontWeight: '700' },
+  historyRowSub: { color: '#94A3B8', fontSize: 12, marginTop: 2 },
 });

@@ -53,7 +53,7 @@ export default function BlocklistScreen() {
   const [installedApps, setInstalledApps] = useState<AndroidBlockableApp[]>([]);
   const [loadingApps, setLoadingApps] = useState(Platform.OS === 'android');
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterMode, setFilterMode] = useState<'all' | 'sealed' | 'social' | 'video'>('all');
+  const [filterMode] = useState<'all' | 'sealed' | 'social' | 'video'>('all');
   const [selectedAppForConfig, setSelectedAppForConfig] = useState<AndroidBlockableApp | null>(null);
   const [schedulesOpen, setSchedulesOpen] = useState(false);
   const [appPickerOpen, setAppPickerOpen] = useState(false);
@@ -138,86 +138,6 @@ export default function BlocklistScreen() {
     await setAndroidSelection(Array.from(current));
   };
 
-  const handleApplyProfile = async (profile: 'work' | 'study' | 'detox' | 'clear') => {
-    if (profile === 'clear') {
-      await setAndroidSelection([]);
-      return;
-    }
-    const filterToInstalled = (pkgs: string[]) => {
-      if (installedApps.length === 0) return pkgs;
-      const installedSet = new Set(installedApps.map((a) => a.packageName));
-      return pkgs.filter((pkg) => installedSet.has(pkg));
-    };
-
-    const socialPkgs = filterToInstalled([
-      'com.instagram.android',
-      'com.zhiliaoapp.musically',
-      'com.google.android.youtube',
-      'com.twitter.android',
-      'com.reddit.frontpage',
-      'com.facebook.katana',
-      'com.snapchat.android',
-    ]);
-    if (profile === 'work') {
-      await setAndroidSelection(socialPkgs);
-    } else if (profile === 'study') {
-      const studyPkgs = Array.from(
-        new Set([...socialPkgs, ...filterToInstalled(['com.netflix.mediaclient', 'com.spotify.music'])])
-      );
-      await setAndroidSelection(studyPkgs);
-    } else if (profile === 'detox') {
-      // Seal all common distractions + any installed non-system apps
-      const allDetected = Array.from(new Set([...socialPkgs, ...installedApps.map(a => a.packageName)]));
-      await setAndroidSelection(allDetected);
-    }
-  };
-
-  const handleSelectCommonPresets = async () => {
-    const installedSet = new Set(installedApps.map((a) => a.packageName));
-    const set = new Set(
-      installedApps.length > 0
-        ? settings.androidBlockedPackages.filter((p) => installedSet.has(p))
-        : settings.androidBlockedPackages
-    );
-    COMMON_DISTRACTIONS.forEach((d) => {
-      if (installedApps.length === 0 || installedSet.has(d.pkg)) {
-        set.add(d.pkg);
-      }
-    });
-    await setAndroidSelection(Array.from(set));
-  };
-
-  const handleToggleSmartBundle = async (bundle: 'social' | 'short_video' | 'games') => {
-    const matchers: Record<'social' | 'short_video' | 'games', string[]> = {
-      social: ['instagram', 'twitter', 'reddit', 'facebook', 'snapchat', 'threads', 'musically', 'whatsapp'],
-      short_video: ['instagram', 'youtube', 'musically', 'tiktok', 'moj', 'josh', 'sharechat'],
-      games: ['game', 'pubg', 'bgmi', 'freefire', 'roblox', 'clash', 'candy', 'ludo', 'minecraft'],
-    };
-    const keys = matchers[bundle];
-    const matchedPkgs = installedApps
-      .filter((a) => {
-        const p = a.packageName.toLowerCase();
-        const n = a.name.toLowerCase();
-        return keys.some((k) => p.includes(k) || n.includes(k));
-      })
-      .map((a) => a.packageName);
-
-    if (matchedPkgs.length === 0) return;
-    const current = new Set(settings.androidBlockedPackages);
-    const allAlreadySealed = matchedPkgs.every((p) => current.has(p));
-    if (allAlreadySealed) {
-      matchedPkgs.forEach((p) => current.delete(p));
-    } else {
-      matchedPkgs.forEach((p) => current.add(p));
-    }
-    await setAndroidSelection(Array.from(current));
-  };
-
-  const installedSealedCount =
-    installedApps.length > 0
-      ? installedApps.filter((a) => settings.androidBlockedPackages.includes(a.packageName)).length
-      : settings.androidBlockedPackages.length;
-
   const filteredApps = installedApps.filter((app) => {
     const matchesSearch =
       app.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -277,14 +197,6 @@ export default function BlocklistScreen() {
               <Text style={styles.scheduleHeaderBtnText}>Schedules</Text>
             </TouchableOpacity>
           )}
-          <View style={styles.countBadge}>
-            <Text style={styles.countBadgeText}>
-              {Platform.OS === 'ios'
-                ? settings.iosBlockedItems.length
-                : installedSealedCount}{' '}
-              Sealed
-            </Text>
-          </View>
         </View>
       </View>
 
@@ -318,152 +230,8 @@ export default function BlocklistScreen() {
           </View>
         </ScrollView>
       ) : (
-        /* Android View: Categorized Installed Apps */
+        /* Android View: Regain-Style Clean Blocks Hierarchy */
         <View style={styles.androidContainer}>
-          {/* Quick Profile Switcher (Opal / Freedom Parity) */}
-          <View style={styles.profilesSection}>
-            <Text style={styles.profilesTitle}>DISCIPLINE PROFILES</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.profilesScroll}>
-              <TouchableOpacity
-                style={styles.profileBtn}
-                onPress={() => handleApplyProfile('work')}
-              >
-                <MaterialCommunityIcons name="briefcase-outline" size={14} color="#60A5FA" />
-                <Text style={styles.profileBtnText}>Work Mode</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.profileBtn}
-                onPress={() => handleApplyProfile('study')}
-              >
-                <MaterialCommunityIcons name="book-open-outline" size={14} color="#00E699" />
-                <Text style={styles.profileBtnText}>Study Mode</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.profileBtn}
-                onPress={() => handleApplyProfile('detox')}
-              >
-                <MaterialCommunityIcons name="shield-lock-outline" size={14} color="#EF4444" />
-                <Text style={styles.profileBtnText}>Total Detox</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.profileBtn, { borderColor: '#334155' }]}
-                onPress={() => handleApplyProfile('clear')}
-              >
-                <MaterialCommunityIcons name="lock-open-outline" size={14} color="#94A3B8" />
-                <Text style={[styles.profileBtnText, { color: '#94A3B8' }]}>Unseal All</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.profileBtn, { borderColor: '#F59E0B' }]}
-                onPress={() => router.push('/lifeos/ai/eye-care' as any)}
-              >
-                <MaterialCommunityIcons name="eye-outline" size={14} color="#F59E0B" />
-                <Text style={[styles.profileBtnText, { color: '#F59E0B' }]}>Eye Care</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.profileBtn, { borderColor: '#A78BFA' }]}
-                onPress={() => router.push('/focus/study-rooms' as any)}
-              >
-                <MaterialCommunityIcons name="account-school-outline" size={14} color="#A78BFA" />
-                <Text style={[styles.profileBtnText, { color: '#A78BFA' }]}>Study Rooms</Text>
-              </TouchableOpacity>
-            </ScrollView>
-          </View>
-
-          {/* Regain-Style Smart Category Quick-Seal Bundles */}
-          <View style={styles.bundlesRow}>
-            <TouchableOpacity
-              style={styles.bundleCard}
-              onPress={() => void handleToggleSmartBundle('social')}
-            >
-              <MaterialCommunityIcons name="account-group-outline" size={15} color="#60A5FA" />
-              <Text style={styles.bundleText}>Social Media</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.bundleCard}
-              onPress={() => void handleToggleSmartBundle('short_video')}
-            >
-              <MaterialCommunityIcons name="movie-play-outline" size={15} color="#F43F5E" />
-              <Text style={styles.bundleText}>Reels & Shorts</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.bundleCard}
-              onPress={() => void handleToggleSmartBundle('games')}
-            >
-              <MaterialCommunityIcons name="gamepad-variant-outline" size={15} color="#A78BFA" />
-              <Text style={styles.bundleText}>Games</Text>
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.searchRow}>
-            <MaterialCommunityIcons name="magnify" size={20} color={NinjaPalette.textMuted} />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search apps by name..."
-              placeholderTextColor={NinjaPalette.textMuted}
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-            />
-            {searchQuery.length > 0 && (
-              <TouchableOpacity onPress={() => setSearchQuery('')}>
-                <MaterialCommunityIcons name="close-circle" size={18} color={NinjaPalette.textMuted} />
-              </TouchableOpacity>
-            )}
-          </View>
-
-          {/* Filter Chips & Presets */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={{ flexGrow: 0, marginBottom: 10 }}
-            contentContainerStyle={[styles.chipsRow, { paddingRight: 12, marginBottom: 0 }]}
-          >
-            <TouchableOpacity
-              style={[styles.chip, filterMode === 'all' && styles.chipActive]}
-              onPress={() => setFilterMode('all')}
-            >
-              <Text style={[styles.chipText, filterMode === 'all' && styles.chipTextActive]}>
-                All
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.chip, filterMode === 'sealed' && styles.chipActive]}
-              onPress={() => setFilterMode('sealed')}
-            >
-              <Text style={[styles.chipText, filterMode === 'sealed' && styles.chipTextActive]}>
-                Sealed ({settings.androidBlockedPackages.length})
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.chip, filterMode === 'social' && styles.chipActive]}
-              onPress={() => setFilterMode('social')}
-            >
-              <Text style={[styles.chipText, filterMode === 'social' && styles.chipTextActive]}>
-                Social & Reels
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.chip, filterMode === 'video' && styles.chipActive]}
-              onPress={() => setFilterMode('video')}
-            >
-              <Text style={[styles.chipText, filterMode === 'video' && styles.chipTextActive]}>
-                Video & Games
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={styles.presetChip} onPress={handleSelectCommonPresets}>
-              <MaterialCommunityIcons name="flash" size={14} color={NinjaPalette.amber} />
-              <Text style={styles.presetChipText}>Auto-Seal Top 7</Text>
-            </TouchableOpacity>
-          </ScrollView>
-
           {loadingApps ? (
             <View style={styles.loadingBox}>
               <ActivityIndicator color={NinjaPalette.emerald} size="large" />
@@ -594,6 +362,21 @@ export default function BlocklistScreen() {
                   ))}
 
                   <Text style={[styles.regainSectionTitle, { marginTop: 10 }]}>ALL INSTALLED APPS (A–Z)</Text>
+                  <View style={[styles.searchRow, { marginBottom: 4 }]}>
+                    <MaterialCommunityIcons name="magnify" size={20} color={NinjaPalette.textMuted} />
+                    <TextInput
+                      style={styles.searchInput}
+                      placeholder="Search apps by name..."
+                      placeholderTextColor={NinjaPalette.textMuted}
+                      value={searchQuery}
+                      onChangeText={setSearchQuery}
+                    />
+                    {searchQuery.length > 0 && (
+                      <TouchableOpacity onPress={() => setSearchQuery('')}>
+                        <MaterialCommunityIcons name="close-circle" size={18} color={NinjaPalette.textMuted} />
+                      </TouchableOpacity>
+                    )}
+                  </View>
                 </View>
               }
               ListEmptyComponent={
@@ -1110,10 +893,9 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   bottomCtaBar: {
-    position: 'absolute',
-    bottom: 14,
-    left: 16,
-    right: 16,
+    paddingTop: 10,
+    paddingBottom: 10,
+    backgroundColor: '#070A11',
   },
   startFocusBottomBtn: {
     flexDirection: 'row',

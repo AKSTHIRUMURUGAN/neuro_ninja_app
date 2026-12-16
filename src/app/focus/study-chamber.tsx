@@ -132,6 +132,8 @@ export default function StudyChamberScreen() {
     });
   };
 
+  const displayMemberCount = Math.max(members.length, Number(membersCount) || 1);
+
   return (
     <SafeAreaView style={styles.safeArea}>
       {/* Header */}
@@ -146,7 +148,8 @@ export default function StudyChamberScreen() {
           <View style={{ flex: 1 }}>
             <Text style={styles.groupTitle} numberOfLines={1}>{title}</Text>
             <Text style={styles.groupSubtitle}>
-              {Number(membersCount) > 999 ? `${(Number(membersCount) / 1000).toFixed(1)}k+` : membersCount} members · {privacy}
+              {displayMemberCount > 999 ? `${(displayMemberCount / 1000).toFixed(1)}k+` : displayMemberCount}{' '}
+              {displayMemberCount === 1 ? 'member' : 'members'} · {privacy}
             </Text>
           </View>
         </View>

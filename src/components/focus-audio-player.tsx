@@ -159,7 +159,7 @@ export function FocusAudioPlayer({ isTimerRunning = false }: Props) {
     <View style={styles.card}>
       {/* Header */}
       <View style={styles.header}>
-        <View style={styles.titleRow}>
+        <View style={[styles.titleRow, { flex: 1, minWidth: 0, marginRight: 8 }]}>
           <View style={[styles.iconBox, (isPlaying || isTimerRunning) && styles.iconBoxActive]}>
             <MaterialCommunityIcons
               name={(activeTrack?.icon as any) || 'headphones'}
@@ -167,8 +167,8 @@ export function FocusAudioPlayer({ isTimerRunning = false }: Props) {
               color={isPlaying || isTimerRunning ? '#00E699' : '#94A3B8'}
             />
           </View>
-          <View>
-            <Text style={styles.badge}>FOCUS SOUNDSCAPES</Text>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={styles.badge} numberOfLines={1}>FOCUS SOUNDSCAPES</Text>
             <Text style={styles.title} numberOfLines={1}>
               {activeTrack?.title || 'Kyoto Cedar Bamboo Rain'}
             </Text>

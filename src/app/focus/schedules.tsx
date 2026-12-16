@@ -322,6 +322,7 @@ export default function FocusSchedulesScreen() {
             </View>
           ))}
         </ScrollView>
+        {/* Pagination Dots */}
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: -4 }}>
           {FOCUS_SCHEDULE_TEMPLATES.map((t, i) => (
             <View
@@ -334,31 +335,6 @@ export default function FocusSchedulesScreen() {
               }}
             />
           ))}
-        </View>
-
-        {/* Quick Ecosystem Links */}
-        <View style={styles.crossLinkRow}>
-          <TouchableOpacity
-            style={styles.crossLinkCard}
-            onPress={() => router.push('/(tabs)/blocklist' as any)}
-          >
-            <Ionicons name="ban-outline" size={16} color="#F59E0B" />
-            <Text style={styles.crossLinkText}>App Blocks</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.crossLinkCard}
-            onPress={() => router.push('/focus/pomodoro' as any)}
-          >
-            <Ionicons name="timer-outline" size={16} color="#00E699" />
-            <Text style={styles.crossLinkText}>Deep Focus</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.crossLinkCard}
-            onPress={() => router.push('/focus/study-rooms' as any)}
-          >
-            <Ionicons name="people-outline" size={16} color="#A78BFA" />
-            <Text style={styles.crossLinkText}>Groups</Text>
-          </TouchableOpacity>
         </View>
       </ScrollView>
 

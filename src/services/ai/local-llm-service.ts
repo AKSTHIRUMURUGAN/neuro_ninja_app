@@ -314,8 +314,62 @@ class LocalLlmService {
     }
   }
 
+  private stripConversationalWrappers(text: string): string {
+    let out = text.trim();
+    const leadingPattern =
+      /^(?:(?:hi+|hello|hey|yo|ok(?:ay)?|neuro\s*ninja|ninja|bro|dude|friend|please|pls|kindly|just|so|well|um+|uh+|can you|could you|would you|will you|help me|i want to|i need to|go ahead and)\b[\s,.:!?-]*)+/i;
+    const trailingPattern =
+      /(?:[\s,.:!?-]+(?:please|pls|thanks|thank you|for me|right now|now|bro|buddy))+$/i;
+    for (let i = 0; i < 3; i++) {
+      const next = out.replace(leadingPattern, '').replace(trailingPattern, '').trim();
+      if (next === out || !next) break;
+      out = next;
+    }
+    return out;
+  }
+
+  private trySemanticActionIntent(norm: string): NinjaVoiceIntent | null {
+    const lower = norm.toLowerCase();
+
+    // Semantic screen navigation
+    const navMap: { route: string; label: string; keywords: string[] }[] = [
+      { route: '/alarms', label: 'Alarms', keywords: ['alarm', 'alarms', 'wake up'] },
+      { route: '/reminders', label: 'Reminders', keywords: ['reminder', 'reminders'] },
+      { route: '/lifeos/calendar', label: 'Calendar', keywords: ['calendar', 'schedule', 'timetable'] },
+      { route: '/lifeos/habits', label: 'Habits', keywords: ['habit', 'habits', 'streak'] },
+      { route: '/lifeos/tasks', label: 'Tasks', keywords: ['task', 'tasks', 'todo', 'to-do'] },
+      { route: '/lifeos/finance', label: 'Finance', keywords: ['finance', 'expense', 'expenses', 'budget', 'money'] },
+      { route: '/lifeos/health', label: 'Health', keywords: ['health', 'vitals', 'steps', 'water'] },
+      { route: '/focus/pomodoro', label: 'Deep Focus', keywords: ['pomodoro', 'deep focus', 'focus timer'] },
+      { route: '/(tabs)/blocklist', label: 'App Blocks', keywords: ['blocklist', 'blocked apps', 'app limits'] },
+      { route: '/(tabs)/stats', label: 'Analytics', keywords: ['stats', 'analytics', 'screen time'] },
+      { route: '/(tabs)/settings', label: 'Settings', keywords: ['settings', 'preferences'] },
+    ];
+    if (/\b(?:open|show|go to|take me to|switch to|navigate to|view)\b/i.test(lower)) {
+      for (const nav of navMap) {
+        if (nav.keywords.some((kw) => new RegExp(`\\b${kw}\\b`, 'i').test(lower))) {
+          return { intent: 'NAVIGATE', route: nav.route, reply: `Opening ${nav.label}.` };
+        }
+      }
+    }
+
+    // Semantic app launch (e.g. "hi open whatsapp", "switch to instagram app", "launch spotify for me")
+    const semanticOpen = norm.match(
+      /\b(?:open|launch|start|switch to|go into|open up)\s+(?:the\s+)?(?:app\s+)?([a-z0-9][a-z0-9\s._-]{1,30}?)(?:\s+app)?$/i
+    );
+    if (semanticOpen && !/\b(?:focus|story|timer|pomodoro|session)\b/i.test(lower)) {
+      const appName = semanticOpen[1].trim();
+      if (appName) {
+        return { intent: 'OPEN_APP', appName, reply: `Opening ${appName}.` };
+      }
+    }
+
+    return null;
+  }
+
   private tryFastActionIntent(text: string): NinjaVoiceIntent | null {
-    const norm = normalizeVoiceTranscript(text).trim();
+    const rawNorm = normalizeVoiceTranscript(text).trim();
+    const norm = this.stripConversationalWrappers(rawNorm) || rawNorm;
     const lower = norm.toLowerCase();
 
     // Control / Confirmation / Undo
@@ -686,7 +740,7 @@ class LocalLlmService {
       const appName = openMatch[1].trim();
       return { intent: 'OPEN_APP', appName, reply: `Opening ${appName}.` };
     }
-    return null;
+    return this.trySemanticActionIntent(norm);
   }
 
   private fallbackRuleIntent(text: string): NinjaVoiceIntent {

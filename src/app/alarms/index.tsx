@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import {
   Alert,
+  Modal,
   View,
   Text,
   StyleSheet,
@@ -41,6 +42,8 @@ export default function AlarmsScreen() {
   const [wizardOpen, setWizardOpen] = useState(false);
   const [subTab, setSubTab] = useState<'alarm' | 'sleep' | 'morning'>('alarm');
   const [morningFeeling, setMorningFeeling] = useState<'Energized' | 'Calm' | 'Tired' | null>(null);
+  const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
+  const [cardMenuAlarm, setCardMenuAlarm] = useState<MissionAlarm | null>(null);
 
   const computeCountdownText = (list: MissionAlarm[]) => {
     const enabled = list.filter((a) => a.isEnabled);
@@ -114,13 +117,6 @@ export default function AlarmsScreen() {
     loadData();
   };
 
-  const formatDays = (days: number[]) => {
-    const map = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
-    if (!days || days.length === 0) return 'Once';
-    if (days.length === 7) return 'Every day';
-    return days.map((d) => map[d]).join(' · ');
-  };
-
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
@@ -135,10 +131,10 @@ export default function AlarmsScreen() {
           <Text style={styles.title}>Mission Alarms</Text>
         </View>
         <TouchableOpacity
-          style={styles.addBtn}
-          onPress={() => router.push('/alarms/create' as any)}
+          style={styles.backBtn}
+          onPress={() => setHeaderMenuOpen(true)}
         >
-          <Ionicons name="add" size={24} color="#070A11" />
+          <Ionicons name="ellipsis-vertical" size={20} color="#CBD5E1" />
         </TouchableOpacity>
       </View>
 
@@ -156,61 +152,12 @@ export default function AlarmsScreen() {
           </TouchableOpacity>
         )}
 
-        {/* Next Alarm Countdown & Quick Nap Bar */}
-        {nextEnabledCountdown && (
-          <View style={{ backgroundColor: '#064E3B', borderRadius: 12, padding: 10, borderWidth: 1, borderColor: '#10B981', marginBottom: 10 }}>
-            <Text style={{ color: '#ECFDF5', fontSize: 12.5, fontWeight: '800', textAlign: 'center' }}>
-              ⏰ {nextEnabledCountdown}
-            </Text>
-          </View>
+        {/* Clean Alarmy Countdown */}
+        {subTab === 'alarm' && nextEnabledCountdown && (
+          <TouchableOpacity onPress={() => setWizardOpen(true)}>
+            <Text style={styles.countdownHeadline}>{nextEnabledCountdown} ›</Text>
+          </TouchableOpacity>
         )}
-
-        <View style={{ flexDirection: 'row', gap: 6, marginBottom: 10 }}>
-          {[15, 30, 45, 60].map((mins) => (
-            <TouchableOpacity
-              key={mins}
-              style={{
-                flex: 1,
-                paddingVertical: 8,
-                borderRadius: 10,
-                backgroundColor: '#0F172A',
-                borderWidth: 1,
-                borderColor: '#1E293B',
-                alignItems: 'center',
-              }}
-              onPress={() => void handleQuickNap(mins)}
-            >
-              <Text style={{ color: '#38BDF8', fontSize: 11.5, fontWeight: '800' }}>
-                +{mins === 60 ? '1h' : `${mins}m`} Nap
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        {/* Quick Links Row */}
-        <View style={styles.quickRow}>
-          <TouchableOpacity
-            style={styles.quickBtn}
-            onPress={() => setWizardOpen(true)}
-          >
-            <Ionicons name="sparkles-outline" size={18} color="#F43F5E" />
-            <Text style={styles.quickBtnText}>Guided Setup</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.quickBtn}
-            onPress={() => router.push('/alarms/history' as any)}
-          >
-            <Ionicons name="stats-chart-outline" size={18} color="#10B981" />
-            <Text style={styles.quickBtnText}>Report</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.quickBtn}
-            onPress={() => router.push('/alarms/ring' as any)}
-          >
-            <Ionicons name="alarm-outline" size={18} color="#EF4444" />
-            <Text style={styles.quickBtnText}>Test Ring</Text>
-          </TouchableOpacity>
-        </View>
 
         {subTab === 'sleep' && (
           <View style={styles.subTabCard}>
@@ -249,71 +196,75 @@ export default function AlarmsScreen() {
           </View>
         )}
 
-        {subTab === 'alarm' && alarms.map((alarm) => (
-          <TouchableOpacity
-            key={alarm.id}
-            style={styles.alarmCard}
-            onPress={() => router.push(`/alarms/create?id=${alarm.id}` as any)}
-            activeOpacity={0.85}
-          >
-            <View style={styles.alarmMeta}>
-              <Text style={styles.alarmTime}>{alarm.time}</Text>
-              <Text style={styles.alarmLabel}>{alarm.label}</Text>
-              <View style={styles.tagsRow}>
-                <View style={styles.missionTag}>
-                  <Ionicons name="flash" size={11} color="#00E699" />
-                  <Text style={styles.missionTagText}>{alarm.mission.toUpperCase()}</Text>
+        {subTab === 'alarm' && alarms.map((alarm) => {
+          const [hStr, mStr] = alarm.time.split(':');
+          const h24 = parseInt(hStr || '7', 10) || 0;
+          const ampm = h24 >= 12 ? 'pm' : 'am';
+          const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+          const time12 = `${h12}:${mStr || '00'}`;
+          return (
+            <TouchableOpacity
+              key={alarm.id}
+              style={styles.alarmCard}
+              onPress={() => router.push(`/alarms/create?id=${alarm.id}` as any)}
+              activeOpacity={0.85}
+            >
+              <View style={{ flex: 1, gap: 6 }}>
+                <View style={styles.dayDotsRow}>
+                  {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((dLbl, dIdx) => {
+                    const activeDay = alarm.days.includes(dIdx);
+                    return (
+                      <Text
+                        key={`${alarm.id}_d_${dIdx}`}
+                        style={[styles.dayDotTxt, activeDay && styles.dayDotTxtActive]}
+                      >
+                        {dLbl}
+                      </Text>
+                    );
+                  })}
                 </View>
-                {alarm.wakeCheckEnabled && (
-                  <View style={styles.wakeTag}>
-                    <Text style={styles.wakeTagText}>WAKE CHECK</Text>
-                  </View>
-                )}
-              </View>
-              <Text style={styles.alarmDays}>{formatDays(alarm.days)}</Text>
-            </View>
 
-            <View style={styles.alarmActions}>
-              <Switch
-                value={alarm.isEnabled}
-                onValueChange={() => void handleToggle(alarm.id)}
-                thumbColor={alarm.isEnabled ? '#00E699' : '#64748B'}
-                trackColor={{ false: '#334155', true: '#0F291E' }}
-              />
-              <View style={{ flexDirection: 'row', gap: 6 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+                  <Text style={styles.alarmTime}>{time12}</Text>
+                  <Text style={styles.alarmAmPm}>{ampm}</Text>
+                  <View style={styles.missionTag}>
+                    <Ionicons name="flash" size={11} color="#00E699" />
+                    <Text style={styles.missionTagText}>{alarm.mission.toUpperCase()}</Text>
+                  </View>
+                </View>
+
+                <Text style={styles.alarmLabel}>{alarm.label}</Text>
+              </View>
+
+              <View style={styles.alarmActions}>
+                <Switch
+                  value={alarm.isEnabled}
+                  onValueChange={() => void handleToggle(alarm.id)}
+                  thumbColor={alarm.isEnabled ? '#F8FAFC' : '#64748B'}
+                  trackColor={{ false: '#334155', true: '#38BDF8' }}
+                />
                 <TouchableOpacity
-                  onPress={() => void handleSkipOnce(alarm)}
-                  style={styles.iconSmall}
+                  style={styles.cardOverflowBtn}
+                  onPress={() => setCardMenuAlarm(alarm)}
                 >
-                  <Ionicons name="play-skip-forward-outline" size={16} color="#F59E0B" />
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={() => void handleDuplicate(alarm.id)}
-                  style={styles.iconSmall}
-                >
-                  <Ionicons name="copy-outline" size={16} color="#38BDF8" />
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={() =>
-                    router.push(
-                      `/alarms/ring?alarmId=${encodeURIComponent(alarm.id)}&mission=${alarm.mission}&label=${encodeURIComponent(alarm.label)}&soundId=${alarm.soundId}` as any
-                    )
-                  }
-                  style={styles.iconSmall}
-                >
-                  <Ionicons name="play-outline" size={17} color="#94A3B8" />
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.iconSmall}
-                  onPress={() => void handleDelete(alarm.id)}
-                >
-                  <Ionicons name="trash-outline" size={17} color="#EF4444" />
+                  <Ionicons name="ellipsis-vertical" size={18} color="#94A3B8" />
                 </TouchableOpacity>
               </View>
-            </View>
-          </TouchableOpacity>
-        ))}
+            </TouchableOpacity>
+          );
+        })}
       </ScrollView>
+
+      {/* Alarmy Crimson + FAB */}
+      {subTab === 'alarm' && (
+        <TouchableOpacity
+          style={styles.alarmFab}
+          onPress={() => router.push('/alarms/create' as any)}
+          activeOpacity={0.85}
+        >
+          <Ionicons name="add" size={28} color="#FFF" />
+        </TouchableOpacity>
+      )}
 
       {/* Alarmy-Style Bottom 4-Tab Bar */}
       <View style={styles.alarmBottomBar}>
@@ -358,6 +309,124 @@ export default function AlarmsScreen() {
           setNextEnabledCountdown(computeCountdownText(created));
         }}
       />
+
+      {/* Header Overflow Menu Sheet (Guided Setup, Quick Nap, Test Ring) */}
+      <Modal
+        visible={headerMenuOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setHeaderMenuOpen(false)}
+      >
+        <TouchableOpacity
+          style={styles.menuBackdrop}
+          activeOpacity={1}
+          onPress={() => setHeaderMenuOpen(false)}
+        >
+          <View style={styles.menuSheet}>
+            <TouchableOpacity
+              style={styles.menuRow}
+              onPress={() => {
+                setHeaderMenuOpen(false);
+                setWizardOpen(true);
+              }}
+            >
+              <Ionicons name="sparkles-outline" size={18} color="#F43F5E" />
+              <Text style={styles.menuTxt}>Guided Alarm Setup</Text>
+            </TouchableOpacity>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {[15, 30, 60].map((m) => (
+                <TouchableOpacity
+                  key={m}
+                  style={[styles.menuRow, { flex: 1, justifyContent: 'center' }]}
+                  onPress={() => {
+                    setHeaderMenuOpen(false);
+                    void handleQuickNap(m);
+                  }}
+                >
+                  <Text style={[styles.menuTxt, { color: '#38BDF8' }]}>+{m === 60 ? '1h' : `${m}m`} Nap</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <TouchableOpacity
+              style={styles.menuRow}
+              onPress={() => {
+                setHeaderMenuOpen(false);
+                router.push('/alarms/ring' as any);
+              }}
+            >
+              <Ionicons name="alarm-outline" size={18} color="#EF4444" />
+              <Text style={styles.menuTxt}>Test Ring Screen</Text>
+            </TouchableOpacity>
+          </View>
+        </TouchableOpacity>
+      </Modal>
+
+      {/* Per-Card Overflow Menu Sheet */}
+      <Modal
+        visible={Boolean(cardMenuAlarm)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setCardMenuAlarm(null)}
+      >
+        <TouchableOpacity
+          style={styles.menuBackdrop}
+          activeOpacity={1}
+          onPress={() => setCardMenuAlarm(null)}
+        >
+          <View style={styles.menuSheet}>
+            {cardMenuAlarm && (
+              <>
+                <TouchableOpacity
+                  style={styles.menuRow}
+                  onPress={() => {
+                    const target = cardMenuAlarm;
+                    setCardMenuAlarm(null);
+                    void handleSkipOnce(target);
+                  }}
+                >
+                  <Ionicons name="play-skip-forward-outline" size={18} color="#38BDF8" />
+                  <Text style={styles.menuTxt}>Skip Once</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.menuRow}
+                  onPress={() => {
+                    const target = cardMenuAlarm;
+                    setCardMenuAlarm(null);
+                    void handleDuplicate(target.id);
+                  }}
+                >
+                  <Ionicons name="copy-outline" size={18} color="#A78BFA" />
+                  <Text style={styles.menuTxt}>Duplicate</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.menuRow}
+                  onPress={() => {
+                    const target = cardMenuAlarm;
+                    setCardMenuAlarm(null);
+                    router.push(
+                      `/alarms/ring?alarmId=${encodeURIComponent(target.id)}&mission=${target.mission}&label=${encodeURIComponent(target.label)}&soundId=${target.soundId}` as any
+                    );
+                  }}
+                >
+                  <Ionicons name="play-outline" size={18} color="#00E699" />
+                  <Text style={styles.menuTxt}>Preview Ring</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.menuRow}
+                  onPress={() => {
+                    const id = cardMenuAlarm.id;
+                    setCardMenuAlarm(null);
+                    void handleDelete(id);
+                  }}
+                >
+                  <Ionicons name="trash-outline" size={18} color="#EF4444" />
+                  <Text style={[styles.menuTxt, { color: '#EF4444' }]}>Delete</Text>
+                </TouchableOpacity>
+              </>
+            )}
+          </View>
+        </TouchableOpacity>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -444,6 +513,58 @@ const styles = StyleSheet.create({
   },
   alarmTabItem: { flex: 1, alignItems: 'center', gap: 4 },
   alarmTabTxt: { color: '#64748B', fontSize: 11, fontWeight: '700' },
+  countdownHeadline: {
+    color: '#F8FAFC',
+    fontSize: 15,
+    fontWeight: '800',
+    marginBottom: 4,
+  },
+  dayDotsRow: { flexDirection: 'row', gap: 8 },
+  dayDotTxt: { color: '#475569', fontSize: 11, fontWeight: '800' },
+  dayDotTxtActive: { color: '#00E699' },
+  alarmAmPm: { color: '#CBD5E1', fontSize: 15, fontWeight: '700' },
+  cardOverflowBtn: { padding: 4, alignSelf: 'flex-end' },
+  alarmFab: {
+    position: 'absolute',
+    right: 20,
+    bottom: 74,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#F43F5E',
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 6,
+    shadowColor: '#F43F5E',
+    shadowOpacity: 0.4,
+    shadowRadius: 10,
+  },
+  menuBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(2, 6, 23, 0.8)',
+    justifyContent: 'flex-end',
+  },
+  menuSheet: {
+    backgroundColor: '#0F1829',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 18,
+    gap: 10,
+    borderTopWidth: 1,
+    borderColor: '#1E293B',
+  },
+  menuRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#070A11',
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    borderWidth: 1,
+    borderColor: '#1E293B',
+  },
+  menuTxt: { color: '#F8FAFC', fontSize: 14.5, fontWeight: '700' },
   quickBtn: {
     flex: 1,
     flexDirection: 'row',
