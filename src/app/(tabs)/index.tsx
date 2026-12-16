@@ -23,6 +23,15 @@ import { NinjaHudBar } from '../../components/ui/ninja-hud-bar';
 import { NinjaPressable } from '../../components/ui/ninja-pressable';
 import { unifiedGamificationEngine } from '../../services/gamification/unified-gamification-engine';
 import { walletService } from '../../services/wallet/wallet-service';
+import {
+  ALL_NINJA_MODULES,
+  DEFAULT_DOJO_FAVORITES,
+  getDojoFavorites,
+  saveDojoFavorites,
+} from '../../services/lifeos/module-registry';
+import { CustomizeDojoModal } from '../../components/lifeos/CustomizeDojoModal';
+import { PermissionHealthBanner } from '../../components/ui/PermissionHealthBanner';
+import { blockerEngine } from '../../services/blocker/blocker-engine';
 
 export default function DojoScreen() {
   const router = useRouter();
@@ -43,6 +52,8 @@ export default function DojoScreen() {
     stamina: number;
     maxStamina: number;
   } | null>(null);
+  const [favoriteIds, setFavoriteIds] = React.useState<string[]>(DEFAULT_DOJO_FAVORITES);
+  const [customizeOpen, setCustomizeOpen] = React.useState(false);
 
   useFocusEffect(
     React.useCallback(() => {
@@ -50,7 +61,8 @@ export default function DojoScreen() {
       void Promise.all([
         unifiedGamificationEngine.getPlayerRpgState(),
         walletService.getBalance(),
-      ]).then(([rpg, bal]) => {
+        getDojoFavorites(),
+      ]).then(([rpg, bal, favs]) => {
         if (!active) return;
         setRpgUnified({
           level: rpg.playerLevel,
@@ -59,11 +71,20 @@ export default function DojoScreen() {
           stamina: rpg.stamina,
           maxStamina: rpg.maxStamina,
         });
+        setFavoriteIds(favs);
       });
       return () => {
         active = false;
       };
     }, [])
+  );
+
+  const favoriteModules = React.useMemo(
+    () =>
+      favoriteIds
+        .map((id) => ALL_NINJA_MODULES.find((m) => m.id === id))
+        .filter((m): m is NonNullable<typeof m> => Boolean(m)),
+    [favoriteIds]
   );
 
   // Android hardware back & edge swipe back from Dojo root ALWAYS returns to Ghost Launcher
@@ -113,6 +134,29 @@ export default function DojoScreen() {
     return `${m}:${s < 10 ? '0' : ''}${s}`;
   };
 
+  const handleQuickFocus = async (minutes: number, label: string, strictMode = false) => {
+    const pkgs = settings.androidBlockedPackages;
+    if (Platform.OS === 'android' && pkgs.length > 0) {
+      await blockerEngine.startFocusSessionLock({
+        sessionName: label,
+        endsAtMs: Date.now() + minutes * 60_000,
+        strictMode,
+        packages: pkgs,
+      });
+    }
+    if (!isArmed) {
+      await toggleShield();
+    }
+    showToast({
+      title: `${label} Active`,
+      message: `${minutes}m focus shield engaged across ${pkgs.length} sealed apps.`,
+      type: 'shield',
+      icon: 'timer-sand',
+    });
+  };
+
+  const estimatedSavedMinutes = Math.max(0, (settings.totalInterceptsCount || 0) * 6);
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.scroll}>
@@ -157,6 +201,9 @@ export default function DojoScreen() {
 
         {/* Global RPG Top HUD: Avatar/Level/XP -> Profile, Coins -> Wallet, Stones -> Citadel, Swords -> Bosses */}
         <NinjaHudBar />
+
+        {/* Live 4-Permission Health Pill (hidden when all healthy) */}
+        <PermissionHealthBanner />
 
         {/* Temporary Unlock Active Banner */}
         {isUnlocked && (
@@ -228,6 +275,39 @@ export default function DojoScreen() {
               {isArmed ? 'Disarm Shield' : 'Engage Shield'}
             </Text>
           </TouchableOpacity>
+
+          {/* Today's Reclaimed Time & Intercepts Strip */}
+          <View style={styles.reclaimedStrip}>
+            <MaterialCommunityIcons name="clock-check-outline" size={14} color={NinjaPalette.emerald} />
+            <Text style={styles.reclaimedStripText}>
+              {settings.totalInterceptsCount} Urges Resisted · ~{estimatedSavedMinutes}m Reclaimed
+            </Text>
+          </View>
+
+          {/* 1-Tap Quick Focus Presets */}
+          <View style={styles.quickFocusRow}>
+            <TouchableOpacity
+              style={styles.quickFocusPill}
+              onPress={() => void handleQuickFocus(25, '25m Sprint', false)}
+            >
+              <MaterialCommunityIcons name="lightning-bolt" size={13} color={NinjaPalette.emerald} />
+              <Text style={styles.quickFocusPillText}>25m Sprint</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.quickFocusPill}
+              onPress={() => void handleQuickFocus(50, '50m Deep Focus', true)}
+            >
+              <MaterialCommunityIcons name="shield-lock" size={13} color={NinjaPalette.cyan} />
+              <Text style={styles.quickFocusPillText}>50m Deep</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.quickFocusPill}
+              onPress={() => router.push('/focus/curfew' as any)}
+            >
+              <MaterialCommunityIcons name="weather-night" size={13} color="#A78BFA" />
+              <Text style={styles.quickFocusPillText}>Sleep Shield</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Quick Config Cards */}
@@ -284,185 +364,84 @@ export default function DojoScreen() {
           <MaterialCommunityIcons name="chevron-right" size={20} color={NinjaPalette.textMuted} />
         </TouchableOpacity>
 
-        {/* Ninja Ecosystem Arsenal Grid */}
-        {/* Shinobi World Connected Strip */}
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Shinobi World</Text>
-        </View>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 8, marginBottom: 20 }}
-        >
-          {[
-            { label: 'Boss Battles', route: '/lifeos/villains', icon: 'sword-cross' as const },
-            { label: 'Ninja Citadel', route: '/lifeos/castle', icon: 'castle' as const },
-            { label: 'Dojo Forge', route: '/lifeos/forge', icon: 'anvil' as const },
-            { label: 'Shadow Clan', route: '/lifeos/friends', icon: 'account-group' as const },
-            { label: 'Shinobi Profile', route: '/lifeos/profile', icon: 'ninja' as const },
-            { label: 'Focus Wallet', route: '/lifeos/wallet', icon: 'cash-multiple' as const },
-          ].map((item) => (
-            <NinjaPressable
-              key={item.route}
-              onPress={() => router.push(item.route as any)}
+        {/* Customizable Dojo Favorites */}
+        <View style={[styles.sectionHeader, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}>
+          <Text style={styles.sectionTitle}>Your Dojo Favorites</Text>
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+            <TouchableOpacity
+              onPress={() => setCustomizeOpen(true)}
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 6,
-                backgroundColor: '#0E1523',
-                borderRadius: 12,
-                paddingHorizontal: 12,
-                paddingVertical: 9,
+                gap: 4,
+                backgroundColor: 'rgba(16, 185, 129, 0.14)',
                 borderWidth: 1,
-                borderColor: 'rgba(255, 255, 255, 0.08)',
+                borderColor: 'rgba(16, 185, 129, 0.4)',
+                paddingHorizontal: 10,
+                paddingVertical: 5,
+                borderRadius: 9,
               }}
             >
-              <MaterialCommunityIcons name={item.icon} size={15} color={NinjaPalette.emerald} />
-              <Text style={{ color: '#F8FAFC', fontSize: 12.5, fontWeight: '700' }}>
-                {item.label}
-              </Text>
-            </NinjaPressable>
-          ))}
-        </ScrollView>
-
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Ninja Arsenal & Modules</Text>
+              <Ionicons name="star" size={12} color="#10B981" />
+              <Text style={{ color: '#10B981', fontSize: 11.5, fontWeight: '800' }}>Customize</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => router.push('/(tabs)/lifeos' as any)}>
+              <Text style={{ color: '#60A5FA', fontSize: 11.5, fontWeight: '800' }}>All in LifeOS →</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         <View style={styles.arsenalGrid}>
-          {/* 1. Smart Mission Alarms */}
-          <TouchableOpacity
-            style={styles.arsenalCard}
-            onPress={() => router.push('/alarms' as any)}
-          >
-            <View style={[styles.cardIconBox, { backgroundColor: 'rgba(239, 68, 68, 0.15)' }]}>
-              <MaterialCommunityIcons name="alarm" size={24} color="#EF4444" />
-            </View>
-            <Text style={styles.cardLabel}>Smart Alarms</Text>
-            <Text style={styles.cardSub}>Math & Shake Missions</Text>
-          </TouchableOpacity>
-
-          {/* 2. Deep Work Pomodoro */}
-          <TouchableOpacity
-            style={styles.arsenalCard}
-            onPress={() => router.push('/focus/pomodoro' as any)}
-          >
-            <View style={[styles.cardIconBox, { backgroundColor: 'rgba(236, 72, 153, 0.15)' }]}>
-              <MaterialCommunityIcons name="timer-outline" size={24} color="#EC4899" />
-            </View>
-            <Text style={styles.cardLabel}>Deep Focus</Text>
-            <Text style={styles.cardSub}>Pomodoro & Detox</Text>
-          </TouchableOpacity>
-
-          {/* 3. Habit Matrix */}
-          <TouchableOpacity
-            style={styles.arsenalCard}
-            onPress={() => router.push('/habits' as any)}
-          >
-            <View style={[styles.cardIconBox, { backgroundColor: 'rgba(245, 158, 11, 0.15)' }]}>
-              <MaterialCommunityIcons name="fire" size={24} color="#F59E0B" />
-            </View>
-            <Text style={styles.cardLabel}>Habit Matrix</Text>
-            <Text style={styles.cardSub}>Streaks & Routines</Text>
-          </TouchableOpacity>
-
-          {/* 4. Cognitive Brain Arcade */}
-          <TouchableOpacity
-            style={styles.arsenalCard}
-            onPress={() => router.push('/dojo-games' as any)}
-          >
-            <View style={[styles.cardIconBox, { backgroundColor: 'rgba(96, 165, 250, 0.15)' }]}>
-              <MaterialCommunityIcons name="controller-classic-outline" size={24} color="#60A5FA" />
-            </View>
-            <Text style={styles.cardLabel}>Brain Arcade</Text>
-            <Text style={styles.cardSub}>Stroop & N-Back</Text>
-          </TouchableOpacity>
-
-          {/* 5. Smart Reminders */}
-          <TouchableOpacity
-            style={styles.arsenalCard}
-            onPress={() => router.push('/reminders' as any)}
-          >
-            <View style={[styles.cardIconBox, { backgroundColor: 'rgba(147, 51, 234, 0.15)' }]}>
-              <MaterialCommunityIcons name="bell-ring-outline" size={24} color="#A855F7" />
-            </View>
-            <Text style={styles.cardLabel}>Sentinels</Text>
-            <Text style={styles.cardSub}>Hydration & Breaks</Text>
-          </TouchableOpacity>
-
-          {/* 6. Ghost Launcher */}
-          <TouchableOpacity
-            style={styles.arsenalCard}
-            onPress={() => router.push('/focus/ghost-launcher' as any)}
-          >
-            <View style={[styles.cardIconBox, { backgroundColor: 'rgba(148, 163, 184, 0.15)' }]}>
-              <MaterialCommunityIcons name="ghost-outline" size={24} color="#94A3B8" />
-            </View>
-            <Text style={styles.cardLabel}>Ghost Mode</Text>
-            <Text style={styles.cardSub}>Zero-Distraction UI</Text>
-          </TouchableOpacity>
-
-          {/* 7. Notification Filter (minimalist phone Parity) */}
-          <TouchableOpacity
-            style={styles.arsenalCard}
-            onPress={() => router.push('/notifications' as any)}
-          >
-            <View style={[styles.cardIconBox, { backgroundColor: 'rgba(6, 182, 212, 0.15)' }]}>
-              <MaterialCommunityIcons name="bell-cancel-outline" size={24} color="#06B6D4" />
-            </View>
-            <Text style={styles.cardLabel}>Notif Filter</Text>
-            <Text style={styles.cardSub}>Staged Quiet Inbox</Text>
-          </TouchableOpacity>
-
-          {/* 8. Multiplayer Study Lounges (Regain Parity) */}
-          <TouchableOpacity
-            style={styles.arsenalCard}
-            onPress={() => router.push('/focus/study-rooms' as any)}
-          >
-            <View style={[styles.cardIconBox, { backgroundColor: 'rgba(239, 68, 68, 0.15)' }]}>
-              <MaterialCommunityIcons name="account-group-outline" size={24} color="#EF4444" />
-            </View>
-            <Text style={styles.cardLabel}>Study Lounges</Text>
-            <Text style={styles.cardSub}>JEE, NEET, UPSC Rooms</Text>
-          </TouchableOpacity>
-
-          {/* 9. Battle Arenas (Web Parity) */}
-          <TouchableOpacity
-            style={styles.arsenalCard}
-            onPress={() => router.push({ pathname: '/(tabs)/challenges', params: { tab: 'arenas' } } as any)}
-          >
-            <View style={[styles.cardIconBox, { backgroundColor: 'rgba(234, 88, 12, 0.15)' }]}>
-              <MaterialCommunityIcons name="sword-cross" size={24} color="#F97316" />
-            </View>
-            <Text style={styles.cardLabel}>Battle Arenas</Text>
-            <Text style={styles.cardSub}>Stakes & Challenges</Text>
-          </TouchableOpacity>
-
-          {/* 10. Safe Internet Guardian (CleanBrowsing DNS Shield) */}
-          <TouchableOpacity
-            style={styles.arsenalCard}
-            onPress={() => router.push('/guardian' as any)}
-          >
-            <View style={[styles.cardIconBox, { backgroundColor: 'rgba(0, 230, 153, 0.15)' }]}>
-              <MaterialCommunityIcons name="shield-check" size={24} color="#00E699" />
-            </View>
-            <Text style={styles.cardLabel}>Safe Internet</Text>
-            <Text style={styles.cardSub}>DNS Threat Firewall</Text>
-          </TouchableOpacity>
-
-          {/* 11. Family Safety */}
-          <TouchableOpacity
-            style={styles.arsenalCard}
-            onPress={() => router.push('/family' as any)}
-          >
-            <View style={[styles.cardIconBox, { backgroundColor: 'rgba(16, 185, 129, 0.15)' }]}>
-              <MaterialCommunityIcons name="shield-account-outline" size={24} color="#10B981" />
-            </View>
-            <Text style={styles.cardLabel}>Family Safety</Text>
-            <Text style={styles.cardSub}>Curfews & Supervision</Text>
-          </TouchableOpacity>
+          {favoriteModules.map((mod) => (
+            <TouchableOpacity
+              key={mod.id}
+              style={styles.arsenalCard}
+              onPress={() => router.push(mod.route as any)}
+            >
+              <View style={[styles.cardIconBox, { backgroundColor: `${mod.color}24` }]}>
+                <MaterialCommunityIcons name={mod.icon as any} size={24} color={mod.color} />
+              </View>
+              <Text style={styles.cardLabel} numberOfLines={1}>{mod.title}</Text>
+              <Text style={styles.cardSub} numberOfLines={1}>{mod.subtitle}</Text>
+            </TouchableOpacity>
+          ))}
         </View>
+
+        <NinjaPressable
+          onPress={() => router.push('/(tabs)/lifeos' as any)}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            backgroundColor: '#0E1523',
+            borderRadius: 14,
+            padding: 14,
+            marginTop: 12,
+            borderWidth: 1,
+            borderColor: 'rgba(96, 165, 250, 0.28)',
+          }}
+        >
+          <View>
+            <Text style={{ color: '#F8FAFC', fontSize: 13.5, fontWeight: '800' }}>
+              Explore All Modules in LifeOS
+            </Text>
+            <Text style={{ color: '#94A3B8', fontSize: 11.5, marginTop: 2 }}>
+              {ALL_NINJA_MODULES.length} tools available — pin only what you need to Dojo
+            </Text>
+          </View>
+          <MaterialCommunityIcons name="chevron-right" size={22} color="#60A5FA" />
+        </NinjaPressable>
       </ScrollView>
+
+      <CustomizeDojoModal
+        visible={customizeOpen}
+        favoriteIds={favoriteIds}
+        onChangeFavorites={(nextIds) => {
+          setFavoriteIds(nextIds);
+          void saveDojoFavorites(nextIds);
+        }}
+        onClose={() => setCustomizeOpen(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -631,6 +610,47 @@ const styles = StyleSheet.create({
   },
   toggleActionBtnTextDisarm: {
     color: NinjaPalette.danger,
+  },
+  reclaimedStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 14,
+    backgroundColor: 'rgba(16, 185, 129, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(16, 185, 129, 0.22)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  reclaimedStripText: {
+    color: NinjaPalette.emerald,
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  quickFocusRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 12,
+    width: '100%',
+  },
+  quickFocusPill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+    paddingVertical: 8,
+    paddingHorizontal: 6,
+    borderRadius: 11,
+  },
+  quickFocusPillText: {
+    color: NinjaPalette.textPrimary,
+    fontSize: 11,
+    fontWeight: '700',
   },
   sectionHeader: {
     marginBottom: 14,

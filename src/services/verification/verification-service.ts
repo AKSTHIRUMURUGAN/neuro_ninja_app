@@ -2,6 +2,7 @@ import { getDatabase, generateUuid } from '../database/database';
 import { VerifierRecord, VerificationRequestRecord, VerificationStatus } from '../habits/habit-types';
 import { walletService } from '../wallet/wallet-service';
 import { syncEngine } from '../sync/sync-engine';
+import { authService } from '../auth/auth-service';
 
 export async function getVerifiers(): Promise<VerifierRecord[]> {
   const db = await getDatabase();
@@ -159,17 +160,29 @@ export async function createVerificationRequest(input: {
 }
 
 export async function getVerificationRequests(
-  filterStatus?: 'all' | VerificationStatus
+  filterStatus?: 'all' | VerificationStatus,
+  direction?: 'all' | 'received' | 'sent'
 ): Promise<VerificationRequestRecord[]> {
   const db = await getDatabase();
-  let query = 'SELECT * FROM verification_requests';
+  const currentUser = await authService.getCurrentUser().catch(() => null);
+  const myId = currentUser?.id || null;
+  const myEmail = currentUser?.email?.toLowerCase() || null;
+
+  let query = `
+    SELECT vr.*,
+      t.title AS task_title,
+      h.title AS habit_title
+    FROM verification_requests vr
+    LEFT JOIN tasks t ON vr.task_id = t.task_id
+    LEFT JOIN habits_v2 h ON vr.habit_id = h.habit_id
+  `;
   const params: string[] = [];
 
   if (filterStatus && filterStatus !== 'all') {
-    query += ' WHERE status = ?';
+    query += ' WHERE vr.status = ?';
     params.push(filterStatus);
   }
-  query += ' ORDER BY created_at DESC';
+  query += ' ORDER BY vr.created_at DESC';
 
   const rows = await db.getAllAsync<{
     id: string;
@@ -187,25 +200,42 @@ export async function getVerificationRequests(
     created_at: string;
     responded_at: string | null;
     sync_status: string | null;
+    task_title: string | null;
+    habit_title: string | null;
   }>(query, ...params);
 
-  return rows.map((r) => ({
-    id: r.id,
-    taskId: r.task_id,
-    habitId: r.habit_id,
-    date: r.date,
-    userId: r.user_id,
-    verifierId: r.verifier_id,
-    verifierEmail: r.verifier_email,
-    type: (r.type as 'habit' | 'task') || 'habit',
-    status: (r.status as VerificationStatus) || 'pending',
-    notes: r.notes,
-    proofUrl: r.proof_url,
-    verifierNotes: r.verifier_notes,
-    createdAt: r.created_at,
-    respondedAt: r.responded_at,
-    syncStatus: (r.sync_status as 'synced' | 'pending') || 'synced',
-  }));
+  const mapped: VerificationRequestRecord[] = rows.map((r) => {
+    const isReceived =
+      Boolean(
+        (myId && r.verifier_id === myId) ||
+          (myEmail && r.verifier_email && r.verifier_email.toLowerCase() === myEmail)
+      ) && r.user_id !== 'local_user';
+
+    return {
+      id: r.id,
+      taskId: r.task_id,
+      habitId: r.habit_id,
+      date: r.date,
+      userId: r.user_id,
+      verifierId: r.verifier_id,
+      verifierEmail: r.verifier_email,
+      type: (r.type as 'habit' | 'task') || 'habit',
+      status: (r.status as VerificationStatus) || 'pending',
+      notes: r.notes,
+      proofUrl: r.proof_url,
+      verifierNotes: r.verifier_notes,
+      createdAt: r.created_at,
+      respondedAt: r.responded_at,
+      syncStatus: (r.sync_status as 'synced' | 'pending') || 'synced',
+      itemTitle: r.task_title || r.habit_title || null,
+      direction: isReceived ? 'received' : 'sent',
+    };
+  });
+
+  if (direction && direction !== 'all') {
+    return mapped.filter((r) => r.direction === direction);
+  }
+  return mapped;
 }
 
 export async function respondToVerificationRequest(
@@ -222,7 +252,12 @@ export async function respondToVerificationRequest(
       task_id: string | null;
       habit_id: string | null;
       date: string | null;
-    }>('SELECT task_id, habit_id, date FROM verification_requests WHERE id = ?', id);
+      status: string;
+    }>('SELECT task_id, habit_id, date, status FROM verification_requests WHERE id = ?', id);
+
+    if (!req || req.status === nextStatus) {
+      return;
+    }
 
     await db.runAsync(
       `UPDATE verification_requests

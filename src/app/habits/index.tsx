@@ -148,7 +148,7 @@ export default function HabitsScreen() {
         getHabits(),
         getWeeklyHabitReview(),
         getAlarms(),
-        getVerificationRequests('pending'),
+        getVerificationRequests('pending', 'received'),
         getAllHabitCompletionsMap(),
       ]);
       setHabits(list);

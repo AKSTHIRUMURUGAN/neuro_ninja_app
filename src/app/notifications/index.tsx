@@ -18,18 +18,25 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
+import * as Clipboard from 'expo-clipboard';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
 import { launchApplication } from '../../services/launcher/launcher-service';
 import { sanitizeDopamineAlert } from '../../services/notifications/notification-firewall';
+import { financeIngestionEngine } from '../../services/finance/finance-ingestion-engine';
 import { AppIcon } from '../../components/ui/app-icon';
 import { useNinjaBack } from '../../hooks/use-ninja-back';
 import { telemetry } from '../../services/telemetry/telemetry-service';
 import {
+  buildTodayNotificationAnalysis,
+  classifyVaultNotification,
+  extractOtpCode,
   groupNotificationsByApp,
   deduplicateNotifications,
+  isFinancialNotification,
   paginateList,
   AppNotificationGroup,
+  type VaultNotificationCategory,
 } from '../../services/notifications/notification-grouper';
 import { AppNotificationGroupCard } from '../../components/notifications/app-notification-group-card';
 import type { SuppressedNotification, AndroidBlockableApp } from 'expo-app-blocker';
@@ -58,6 +65,8 @@ export default function NotificationIntelligenceScreen() {
   const [notifications, setNotifications] = useState<SuppressedNotification[]>([]);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [selectedAppFilter, setSelectedAppFilter] = useState<string>('ALL');
+  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<'all' | VaultNotificationCategory>('all');
+  const [analysisExpanded, setAnalysisExpanded] = useState<boolean>(true);
   const [searchQuery, setSearchQuery] = useState<string>('');
 
   // VIP Whitelist State
@@ -99,6 +108,7 @@ export default function NotificationIntelligenceScreen() {
       setFilterEnabled(isFiltering);
       setSuppressAllNonVip(isAllNonVip);
       setVipPackages(vips || []);
+      void financeIngestionEngine.syncNativeFinanceNotifications().catch(() => {});
     } catch (e) {
       console.warn('[NotificationVault] Failed to load native data:', e);
     } finally {
@@ -243,6 +253,56 @@ export default function NotificationIntelligenceScreen() {
     blockerEngine.setVipPackages(updated);
   };
 
+  const handleCopyOtp = async (otp: string) => {
+    await Clipboard.setStringAsync(otp);
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    showToast({
+      title: `Copied OTP ${otp}`,
+      message: 'Ready to paste.',
+      type: 'success',
+      icon: 'content-copy',
+    });
+  };
+
+  const handleAddToFinance = async (n: SuppressedNotification) => {
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const outcome = await financeIngestionEngine.ingestNotificationEntry({
+      packageName: n.packageName,
+      title: n.title,
+      text: n.body,
+      timestampMs: n.postTime,
+    });
+    if (outcome === 'auto_posted') {
+      showToast({
+        title: 'Added to NeuroFinance',
+        message: 'Transaction auto-posted to your ledger.',
+        type: 'success',
+        icon: 'cash-check',
+      });
+    } else if (outcome === 'pending_review') {
+      showToast({
+        title: 'Queued in Auto-Capture Inbox',
+        message: 'Open NeuroFinance to confirm category.',
+        type: 'success',
+        icon: 'inbox-arrow-down',
+      });
+    } else if (outcome === 'duplicate' || outcome === 'merged') {
+      showToast({
+        title: 'Already Synced',
+        message: 'This payment was already captured in NeuroFinance.',
+        type: 'info',
+        icon: 'check-all',
+      });
+    } else {
+      showToast({
+        title: 'No Amount Detected',
+        message: 'Could not extract an explicit currency amount from this alert.',
+        type: 'warning',
+        icon: 'alert-circle-outline',
+      });
+    }
+  };
+
   const toggleGroupExpand = (pkg: string) => {
     setExpandedPackages((prev) => {
       const next = new Set(prev);
@@ -266,10 +326,18 @@ export default function NotificationIntelligenceScreen() {
     return Array.from(map.entries()).map(([pkg, name]) => ({ pkg, name }));
   }, [notifications]);
 
+  // Today's AI & Smart Analysis
+  const todayAnalysis = useMemo(() => {
+    return buildTodayNotificationAnalysis(notifications, selectedAppFilter);
+  }, [notifications, selectedAppFilter]);
+
   // Filtered notifications
   const filteredNotifications = useMemo(() => {
     return notifications.filter((n) => {
       if (selectedAppFilter !== 'ALL' && n.packageName !== selectedAppFilter) {
+        return false;
+      }
+      if (selectedCategoryFilter !== 'all' && classifyVaultNotification(n) !== selectedCategoryFilter) {
         return false;
       }
       if (searchQuery.trim()) {
@@ -281,7 +349,7 @@ export default function NotificationIntelligenceScreen() {
       }
       return true;
     });
-  }, [notifications, selectedAppFilter, searchQuery]);
+  }, [notifications, selectedAppFilter, selectedCategoryFilter, searchQuery]);
 
   // Grouped by App list
   const groupedList = useMemo(() => {
@@ -500,8 +568,89 @@ export default function NotificationIntelligenceScreen() {
           <Text style={styles.digestBody}>
             {notifications.length === 0
               ? 'Zero notification chimes or buzzes have interrupted you today. Blocked apps are silenced in the background.'
-              : 'Notifications are summarized into a single quiet NeuroNinja notification in your status bar instead of 20+ dopamine pings.'}
+              : 'Notifications are summarized into a single quiet NeuroNinja notification in your status bar instead of 20+ dopamine pings. Normal Messages/SMS & OTPs stay protected by default.'}
           </Text>
+        </View>
+
+        {/* Today Intelligence & Gmail / Finance Digest */}
+        <View style={styles.analysisCard}>
+          <TouchableOpacity
+            style={styles.analysisHeader}
+            onPress={() => setAnalysisExpanded((v) => !v)}
+            activeOpacity={0.8}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+              <Ionicons name="analytics-outline" size={18} color="#38BDF8" />
+              <Text style={styles.analysisTitle}>Analyze Today ({todayAnalysis.totalToday})</Text>
+            </View>
+            <Ionicons
+              name={analysisExpanded ? 'chevron-up' : 'chevron-down'}
+              size={18}
+              color="#94A3B8"
+            />
+          </TouchableOpacity>
+          {analysisExpanded && (
+            <View style={styles.analysisBody}>
+              <Text style={styles.analysisHeadline}>{todayAnalysis.digestHeadline}</Text>
+
+              {todayAnalysis.importantGmailAlerts.length > 0 && (
+                <View style={styles.analysisSection}>
+                  <Text style={styles.analysisSubLabel}>📧 IMPORTANT GMAIL & WORK ALERTS</Text>
+                  {todayAnalysis.importantGmailAlerts.map((item) => (
+                    <Text key={item.id} style={styles.analysisBullet} numberOfLines={2}>
+                      • <Text style={{ fontWeight: '800', color: '#F8FAFC' }}>{item.title}</Text>
+                      {item.body ? ` — ${item.body}` : ''}
+                    </Text>
+                  ))}
+                </View>
+              )}
+
+              {todayAnalysis.detectedPayments.length > 0 && (
+                <View style={styles.analysisSection}>
+                  <Text style={[styles.analysisSubLabel, { color: '#10B981' }]}>
+                    💰 PAYMENTS & BANK ALERTS ({todayAnalysis.financeCount})
+                  </Text>
+                  {todayAnalysis.detectedPayments.slice(0, 3).map((item) => (
+                    <View key={item.id} style={styles.paymentMiniRow}>
+                      <Text style={[styles.analysisBullet, { flex: 1 }]} numberOfLines={1}>
+                        • {item.title} {item.body ? `— ${item.body}` : ''}
+                      </Text>
+                      <TouchableOpacity
+                        style={styles.miniFinanceBtn}
+                        onPress={() => void handleAddToFinance(item)}
+                      >
+                        <Text style={styles.miniFinanceBtnText}>+ Finance</Text>
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+                </View>
+              )}
+
+              {todayAnalysis.perAppSummary.length > 0 && (
+                <View style={styles.analysisSection}>
+                  <Text style={[styles.analysisSubLabel, { color: '#818CF8' }]}>
+                    📱 TOP APPS TODAY
+                  </Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                    {todayAnalysis.perAppSummary.map((app) => (
+                      <TouchableOpacity
+                        key={app.packageName}
+                        style={styles.appSummaryChip}
+                        onPress={() => {
+                          setSelectedAppFilter(app.packageName);
+                          setPage(1);
+                        }}
+                      >
+                        <Text style={styles.appSummaryChipText}>
+                          {app.appName}: {app.count}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </View>
+              )}
+            </View>
+          )}
         </View>
 
         {/* View Mode Switcher: Grouped vs Stream */}
@@ -584,27 +733,58 @@ export default function NotificationIntelligenceScreen() {
           </ScrollView>
         )}
 
-        {/* Search Bar */}
-        {notifications.length > 3 && (
-          <View style={styles.searchBox}>
-            <Ionicons name="search" size={18} color="#64748B" />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search held notifications..."
-              placeholderTextColor="#64748B"
-              value={searchQuery}
-              onChangeText={(text) => {
-                setSearchQuery(text);
-                setPage(1);
-              }}
-            />
-            {searchQuery.length > 0 && (
-              <TouchableOpacity onPress={() => setSearchQuery('')}>
-                <Ionicons name="close-circle" size={18} color="#64748B" />
+        {/* Smart Category Filter Pills */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.pillScroll}
+          contentContainerStyle={styles.pillContainer}
+        >
+          {(
+            [
+              { id: 'all', label: 'All Categories' },
+              { id: 'finance', label: '💰 Finance' },
+              { id: 'gmail_work', label: '📧 Gmail & Work' },
+              { id: 'otp_urgent', label: '🔐 OTP & Urgent' },
+              { id: 'messages', label: '💬 Messages' },
+              { id: 'social_promo', label: '📢 Social & Promo' },
+            ] as { id: 'all' | VaultNotificationCategory; label: string }[]
+          ).map((cat) => {
+            const active = selectedCategoryFilter === cat.id;
+            return (
+              <TouchableOpacity
+                key={cat.id}
+                style={[styles.pill, active && styles.pillActive]}
+                onPress={() => {
+                  setSelectedCategoryFilter(cat.id);
+                  setPage(1);
+                }}
+              >
+                <Text style={[styles.pillText, active && styles.pillTextActive]}>{cat.label}</Text>
               </TouchableOpacity>
-            )}
-          </View>
-        )}
+            );
+          })}
+        </ScrollView>
+
+        {/* Search Bar (Always Available) */}
+        <View style={styles.searchBox}>
+          <Ionicons name="search" size={18} color="#64748B" />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search app, sender, Gmail alert, payment, or OTP..."
+            placeholderTextColor="#64748B"
+            value={searchQuery}
+            onChangeText={(text) => {
+              setSearchQuery(text);
+              setPage(1);
+            }}
+          />
+          {searchQuery.length > 0 && (
+            <TouchableOpacity onPress={() => setSearchQuery('')}>
+              <Ionicons name="close-circle" size={18} color="#64748B" />
+            </TouchableOpacity>
+          )}
+        </View>
 
         {/* Notifications Section */}
         <View style={styles.inboxSection}>
@@ -652,6 +832,8 @@ export default function NotificationIntelligenceScreen() {
                   onDismissAllFromApp={handleDismissAllFromApp}
                   onLaunchApp={handleLaunchApp}
                   onWhitelistVip={handleQuickWhitelist}
+                  onAddToFinance={(n) => void handleAddToFinance(n)}
+                  onCopyOtp={(otp) => void handleCopyOtp(otp)}
                   isVip={vipPackages.includes(group.packageName)}
                   dopamineObfuscation={dopamineObfuscation}
                 />
@@ -694,6 +876,30 @@ export default function NotificationIntelligenceScreen() {
 
                       {/* Quick Action Row */}
                       <View style={styles.notifActions}>
+                        {isFinancialNotification(n) && (
+                          <TouchableOpacity
+                            style={styles.openAppBtn}
+                            onPress={() => void handleAddToFinance(n)}
+                          >
+                            <MaterialCommunityIcons name="cash-plus" size={14} color="#10B981" />
+                            <Text style={styles.openAppText}>+ Finance</Text>
+                          </TouchableOpacity>
+                        )}
+                        {(() => {
+                          const otp = extractOtpCode(`${n.title || ''} ${n.body || ''}`);
+                          if (!otp) return null;
+                          return (
+                            <TouchableOpacity
+                              style={styles.whitelistBtn}
+                              onPress={() => void handleCopyOtp(otp)}
+                            >
+                              <MaterialCommunityIcons name="content-copy" size={14} color="#38BDF8" />
+                              <Text style={[styles.whitelistText, { color: '#38BDF8' }]}>
+                                OTP {otp}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })()}
                         <TouchableOpacity
                           style={styles.openAppBtn}
                           onPress={() => handleLaunchApp(n.packageName)}
@@ -1416,4 +1622,43 @@ const styles = StyleSheet.create({
     color: '#64748B',
     marginTop: 2,
   },
+  analysisCard: {
+    backgroundColor: '#0F1829',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(56, 189, 248, 0.28)',
+    marginBottom: 14,
+    overflow: 'hidden',
+  },
+  analysisHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    backgroundColor: 'rgba(56, 189, 248, 0.08)',
+  },
+  analysisTitle: { fontSize: 14, fontWeight: '900', color: '#F8FAFC' },
+  analysisBody: { padding: 14, gap: 10 },
+  analysisHeadline: { fontSize: 12.5, color: '#CBD5E1', lineHeight: 18 },
+  analysisSection: { gap: 5, paddingTop: 4, borderTopWidth: 1, borderTopColor: '#1E293B' },
+  analysisSubLabel: { fontSize: 10, fontWeight: '800', color: '#38BDF8', letterSpacing: 1 },
+  analysisBullet: { fontSize: 11.5, color: '#94A3B8', lineHeight: 17 },
+  paymentMiniRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  miniFinanceBtn: {
+    backgroundColor: 'rgba(16, 185, 129, 0.16)',
+    borderWidth: 1,
+    borderColor: '#10B981',
+    borderRadius: 7,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  miniFinanceBtnText: { fontSize: 10.5, fontWeight: '800', color: '#10B981' },
+  appSummaryChip: {
+    backgroundColor: '#1E293B',
+    borderRadius: 8,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+  },
+  appSummaryChipText: { fontSize: 11, fontWeight: '700', color: '#E2E8F0' },
 });

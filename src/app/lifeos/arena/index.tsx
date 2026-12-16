@@ -238,13 +238,24 @@ export default function ArenaIndexScreen() {
           if (params.seed) q.set('seed', String(params.seed));
           if (params.botTier) q.set('botTier', params.botTier);
           if (params.lanOffer) q.set('roomCode', params.lanOffer.roomCode);
+          if (params.p1Name) q.set('p1Name', params.p1Name);
+          if (params.p2Name) q.set('p2Name', params.p2Name);
           router.push(`/lifeos/arena/${params.slug}?${q.toString()}` as any);
         }}
         onCreateOnlineRoom={(slug) => {
           void (async () => {
-            setRoomGameSlug(slug);
-            setActiveRoom(await arenaMultiplayerService.createRoom(slug));
-            setRoomModalOpen(true);
+            const room = await arenaMultiplayerService.createRoom(slug);
+            router.push(
+              `/lifeos/arena/${room.gameSlug}?mode=room&roomId=${encodeURIComponent(room.roomId)}&roomCode=${encodeURIComponent(room.roomCode)}&seed=${room.seed}` as any
+            );
+          })();
+        }}
+        onJoinOnlineRoom={(code, fallbackSlug) => {
+          void (async () => {
+            const room = await arenaMultiplayerService.joinRoom(code, fallbackSlug);
+            router.push(
+              `/lifeos/arena/${room.gameSlug}?mode=room&roomId=${encodeURIComponent(room.roomId)}&roomCode=${encodeURIComponent(room.roomCode)}&seed=${room.seed}` as any
+            );
           })();
         }}
       />

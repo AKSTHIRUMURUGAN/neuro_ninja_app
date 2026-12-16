@@ -1,6 +1,7 @@
 package expo.modules.appblocker
 
 import android.animation.ValueAnimator
+import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -10,6 +11,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -62,6 +64,7 @@ class FloatingHudManager(private val context: Context) {
   private var mascotIconText: TextView? = null
   private var timerText: TextView? = null
   private var scrollsText: TextView? = null
+  private var scrollDivider: View? = null
   private var brainStateText: TextView? = null
   private var remainingText: TextView? = null
   private var pillBackground: GradientDrawable? = null
@@ -81,14 +84,17 @@ class FloatingHudManager(private val context: Context) {
   private var currentAppName: String = ""
   private var sessionSeconds: Int = 0
   private var scrollCount: Int = 0
-  private var hadActivePass: Boolean = false
+  private var activePassPackage: String? = null
   private var todayReelsCount: Int = 0
   private var isExpanded: Boolean = false
   private var isBreathing: Boolean = false
 
-  // Monotonic session tracking across transient window transitions
+  // Active foreground session tracking (never counts away/screen-off time)
   private var activeSessionPackage: String? = null
-  private var sessionStartTimeMs: Long = 0L
+  private var pausedPackage: String? = null
+  private var pausedAtMs: Long = 0L
+  private var pausedSessionSeconds: Int = 0
+  private var pausedScrollCount: Int = 0
   private var lastMonitoredActiveMs: Long = 0L
 
   // Draggable state
@@ -111,6 +117,12 @@ class FloatingHudManager(private val context: Context) {
   }
 
   fun isShowing(): Boolean = rootView != null
+
+  fun refreshFromPrefs() {
+    if (rootView != null) {
+      handler.post { updateDisplay() }
+    }
+  }
 
   private fun isOurAppForeground(): Boolean = AppForegroundTracker.isMainActivityResumed
 
@@ -139,17 +151,19 @@ class FloatingHudManager(private val context: Context) {
     }
 
     val now = SystemClock.elapsedRealtime()
-    val isSameSession = (activeSessionPackage == packageName) &&
-      (now - lastMonitoredActiveMs < 60_000L) &&
-      (sessionStartTimeMs > 0L)
+    val isSameActive = (activeSessionPackage == packageName && rootView != null)
+    val isRecentResume = (pausedPackage == packageName && (now - pausedAtMs) < 15_000L)
 
-    if (!isSameSession) {
+    if (!isSameActive) {
       activeSessionPackage = packageName
-      sessionStartTimeMs = now
-      sessionSeconds = 0
-      scrollCount = 0
-    } else {
-      sessionSeconds = ((now - sessionStartTimeMs) / 1000L).toInt()
+      if (isRecentResume) {
+        sessionSeconds = pausedSessionSeconds
+        scrollCount = pausedScrollCount
+      } else {
+        sessionSeconds = 0
+        scrollCount = 0
+      }
+      pausedPackage = null
     }
     lastMonitoredActiveMs = now
 
@@ -157,6 +171,9 @@ class FloatingHudManager(private val context: Context) {
       if (currentPackage != packageName) {
         currentPackage = packageName
         currentAppName = resolveAppName(packageName)
+        activePassPackage = null
+        sessionSeconds = 0
+        scrollCount = 0
       }
       todayReelsCount = AppBlockerPrefs.getTodayReelsCount(context)
       if (!isTicking) {
@@ -192,6 +209,12 @@ class FloatingHudManager(private val context: Context) {
     isTicking = false
     handler.removeCallbacks(tickRunnable)
     lastMonitoredActiveMs = SystemClock.elapsedRealtime()
+    if (currentPackage != null) {
+      pausedPackage = currentPackage
+      pausedAtMs = lastMonitoredActiveMs
+      pausedSessionSeconds = sessionSeconds
+      pausedScrollCount = scrollCount
+    }
     val view = rootView ?: return
     try {
       windowManager.removeView(view)
@@ -203,14 +226,19 @@ class FloatingHudManager(private val context: Context) {
     pillLayout = null
     cardLayout = null
     currentPackage = null
+    activePassPackage = null
   }
 
   fun resetSession(packageName: String? = null) {
     if (packageName == null || packageName == activeSessionPackage) {
       activeSessionPackage = null
-      sessionStartTimeMs = 0L
+      pausedPackage = null
+      pausedAtMs = 0L
+      pausedSessionSeconds = 0
+      pausedScrollCount = 0
       sessionSeconds = 0
       scrollCount = 0
+      activePassPackage = null
       autoShieldTriggeredThisSession = false
       if (!AppBlockerPrefs.isAllAppChildShieldEnabled(context)) {
         EyeProtectionOverlayManager.hide(context)
@@ -266,27 +294,39 @@ class FloatingHudManager(private val context: Context) {
     }
   }
 
+  private fun isDeviceInteractiveAndUnlocked(): Boolean {
+    val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+    if (pm != null && !pm.isInteractive) return false
+    val km = context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+    if (km != null && km.isKeyguardLocked) return false
+    return true
+  }
+
   private fun onSecondTick() {
-    if (isOurAppForeground()) {
+    if (isOurAppForeground() || !isDeviceInteractiveAndUnlocked()) {
       hide()
       return
     }
-    if (AppBlockerService.instance == null) {
-      val activeWinPkg = try {
-        NinjaAccessibilityService.activeInstance?.rootInActiveWindow?.packageName?.toString()
-      } catch (_: Exception) {
-        null
-      }
-      if (activeWinPkg != null && activeWinPkg != currentPackage && activeWinPkg != "com.android.systemui" && activeWinPkg != "android") {
-        if (PaymentAppSecurityController.isBankingApp(activeWinPkg)) {
-          PaymentAppSecurityController.onBankingAppForeground(context, activeWinPkg)
-        }
-        val prevPkg = currentPackage
-        hide()
-        resetSession(prevPkg)
-        return
-      }
+    val activeWinPkg = try {
+      NinjaAccessibilityService.activeInstance?.rootInActiveWindow?.packageName?.toString()
+    } catch (_: Exception) {
+      null
     }
+    val serviceFg = AppBlockerService.instance?.getLastDetectedForeground()
+    val detectedFg = activeWinPkg ?: serviceFg
+    if (
+      detectedFg != null &&
+      detectedFg != currentPackage &&
+      detectedFg != "com.android.systemui" &&
+      detectedFg != "android"
+    ) {
+      if (PaymentAppSecurityController.isBankingApp(detectedFg)) {
+        PaymentAppSecurityController.onBankingAppForeground(context, detectedFg)
+      }
+      hide()
+      return
+    }
+
     val now = SystemClock.elapsedRealtime()
     lastMonitoredActiveMs = now
     val pkg = currentPackage ?: ""
@@ -296,12 +336,7 @@ class FloatingHudManager(private val context: Context) {
         AppBlockerPrefs.consumeInAppMs(context, pkg, 1000L)
       }
     }
-    if (sessionStartTimeMs > 0L) {
-      sessionSeconds = ((now - sessionStartTimeMs) / 1000L).toInt()
-    } else {
-      sessionStartTimeMs = now
-      sessionSeconds = 0
-    }
+    sessionSeconds += 1
     todayReelsCount = AppBlockerPrefs.getTodayReelsCount(context)
     updateDisplay()
   }
@@ -341,16 +376,26 @@ class FloatingHudManager(private val context: Context) {
     }
   }
 
+  private fun formatDuration(totalSeconds: Int): String {
+    val safe = totalSeconds.coerceAtLeast(0)
+    val h = safe / 3600
+    val m = (safe % 3600) / 60
+    val s = safe % 60
+    return if (h > 0) {
+      String.format("%d:%02d:%02d", h, m, s)
+    } else {
+      String.format("%02d:%02d", m, s)
+    }
+  }
+
   private fun updateDisplay() {
     val pkg = currentPackage ?: ""
     val remainingSec = if (pkg.isNotBlank()) AppBlockerPrefs.getRemainingUnlockSeconds(context, pkg) else 0L
 
     val timerStr: String
     if (remainingSec > 0) {
-      hadActivePass = true
-      val rm = remainingSec / 60
-      val rs = remainingSec % 60
-      timerStr = String.format("%02d:%02d", rm, rs)
+      activePassPackage = pkg
+      timerStr = formatDuration(remainingSec.toInt())
       timerText?.text = timerStr
       val timerColor = when {
         remainingSec < 30 -> Color.parseColor("#EF4444")
@@ -358,10 +403,11 @@ class FloatingHudManager(private val context: Context) {
         else -> Color.parseColor("#00E699")
       }
       timerText?.setTextColor(timerColor)
-      remainingText?.text = "⏳ ${rm}m left"
+      val rm = remainingSec / 60
+      remainingText?.text = if (rm >= 60) "⏳ ${rm / 60}h ${rm % 60}m left" else "⏳ ${rm}m left"
     } else {
-      if (hadActivePass && pkg.isNotBlank()) {
-        hadActivePass = false
+      if (activePassPackage == pkg && pkg.isNotBlank()) {
+        activePassPackage = null
         handler.post {
           try {
             Toast.makeText(context, "⏳ Time's Up! Focus pass has expired.", Toast.LENGTH_LONG).show()
@@ -371,9 +417,7 @@ class FloatingHudManager(private val context: Context) {
         AppBlockerService.instance?.enforceBlock(pkg, BlockReason.EXPIRED)
         return
       }
-      val m = sessionSeconds / 60
-      val s = sessionSeconds % 60
-      timerStr = String.format("%02d:%02d", m, s)
+      timerStr = formatDuration(sessionSeconds)
       timerText?.text = timerStr
       timerText?.setTextColor(Color.WHITE)
       remainingText?.text = if (AppBlockerPrefs.getActiveDareStatus(context) == "ACTIVE") "⚡ Dare Active" else "⚡ Guardian"
@@ -386,67 +430,76 @@ class FloatingHudManager(private val context: Context) {
     val dareTarget = AppBlockerPrefs.getActiveDareTarget(context)
     var dareOverrideColor: Int? = null
 
+    val showScrolls = AppBlockerPrefs.isHudShowScrollCounterEnabled(context)
     if (isDareActive && dareStake > 0) {
+      scrollDivider?.visibility = View.VISIBLE
+      scrollsText?.visibility = View.VISIBLE
       if (todayReelsCount > dareTarget) {
-        mascotIconText?.text = "💀"
-        scrollsText?.text = "💥 ₹$dareStake FORFEIT!"
+        mascotIconText?.text = "!"
+        scrollsText?.text = "₹$dareStake FORFEIT"
         scrollsText?.setTextColor(Color.parseColor("#EF4444"))
         dareOverrideColor = Color.parseColor("#EF4444")
       } else {
         val remaining = dareTarget - todayReelsCount
-        mascotIconText?.text = if (remaining <= 2) "🚨" else "⚡"
-        scrollsText?.text = "₹$dareStake AT RISK ($todayReelsCount/$dareTarget)"
+        mascotIconText?.text = if (remaining <= 2) "!" else "•"
+        scrollsText?.text = "₹$dareStake ($todayReelsCount/$dareTarget)"
         val color = if (remaining <= 2) Color.parseColor("#EF4444") else Color.parseColor("#F59E0B")
         scrollsText?.setTextColor(color)
         dareOverrideColor = color
       }
+    } else if (!showScrolls) {
+      scrollDivider?.visibility = View.GONE
+      scrollsText?.visibility = View.GONE
     } else {
-      // Displays today's reels/shorts with flame icon & dynamic platform badge
+      scrollDivider?.visibility = View.VISIBLE
+      scrollsText?.visibility = View.VISIBLE
       if (!isAccessibilityEnabled()) {
-        mascotIconText?.text = "⚠️"
-        scrollsText?.text = "A11y Off"
+        mascotIconText?.text = "•"
+        scrollsText?.text = "Shield Off"
         scrollsText?.setTextColor(Color.parseColor("#F59E0B"))
       } else {
-        scrollsText?.text = "🔥 $platformCount $unitLabel"
-        scrollsText?.setTextColor(Color.parseColor("#94A3B8"))
+        val dailyCap = AppBlockerPrefs.getReelDailyBudget(context)
+        scrollsText?.text = if (dailyCap > 0) "$todayReelsCount/$dailyCap" else "$platformCount $unitLabel"
+        scrollsText?.setTextColor(Color.parseColor("#CBD5E1"))
       }
     }
 
     // Brain State % Calculation (BrainPal Parity)
     val brainScore = AppBlockerPrefs.getBrainStateScore(context)
-    brainStateText?.text = "🧠 ${brainScore}%"
+    brainStateText?.text = "${brainScore}%"
 
     // Threat level & Mascot coloring (Doomy Parity)
     val (mascot, borderColor, quote) = when {
       isDareActive && todayReelsCount > dareTarget -> Triple(
-        "💀",
+        "!",
         Color.parseColor("#EF4444"),
-        "Kage: DARE BREACHED! ₹$dareStake forfeited. Reclaim your discipline."
+        "DARE BREACHED: ₹$dareStake forfeited. Reclaim your discipline."
       )
       scrollCount >= 40 || todayReelsCount >= 50 -> Triple(
-        "💀",
+        "!",
         Color.parseColor("#EF4444"), // Crimson Critical
-        "Dopamine Shield Fractured! Terminal Brainrot hazard."
+        "High scroll load detected. Pause for 10s breath."
       )
       scrollCount >= 20 || todayReelsCount >= 30 -> Triple(
-        "⚔️",
+        "•",
         Color.parseColor("#F43F5E"), // Coral Boss Attack
-        "The Dopamine Boss is draining your Dojo health! Retreat."
+        "Dopamine spike detected. Consider locking for now."
       )
       scrollCount >= 10 || todayReelsCount >= 15 -> Triple(
-        "⚠️",
+        "•",
         Color.parseColor("#F59E0B"), // Amber Alert
-        "Kage: Dopamine whispers sweet lies. Beware the reel trap."
+        "Approaching your mindful scroll threshold."
       )
       else -> Triple(
-        "🥋",
+        "•",
         Color.parseColor("#00E699"), // Emerald Calm
-        "Kage: Mind is calm. Stay intentional."
+        "Mind is calm. Stay intentional."
       )
     }
 
     if (!isDareActive) {
       mascotIconText?.text = mascot
+      mascotIconText?.setTextColor(borderColor)
     }
     val finalBorderColor = dareOverrideColor ?: borderColor
     pillBackground?.setStroke(dp(1.8f), finalBorderColor)
@@ -547,7 +600,9 @@ class FloatingHudManager(private val context: Context) {
       addView(tView)
 
       // Divider dot
-      addView(createDotDivider())
+      val div1 = createDotDivider()
+      scrollDivider = div1
+      addView(div1)
 
       // Reels Counter (🔥 0 Reels)
       val sView = TextView(context).apply {

@@ -1,7 +1,10 @@
+import { NativeModules, Platform } from 'react-native';
 import { getDatabase, generateUuid } from '../database/database';
 import { saveTransactionV2 } from './finance-service';
 import type { CaptureSource, MajorCategoryGroup, PaymentMethod, TransactionType } from './finance-types';
 import type { ParsedTransactionCandidate } from './parsers/parser-types';
+import { parseSmsOrNotification } from './parsers/sms-notification-parser';
+import { blockerEngine } from '../blocker/blocker-engine';
 
 export interface IngestionQueueItem {
   id: string;
@@ -414,6 +417,78 @@ class FinanceIngestionEngine {
     } catch {
       // Non-fatal
     }
+  }
+
+  async ingestNotificationEntry(entry: {
+    packageName?: string;
+    title?: string;
+    text: string;
+    timestampMs?: number;
+  }): Promise<'duplicate' | 'merged' | 'auto_posted' | 'pending_review' | 'ignored'> {
+    const combined = `${entry.title ? `${entry.title} ` : ''}${entry.text}`.trim();
+    const candidate = parseSmsOrNotification(combined, 'notification', {
+      packageName: entry.packageName,
+      timestampMs: entry.timestampMs,
+    });
+    if (!candidate) return 'ignored';
+    const res = await this.ingestCandidate(candidate);
+    return res.outcome;
+  }
+
+  async syncNativeFinanceNotifications(): Promise<{
+    added: number;
+    autoPosted: number;
+    pending: number;
+  }> {
+    if (Platform.OS !== 'android') {
+      return { added: 0, autoPosted: 0, pending: 0 };
+    }
+
+    let added = 0;
+    let autoPosted = 0;
+    let pending = 0;
+
+    try {
+      const mod = NativeModules.NinjaMascotOverlayModule as
+        | {
+            consumeFinanceNotificationQueue?: () => Promise<
+              { packageName?: string; title?: string; text: string; timestampMs?: number }[]
+            >;
+          }
+        | undefined;
+
+      const queued = mod?.consumeFinanceNotificationQueue
+        ? await mod.consumeFinanceNotificationQueue()
+        : [];
+
+      const suppressed = await blockerEngine.getSuppressedNotifications().catch(() => []);
+      const fromSuppressed = (suppressed || []).slice(0, 60).map((s) => ({
+        packageName: s.packageName,
+        title: s.title,
+        text: s.body,
+        timestampMs: s.postTime,
+      }));
+
+      for (const entry of [...(queued || []), ...fromSuppressed]) {
+        const outcome = await this.ingestNotificationEntry(entry);
+        if (outcome === 'auto_posted') {
+          added++;
+          autoPosted++;
+        } else if (outcome === 'pending_review') {
+          added++;
+          pending++;
+        } else if (outcome === 'merged') {
+          added++;
+        }
+      }
+      if (added > 0) {
+        await this.setSyncSourceState('notification_listener', true);
+      }
+    } catch {
+      // Non-fatal
+    }
+
+    return { added, autoPosted, pending };
   }
 }
 

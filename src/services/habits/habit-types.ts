@@ -113,4 +113,6 @@ export interface VerificationRequestRecord {
   createdAt: string;
   respondedAt?: string | null;
   syncStatus: 'synced' | 'pending';
+  itemTitle?: string | null;
+  direction?: 'received' | 'sent';
 }

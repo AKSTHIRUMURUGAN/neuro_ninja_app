@@ -469,9 +469,26 @@ export default function TasksScreen() {
                         {t.verifierType && t.verifierType !== 'self' && (
                           <View style={styles.verifierTag}>
                             <Ionicons name="people" size={10} color="#00E699" />
-                            <Text style={{ fontSize: 10, fontWeight: '700', color: '#00E699' }}>
+                            <Text
+                              style={{
+                                fontSize: 10,
+                                fontWeight: '700',
+                                color:
+                                  t.verificationStatus === 'rejected'
+                                    ? '#EF4444'
+                                    : t.verificationStatus === 'pending'
+                                    ? '#F59E0B'
+                                    : '#00E699',
+                              }}
+                            >
                               {t.verifierType.toUpperCase()}
-                              {t.verificationStatus === 'pending' ? ' (PENDING)' : t.verificationStatus === 'verified' ? ' (VERIFIED)' : ''}
+                              {t.verificationStatus === 'pending'
+                                ? ' (PENDING)'
+                                : t.verificationStatus === 'verified'
+                                ? ' (VERIFIED ✓)'
+                                : t.verificationStatus === 'rejected'
+                                ? ' (REJECTED)'
+                                : ''}
                             </Text>
                           </View>
                         )}

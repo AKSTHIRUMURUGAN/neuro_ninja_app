@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -7,21 +7,30 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
+  Switch,
 } from 'react-native';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import type { ZeroResistanceState } from '../../services/focus/deep-work-types';
+import { blockerEngine } from '../../services/blocker/blocker-engine';
+import { loadNinjaSettings } from '../../services/storage';
+import type { AndroidBlockableApp } from 'expo-app-blocker';
 
 interface Props {
   visible: boolean;
   presetName: string;
   durationMinutes: number;
   initialZeroResistance: ZeroResistanceState;
+  initialIntent?: string;
+  initialStrictMode?: boolean;
+  initialPackages?: string[];
   onDismiss: () => void;
   onLaunch: (params: {
     intent: string;
     stakedCoins: number;
     zeroResistance: ZeroResistanceState;
+    strictMode: boolean;
+    restrictedPackages: string[];
   }) => void;
 }
 
@@ -40,12 +49,46 @@ export function IntentLaunchModal({
   presetName,
   durationMinutes,
   initialZeroResistance,
+  initialIntent,
+  initialStrictMode,
+  initialPackages,
   onDismiss,
   onLaunch,
 }: Props) {
-  const [intent, setIntent] = useState('');
+  const [intent, setIntent] = useState(initialIntent || '');
   const [selectedStake, setSelectedStake] = useState(25);
   const [zrState, setZrState] = useState<ZeroResistanceState>(initialZeroResistance);
+  const [strictMode, setStrictMode] = useState(Boolean(initialStrictMode));
+  const [deviceAdminActive, setDeviceAdminActive] = useState(false);
+  const [selectedPackages, setSelectedPackages] = useState<string[]>(initialPackages || []);
+  const [installedApps, setInstalledApps] = useState<AndroidBlockableApp[]>([]);
+  const [appPickerOpen, setAppPickerOpen] = useState(false);
+  const [appSearch, setAppSearch] = useState('');
+
+  useEffect(() => {
+    if (!visible) return;
+    void Promise.all([
+      loadNinjaSettings(),
+      blockerEngine.isDeviceAdminActive(),
+      blockerEngine.getInstalledApps(false),
+    ]).then(([s, admin, apps]) => {
+      if (initialIntent) setIntent(initialIntent);
+      if (typeof initialStrictMode === 'boolean') setStrictMode(initialStrictMode);
+      setSelectedPackages(
+        initialPackages && initialPackages.length > 0
+          ? initialPackages
+          : s.androidBlockedPackages ?? []
+      );
+      setDeviceAdminActive(admin);
+      setInstalledApps(apps);
+    });
+  }, [visible, initialIntent, initialStrictMode, initialPackages]);
+
+  const togglePkg = (pkg: string) => {
+    setSelectedPackages((prev) =>
+      prev.includes(pkg) ? prev.filter((p) => p !== pkg) : [...prev, pkg]
+    );
+  };
 
   const toggleCheck = async (key: keyof ZeroResistanceState) => {
     await Haptics.selectionAsync();
@@ -61,6 +104,8 @@ export function IntentLaunchModal({
       intent: finalIntent,
       stakedCoins: selectedStake,
       zeroResistance: zrState,
+      strictMode,
+      restrictedPackages: selectedPackages,
     });
   };
 
@@ -193,6 +238,117 @@ export function IntentLaunchModal({
                 ))}
               </View>
             </View>
+
+            {/* 4. Strict Focus & App Restriction */}
+            <View style={styles.section}>
+              <Text style={styles.sectionLabel}>4. APP RESTRICTION &amp; STRICT LOCK</Text>
+              <TouchableOpacity
+                style={[styles.checkRow, strictMode && { borderColor: '#EF4444', backgroundColor: 'rgba(239, 68, 68, 0.1)' }]}
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  setStrictMode((v) => !v);
+                }}
+              >
+                <Ionicons name={strictMode ? 'lock-closed' : 'lock-open-outline'} size={20} color={strictMode ? '#EF4444' : '#94A3B8'} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.checkText}>
+                    {strictMode ? 'Strict Focus Mode (Unbreakable)' : 'Normal Focus Mode'}
+                  </Text>
+                  <Text style={{ fontSize: 10.5, color: '#94A3B8', marginTop: 1 }}>
+                    {strictMode
+                      ? 'Blocks early exit, bypasses & uninstall until timer ends'
+                      : 'Restricts selected apps with Ninja Mascot Focus warning'}
+                  </Text>
+                </View>
+                <Switch
+                  value={strictMode}
+                  onValueChange={setStrictMode}
+                  thumbColor={strictMode ? '#EF4444' : '#64748B'}
+                  trackColor={{ false: '#334155', true: '#450A0A' }}
+                />
+              </TouchableOpacity>
+
+              {strictMode && !deviceAdminActive && (
+                <TouchableOpacity
+                  style={[styles.checkRow, { borderColor: '#F59E0B', backgroundColor: 'rgba(245, 158, 11, 0.12)' }]}
+                  onPress={() => void blockerEngine.requestDeviceAdmin().then(setDeviceAdminActive)}
+                >
+                  <Ionicons name="shield-outline" size={18} color="#F59E0B" />
+                  <Text style={[styles.checkText, { color: '#FCD34D', fontSize: 12 }]}>
+                    Tap to Enable Android Uninstall Protection (Device Admin)
+                  </Text>
+                </TouchableOpacity>
+              )}
+
+              <TouchableOpacity
+                style={styles.checkRow}
+                onPress={() => setAppPickerOpen((v) => !v)}
+              >
+                <MaterialCommunityIcons name="apps" size={18} color="#38BDF8" />
+                <Text style={styles.checkText}>
+                  Restricted Apps: {selectedPackages.length} selected (tap to edit)
+                </Text>
+                <Ionicons name={appPickerOpen ? 'chevron-up' : 'chevron-down'} size={16} color="#94A3B8" />
+              </TouchableOpacity>
+
+              {appPickerOpen && installedApps.length > 0 && (
+                <View style={{ maxHeight: 220, backgroundColor: '#070A11', borderRadius: 12, padding: 8, borderWidth: 1, borderColor: '#1E293B', gap: 6 }}>
+                  <TextInput
+                    style={{
+                      backgroundColor: '#0F1829',
+                      borderRadius: 8,
+                      paddingHorizontal: 10,
+                      paddingVertical: 6,
+                      color: '#F8FAFC',
+                      fontSize: 12,
+                      borderWidth: 1,
+                      borderColor: '#1E293B',
+                    }}
+                    value={appSearch}
+                    onChangeText={setAppSearch}
+                    placeholder="Search all apps (WhatsApp, Instagram, YouTube...)"
+                    placeholderTextColor="#64748B"
+                    autoCorrect={false}
+                  />
+                  <ScrollView nestedScrollEnabled contentContainerStyle={{ gap: 6 }}>
+                    {[...installedApps]
+                      .filter((app) => {
+                        const q = appSearch.trim().toLowerCase();
+                        if (!q) return true;
+                        return (
+                          (app.name || '').toLowerCase().includes(q) ||
+                          app.packageName.toLowerCase().includes(q)
+                        );
+                      })
+                      .sort((a, b) => {
+                        const aSel = selectedPackages.includes(a.packageName) ? 0 : 1;
+                        const bSel = selectedPackages.includes(b.packageName) ? 0 : 1;
+                        if (aSel !== bSel) return aSel - bSel;
+                        return (a.name || a.packageName).localeCompare(b.name || b.packageName);
+                      })
+                      .map((app) => {
+                        const active = selectedPackages.includes(app.packageName);
+                        return (
+                          <TouchableOpacity
+                            key={app.packageName}
+                            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 4, paddingHorizontal: 6 }}
+                            onPress={() => togglePkg(app.packageName)}
+                          >
+                            <Text style={{ color: '#E2E8F0', fontSize: 12, fontWeight: '700', flex: 1 }} numberOfLines={1}>
+                              {app.name || app.packageName}
+                            </Text>
+                            <Ionicons
+                              name={active ? 'checkbox' : 'square-outline'}
+                              size={18}
+                              color={active ? '#00E699' : '#475569'}
+                            />
+                          </TouchableOpacity>
+                        );
+                      })}
+                  </ScrollView>
+                </View>
+              )}
+            </View>
           </ScrollView>
 
           {/* Pinned Launch Action Footer */}
@@ -323,8 +479,10 @@ const styles = StyleSheet.create({
   },
   stakeHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 4,
   },
   stakeHint: {
     fontSize: 10,

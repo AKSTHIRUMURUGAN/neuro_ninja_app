@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { BackHandler, Image, View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,6 +9,7 @@ import { useNinjaAlert } from '../../context/ninja-alert-context';
 import {
   clearActiveMissionProgress,
   getAlarmById,
+  getAlarmStatsAndCalendar,
   recordAlarmOccurrence,
   scheduleWakeUpCheckNotification,
   snoozeAlarm,
@@ -25,6 +26,8 @@ import { MovementMission } from '../../components/alarms/movement-mission';
 import { QRMission } from '../../components/alarms/qr-mission';
 import { PhotoMission } from '../../components/alarms/photo-mission';
 import { EmergencyDismiss } from '../../components/alarms/emergency-dismiss';
+import { PostAlarmMorningCard } from '../../components/alarms/PostAlarmMorningCard';
+import { getAlarmWallpaper } from '../../components/alarms/alarm-wallpapers';
 import { getHabits, toggleHabitToday } from '../../services/habits/habit-service';
 import { getTodayKey } from '../../services/storage';
 
@@ -43,40 +46,88 @@ export default function AlarmRingScreen() {
     (params.mission as MissionType) || 'math'
   );
   const [snoozesUsed, setSnoozesUsed] = useState(0);
-  const [isDismissed, setIsDismissed] = useState(false);
+  const [idleEscalated, setIdleEscalated] = useState(false);
+  const [morningCard, setMorningCard] = useState<{
+    visible: boolean;
+    streakDays: number;
+    fallbackUsed: boolean;
+  }>({ visible: false, streakDays: 1, fallbackUsed: false });
+  const isDismissedRef = useRef(false);
+  const vibrateEnabledRef = useRef(true);
+  const vibIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const stopAlarmVibrationAndAudio = () => {
+    isDismissedRef.current = true;
+    setIdleEscalated(false);
+    if (idleTimerRef.current) {
+      clearTimeout(idleTimerRef.current);
+      idleTimerRef.current = null;
+    }
+    if (vibIntervalRef.current) {
+      clearInterval(vibIntervalRef.current);
+      vibIntervalRef.current = null;
+    }
+    stopRingingAlarmAudio();
+  };
 
   const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
   useEffect(() => {
     let mounted = true;
+    isDismissedRef.current = false;
     const soundToPlay = params.soundId || 'zen_bell';
-    startRingingAlarmAudio(soundToPlay);
+    startRingingAlarmAudio(soundToPlay, 90, 30);
 
     if (params.alarmId) {
       void getAlarmById(params.alarmId).then((loaded) => {
-        if (!mounted || !loaded) return;
+        if (!mounted || !loaded || isDismissedRef.current) return;
         setAlarm(loaded);
+        vibrateEnabledRef.current = loaded.vibrate !== false;
         if (!params.mission) setActiveMission(loaded.mission);
-        if (!params.soundId) startRingingAlarmAudio(loaded.soundId);
+        if (!params.soundId) {
+          startRingingAlarmAudio(
+            loaded.soundId,
+            loaded.volumePercent ?? 90,
+            loaded.gentleWakeSeconds ?? 30
+          );
+        }
       });
     }
 
-    const vibInterval = setInterval(() => {
-      if (!isDismissed) {
+    vibIntervalRef.current = setInterval(() => {
+      if (!isDismissedRef.current && vibrateEnabledRef.current) {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       }
     }, 1500);
 
+    idleTimerRef.current = setTimeout(() => {
+      if (mounted && !isDismissedRef.current) {
+        setIdleEscalated(true);
+      }
+    }, 30000);
+
+    const backSub = BackHandler.addEventListener('hardwareBackPress', () => {
+      return !isDismissedRef.current;
+    });
+
     return () => {
       mounted = false;
-      clearInterval(vibInterval);
+      backSub.remove();
+      if (idleTimerRef.current) {
+        clearTimeout(idleTimerRef.current);
+        idleTimerRef.current = null;
+      }
+      if (vibIntervalRef.current) {
+        clearInterval(vibIntervalRef.current);
+        vibIntervalRef.current = null;
+      }
       stopRingingAlarmAudio();
     };
-  }, [params.alarmId, params.mission, params.soundId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [params.alarmId, params.mission, params.soundId]);
 
   const finishDismiss = async (fallbackUsed: boolean) => {
-    setIsDismissed(true);
-    stopRingingAlarmAudio();
+    stopAlarmVibrationAndAudio();
     await clearActiveMissionProgress();
 
     const alarmId = alarm?.id ?? params.alarmId ?? 'alarm_sim';
@@ -103,32 +154,11 @@ export default function AlarmRingScreen() {
 
     await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
-    if (alarm?.linkedRoutineId) {
-      showAlert({
-        title: 'Alarm Silenced',
-        message: 'Ready to start your morning routine?',
-        type: 'success',
-        icon: 'alarm-check',
-        buttons: [
-          { text: 'Enter Dojo', onPress: () => router.replace('/(tabs)' as any) },
-          {
-            text: 'Start Routine',
-            onPress: () =>
-              router.replace(`/lifeos/routines/player?routineId=${alarm.linkedRoutineId}` as any),
-          },
-        ],
-      });
-      return;
-    }
-
-    showAlert({
-      title: fallbackUsed ? 'Emergency Dismissed' : 'Mission Accomplished!',
-      message: fallbackUsed
-        ? 'Safety first. Alarm silenced via emergency fallback.'
-        : 'Your prefrontal cortex is awake and ready.',
-      type: fallbackUsed ? 'warning' : 'success',
-      icon: fallbackUsed ? 'shield-alert' : 'trophy-award',
-      buttons: [{ text: 'Continue', onPress: () => router.replace('/(tabs)' as any) }],
+    const stats = await getAlarmStatsAndCalendar().catch(() => ({ currentStreak: 1 }));
+    setMorningCard({
+      visible: true,
+      streakDays: Math.max(1, stats.currentStreak),
+      fallbackUsed,
     });
   };
 
@@ -143,8 +173,7 @@ export default function AlarmRingScreen() {
       });
       return;
     }
-    setIsDismissed(true);
-    stopRingingAlarmAudio();
+    stopAlarmVibrationAndAudio();
     const id = alarm?.id ?? params.alarmId;
     if (id) {
       await snoozeAlarm(id);
@@ -162,9 +191,17 @@ export default function AlarmRingScreen() {
 
   const displayLabel = alarm?.label ?? params.label ?? 'Ninja Wakeup Mission';
   const maxSnoozes = alarm?.snoozeLimit ?? 3;
+  const activeWallpaper = getAlarmWallpaper(alarm?.wallpaperId);
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: activeWallpaper.bgColor }]}>
+      {activeWallpaper.image && (
+        <Image
+          source={activeWallpaper.image}
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0.42 }}
+          resizeMode="cover"
+        />
+      )}
       <View style={styles.container}>
         <View style={styles.header}>
           <View style={styles.alarmIconBox}>
@@ -173,6 +210,14 @@ export default function AlarmRingScreen() {
           <Text style={styles.alarmTime}>{alarm?.time ?? nowStr}</Text>
           <Text style={styles.alarmTitle}>{displayLabel}</Text>
           <Text style={styles.alarmSub}>Complete {activeMission.toUpperCase()} mission to dismiss.</Text>
+          {idleEscalated && (
+            <View style={styles.escalationBanner}>
+              <Ionicons name="flame" size={14} color="#FCA5A5" />
+              <Text style={styles.escalationText}>
+                Max Volume Active — Finish Mission to Silence
+              </Text>
+            </View>
+          )}
         </View>
 
         <View style={styles.missionArea}>
@@ -243,6 +288,24 @@ export default function AlarmRingScreen() {
           <EmergencyDismiss onEmergencyDismiss={() => void finishDismiss(true)} />
         </View>
       </View>
+
+      <PostAlarmMorningCard
+        visible={morningCard.visible}
+        alarmLabel={displayLabel}
+        streakDays={morningCard.streakDays}
+        fallbackUsed={morningCard.fallbackUsed}
+        hasLinkedRoutine={Boolean(alarm?.linkedRoutineId)}
+        onStartRoutine={() => {
+          setMorningCard((m) => ({ ...m, visible: false }));
+          if (alarm?.linkedRoutineId) {
+            router.replace(`/lifeos/routines/player?routineId=${alarm.linkedRoutineId}` as any);
+          }
+        }}
+        onEnterDojo={() => {
+          setMorningCard((m) => ({ ...m, visible: false }));
+          router.replace('/(tabs)' as any);
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -277,4 +340,17 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   snoozeText: { color: '#CBD5E1', fontSize: 13, fontWeight: '700' },
+  escalationBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
+    backgroundColor: 'rgba(239, 68, 68, 0.22)',
+    borderWidth: 1,
+    borderColor: '#EF4444',
+  },
+  escalationText: { color: '#FCA5A5', fontSize: 11.5, fontWeight: '800' },
 });

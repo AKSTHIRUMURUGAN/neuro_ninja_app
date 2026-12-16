@@ -1,0 +1,532 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Alert,
+  Modal,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { NinjaMascotStage } from '../voice/NinjaMascotStage';
+import { blockerEngine } from '../../services/blocker/blocker-engine';
+
+export type FriendlyPermStep = 'intro' | 'usage' | 'battery' | 'overlay' | 'optional' | 'celebration';
+
+interface Props {
+  usageStatsGranted: boolean;
+  batteryOptimizationGranted: boolean;
+  overlayGranted: boolean;
+  notificationListenerGranted: boolean;
+  accessibilityGranted: boolean;
+  iosGranted: boolean;
+  onRequestIOS: () => Promise<void>;
+  onOpenAccessibilityDisclosure: () => void;
+  onFinish: () => Promise<void>;
+}
+
+const CELEBRATION_REVIEWS = [
+  {
+    name: 'Gargi Prasad',
+    text: '"Before NeuroNinja, my screen time was 14 hrs. After NeuroNinja, it\'s just 2 hrs. Best app for focusing on studies."',
+  },
+  {
+    name: 'Mahak Jamliya',
+    text: '"It\'s only been three days since I downloaded it, and normally I can\'t study for more than an hour—yesterday I stayed focused for 5 hours!"',
+  },
+  {
+    name: 'Arjun Patel',
+    text: '"If you are serious about preparing for any competitive exam or deep coding, download this app—it is easy to use and effective."',
+  },
+];
+
+export function FriendlyPermissionsFlow({
+  usageStatsGranted,
+  batteryOptimizationGranted,
+  overlayGranted,
+  notificationListenerGranted,
+  accessibilityGranted,
+  iosGranted,
+  onRequestIOS,
+  onOpenAccessibilityDisclosure,
+  onFinish,
+}: Props) {
+  const isIOS = Platform.OS === 'ios';
+  const [step, setStep] = useState<FriendlyPermStep>('intro');
+  const [whyOpen, setWhyOpen] = useState(false);
+
+  // Auto-advance smoothly when a permission is granted after returning from Android Settings
+  useEffect(() => {
+    if (isIOS) return;
+    if (step === 'usage' && usageStatsGranted) {
+      const t = setTimeout(() => setStep('battery'), 550);
+      return () => clearTimeout(t);
+    }
+    if (step === 'battery' && batteryOptimizationGranted) {
+      const t = setTimeout(() => setStep('overlay'), 550);
+      return () => clearTimeout(t);
+    }
+    if (step === 'overlay' && overlayGranted) {
+      const t = setTimeout(() => setStep('optional'), 550);
+      return () => clearTimeout(t);
+    }
+  }, [step, usageStatsGranted, batteryOptimizationGranted, overlayGranted, isIOS]);
+
+  const progressPct =
+    step === 'usage'
+      ? 0.25
+      : step === 'battery'
+        ? 0.5
+        : step === 'overlay'
+          ? 0.75
+          : step === 'optional'
+            ? 0.92
+            : 1;
+
+  const handleNext = () => {
+    void Haptics.selectionAsync();
+    if (isIOS) {
+      if (step === 'intro') setStep('usage');
+      else if (step === 'usage') setStep('celebration');
+      else void onFinish();
+      return;
+    }
+    if (step === 'intro') setStep('usage');
+    else if (step === 'usage') setStep('battery');
+    else if (step === 'battery') setStep('overlay');
+    else if (step === 'overlay') setStep('optional');
+    else if (step === 'optional') setStep('celebration');
+    else void onFinish();
+  };
+
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      {step !== 'intro' && step !== 'celebration' && (
+        <View style={styles.progressTrackWrap}>
+          <View style={styles.progressTrack}>
+            <View style={[styles.progressFill, { width: `${progressPct * 100}%` }]} />
+          </View>
+        </View>
+      )}
+
+      <View style={styles.body}>
+        {/* INTRO HOOK */}
+        {step === 'intro' && (
+          <View style={styles.centerBox}>
+            <View style={styles.centerBubble}>
+              <Text style={styles.centerBubbleText}>
+                We need a few permissions to{'\n'}help you block distractions
+              </Text>
+              <View style={styles.bubbleTail} />
+            </View>
+            <NinjaMascotStage mode="speaking" size={112} />
+          </View>
+        )}
+
+        {/* iOS SCREEN TIME STEP */}
+        {isIOS && step === 'usage' && (
+          <View style={styles.permStage}>
+            <View style={styles.coachRow}>
+              <NinjaMascotStage mode="listening" size={62} />
+              <View style={styles.coachBubble}>
+                <Text style={styles.coachText}>
+                  To <Text style={{ color: '#00E699' }}>shield distracting apps</Text>, we use Apple Screen Time.
+                </Text>
+              </View>
+            </View>
+            <View style={styles.permCard}>
+              <Text style={styles.permTitle}>Screen Time permission</Text>
+              <TouchableOpacity
+                style={[styles.allowBtn, iosGranted && styles.allowBtnDone]}
+                onPress={() => void onRequestIOS()}
+              >
+                <Text style={[styles.allowBtnText, iosGranted && { color: '#070A11' }]}>
+                  {iosGranted ? 'Allowed ✓' : 'Allow'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+            <Text style={styles.trustText}>100% On-Device Privacy · Apple Screen Time API</Text>
+          </View>
+        )}
+
+        {/* ANDROID STEP 1: USAGE ACCESS */}
+        {!isIOS && step === 'usage' && (
+          <View style={styles.permStage}>
+            <View style={styles.coachRow}>
+              <NinjaMascotStage mode="listening" size={62} />
+              <View style={styles.coachBubble}>
+                <Text style={styles.coachText}>
+                  To <Text style={{ color: '#00E699' }}>find your distracting apps</Text>, we need usage access.
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.permCard}>
+              <Text style={styles.permTitle}>Usage permission</Text>
+              <TouchableOpacity
+                style={[styles.allowBtn, usageStatsGranted && styles.allowBtnDone]}
+                onPress={() => {
+                  if (usageStatsGranted) return;
+                  Alert.alert(
+                    'Usage Access Disclosure',
+                    'NeuroNinja uses Usage Access locally on-device to measure screen time and detect distracting apps. Your data never leaves your phone.',
+                    [
+                      { text: 'Not Now', style: 'cancel' },
+                      { text: 'Continue to Settings', onPress: () => blockerEngine.openUsageStatsSettings() },
+                    ]
+                  );
+                }}
+              >
+                <Text style={[styles.allowBtnText, usageStatsGranted && { color: '#070A11' }]}>
+                  {usageStatsGranted ? 'Allowed ✓' : 'Allow'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {!usageStatsGranted && (
+              <View style={styles.arrowHintRow}>
+                <MaterialCommunityIcons name="arrow-up-left" size={28} color="#00E699" />
+              </View>
+            )}
+
+            <Text style={styles.trustText}>100% On-Device Privacy · Zero Ad Tracking</Text>
+          </View>
+        )}
+
+        {/* ANDROID STEP 2: BACKGROUND / BATTERY */}
+        {!isIOS && step === 'battery' && (
+          <View style={styles.permStage}>
+            <View style={styles.coachRow}>
+              <NinjaMascotStage mode="thinking" size={62} />
+              <View style={styles.coachBubble}>
+                <Text style={styles.coachText}>
+                  To keep the <Text style={{ color: '#00E699' }}>focus timer running</Text>, we need background permission.
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.permCard}>
+              <Text style={styles.permTitle}>Background permission</Text>
+              <TouchableOpacity
+                style={[styles.allowBtn, batteryOptimizationGranted && styles.allowBtnDone]}
+                onPress={() => {
+                  if (!batteryOptimizationGranted) blockerEngine.requestIgnoreBatteryOptimization();
+                }}
+              >
+                <Text style={[styles.allowBtnText, batteryOptimizationGranted && { color: '#070A11' }]}>
+                  {batteryOptimizationGranted ? 'Allowed ✓' : 'Allow'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            <Text style={styles.trustText}>Trusted by focused students &amp; builders ❤️</Text>
+          </View>
+        )}
+
+        {/* ANDROID STEP 3: DISPLAY OVER OTHER APPS */}
+        {!isIOS && step === 'overlay' && (
+          <View style={styles.permStage}>
+            <View style={styles.coachRow}>
+              <NinjaMascotStage mode="speaking" size={62} />
+              <View style={styles.coachBubble}>
+                <Text style={styles.coachText}>
+                  <Text style={{ color: '#00E699' }}>Blocking distracting apps</Text> requires display over other apps permission.
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.permCard}>
+              <Text style={styles.permTitle}>Display over other apps</Text>
+              <TouchableOpacity
+                style={[styles.allowBtn, overlayGranted && styles.allowBtnDone]}
+                onPress={() => {
+                  if (!overlayGranted) blockerEngine.openOverlaySettings();
+                }}
+              >
+                <Text style={[styles.allowBtnText, overlayGranted && { color: '#070A11' }]}>
+                  {overlayGranted ? 'Allowed ✓' : 'Allow'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            <Text style={styles.trustText}>Your privacy matters to us 💚</Text>
+          </View>
+        )}
+
+        {/* ANDROID STEP 4: OPTIONAL EXTRA SHIELDS */}
+        {!isIOS && step === 'optional' && (
+          <View style={styles.permStage}>
+            <View style={styles.coachRow}>
+              <NinjaMascotStage mode="celebrate" size={62} />
+              <View style={styles.coachBubble}>
+                <Text style={styles.coachText}>
+                  Optional: Enable <Text style={{ color: '#00E699' }}>Reels Blocker &amp; Notification Shield</Text> anytime!
+                </Text>
+              </View>
+            </View>
+
+            <View style={{ gap: 10, width: '100%' }}>
+              <View style={styles.permCard}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.permTitle}>Notification Guard</Text>
+                  <Text style={styles.permSub}>Silences pings during deep work</Text>
+                </View>
+                <TouchableOpacity
+                  style={[styles.allowBtn, notificationListenerGranted && styles.allowBtnDone]}
+                  onPress={() => {
+                    if (notificationListenerGranted) return;
+                    Alert.alert(
+                      'Notification Access Disclosure',
+                      'NeuroNinja silences distracting notifications locally on-device. Nothing is uploaded.',
+                      [
+                        { text: 'Not Now', style: 'cancel' },
+                        { text: 'Continue', onPress: () => blockerEngine.openNotificationListenerSettings() },
+                      ]
+                    );
+                  }}
+                >
+                  <Text style={[styles.allowBtnText, notificationListenerGranted && { color: '#070A11' }]}>
+                    {notificationListenerGranted ? 'Active ✓' : 'Allow'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.permCard}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.permTitle}>Reels &amp; Shorts Guardian</Text>
+                  <Text style={styles.permSub}>Auto-pauses on GPay/UPI apps</Text>
+                </View>
+                <TouchableOpacity
+                  style={[styles.allowBtn, accessibilityGranted && styles.allowBtnDone]}
+                  onPress={() => {
+                    if (!accessibilityGranted) onOpenAccessibilityDisclosure();
+                  }}
+                >
+                  <Text style={[styles.allowBtnText, accessibilityGranted && { color: '#070A11' }]}>
+                    {accessibilityGranted ? 'Active ✓' : 'Allow'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        )}
+
+        {/* CELEBRATION SCREEN */}
+        {step === 'celebration' && (
+          <ScrollView contentContainerStyle={styles.celebrationScroll} showsVerticalScrollIndicator={false}>
+            <Text style={styles.joinedTop}>You&apos;ve joined</Text>
+            <Text style={styles.joinedHero}>NeuroNinja</Text>
+            <Text style={styles.joinedSub}>
+              Students &amp; builders who focus{'\n'}without distractions
+            </Text>
+
+            <View style={{ gap: 12, width: '100%', marginTop: 12 }}>
+              {CELEBRATION_REVIEWS.map((r) => (
+                <View key={r.name} style={styles.celebCard}>
+                  <View style={{ flexDirection: 'row', gap: 3 }}>
+                    {[1, 2, 3, 4, 5].map((s) => (
+                      <Ionicons key={s} name="star" size={14} color="#F59E0B" />
+                    ))}
+                  </View>
+                  <Text style={styles.celebQuote}>{r.text}</Text>
+                  <Text style={styles.celebAuthor}>{r.name}</Text>
+                </View>
+              ))}
+            </View>
+          </ScrollView>
+        )}
+      </View>
+
+      {/* Bottom Footer */}
+      <View style={styles.footer}>
+        {step === 'intro' || step === 'celebration' ? (
+          <TouchableOpacity style={styles.primaryPill} onPress={handleNext} activeOpacity={0.85}>
+            <Text style={styles.primaryPillText}>
+              {step === 'intro' ? 'Complete the last step' : 'Continue'}
+            </Text>
+          </TouchableOpacity>
+        ) : (
+          <>
+            <TouchableOpacity style={styles.primaryPill} onPress={handleNext} activeOpacity={0.85}>
+              <Text style={styles.primaryPillText}>
+                {(step === 'usage' && usageStatsGranted) ||
+                (step === 'battery' && batteryOptimizationGranted) ||
+                (step === 'overlay' && overlayGranted) ||
+                step === 'optional'
+                  ? 'Continue'
+                  : 'Skip for now'}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.whyBtn} onPress={() => setWhyOpen(true)}>
+              <Ionicons name="help-circle" size={18} color="#64748B" />
+              <Text style={styles.whyText}>Why these permissions?</Text>
+              <Ionicons name="chevron-forward" size={16} color="#64748B" style={{ marginLeft: 'auto' }} />
+            </TouchableOpacity>
+          </>
+        )}
+      </View>
+
+      {/* Why Permissions Modal */}
+      <Modal visible={whyOpen} transparent animationType="fade" onRequestClose={() => setWhyOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Why NeuroNinja Needs These Permissions</Text>
+            <Text style={styles.modalItem}>
+              • <Text style={{ color: '#F8FAFC', fontWeight: '800' }}>Usage Access:</Text> Sees which distracting app is open so your timer &amp; limits work accurately.
+            </Text>
+            <Text style={styles.modalItem}>
+              • <Text style={{ color: '#F8FAFC', fontWeight: '800' }}>Background Permission:</Text> Stops Android from killing your Pomodoro or Strict Lock timer in the background.
+            </Text>
+            <Text style={styles.modalItem}>
+              • <Text style={{ color: '#F8FAFC', fontWeight: '800' }}>Display Over Apps:</Text> Shows the Ninja shield screen when you open a blocked app.
+            </Text>
+            <Text style={styles.modalItem}>
+              • <Text style={{ color: '#00E699', fontWeight: '800' }}>100% On-Device:</Text> No keystrokes, personal chats, or banking data are ever collected or uploaded.
+            </Text>
+            <TouchableOpacity style={styles.modalCloseBtn} onPress={() => setWhyOpen(false)}>
+              <Text style={styles.modalCloseText}>Got it</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: '#070A11' },
+  progressTrackWrap: { paddingHorizontal: 22, paddingTop: 14 },
+  progressTrack: { height: 6, borderRadius: 999, backgroundColor: '#1E293B', overflow: 'hidden' },
+  progressFill: { height: '100%', backgroundColor: '#00E699', borderRadius: 999 },
+  body: { flex: 1, paddingHorizontal: 22, justifyContent: 'center' },
+  centerBox: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 22 },
+  centerBubble: {
+    backgroundColor: '#0F1829',
+    borderRadius: 20,
+    paddingHorizontal: 22,
+    paddingVertical: 18,
+    borderWidth: 1,
+    borderColor: '#1E293B',
+    alignItems: 'center',
+    position: 'relative',
+  },
+  centerBubbleText: { color: '#F8FAFC', fontSize: 17, fontWeight: '700', textAlign: 'center', lineHeight: 24 },
+  bubbleTail: {
+    position: 'absolute',
+    bottom: -8,
+    width: 14,
+    height: 14,
+    backgroundColor: '#0F1829',
+    borderRightWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: '#1E293B',
+    transform: [{ rotate: '45deg' }],
+  },
+  permStage: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 22 },
+  coachRow: { flexDirection: 'row', alignItems: 'center', gap: 12, width: '100%' },
+  coachBubble: {
+    flex: 1,
+    backgroundColor: '#0F1829',
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#1E293B',
+  },
+  coachText: { color: '#F8FAFC', fontSize: 15, fontWeight: '700', lineHeight: 22 },
+  permCard: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#0F1829',
+    borderRadius: 18,
+    paddingHorizontal: 18,
+    paddingVertical: 16,
+    borderWidth: 1,
+    borderColor: '#1E293B',
+    gap: 12,
+  },
+  permTitle: { color: '#F8FAFC', fontSize: 15.5, fontWeight: '800' },
+  permSub: { color: '#94A3B8', fontSize: 11.5, marginTop: 2 },
+  allowBtn: {
+    backgroundColor: '#F8FAFC',
+    borderRadius: 999,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+  },
+  allowBtnDone: {
+    backgroundColor: '#00E699',
+  },
+  allowBtnText: { color: '#070A11', fontSize: 13.5, fontWeight: '900' },
+  arrowHintRow: {
+    width: '100%',
+    alignItems: 'flex-end',
+    paddingRight: 28,
+    marginTop: -12,
+  },
+  trustText: { color: '#94A3B8', fontSize: 13, fontWeight: '600', textAlign: 'center' },
+  celebrationScroll: { paddingVertical: 26, alignItems: 'center' },
+  joinedTop: { color: '#F8FAFC', fontSize: 20, fontWeight: '800' },
+  joinedHero: { color: '#00E699', fontSize: 38, fontWeight: '900', marginVertical: 2 },
+  joinedSub: { color: '#F8FAFC', fontSize: 19, fontWeight: '800', textAlign: 'center', lineHeight: 26 },
+  celebCard: {
+    backgroundColor: '#0F1829',
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#1E293B',
+    alignItems: 'center',
+    gap: 8,
+  },
+  celebQuote: { color: '#E2E8F0', fontSize: 13, textAlign: 'center', lineHeight: 19 },
+  celebAuthor: { color: '#94A3B8', fontSize: 12, fontWeight: '700' },
+  footer: { paddingHorizontal: 22, paddingBottom: 20, gap: 10 },
+  primaryPill: {
+    backgroundColor: '#F8FAFC',
+    borderRadius: 999,
+    height: 54,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryPillText: { color: '#070A11', fontSize: 16, fontWeight: '900' },
+  whyBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#0F1829',
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    borderWidth: 1,
+    borderColor: '#1E293B',
+  },
+  whyText: { color: '#94A3B8', fontSize: 13.5, fontWeight: '700' },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(2, 6, 23, 0.85)',
+    justifyContent: 'center',
+    padding: 22,
+  },
+  modalCard: {
+    backgroundColor: '#0F1829',
+    borderRadius: 20,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: '#1E293B',
+    gap: 12,
+  },
+  modalTitle: { color: '#F8FAFC', fontSize: 17, fontWeight: '900' },
+  modalItem: { color: '#CBD5E1', fontSize: 13, lineHeight: 19 },
+  modalCloseBtn: {
+    backgroundColor: '#00E699',
+    borderRadius: 12,
+    paddingVertical: 12,
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  modalCloseText: { color: '#070A11', fontSize: 14, fontWeight: '900' },
+});

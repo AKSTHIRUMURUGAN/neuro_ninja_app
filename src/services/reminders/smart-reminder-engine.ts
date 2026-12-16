@@ -1,7 +1,12 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { SmartReminder } from './reminder-service';
+import { getQuietHoursConfig, type QuietHoursConfig, type SmartReminder } from './reminder-service';
+import {
+  cancelMascotPopup,
+  scheduleMascotPopup,
+  showMascotPopupNow,
+} from '../ai/mascot-scheduler';
 
 export const CATEGORY_HYDRATION = 'CATEGORY_HYDRATION';
 export const CATEGORY_SCREEN_BREAK = 'CATEGORY_SCREEN_BREAK';
@@ -87,14 +92,45 @@ export async function initSmartReminderChannels(): Promise<void> {
   ]);
 }
 
+export function isTimeInQuietHours(date: Date, quiet: QuietHoursConfig): boolean {
+  if (!quiet.enabled) return false;
+  const [sh, sm] = quiet.startTime.split(':').map((n) => parseInt(n, 10) || 0);
+  const [eh, em] = quiet.endTime.split(':').map((n) => parseInt(n, 10) || 0);
+  const mins = date.getHours() * 60 + date.getMinutes();
+  const startMins = sh * 60 + sm;
+  const endMins = eh * 60 + em;
+  if (startMins <= endMins) {
+    return mins >= startMins && mins < endMins;
+  }
+  return mins >= startMins || mins < endMins;
+}
+
+function computeNextTriggerDate(reminder: SmartReminder): Date {
+  const now = new Date();
+  if (reminder.time) {
+    const [hourStr, minuteStr] = reminder.time.split(':');
+    const hour = parseInt(hourStr, 10) || 9;
+    const minute = parseInt(minuteStr, 10) || 0;
+    const target = new Date(now);
+    target.setHours(hour, minute, 0, 0);
+    if (target.getTime() <= now.getTime() + 5000) {
+      target.setDate(target.getDate() + 1);
+    }
+    return target;
+  }
+  const intervalMs = Math.max(60, (reminder.intervalMinutes || 60) * 60) * 1000;
+  return new Date(now.getTime() + intervalMs);
+}
+
 /**
- * Schedule a repeating notification for a smart reminder
+ * Schedule a repeating notification & optional Mascot overlay for a smart reminder
  */
 export async function scheduleSmartReminderNotification(reminder: SmartReminder): Promise<string | null> {
   if (!reminder.isEnabled) return null;
 
   try {
     await initSmartReminderChannels();
+    const quiet = await getQuietHoursConfig();
 
     let categoryId = CATEGORY_HYDRATION;
     let title = reminder.title;
@@ -118,8 +154,26 @@ export async function scheduleSmartReminderNotification(reminder: SmartReminder)
       body = '30 minutes until 10:00 PM digital blackout. Disconnect screens for melatonin release.';
     }
 
-    // Cancel any previous notification for this reminder
+    // Cancel any previous notification & mascot popup for this reminder
     await cancelSmartReminderNotification(reminder.id);
+
+    const delivery = reminder.delivery ?? 'both';
+    const nextAt = computeNextTriggerDate(reminder);
+
+    if ((delivery === 'mascot' || delivery === 'both') && (!reminder.quietHoursRespect || !isTimeInQuietHours(nextAt, quiet))) {
+      await scheduleMascotPopup({
+        id: `rem_mascot_${reminder.id}`,
+        triggerAt: nextAt,
+        title: reminder.title,
+        customMessage: body,
+        route: '/reminders',
+        nagMinutes: reminder.nagMinutes ?? 0,
+      }).catch(() => {});
+    }
+
+    if (delivery === 'mascot') {
+      return `mascot_${reminder.id}`;
+    }
 
     let notificationId: string;
 
@@ -181,6 +235,7 @@ export async function scheduleSmartReminderNotification(reminder: SmartReminder)
  * Cancel a scheduled reminder notification
  */
 export async function cancelSmartReminderNotification(reminderId: string): Promise<void> {
+  await cancelMascotPopup(`rem_mascot_${reminderId}`).catch(() => {});
   try {
     const map = await getScheduledMap();
     const notificationId = map[reminderId];
@@ -195,9 +250,17 @@ export async function cancelSmartReminderNotification(reminderId: string): Promi
 }
 
 /**
- * Fire an immediate real test alert notification with sound, vibration & action buttons
+ * Fire an immediate real test alert notification or Mascot popup
  */
-export async function triggerLiveReminderTestAlert(reminder: SmartReminder): Promise<void> {
+export async function triggerLiveReminderTestAlert(
+  reminder: SmartReminder,
+  mode: 'notification' | 'mascot' = 'notification'
+): Promise<boolean> {
+  if (mode === 'mascot') {
+    const shown = await showMascotPopupNow(reminder.title, reminder.description);
+    if (shown) return true;
+  }
+
   await initSmartReminderChannels();
 
   let categoryId = CATEGORY_HYDRATION;
@@ -217,6 +280,7 @@ export async function triggerLiveReminderTestAlert(reminder: SmartReminder): Pro
     },
     trigger: null, // null triggers immediately
   });
+  return true;
 }
 
 /**

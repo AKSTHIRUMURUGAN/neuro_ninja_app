@@ -20,6 +20,7 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { useNinja } from '../../context/ninja-context';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
 import { BrandLogo } from '../../components/ui/brand-logo';
+import { PermissionHealthBanner } from '../../components/ui/PermissionHealthBanner';
 import { NinjaPalette } from '../../constants/theme';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
 import { getIntruderLogs, clearIntruderLogs, type IntruderLogEntry } from '../../services/intruder-audit';
@@ -58,7 +59,7 @@ export default function SettingsScreen() {
   } = useNinja();
 
   const [intruderLogs, setIntruderLogs] = useState<IntruderLogEntry[]>([]);
-  const [expandedSection, setExpandedSection] = useState<'permissions' | 'locker' | 'disguise' | null>('permissions');
+  const [expandedSection, setExpandedSection] = useState<'permissions' | 'locker' | 'disguise' | 'eye' | 'reels' | null>('permissions');
   const [showVault, setShowVault] = useState(false);
   const [showPatternModal, setShowPatternModal] = useState(false);
   const [showPinModal, setShowPinModal] = useState(false);
@@ -254,6 +255,66 @@ export default function SettingsScreen() {
               <Text style={styles.title}>Settings</Text>
             </View>
           </View>
+        </View>
+
+        <PermissionHealthBanner />
+
+        {/* Quick Status Summary Strip */}
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            gap: 8,
+            marginBottom: 14,
+          }}
+        >
+          {[
+            {
+              label: permissions?.allGranted ? 'Shields Ready' : 'Fix Perms',
+              color: permissions?.allGranted ? '#10B981' : '#F59E0B',
+              section: 'permissions' as const,
+            },
+            {
+              label: `Lock: ${settings.lockType.toUpperCase()}`,
+              color: '#60A5FA',
+              section: 'locker' as const,
+            },
+            {
+              label: eyeShieldEnabled ? 'Eye Shield: ON' : 'Eye Shield: OFF',
+              color: eyeShieldEnabled ? '#10B981' : '#94A3B8',
+              section: 'eye' as const,
+            },
+            {
+              label: floatingHudEnabled ? `Reels Guard: ${todayReels}/${reelDailyBudget}` : 'Reels Guard: OFF',
+              color: floatingHudEnabled ? '#A78BFA' : '#94A3B8',
+              section: 'reels' as const,
+            },
+          ].map((pill) => (
+            <TouchableOpacity
+              key={pill.section}
+              onPress={() => {
+                if (pill.section === 'eye' || pill.section === 'reels') {
+                  router.push('/focus/dopamine-guardian' as any);
+                } else {
+                  setExpandedSection(pill.section);
+                }
+              }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                backgroundColor: '#0E1523',
+                borderWidth: 1,
+                borderColor: `${pill.color}44`,
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+                borderRadius: 10,
+              }}
+            >
+              <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: pill.color }} />
+              <Text style={{ color: '#E2E8F0', fontSize: 11, fontWeight: '700' }}>{pill.label}</Text>
+            </TouchableOpacity>
+          ))}
         </View>
 
         {/* Permissions Diagnostics (Collapsible) */}
@@ -835,6 +896,38 @@ export default function SettingsScreen() {
           )}
         </View>
 
+        {/* Unified Dopamine, HUD & Reels Guardian Summary Card */}
+        <View style={styles.card}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <MaterialCommunityIcons name="shield-sun-outline" size={20} color="#10B981" />
+              <Text style={[styles.cardHeading, { marginBottom: 0 }]}>DOPAMINE, HUD &amp; REELS GUARDIAN</Text>
+            </View>
+            <Switch
+              value={floatingHudEnabled}
+              onValueChange={handleToggleFloatingHud}
+              thumbColor={floatingHudEnabled ? NinjaPalette.emerald : '#64748B'}
+              trackColor={{ false: '#334155', true: '#0F291E' }}
+            />
+          </View>
+          <Text style={styles.delaySub}>
+            Brain State: {brainStateScore}% · Reels Today: {todayReels}/{reelDailyBudget} · Eye Shield: {eyeShieldEnabled ? 'ON' : 'OFF'}
+          </Text>
+          <TouchableOpacity
+            style={[styles.actionRow, { borderBottomWidth: 0, marginTop: 8 }]}
+            onPress={() => router.push('/focus/dopamine-guardian' as any)}
+          >
+            <MaterialCommunityIcons name="tune-variant" size={20} color={NinjaPalette.emerald} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.actionRowTitle}>Open Dopamine &amp; HUD Guardian Hub</Text>
+              <Text style={styles.actionRowSub}>
+                Toggle HUD Scroll Counter, Block Reels Only, Daily Cap &amp; Grayscale Eye Shield
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color="#64748B" />
+          </TouchableOpacity>
+        </View>
+
         {/* Eye Protection & Low-Dopamine Grayscale Shield (Student & Child-Safe) */}
         <View style={styles.card}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
@@ -1356,13 +1449,13 @@ export default function SettingsScreen() {
 
           <TouchableOpacity
             style={styles.actionRow}
-            onPress={() => router.push('/lifeos/ai/settings' as any)}
+            onPress={() => router.push('/lifeos/ai?tab=journey' as any)}
           >
             <MaterialCommunityIcons name="robot-outline" size={22} color={NinjaPalette.emerald} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.actionRowTitle}>Neuro AI Privacy, 6 Modes &amp; Undo</Text>
+              <Text style={styles.actionRowTitle}>Neuro AI, Voice &amp; Offline Models Hub</Text>
               <Text style={styles.actionRowSub}>
-                Per-module permissions, scoped memory &amp; 1-tap AI undo log
+                Gemini, OpenRouter, OpenAI-compatible APIs, Hi Ninja wake &amp; Playground
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color="#64748B" />
@@ -1487,13 +1580,13 @@ export default function SettingsScreen() {
 
           <TouchableOpacity
             style={styles.actionRow}
-            onPress={() => router.push('/lifeos/settings/voice-packs' as any)}
+            onPress={() => router.push('/lifeos/ai?tab=offline' as any)}
           >
             <MaterialCommunityIcons name="microphone-settings" size={22} color={NinjaPalette.emerald} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.actionRowTitle}>Offline Voice Packs &amp; Licences</Text>
+              <Text style={styles.actionRowTitle}>Offline Voice, Local LLM &amp; Hi Ninja</Text>
               <Text style={styles.actionRowSub}>
-                Download English, Tamil, Hindi &amp; Indic models (sherpa-onnx)
+                1-tap install for Local AI Brain, STT/TTS language packs &amp; wake word
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color="#64748B" />

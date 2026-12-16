@@ -40,6 +40,9 @@ export interface MissionAlarm {
   difficulty: 'easy' | 'medium' | 'hard';
   soundId: string;
   vibrate: boolean;
+  volumePercent?: number; // 10..100, default 90
+  gentleWakeSeconds?: number; // 0 | 15 | 30 | 60, default 30
+  wallpaperId?: string;
   snoozeLimit: number;
   snoozeIntervalMinutes: number;
   wakeCheckEnabled: boolean;
@@ -98,6 +101,7 @@ const NativeAlarm = NativeModules.NinjaAlarmModule as
       ): Promise<boolean>;
       cancelNativeAlarm(alarmId: string): Promise<boolean>;
       startAlarmSound(soundId: string): void;
+      startAlarmSoundWithOptions?: (soundId: string, volumePercent: number, gentleWakeSeconds: number) => void;
       stopAlarmSound(): void;
     }
   | undefined;
@@ -105,6 +109,7 @@ const NativeAlarm = NativeModules.NinjaAlarmModule as
 const ACTIVE_MISSION_STATE_KEY = '@nn_active_alarm_mission_state_v1';
 
 let previewPlayer: AudioPlayer | null = null;
+let previewFadeTimer: ReturnType<typeof setInterval> | null = null;
 
 export function hashMissionCode(rawCode: string): string {
   // Lightweight deterministic salted FNV-1a hex hash so raw QR codes are not stored
@@ -455,7 +460,7 @@ export async function scheduleWakeUpCheckNotification(
     await Notifications.scheduleNotificationAsync({
       content: {
         title: `Wake-Up Check: ${alarmLabel}`,
-        body: 'Still awake and moving? Tap to confirm.',
+        body: 'Still awake and moving? Tap to confirm (no puzzle).',
         data: { type: 'wake_up_check' },
       },
       trigger: {
@@ -469,12 +474,20 @@ export async function scheduleWakeUpCheckNotification(
   }
 }
 
-export function startRingingAlarmAudio(soundId: string): void {
+export function startRingingAlarmAudio(
+  soundId: string,
+  volumePercent: number = 90,
+  gentleWakeSeconds: number = 30
+): void {
   if (Platform.OS === 'android' && NativeAlarm) {
-    NativeAlarm.startAlarmSound(soundId);
+    if (typeof NativeAlarm.startAlarmSoundWithOptions === 'function') {
+      NativeAlarm.startAlarmSoundWithOptions(soundId, volumePercent, gentleWakeSeconds);
+    } else {
+      NativeAlarm.startAlarmSound(soundId);
+    }
     return;
   }
-  void previewSound(soundId, true);
+  void previewSound(soundId, true, volumePercent, gentleWakeSeconds);
 }
 
 export function stopRingingAlarmAudio(): void {
@@ -484,14 +497,41 @@ export function stopRingingAlarmAudio(): void {
   stopPreviewSound();
 }
 
-export async function previewSound(soundId: string, loop: boolean = false): Promise<void> {
+export async function previewSound(
+  soundId: string,
+  loop: boolean = false,
+  volumePercent: number = 90,
+  gentleWakeSeconds: number = 0
+): Promise<void> {
   stopPreviewSound();
   const opt = ALARM_SOUNDS.find((s) => s.id === soundId) ?? ALARM_SOUNDS[0];
   try {
     await setAudioModeAsync({ playsInSilentMode: true });
     const player = createAudioPlayer(opt.asset);
     player.loop = loop;
-    player.play();
+    const maxGain = Math.max(0.1, Math.min(1, volumePercent / 100));
+    if (gentleWakeSeconds > 0) {
+      const startGain = Math.min(0.05, maxGain);
+      player.volume = startGain;
+      player.play();
+      const totalSteps = Math.max(1, gentleWakeSeconds * 2);
+      let step = 0;
+      previewFadeTimer = setInterval(() => {
+        step += 1;
+        const t = Math.min(1, step / totalSteps);
+        const v = Math.min(maxGain, startGain + (maxGain - startGain) * (t * t));
+        try {
+          player.volume = v;
+        } catch {}
+        if (step >= totalSteps && previewFadeTimer) {
+          clearInterval(previewFadeTimer);
+          previewFadeTimer = null;
+        }
+      }, 500);
+    } else {
+      player.volume = maxGain;
+      player.play();
+    }
     previewPlayer = player;
   } catch (e) {
     console.warn('Audio preview error:', e);
@@ -499,6 +539,10 @@ export async function previewSound(soundId: string, loop: boolean = false): Prom
 }
 
 export function stopPreviewSound(): void {
+  if (previewFadeTimer) {
+    clearInterval(previewFadeTimer);
+    previewFadeTimer = null;
+  }
   if (previewPlayer) {
     try {
       previewPlayer.pause();
@@ -549,4 +593,135 @@ export async function loadActiveMissionProgress(
 
 export async function clearActiveMissionProgress(): Promise<void> {
   await AsyncStorage.removeItem(ACTIVE_MISSION_STATE_KEY).catch(() => {});
+}
+
+export interface AlarmHistoryStats {
+  currentStreak: number;
+  bestStreak: number;
+  completedCount: number;
+  snoozedCount: number;
+  emergencyCount: number;
+  onTimePct: number;
+  monthLabel: string;
+  calendarCells: (
+    | {
+        dateKey: string;
+        dayNumber: number;
+        status: 'completed' | 'snoozed' | 'none';
+      }
+    | null
+  )[];
+}
+
+export async function getAlarmStatsAndCalendar(): Promise<AlarmHistoryStats> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<{
+    dismissed_at: string;
+    mission_status: string;
+  }>('SELECT dismissed_at, mission_status FROM alarm_occurrences ORDER BY dismissed_at DESC LIMIT 400');
+
+  let completedCount = 0;
+  let snoozedCount = 0;
+  let emergencyCount = 0;
+  const dayStatus = new Map<string, 'completed' | 'snoozed'>();
+
+  for (const row of rows) {
+    const key = String(row.dismissed_at || '').slice(0, 10);
+    if (row.mission_status === 'completed') {
+      completedCount++;
+      if (key && !dayStatus.has(key)) dayStatus.set(key, 'completed');
+    } else if (row.mission_status === 'snoozed') {
+      snoozedCount++;
+      if (key && !dayStatus.has(key)) dayStatus.set(key, 'snoozed');
+    } else if (row.mission_status === 'emergency') {
+      emergencyCount++;
+      if (key && !dayStatus.has(key)) dayStatus.set(key, 'snoozed');
+    }
+  }
+
+  let currentStreak = 0;
+  for (let i = 0; i < 60; i++) {
+    const d = new Date(Date.now() - i * 86400_000).toISOString().slice(0, 10);
+    if (dayStatus.get(d) === 'completed') {
+      currentStreak++;
+    } else if (i > 0) {
+      break;
+    }
+  }
+
+  const bestStreak = Math.max(currentStreak, completedCount > 0 ? currentStreak : 0);
+  const totalDismissals = completedCount + emergencyCount;
+  const onTimePct = totalDismissals > 0 ? Math.round((completedCount / totalDismissals) * 100) : 0;
+
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const monthLabel = now.toLocaleString('default', { month: 'long', year: 'numeric' });
+
+  const calendarCells: AlarmHistoryStats['calendarCells'] = [];
+  for (let i = 0; i < firstDay; i++) calendarCells.push(null);
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    calendarCells.push({
+      dateKey,
+      dayNumber: d,
+      status: dayStatus.get(dateKey) || 'none',
+    });
+  }
+
+  return {
+    currentStreak,
+    bestStreak,
+    completedCount,
+    snoozedCount,
+    emergencyCount,
+    onTimePct,
+    monthLabel,
+    calendarCells,
+  };
+}
+
+export async function skipAlarmOnce(alarmId: string): Promise<Date | null> {
+  const alarm = await getAlarmById(alarmId);
+  if (!alarm || !alarm.isEnabled) return null;
+  const [h, m] = alarm.time.split(':').map(Number);
+  const nextRing = computeNextAlarmDate(h || 0, m || 0, alarm.days);
+  // Find the occurrence strictly after nextRing
+  const afterNext = new Date(nextRing.getTime() + 86400_000);
+  const allowed = new Set(alarm.days);
+  let target = afterNext;
+  for (let offset = 0; offset <= 7; offset++) {
+    const cand = new Date(afterNext.getTime() + offset * 86400_000);
+    if (allowed.size === 0 || allowed.has(cand.getDay())) {
+      target = cand;
+      break;
+    }
+  }
+  await scheduleAlarmNative(alarm, target.getTime());
+  return target;
+}
+
+export async function duplicateAlarm(alarmId: string): Promise<MissionAlarm[]> {
+  const alarm = await getAlarmById(alarmId);
+  if (!alarm) return getAlarms();
+  await addOrUpdateAlarm({
+    label: `${alarm.label} (Copy)`,
+    time: alarm.time,
+    days: alarm.days,
+    isEnabled: false,
+    mission: alarm.mission,
+    missionConfig: alarm.missionConfig,
+    difficulty: alarm.difficulty,
+    soundId: alarm.soundId,
+    vibrate: alarm.vibrate,
+    snoozeLimit: alarm.snoozeLimit,
+    snoozeIntervalMinutes: alarm.snoozeIntervalMinutes,
+    wakeCheckEnabled: alarm.wakeCheckEnabled,
+    wakeCheckDelayMinutes: alarm.wakeCheckDelayMinutes,
+    linkedRoutineId: alarm.linkedRoutineId,
+    linkedHabitId: alarm.linkedHabitId,
+  });
+  return getAlarms();
 }

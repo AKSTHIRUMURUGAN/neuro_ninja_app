@@ -37,6 +37,11 @@ export default function ChallengesScreen() {
     await setChallengeType(type);
   };
 
+  const handlePreviewGate = async (type: ChallengeType) => {
+    await setChallengeType(type);
+    router.push('/blocked?app=Instagram&reason=preview' as any);
+  };
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.scroll}>
@@ -170,6 +175,13 @@ export default function ChallengesScreen() {
           <Text style={styles.gateDesc}>
             Breaks dopamine autopilot by calming your heart rate and re-routing neural attention to the present moment.
           </Text>
+          <TouchableOpacity
+            style={styles.previewGateBtn}
+            onPress={() => void handlePreviewGate('breathwork')}
+          >
+            <MaterialCommunityIcons name="play-circle-outline" size={14} color={NinjaPalette.emerald} />
+            <Text style={styles.previewGateBtnText}>Preview Gate</Text>
+          </TouchableOpacity>
         </TouchableOpacity>
 
         {/* Gate Option 2: Prefrontal Reflex Math */}
@@ -217,6 +229,13 @@ export default function ChallengesScreen() {
           <Text style={styles.gateDesc}>
             Forces blood flow into your prefrontal cortex, immediately shutting off subconscious muscle memory.
           </Text>
+          <TouchableOpacity
+            style={styles.previewGateBtn}
+            onPress={() => void handlePreviewGate('math')}
+          >
+            <MaterialCommunityIcons name="play-circle-outline" size={14} color={NinjaPalette.cyan} />
+            <Text style={[styles.previewGateBtnText, { color: NinjaPalette.cyan }]}>Preview Gate</Text>
+          </TouchableOpacity>
         </TouchableOpacity>
 
         {/* Gate Option 3: Intention Journal */}
@@ -264,6 +283,13 @@ export default function ChallengesScreen() {
           <Text style={styles.gateDesc}>
             Mandatory prompt asking why you are entering the app, with an unskippable reflection pause.
           </Text>
+          <TouchableOpacity
+            style={styles.previewGateBtn}
+            onPress={() => void handlePreviewGate('intent')}
+          >
+            <MaterialCommunityIcons name="play-circle-outline" size={14} color={NinjaPalette.amber} />
+            <Text style={[styles.previewGateBtnText, { color: NinjaPalette.amber }]}>Preview Gate</Text>
+          </TouchableOpacity>
         </TouchableOpacity>
 
         {/* Gate Option 4: Chess Tactics */}
@@ -311,6 +337,13 @@ export default function ChallengesScreen() {
           <Text style={styles.gateDesc}>
             Requires strategic forward-thinking and pattern recognition, completely dislodging impulse screen addiction.
           </Text>
+          <TouchableOpacity
+            style={styles.previewGateBtn}
+            onPress={() => void handlePreviewGate('chess')}
+          >
+            <MaterialCommunityIcons name="play-circle-outline" size={14} color="#38BDF8" />
+            <Text style={[styles.previewGateBtnText, { color: '#38BDF8' }]}>Preview Gate</Text>
+          </TouchableOpacity>
         </TouchableOpacity>
 
         {/* Gate Option 5: Matiks Speed Sprint */}
@@ -661,5 +694,23 @@ const styles = StyleSheet.create({
     color: '#070A11',
     fontWeight: 'bold',
     fontSize: 15,
+  },
+  previewGateBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 5,
+    marginTop: 10,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 9,
+  },
+  previewGateBtnText: {
+    color: NinjaPalette.emerald,
+    fontSize: 11.5,
+    fontWeight: '800',
   },
 });

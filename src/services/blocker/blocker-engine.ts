@@ -1,5 +1,16 @@
-import { Platform } from 'react-native';
+import { NativeModules, Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ExpoAppBlocker from 'expo-app-blocker';
+
+const FOCUS_LOCK_JS_KEY = '@neuroninja_active_focus_lock_v1';
+
+export interface FocusSessionLockInfo {
+  active: boolean;
+  sessionName?: string;
+  endsAtMs?: number;
+  strictMode?: boolean;
+  packages?: string[];
+}
 import type {
   PermissionStatus,
   AndroidBlockableApp,
@@ -358,6 +369,20 @@ class BlockerEngine {
 
   public isFloatingHudEnabled(): boolean {
     return ExpoAppBlocker.isFloatingHudEnabled();
+  }
+
+  public setHudShowScrollCounter(enabled: boolean): void {
+    try {
+      (ExpoAppBlocker as any).setHudShowScrollCounter?.(enabled);
+    } catch {}
+  }
+
+  public isHudShowScrollCounterEnabled(): boolean {
+    try {
+      return (ExpoAppBlocker as any).isHudShowScrollCounterEnabled?.() ?? true;
+    } catch {
+      return true;
+    }
   }
 
   public setMonitoredHudPackages(packages: string[]): void {
@@ -747,6 +772,106 @@ class BlockerEngine {
 
   public isCurfewActive(): boolean {
     return ExpoAppBlocker.isCurfewActive();
+  }
+
+  public async isDeviceAdminActive(): Promise<boolean> {
+    if (Platform.OS !== 'android') return false;
+    try {
+      const mod = NativeModules.NinjaMascotOverlayModule as
+        | { isDeviceAdminActive?: () => Promise<boolean> }
+        | undefined;
+      return mod?.isDeviceAdminActive ? await mod.isDeviceAdminActive() : false;
+    } catch {
+      return false;
+    }
+  }
+
+  public async requestDeviceAdmin(
+    explanation = 'Protects NeuroNinja from being uninstalled during Strict Focus Mode.'
+  ): Promise<boolean> {
+    if (Platform.OS !== 'android') return false;
+    try {
+      const mod = NativeModules.NinjaMascotOverlayModule as
+        | { requestDeviceAdmin?: (exp: string) => Promise<boolean> }
+        | undefined;
+      return mod?.requestDeviceAdmin ? await mod.requestDeviceAdmin(explanation) : false;
+    } catch {
+      return false;
+    }
+  }
+
+  public async startFocusSessionLock(params: {
+    sessionName: string;
+    endsAtMs: number;
+    strictMode: boolean;
+    packages: string[];
+  }): Promise<void> {
+    await AsyncStorage.setItem(
+      FOCUS_LOCK_JS_KEY,
+      JSON.stringify({ active: true, ...params })
+    ).catch(() => {});
+
+    if (Platform.OS === 'android') {
+      try {
+        const mod = NativeModules.NinjaMascotOverlayModule as
+          | {
+              startFocusSessionLock?: (
+                name: string,
+                endsAtMs: number,
+                strict: boolean,
+                pkgs: string[]
+              ) => Promise<boolean>;
+            }
+          | undefined;
+        if (mod?.startFocusSessionLock) {
+          await mod.startFocusSessionLock(
+            params.sessionName,
+            params.endsAtMs,
+            params.strictMode,
+            params.packages
+          );
+        }
+      } catch {}
+    }
+  }
+
+  public async stopFocusSessionLock(): Promise<void> {
+    await AsyncStorage.removeItem(FOCUS_LOCK_JS_KEY).catch(() => {});
+    if (Platform.OS === 'android') {
+      try {
+        const mod = NativeModules.NinjaMascotOverlayModule as
+          | { stopFocusSessionLock?: () => Promise<boolean> }
+          | undefined;
+        if (mod?.stopFocusSessionLock) {
+          await mod.stopFocusSessionLock();
+        }
+      } catch {}
+    }
+  }
+
+  public async getFocusSessionLock(): Promise<FocusSessionLockInfo> {
+    if (Platform.OS === 'android') {
+      try {
+        const mod = NativeModules.NinjaMascotOverlayModule as
+          | { getFocusSessionLock?: () => Promise<FocusSessionLockInfo> }
+          | undefined;
+        if (mod?.getFocusSessionLock) {
+          const nativeInfo = await mod.getFocusSessionLock();
+          if (nativeInfo?.active) return nativeInfo;
+        }
+      } catch {}
+    }
+    try {
+      const raw = await AsyncStorage.getItem(FOCUS_LOCK_JS_KEY);
+      if (!raw) return { active: false };
+      const parsed = JSON.parse(raw) as FocusSessionLockInfo;
+      if (!parsed.active || !parsed.endsAtMs || Date.now() >= parsed.endsAtMs) {
+        return { active: false };
+      }
+      return parsed;
+    } catch {
+      return { active: false };
+    }
   }
 }
 

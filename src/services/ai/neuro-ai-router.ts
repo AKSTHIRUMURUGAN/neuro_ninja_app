@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { recordAiActivity, markAiActivityUndone, type AiActivityEntry } from './ai-activity-log';
 import { formatMemoryForPrompt, getScopedPreferenceMemory } from './ai-memory';
+import { addKnowledgeEntry, formatKnowledgePromptBlock } from './ai-knowledge-store';
 import {
   detectForbiddenPrompt,
   evaluateIntentPermission,
@@ -9,7 +10,11 @@ import {
 } from './ai-permissions';
 import { buildMultiModulePlanFromPrompt, type MultiModulePlan } from './ai-planner';
 import { localLlmService } from './local-llm-service';
-import { buildOmnipotentContextSnapshot, type OmnipotentContextSnapshot } from './neuro-ai-context';
+import {
+  buildOmnipotentContextSnapshot,
+  buildScopedAiContext,
+  type OmnipotentContextSnapshot,
+} from './neuro-ai-context';
 import { PROMPT_INJECTION_GUARDRAIL } from './prompt-sanitizer';
 import {
   executeVoiceAgentTool,
@@ -18,7 +23,7 @@ import {
   type VoiceToolResult,
 } from './voice-agent-tools';
 
-export type AiProviderMode = 'auto' | 'gemini' | 'openrouter' | 'local';
+export type AiProviderMode = 'auto' | 'gemini' | 'openrouter' | 'openai_compatible' | 'local';
 
 export interface AiProviderConfig {
   mode: AiProviderMode;
@@ -26,6 +31,10 @@ export interface AiProviderConfig {
   geminiModel: string;
   openrouterApiKey: string;
   openrouterModel: string;
+  openaiBaseUrl: string;
+  openaiApiKey: string;
+  openaiModel: string;
+  openaiLabel: string;
 }
 
 const PROVIDER_CONFIG_KEY = 'neuroninja_ai_provider_config_v1';
@@ -36,6 +45,10 @@ export const DEFAULT_AI_PROVIDER_CONFIG: AiProviderConfig = {
   geminiModel: 'gemini-2.5-flash',
   openrouterApiKey: '',
   openrouterModel: 'google/gemini-2.5-flash',
+  openaiBaseUrl: 'https://api.openai.com/v1',
+  openaiApiKey: '',
+  openaiModel: 'gpt-4o-mini',
+  openaiLabel: 'OpenAI',
 };
 
 export async function getAiProviderConfig(): Promise<AiProviderConfig> {
@@ -64,49 +77,55 @@ export interface PendingApprovalItem {
   reason: string;
 }
 
+export interface AiHistoryMessage {
+  role: 'user' | 'assistant';
+  text: string;
+}
+
 export interface NeuroAiResponse {
   reply: string;
-  providerUsed: 'Gemini' | 'OpenRouter' | 'Local GGUF' | 'Offline Engine' | 'Safety Guard';
+  providerUsed: 'Gemini' | 'OpenRouter' | 'OpenAI-Compatible' | 'Local GGUF' | 'Offline Engine' | 'Safety Guard';
   executedActions: VoiceToolResult[];
   pendingApprovals?: PendingApprovalItem[];
   pendingPlan?: MultiModulePlan;
-  snapshot: OmnipotentContextSnapshot;
+  snapshot?: OmnipotentContextSnapshot;
   error?: string;
 }
 
-const TOOL_SYSTEM_INSTRUCTIONS = `You are Neuro AI, the user's personal life OS & productivity companion inside NeuroNinja.
-You have permission-scoped access to Calendar, Habits, Reminders/Alarms, Tasks, Notes, Finance, Health, App Blocker, Eye Protection, Notification Intelligence, Safe Search, and the Floating Mascot Overlay.
+const TOOL_SYSTEM_INSTRUCTIONS = `You are Neuro AI, personal life OS assistant inside NeuroNinja.
 ${PROMPT_INJECTION_GUARDRAIL}
-
-Always respond with VALID JSON (no extra prose outside JSON):
-{
-  "reply": "Concise, helpful, personalized response in the user's Character Mode & tone.",
-  "toolCalls": [
-    {
-      "intent": "ONE_OF_VALID_INTENTS",
-      "title": "optional string",
-      "amount": 0,
-      "category": "optional string",
-      "minutes": 30,
-      "timeText": "e.g. 6:00 pm or in 30 minutes",
-      "appName": "optional app name",
-      "score": 8,
-      "filter": "optional tone or status",
-      "reply": "optional custom mascot message or note body"
-    }
-  ]
-}
-
-Valid intents:
-- Screen Time: QUERY_SCREEN_TIME, SET_APP_QUOTA, TOGGLE_APP_BLOCK, START_FOCUS
+Respond ONLY with valid JSON:
+{"reply":"concise personalized reply","toolCalls":[{"intent":"INTENT","title":"","amount":0,"category":"","minutes":30,"timeText":"","appName":"","score":8,"filter":"","reply":""}]}
+Intents:
+- Focus/Apps: QUERY_SCREEN_TIME, SET_APP_QUOTA, TOGGLE_APP_BLOCK, START_FOCUS
 - Habits: ADD_HABIT, LIST_HABITS, COMPLETE_HABIT, UPDATE_HABIT, DELETE_HABIT
-- Tasks/Timeline/Reminders/Alarms: ADD_TASK, LIST_TASKS, UPDATE_TASK, COMPLETE_TASK, DELETE_TASK, CREATE_REMINDER, LIST_REMINDERS, DELETE_REMINDER, CREATE_ALARM, TOGGLE_ALARM, DELETE_ALARM, CREATE_CALENDAR_BLOCK, LIST_SCHEDULE, SCHEDULE_MASCOT_POPUP
-- Notes & Knowledge: QUICK_NOTE, LIST_NOTES, SEARCH_NOTES, SUMMARIZE_NOTE, EXTRACT_TASKS_FROM_NOTE, APPEND_TO_NOTE, DELETE_NOTE
+- Tasks/Calendar: ADD_TASK, LIST_TASKS, UPDATE_TASK, COMPLETE_TASK, DELETE_TASK, CREATE_REMINDER, LIST_REMINDERS, DELETE_REMINDER, CREATE_ALARM, TOGGLE_ALARM, DELETE_ALARM, CREATE_CALENDAR_BLOCK, AUTO_TIME_BLOCK_TASKS, LIST_SCHEDULE, SCHEDULE_MASCOT_POPUP
+- Notes/KB: QUICK_NOTE, LIST_NOTES, SEARCH_NOTES, SUMMARIZE_NOTE, EXTRACT_TASKS_FROM_NOTE, APPEND_TO_NOTE, DELETE_NOTE, SAVE_KNOWLEDGE
 - Finance: LOG_EXPENSE, LOG_INCOME, QUERY_FINANCE, DELETE_EXPENSE, CREATE_GOAL, QUERY_GOALS
 - Health: LOG_WATER, LOG_MEAL, LOG_MOOD, LOG_WORKOUT, LOG_STEPS, LOG_VITAL, LOG_MEDICATION_STATUS, WEEKLY_WELLNESS_REVIEW, EXPLAIN_HEALTH_REPORT, START_FAST, END_FAST, QUERY_HEALTH
-- Eye Care, Notifications & Safe Search: TOGGLE_EYE_PROTECTION, SCHEDULE_EYE_COMFORT, SUMMARIZE_NOTIFICATIONS, CONFIGURE_NOTIFICATION_RULE, SAFE_SEARCH
-- Mascot: UPDATE_MASCOT_MESSAGE
-- General: DAILY_BRIEFING, CHAT (use empty toolCalls [] for pure Q&A).`;
+- Safety/Search: TOGGLE_EYE_PROTECTION, SCHEDULE_EYE_COMFORT, SUMMARIZE_NOTIFICATIONS, CONFIGURE_NOTIFICATION_RULE, SAFE_SEARCH, UPDATE_MASCOT_MESSAGE
+- Q&A: DAILY_BRIEFING, CHAT (empty toolCalls [] for pure Q&A).`;
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs = 9000
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function compactHistory(history: AiHistoryMessage[]): AiHistoryMessage[] {
+  return history.slice(-6).map((h) => ({
+    role: h.role,
+    text: h.text.slice(0, 240),
+  }));
+}
 
 function extractJsonPayload(rawText: string): { reply: string; toolCalls?: Partial<NinjaVoiceIntent>[] } | null {
   const cleaned = rawText
@@ -137,13 +156,22 @@ async function callGemini(
   prompt: string,
   contextText: string,
   apiKey: string,
-  model: string
+  model: string,
+  history: AiHistoryMessage[] = []
 ): Promise<string> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model || 'gemini-2.5-flash'
   )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-  const res = await fetch(url, {
+  const trimmedHistory = compactHistory(history);
+  const historyBlock =
+    trimmedHistory.length > 0
+      ? `\n\nRECENT:\n${trimmedHistory
+          .map((h) => `${h.role === 'user' ? 'U' : 'A'}: ${h.text}`)
+          .join('\n')}`
+      : '';
+
+  const res = await fetchWithTimeout(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -152,13 +180,14 @@ async function callGemini(
           role: 'user',
           parts: [
             {
-              text: `${TOOL_SYSTEM_INSTRUCTIONS}\n\nLIVE USER STATE:\n${contextText}\n\nUSER REQUEST:\n${prompt}`,
+              text: `${TOOL_SYSTEM_INSTRUCTIONS}\n\nSTATE:\n${contextText}${historyBlock}\n\nUSER:\n${prompt}`,
             },
           ],
         },
       ],
       generationConfig: {
-        temperature: 0.35,
+        temperature: 0.3,
+        maxOutputTokens: 350,
         responseMimeType: 'application/json',
       },
     }),
@@ -176,9 +205,14 @@ async function callOpenRouter(
   prompt: string,
   contextText: string,
   apiKey: string,
-  model: string
+  model: string,
+  history: AiHistoryMessage[] = []
 ): Promise<string> {
-  const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+  const historyMsgs = compactHistory(history).map((h) => ({
+    role: h.role,
+    content: h.text,
+  }));
+  const res = await fetchWithTimeout('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -193,10 +227,12 @@ async function callOpenRouter(
         'meta-llama/llama-3.3-70b-instruct',
       ],
       messages: [
-        { role: 'system', content: `${TOOL_SYSTEM_INSTRUCTIONS}\n\nLIVE USER STATE:\n${contextText}` },
+        { role: 'system', content: `${TOOL_SYSTEM_INSTRUCTIONS}\n\nSTATE:\n${contextText}` },
+        ...historyMsgs,
         { role: 'user', content: prompt },
       ],
-      temperature: 0.35,
+      temperature: 0.3,
+      max_tokens: 350,
     }),
   });
   if (!res.ok) {
@@ -205,6 +241,51 @@ async function callOpenRouter(
   const data = await res.json();
   const text = data?.choices?.[0]?.message?.content;
   if (!text) throw new Error('OpenRouter returned empty response');
+  return text;
+}
+
+async function callOpenAICompatible(
+  prompt: string,
+  contextText: string,
+  baseUrl: string,
+  apiKey: string,
+  model: string,
+  history: AiHistoryMessage[] = []
+): Promise<string> {
+  const cleanBase = (baseUrl || 'https://api.openai.com/v1').trim().replace(/\/+$/, '');
+  const endpoint = cleanBase.endsWith('/chat/completions')
+    ? cleanBase
+    : `${cleanBase}/chat/completions`;
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  if (apiKey.trim()) {
+    headers.Authorization = `Bearer ${apiKey.trim()}`;
+  }
+  const historyMsgs = compactHistory(history).map((h) => ({
+    role: h.role,
+    content: h.text,
+  }));
+  const res = await fetchWithTimeout(endpoint, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      model: model.trim() || 'gpt-4o-mini',
+      messages: [
+        { role: 'system', content: `${TOOL_SYSTEM_INSTRUCTIONS}\n\nSTATE:\n${contextText}` },
+        ...historyMsgs,
+        { role: 'user', content: prompt },
+      ],
+      temperature: 0.3,
+      max_tokens: 350,
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`OpenAI-Compatible HTTP ${res.status}`);
+  }
+  const data = await res.json();
+  const text = data?.choices?.[0]?.message?.content;
+  if (!text) throw new Error('OpenAI-Compatible endpoint returned empty response');
   return text;
 }
 
@@ -281,21 +362,18 @@ export async function undoAiActivityEntry(entry: AiActivityEntry): Promise<Voice
   };
 }
 
-export async function runNeuroAiCommand(userPrompt: string): Promise<NeuroAiResponse> {
-  const [config, snapshot, memory] = await Promise.all([
-    getAiProviderConfig(),
-    buildOmnipotentContextSnapshot(),
-    getScopedPreferenceMemory(),
-  ]);
-
-  // 1. Category D Hard Safety Guardrail
+export async function runNeuroAiCommand(
+  userPrompt: string,
+  overrideConfig?: AiProviderConfig,
+  history: AiHistoryMessage[] = []
+): Promise<NeuroAiResponse> {
+  // 1. Category D Hard Safety Guardrail (instant, 0ms)
   const forbidden = detectForbiddenPrompt(userPrompt);
   if (forbidden.blocked) {
     return {
       reply: forbidden.reason || 'This action is blocked by NeuroNinja safety rules.',
       providerUsed: 'Safety Guard',
       executedActions: [],
-      snapshot,
     };
   }
 
@@ -307,15 +385,46 @@ export async function runNeuroAiCommand(userPrompt: string): Promise<NeuroAiResp
       providerUsed: 'Offline Engine',
       executedActions: [],
       pendingPlan: proposedPlan,
-      snapshot,
     };
   }
 
-  const enrichedContext = `${snapshot.promptSummary}\nSCOPED_PREFERENCES: ${formatMemoryForPrompt(memory)}`;
+  const config = overrideConfig ?? (await getAiProviderConfig());
+
+  // 3. Tier-0 Deterministic Fast-Path (<15ms, 0 cloud tokens for direct commands)
+  const isAnalyticalQuestion = /^(?:why|how|explain|compare|suggest|advice|help me understand|what do you think)\b/i.test(
+    userPrompt.trim()
+  );
+  if (!overrideConfig && config.mode === 'auto' && !isAnalyticalQuestion) {
+    const fastIntent = await localLlmService.parseVoiceCommand(userPrompt);
+    if (fastIntent.intent !== 'CHAT') {
+      const fastOutcome = await executePermissionCheckedIntent(fastIntent);
+      return {
+        reply:
+          fastOutcome.blockedMessage ||
+          (fastOutcome.pendingApproval ? fastOutcome.pendingApproval.reason : fastOutcome.executed?.spokenReply) ||
+          fastIntent.reply,
+        providerUsed: 'Offline Engine',
+        executedActions: fastOutcome.executed ? [fastOutcome.executed] : [],
+        pendingApprovals: fastOutcome.pendingApproval ? [fastOutcome.pendingApproval] : undefined,
+      };
+    }
+  }
+
+  const [scopedCtx, memory, knowledgeBlock] = await Promise.all([
+    overrideConfig ? buildOmnipotentContextSnapshot().then((s) => ({ promptSummary: s.promptSummary, snapshot: s })) : buildScopedAiContext(userPrompt),
+    getScopedPreferenceMemory(),
+    formatKnowledgePromptBlock(userPrompt),
+  ]);
+  const snapshot = scopedCtx.snapshot;
+  const enrichedContext = `${scopedCtx.promptSummary}\nPREFS: ${formatMemoryForPrompt(memory)}\n${knowledgeBlock}`;
 
   const tryGemini = (config.mode === 'auto' || config.mode === 'gemini') && Boolean(config.geminiApiKey.trim());
   const tryOpenRouter =
     (config.mode === 'auto' || config.mode === 'openrouter') && Boolean(config.openrouterApiKey.trim());
+  const tryOpenAICompatible =
+    (config.mode === 'auto' || config.mode === 'openai_compatible') &&
+    Boolean(config.openaiBaseUrl.trim()) &&
+    (Boolean(config.openaiApiKey.trim()) || config.openaiBaseUrl.includes('localhost') || config.openaiBaseUrl.includes('192.168.') || config.openaiBaseUrl.includes('10.0.'));
 
   let rawModelText: string | null = null;
   let providerUsed: NeuroAiResponse['providerUsed'] = 'Offline Engine';
@@ -323,7 +432,7 @@ export async function runNeuroAiCommand(userPrompt: string): Promise<NeuroAiResp
 
   if (tryGemini) {
     try {
-      rawModelText = await callGemini(userPrompt, enrichedContext, config.geminiApiKey.trim(), config.geminiModel);
+      rawModelText = await callGemini(userPrompt, enrichedContext, config.geminiApiKey.trim(), config.geminiModel, history);
       providerUsed = 'Gemini';
     } catch (e: any) {
       lastError = e?.message || 'Gemini failed';
@@ -336,11 +445,28 @@ export async function runNeuroAiCommand(userPrompt: string): Promise<NeuroAiResp
         userPrompt,
         enrichedContext,
         config.openrouterApiKey.trim(),
-        config.openrouterModel
+        config.openrouterModel,
+        history
       );
       providerUsed = 'OpenRouter';
     } catch (e: any) {
       lastError = e?.message || 'OpenRouter failed';
+    }
+  }
+
+  if (!rawModelText && tryOpenAICompatible) {
+    try {
+      rawModelText = await callOpenAICompatible(
+        userPrompt,
+        enrichedContext,
+        config.openaiBaseUrl,
+        config.openaiApiKey,
+        config.openaiModel,
+        history
+      );
+      providerUsed = 'OpenAI-Compatible';
+    } catch (e: any) {
+      lastError = e?.message || 'OpenAI-Compatible failed';
     }
   }
 
@@ -353,6 +479,19 @@ export async function runNeuroAiCommand(userPrompt: string): Promise<NeuroAiResp
     if (parsed?.toolCalls && Array.isArray(parsed.toolCalls)) {
       for (const tc of parsed.toolCalls) {
         if (!tc.intent || tc.intent === 'CHAT') continue;
+        if (String(tc.intent) === 'SAVE_KNOWLEDGE' && (tc.title || tc.reply)) {
+          await addKnowledgeEntry({
+            category: 'fact',
+            title: String(tc.title || 'Saved Memory'),
+            content: String(tc.category || tc.reply || userPrompt),
+          });
+          executedActions.push({
+            ok: true,
+            spokenReply: `Saved to Knowledge Base: ${tc.title || 'Memory'}`,
+            displayTitle: 'Saved to Knowledge Base',
+          });
+          continue;
+        }
         const intentObj: NinjaVoiceIntent = {
           intent: tc.intent as NinjaIntentType,
           reply: tc.reply || parsed.reply,
@@ -447,4 +586,44 @@ export async function runNeuroAiCommand(userPrompt: string): Promise<NeuroAiResp
     snapshot,
     error: lastError,
   };
+}
+
+export async function testAiProviderConnection(
+  mode: AiProviderMode,
+  cfg: AiProviderConfig,
+  prompt = 'Reply with one short sentence confirming you are online.'
+): Promise<{
+  ok: boolean;
+  provider: string;
+  latencyMs: number;
+  replyPreview?: string;
+  error?: string;
+}> {
+  const start = Date.now();
+  try {
+    const testConfig: AiProviderConfig = { ...cfg, mode };
+    const res = await runNeuroAiCommand(prompt, testConfig);
+    const latencyMs = Date.now() - start;
+    if (res.error && res.providerUsed === 'Offline Engine' && mode !== 'local' && mode !== 'auto') {
+      return {
+        ok: false,
+        provider: res.providerUsed,
+        latencyMs,
+        error: res.error,
+      };
+    }
+    return {
+      ok: true,
+      provider: res.providerUsed,
+      latencyMs,
+      replyPreview: res.reply,
+    };
+  } catch (e: any) {
+    return {
+      ok: false,
+      provider: mode,
+      latencyMs: Date.now() - start,
+      error: e?.message || 'Connection test failed',
+    };
+  }
 }

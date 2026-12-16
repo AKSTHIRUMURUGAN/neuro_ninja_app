@@ -294,20 +294,44 @@ export async function cycleHabitStatus(
         })
         .catch(() => {});
 
-      // If accountability verifier exists, dispatch verification request!
+      // If accountability verifier exists, dispatch verification request & queue sync!
       if (habit && habit.verifier_type && habit.verifier_type !== 'self' && habit.verifier_id) {
-        const reqId = generateUuid('vreq');
-        await db.runAsync(
-          `INSERT INTO verification_requests
-           (id, habit_id, date, user_id, verifier_id, verifier_email, type, status, created_at, sync_status)
-           VALUES (?, ?, ?, 'local_user', ?, ?, 'habit', 'pending', ?, 'pending')`,
-          reqId,
+        const existingReq = await db.getFirstAsync<{ id: string }>(
+          `SELECT id FROM verification_requests
+           WHERE habit_id = ? AND date = ? AND status = 'pending'`,
           habitId,
-          dateStr,
-          habit.verifier_id,
-          habit.verifier_email || null,
-          now
+          dateStr
         );
+        if (!existingReq) {
+          const reqId = generateUuid('vreq');
+          await db.runAsync(
+            `INSERT INTO verification_requests
+             (id, habit_id, date, user_id, verifier_id, verifier_email, type, status, created_at, sync_status)
+             VALUES (?, ?, ?, 'local_user', ?, ?, 'habit', 'pending', ?, 'pending')`,
+            reqId,
+            habitId,
+            dateStr,
+            habit.verifier_id,
+            habit.verifier_email || null,
+            now
+          );
+          await db.runAsync(
+            `INSERT INTO sync_outbox (outbox_id, entity_type, entity_id, action, payload_json, created_at, status)
+             VALUES (?, 'verification_request', ?, 'create', ?, ?, 'pending')`,
+            generateUuid('out'),
+            reqId,
+            JSON.stringify({
+              id: reqId,
+              habitId,
+              date: dateStr,
+              verifierId: habit.verifier_id,
+              verifierEmail: habit.verifier_email || null,
+              type: 'habit',
+              createdAt: now,
+            }),
+            now
+          );
+        }
       }
     }
 

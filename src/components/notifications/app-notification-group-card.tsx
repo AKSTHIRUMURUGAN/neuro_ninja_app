@@ -4,7 +4,12 @@ import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { AppIcon } from '../ui/app-icon';
 import { sanitizeDopamineAlert } from '../../services/notifications/notification-firewall';
-import type { AppNotificationGroup } from '../../services/notifications/notification-grouper';
+import {
+  extractOtpCode,
+  isFinancialNotification,
+  type AppNotificationGroup,
+} from '../../services/notifications/notification-grouper';
+import type { SuppressedNotification } from 'expo-app-blocker';
 
 export interface AppNotificationGroupCardProps {
   group: AppNotificationGroup;
@@ -14,6 +19,8 @@ export interface AppNotificationGroupCardProps {
   onDismissAllFromApp: (packageName: string, appName: string) => void;
   onLaunchApp: (packageName: string) => void;
   onWhitelistVip: (packageName: string, appName: string) => void;
+  onAddToFinance?: (n: SuppressedNotification) => void;
+  onCopyOtp?: (otp: string) => void;
   isVip: boolean;
   dopamineObfuscation: boolean;
 }
@@ -26,6 +33,8 @@ export const AppNotificationGroupCard = React.memo(function AppNotificationGroup
   onDismissAllFromApp,
   onLaunchApp,
   onWhitelistVip,
+  onAddToFinance,
+  onCopyOtp,
   isVip,
   dopamineObfuscation,
 }: AppNotificationGroupCardProps) {
@@ -140,6 +149,8 @@ export const AppNotificationGroupCard = React.memo(function AppNotificationGroup
               const clean = dopamineObfuscation
                 ? sanitizeDopamineAlert(n.title, n.body, n.appName)
                 : { cleanTitle: n.title, cleanBody: n.body };
+              const isFin = isFinancialNotification(n);
+              const otpCode = extractOtpCode(`${n.title || ''} ${n.body || ''}`);
 
               return (
                 <View key={n.id} style={styles.itemRow}>
@@ -156,6 +167,44 @@ export const AppNotificationGroupCard = React.memo(function AppNotificationGroup
                         {clean.cleanBody}
                       </Text>
                     ) : null}
+                    {(isFin || otpCode) && (
+                      <View style={{ flexDirection: 'row', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
+                        {isFin && onAddToFinance && (
+                          <TouchableOpacity
+                            style={{
+                              backgroundColor: 'rgba(16, 185, 129, 0.16)',
+                              borderWidth: 1,
+                              borderColor: 'rgba(16, 185, 129, 0.45)',
+                              paddingHorizontal: 8,
+                              paddingVertical: 3,
+                              borderRadius: 6,
+                            }}
+                            onPress={() => onAddToFinance(n)}
+                          >
+                            <Text style={{ color: '#10B981', fontSize: 10.5, fontWeight: '800' }}>
+                              💰 Add to NeuroFinance
+                            </Text>
+                          </TouchableOpacity>
+                        )}
+                        {otpCode && onCopyOtp && (
+                          <TouchableOpacity
+                            style={{
+                              backgroundColor: 'rgba(56, 189, 248, 0.16)',
+                              borderWidth: 1,
+                              borderColor: 'rgba(56, 189, 248, 0.45)',
+                              paddingHorizontal: 8,
+                              paddingVertical: 3,
+                              borderRadius: 6,
+                            }}
+                            onPress={() => onCopyOtp(otpCode)}
+                          >
+                            <Text style={{ color: '#38BDF8', fontSize: 10.5, fontWeight: '800' }}>
+                              📋 Copy OTP {otpCode}
+                            </Text>
+                          </TouchableOpacity>
+                        )}
+                      </View>
+                    )}
                   </View>
 
                   {/* Single Item Dismiss Button */}

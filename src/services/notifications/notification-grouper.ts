@@ -248,3 +248,142 @@ export function paginateList<T>(
     pageSize,
   };
 }
+
+export type VaultNotificationCategory =
+  | 'finance'
+  | 'gmail_work'
+  | 'otp_urgent'
+  | 'messages'
+  | 'social_promo';
+
+export interface TodayNotificationAnalysis {
+  totalToday: number;
+  financeCount: number;
+  gmailWorkCount: number;
+  otpUrgentCount: number;
+  importantGmailAlerts: SuppressedNotification[];
+  detectedPayments: SuppressedNotification[];
+  perAppSummary: { appName: string; packageName: string; count: number; highlight: string }[];
+  digestHeadline: string;
+}
+
+const FINANCE_VAULT_RE =
+  /\b(debited|credited|spent|paid|received|upi|utr|inr|rs\.?|bank|card|emi|invoice|bill|salary|refund)\b|₹/i;
+const OTP_URGENT_RE =
+  /\b(otp|one[\s-]?time|verification\s*code|2fa|security\s*alert|unauthorized|fraud|urgent|pin)\b/i;
+const IMPORTANT_GMAIL_RE =
+  /\b(important|urgent|invoice|payment|failed|declined|interview|offer|security|deadline|flight|order|statement|otp|verification|action\s*required|due)\b/i;
+
+export function extractOtpCode(text: string): string | null {
+  if (!OTP_URGENT_RE.test(text)) return null;
+  const m = text.match(/\b([0-9]{4,8})\b/);
+  return m ? m[1] : null;
+}
+
+export function isFinancialNotification(n: SuppressedNotification): boolean {
+  const combined = `${n.appName || ''} ${n.title || ''} ${n.body || ''}`;
+  return FINANCE_VAULT_RE.test(combined);
+}
+
+export function classifyVaultNotification(n: SuppressedNotification): VaultNotificationCategory {
+  const pkgAndApp = `${n.packageName || ''} ${n.appName || ''}`.toLowerCase();
+  const combined = `${pkgAndApp} ${n.title || ''} ${n.body || ''}`;
+
+  if (OTP_URGENT_RE.test(combined) && !FINANCE_VAULT_RE.test(combined)) {
+    return 'otp_urgent';
+  }
+  if (FINANCE_VAULT_RE.test(combined) || /gpay|paisa|phonepe|paytm|bhim|super\.payments|cred/.test(pkgAndApp)) {
+    return 'finance';
+  }
+  if (/gmail|mail|outlook|calendar|slack|teams|jira|notion/.test(pkgAndApp)) {
+    return 'gmail_work';
+  }
+  if (/whatsapp|telegram|signal|messaging|mms|sms/.test(pkgAndApp)) {
+    return 'messages';
+  }
+  return 'social_promo';
+}
+
+export function buildTodayNotificationAnalysis(
+  notifications: SuppressedNotification[],
+  appPackageFilter?: string
+): TodayNotificationAnalysis {
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const startMs = startOfToday.getTime();
+
+  const todayItems = deduplicateNotifications(notifications).filter((n) => {
+    const inToday = !n.postTime || n.postTime >= startMs;
+    const matchesApp = !appPackageFilter || appPackageFilter === 'ALL' || n.packageName === appPackageFilter;
+    return inToday && matchesApp;
+  });
+
+  let financeCount = 0;
+  let gmailWorkCount = 0;
+  let otpUrgentCount = 0;
+  const importantGmailAlerts: SuppressedNotification[] = [];
+  const detectedPayments: SuppressedNotification[] = [];
+  const appMap = new Map<string, { appName: string; packageName: string; items: SuppressedNotification[] }>();
+
+  for (const n of todayItems) {
+    const cat = classifyVaultNotification(n);
+    if (cat === 'finance') {
+      financeCount++;
+      detectedPayments.push(n);
+    } else if (cat === 'gmail_work') {
+      gmailWorkCount++;
+      const text = `${n.title || ''} ${n.body || ''}`;
+      if (IMPORTANT_GMAIL_RE.test(text)) {
+        importantGmailAlerts.push(n);
+      }
+    } else if (cat === 'otp_urgent') {
+      otpUrgentCount++;
+    }
+
+    const pkg = n.packageName || 'unknown';
+    const existing = appMap.get(pkg) ?? {
+      appName: n.appName || pkg,
+      packageName: pkg,
+      items: [],
+    };
+    existing.items.push(n);
+    appMap.set(pkg, existing);
+  }
+
+  const perAppSummary = Array.from(appMap.values())
+    .sort((a, b) => b.items.length - a.items.length)
+    .map((entry) => ({
+      appName: entry.appName,
+      packageName: entry.packageName,
+      count: entry.items.length,
+      highlight: entry.items[0]?.title || entry.items[0]?.body || '',
+    }));
+
+  const parts: string[] = [];
+  if (todayItems.length === 0) {
+    parts.push('No notifications held today — your focus is clean.');
+  } else {
+    parts.push(`${todayItems.length} held today across ${perAppSummary.length} app(s).`);
+    if (importantGmailAlerts.length > 0) {
+      parts.push(`${importantGmailAlerts.length} important Gmail/Work alert(s) flagged.`);
+    }
+    if (detectedPayments.length > 0) {
+      parts.push(`${detectedPayments.length} payment/bank alert(s) ready for NeuroFinance.`);
+    }
+    if (otpUrgentCount > 0) {
+      parts.push(`${otpUrgentCount} OTP/urgent alert(s) detected.`);
+    }
+  }
+
+  return {
+    totalToday: todayItems.length,
+    financeCount,
+    gmailWorkCount,
+    otpUrgentCount,
+    importantGmailAlerts: importantGmailAlerts.slice(0, 5),
+    detectedPayments: detectedPayments.slice(0, 5),
+    perAppSummary: perAppSummary.slice(0, 6),
+    digestHeadline: parts.join(' '),
+  };
+}
+

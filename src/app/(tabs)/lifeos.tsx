@@ -26,6 +26,12 @@ import { getNextEnabledAlarm } from '../../services/alarms/alarm-engine';
 import { getHabits, getWeeklyHabitReview } from '../../services/habits/habit-service';
 import { getSleepDiaryEntries } from '../../services/sleep/sleep-engine';
 import { getTodayKey } from '../../services/storage';
+import {
+  DEFAULT_DOJO_FAVORITES,
+  getDojoFavorites,
+  saveDojoFavorites,
+} from '../../services/lifeos/module-registry';
+import { CustomizeDojoModal } from '../../components/lifeos/CustomizeDojoModal';
 
 export default function LifeOSHubScreen() {
   const router = useRouter();
@@ -70,11 +76,14 @@ export default function LifeOSHubScreen() {
   const [habitSummary, setHabitSummary] = useState('0/0 today');
   const [sleepSummary, setSleepSummary] = useState('Log sleep & sounds');
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [favoriteIds, setFavoriteIds] = useState<string[]>(DEFAULT_DOJO_FAVORITES);
+  const [customizeOpen, setCustomizeOpen] = useState(false);
 
   const loadSummary = useCallback(() => {
     void (async () => {
       const currentMs = Date.now();
       setNowMs(currentMs);
+      void getDojoFavorites().then(setFavoriteIds);
       const [tasks, cTasks, block, routines, activeRun, nextAlarm, habits, weeklyHab, sleep] =
         await Promise.all([
           getAllTasks(),
@@ -185,6 +194,82 @@ export default function LifeOSHubScreen() {
 
         {/* Global RPG Top HUD */}
         <NinjaHudBar compact />
+
+        {/* Unified Focus Ecosystem Bar: Deep Focus <-> Blocks <-> Study Groups */}
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <TouchableOpacity
+            style={{
+              flex: 1,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+              backgroundColor: 'rgba(0, 230, 153, 0.12)',
+              borderRadius: 14,
+              paddingVertical: 11,
+              borderWidth: 1,
+              borderColor: 'rgba(0, 230, 153, 0.35)',
+            }}
+            onPress={() => router.push('/focus/pomodoro' as any)}
+          >
+            <MaterialCommunityIcons name="timer-outline" size={16} color="#00E699" />
+            <Text style={{ color: '#00E699', fontSize: 12.5, fontWeight: '800' }}>Deep Focus</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={{
+              flex: 1,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+              backgroundColor: 'rgba(56, 189, 248, 0.12)',
+              borderRadius: 14,
+              paddingVertical: 11,
+              borderWidth: 1,
+              borderColor: 'rgba(56, 189, 248, 0.35)',
+            }}
+            onPress={() => router.push('/focus/schedules' as any)}
+          >
+            <MaterialCommunityIcons name="calendar-clock" size={16} color="#38BDF8" />
+            <Text style={{ color: '#38BDF8', fontSize: 12.5, fontWeight: '800' }}>Schedule</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={{
+              flex: 1,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+              backgroundColor: 'rgba(245, 158, 11, 0.12)',
+              borderRadius: 14,
+              paddingVertical: 11,
+              borderWidth: 1,
+              borderColor: 'rgba(245, 158, 11, 0.35)',
+            }}
+            onPress={() => router.push('/(tabs)/blocklist' as any)}
+          >
+            <MaterialCommunityIcons name="shield-lock-outline" size={16} color="#F59E0B" />
+            <Text style={{ color: '#F59E0B', fontSize: 12.5, fontWeight: '800' }}>Blocks</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={{
+              flex: 1,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+              backgroundColor: 'rgba(167, 139, 250, 0.12)',
+              borderRadius: 14,
+              paddingVertical: 11,
+              borderWidth: 1,
+              borderColor: 'rgba(167, 139, 250, 0.35)',
+            }}
+            onPress={() => router.push('/focus/study-rooms' as any)}
+          >
+            <MaterialCommunityIcons name="account-group-outline" size={16} color="#A78BFA" />
+            <Text style={{ color: '#A78BFA', fontSize: 12.5, fontWeight: '800' }}>Groups</Text>
+          </TouchableOpacity>
+        </View>
 
         {/* Productivity Mode Selector */}
         <View style={styles.sectionCard}>
@@ -382,9 +467,9 @@ export default function LifeOSHubScreen() {
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(167, 139, 250, 0.14)' }]}>
               <MaterialCommunityIcons name="account-school-outline" size={24} color="#A78BFA" />
             </View>
-            <Text style={styles.hubTitle}>Study Rooms</Text>
-            <Text style={styles.hubMeta}>Co-Focus Chambers</Text>
-            <Text style={styles.hubSub}>Join live focus rooms, study timers &amp; accountability</Text>
+            <Text style={styles.hubTitle}>Focus Groups &amp; Rooms</Text>
+            <Text style={styles.hubMeta}>Live Leaderboard · Co-Focus</Text>
+            <Text style={styles.hubSub}>Join live rooms, invite friends &amp; start Pomodoro together</Text>
           </TouchableOpacity>
 
           {/* Notification Center */}
@@ -664,10 +749,43 @@ export default function LifeOSHubScreen() {
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(234, 179, 8, 0.14)' }]}>
               <MaterialCommunityIcons name="credit-card-chip-outline" size={24} color="#EAB308" />
             </View>
-            <Text style={styles.hubTitle}>Membership & Billing</Text>
-            <Text style={styles.hubMeta}>Pro & Family</Text>
-            <Text style={styles.hubSub}>Tier upgrade, promo coupons & receipts</Text>
+            <Text style={styles.hubTitle}>Membership &amp; Billing</Text>
+            <Text style={styles.hubMeta}>Pro &amp; Family</Text>
+            <Text style={styles.hubSub}>Tier upgrade, promo coupons &amp; receipts</Text>
           </TouchableOpacity>
+        </View>
+
+        {/* 5. Focus, Shield & Dojo Modules (Complete Directory) */}
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
+          <Text style={styles.cardLabel}>FOCUS, SHIELD &amp; DOJO MODULES</Text>
+          <TouchableOpacity onPress={() => setCustomizeOpen(true)}>
+            <Text style={{ color: '#10B981', fontSize: 11.5, fontWeight: '800' }}>★ Pin to Dojo</Text>
+          </TouchableOpacity>
+        </View>
+        <View style={styles.hubGrid}>
+          {[
+            { title: 'Deep Focus', meta: 'Pomodoro', sub: 'Timer & Detox sessions', icon: 'timer-outline', color: '#EC4899', route: '/focus/pomodoro' },
+            { title: 'Smart Reminders', meta: 'Sentinels', sub: 'Hydration, Mascot & Nag', icon: 'bell-ring-outline', color: '#A855F7', route: '/reminders' },
+            { title: 'Ghost Mode', meta: 'Minimalist UI', sub: 'Zero-distraction launcher', icon: 'ghost-outline', color: '#94A3B8', route: '/focus/ghost-launcher' },
+            { title: 'Brain Arcade', meta: 'Stroop & N-Back', sub: 'Cognitive drills', icon: 'controller-classic-outline', color: '#60A5FA', route: '/dojo-games' },
+            { title: 'Battle Arenas', meta: 'Challenges', sub: 'Stakes & multiplayer duels', icon: 'sword-cross', color: '#F97316', route: '/(tabs)/challenges' },
+            { title: 'Safe Internet', meta: 'DNS Shield', sub: 'CleanBrowsing threat filter', icon: 'shield-check', color: '#00E699', route: '/guardian' },
+            { title: 'Family Safety', meta: 'Supervision', sub: 'Curfews & child protection', icon: 'shield-account-outline', color: '#10B981', route: '/family' },
+            { title: 'Blocks & Limits', meta: 'App Armory', sub: 'App limits, Shorts & Strict locks', icon: 'apps', color: '#10B981', route: '/(tabs)/blocklist' },
+          ].map((item) => (
+            <TouchableOpacity
+              key={item.route}
+              style={styles.hubCard}
+              onPress={() => router.push(item.route as any)}
+            >
+              <View style={[styles.hubIcon, { backgroundColor: `${item.color}22` }]}>
+                <MaterialCommunityIcons name={item.icon as any} size={24} color={item.color} />
+              </View>
+              <Text style={styles.hubTitle}>{item.title}</Text>
+              <Text style={styles.hubMeta}>{item.meta}</Text>
+              <Text style={styles.hubSub}>{item.sub}</Text>
+            </TouchableOpacity>
+          ))}
         </View>
 
         {/* Cloud Connect Banner */}
@@ -687,6 +805,16 @@ export default function LifeOSHubScreen() {
           <MaterialCommunityIcons name="chevron-right" size={22} color="#64748B" />
         </TouchableOpacity>
       </ScrollView>
+
+      <CustomizeDojoModal
+        visible={customizeOpen}
+        favoriteIds={favoriteIds}
+        onChangeFavorites={(nextIds) => {
+          setFavoriteIds(nextIds);
+          void saveDojoFavorites(nextIds);
+        }}
+        onClose={() => setCustomizeOpen(false)}
+      />
 
       {/* Sync Auth Modal */}
       <SyncAuthModal

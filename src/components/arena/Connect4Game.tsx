@@ -37,6 +37,8 @@ function findWinning4(grid: number[][]): Set<string> {
 interface Connect4GameProps {
   onBack: () => void;
   playerLabel?: string;
+  p1Name?: string;
+  p2Name?: string;
   /** Optional live 1v1 room board state */
   remoteBoard?: {
     grid: number[][];
@@ -50,6 +52,8 @@ interface Connect4GameProps {
 export function Connect4Game({
   onBack,
   playerLabel,
+  p1Name = 'You',
+  p2Name = 'Opponent',
   remoteBoard,
   localPlayerSlot = 0,
   onTurnMove,
@@ -187,8 +191,8 @@ export function Connect4Game({
       <Text style={styles.turnBanner}>
         {isRemote
           ? isMyTurn
-            ? '🟢 Your Turn — Tap any column'
-            : '⏳ Opponent Turn...'
+            ? `🟢 ${localPlayerSlot === 0 ? p1Name : p2Name} (Your Turn) — Tap any column`
+            : `⏳ ${localPlayerSlot === 0 ? p2Name : p1Name}'s Turn...`
           : statusText}
       </Text>
 

@@ -11,6 +11,8 @@ import { dotsBoxesAiMove } from '../../services/games/engines/arcade-generators'
 interface DotsAndBoxesGameProps {
   onBack: () => void;
   playerLabel?: string;
+  p1Name?: string;
+  p2Name?: string;
   remoteBoard?: {
     size: number;
     hEdges: number[][];
@@ -26,6 +28,8 @@ interface DotsAndBoxesGameProps {
 export function DotsAndBoxesGame({
   onBack,
   playerLabel,
+  p1Name = 'You',
+  p2Name = 'Opponent',
   remoteBoard,
   localPlayerSlot = 0,
   onTurnMove,
@@ -203,7 +207,7 @@ export function DotsAndBoxesGame({
       />
 
       <Text style={styles.scoreLine}>
-        You: {activeScores[0]}  •  Opponent: {activeScores[1]}  ({isMyTurn ? 'Your Turn' : 'Wait...'})
+        {p1Name}: {activeScores[0]}  •  {p2Name}: {activeScores[1]}  ({isMyTurn ? 'Your Turn' : 'Wait...'})
       </Text>
 
       <View style={styles.board}>

@@ -12,8 +12,9 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   FamilyActivityPickerView,
   BlockedAppsNativeList,
@@ -26,6 +27,9 @@ import { NinjaPalette } from '../../constants/theme';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
 import { AppIcon } from '../../components/ui/app-icon';
 import { AppConfigModal } from '../../components/armory/app-config-modal';
+import { FocusSchedulesModal } from '../../components/armory/FocusSchedulesModal';
+import { AppBlockPickerModal } from '../../components/focus/AppBlockPickerModal';
+import { syncActiveFocusSchedules } from '../../services/blocker/focus-schedule-service';
 
 const COMMON_DISTRACTIONS = [
   { name: 'Instagram', pkg: 'com.instagram.android' },
@@ -51,10 +55,52 @@ export default function BlocklistScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMode, setFilterMode] = useState<'all' | 'sealed' | 'social' | 'video'>('all');
   const [selectedAppForConfig, setSelectedAppForConfig] = useState<AndroidBlockableApp | null>(null);
+  const [schedulesOpen, setSchedulesOpen] = useState(false);
+  const [appPickerOpen, setAppPickerOpen] = useState(false);
+  const [todayUsageMap, setTodayUsageMap] = useState<Record<string, number>>({});
+  const [strictProtections, setStrictProtections] = useState({
+    blockUninstall: false,
+    blockSplitScreen: false,
+    blockFloatingWindow: false,
+  });
+
+  useEffect(() => {
+    void AsyncStorage.getItem('@neuro_ninja_strict_protections_v1').then((raw) => {
+      if (raw) {
+        try {
+          setStrictProtections((prev) => ({ ...prev, ...JSON.parse(raw) }));
+        } catch {}
+      }
+    });
+    void blockerEngine.isDeviceAdminActive().then((activeAdmin) => {
+      if (activeAdmin) {
+        setStrictProtections((prev) => ({ ...prev, blockUninstall: true }));
+      }
+    }).catch(() => {});
+  }, []);
+
+  const toggleStrictProtection = async (key: 'blockUninstall' | 'blockSplitScreen' | 'blockFloatingWindow') => {
+    if (key === 'blockUninstall' && !strictProtections.blockUninstall) {
+      const granted = await blockerEngine.requestDeviceAdmin();
+      const next = { ...strictProtections, blockUninstall: granted };
+      setStrictProtections(next);
+      void AsyncStorage.setItem('@neuro_ninja_strict_protections_v1', JSON.stringify(next));
+      return;
+    }
+    const next = { ...strictProtections, [key]: !strictProtections[key] };
+    setStrictProtections(next);
+    void AsyncStorage.setItem('@neuro_ninja_strict_protections_v1', JSON.stringify(next));
+  };
 
   useEffect(() => {
     let active = true;
     if (Platform.OS === 'android') {
+      void blockerEngine.getRealUsageStats().then((stats) => {
+        if (active && stats?.appUsageMinutes) {
+          setTodayUsageMap(stats.appUsageMinutes);
+        }
+      }).catch(() => {});
+      void syncActiveFocusSchedules(settings.androidBlockedPackages).catch(() => {});
       blockerEngine.getInstalledApps().then((apps) => {
         if (active) {
           setInstalledApps(apps);
@@ -72,6 +118,7 @@ export default function BlocklistScreen() {
     return () => {
       active = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // iOS Handlers
@@ -140,6 +187,32 @@ export default function BlocklistScreen() {
     await setAndroidSelection(Array.from(set));
   };
 
+  const handleToggleSmartBundle = async (bundle: 'social' | 'short_video' | 'games') => {
+    const matchers: Record<'social' | 'short_video' | 'games', string[]> = {
+      social: ['instagram', 'twitter', 'reddit', 'facebook', 'snapchat', 'threads', 'musically', 'whatsapp'],
+      short_video: ['instagram', 'youtube', 'musically', 'tiktok', 'moj', 'josh', 'sharechat'],
+      games: ['game', 'pubg', 'bgmi', 'freefire', 'roblox', 'clash', 'candy', 'ludo', 'minecraft'],
+    };
+    const keys = matchers[bundle];
+    const matchedPkgs = installedApps
+      .filter((a) => {
+        const p = a.packageName.toLowerCase();
+        const n = a.name.toLowerCase();
+        return keys.some((k) => p.includes(k) || n.includes(k));
+      })
+      .map((a) => a.packageName);
+
+    if (matchedPkgs.length === 0) return;
+    const current = new Set(settings.androidBlockedPackages);
+    const allAlreadySealed = matchedPkgs.every((p) => current.has(p));
+    if (allAlreadySealed) {
+      matchedPkgs.forEach((p) => current.delete(p));
+    } else {
+      matchedPkgs.forEach((p) => current.add(p));
+    }
+    await setAndroidSelection(Array.from(current));
+  };
+
   const installedSealedCount =
     installedApps.length > 0
       ? installedApps.filter((a) => settings.androidBlockedPackages.includes(a.packageName)).length
@@ -184,16 +257,34 @@ export default function BlocklistScreen() {
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
         <View>
-          <Text style={styles.badge}>ARMORY INVENTORY</Text>
-          <Text style={styles.title}>Sealed Targets</Text>
+          <Text style={styles.badge}>REGAIN SHIELD · ARMORY</Text>
+          <Text style={styles.title}>Blocks</Text>
         </View>
-        <View style={styles.countBadge}>
-          <Text style={styles.countBadgeText}>
-            {Platform.OS === 'ios'
-              ? settings.iosBlockedItems.length
-              : installedSealedCount}{' '}
-            Sealed
-          </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <TouchableOpacity
+            style={styles.scheduleHeaderBtn}
+            onPress={() => router.push('/focus/study-rooms' as any)}
+          >
+            <Ionicons name="people-outline" size={14} color="#00E699" />
+            <Text style={[styles.scheduleHeaderBtnText, { color: '#00E699' }]}>Groups</Text>
+          </TouchableOpacity>
+          {Platform.OS === 'android' && (
+            <TouchableOpacity
+              style={styles.scheduleHeaderBtn}
+              onPress={() => router.push('/focus/schedules' as any)}
+            >
+              <MaterialCommunityIcons name="calendar-clock" size={14} color="#60A5FA" />
+              <Text style={styles.scheduleHeaderBtnText}>Schedules</Text>
+            </TouchableOpacity>
+          )}
+          <View style={styles.countBadge}>
+            <Text style={styles.countBadgeText}>
+              {Platform.OS === 'ios'
+                ? settings.iosBlockedItems.length
+                : installedSealedCount}{' '}
+              Sealed
+            </Text>
+          </View>
         </View>
       </View>
 
@@ -283,6 +374,31 @@ export default function BlocklistScreen() {
             </ScrollView>
           </View>
 
+          {/* Regain-Style Smart Category Quick-Seal Bundles */}
+          <View style={styles.bundlesRow}>
+            <TouchableOpacity
+              style={styles.bundleCard}
+              onPress={() => void handleToggleSmartBundle('social')}
+            >
+              <MaterialCommunityIcons name="account-group-outline" size={15} color="#60A5FA" />
+              <Text style={styles.bundleText}>Social Media</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.bundleCard}
+              onPress={() => void handleToggleSmartBundle('short_video')}
+            >
+              <MaterialCommunityIcons name="movie-play-outline" size={15} color="#F43F5E" />
+              <Text style={styles.bundleText}>Reels & Shorts</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.bundleCard}
+              onPress={() => void handleToggleSmartBundle('games')}
+            >
+              <MaterialCommunityIcons name="gamepad-variant-outline" size={15} color="#A78BFA" />
+              <Text style={styles.bundleText}>Games</Text>
+            </TouchableOpacity>
+          </View>
+
           <View style={styles.searchRow}>
             <MaterialCommunityIcons name="magnify" size={20} color={NinjaPalette.textMuted} />
             <TextInput
@@ -361,6 +477,125 @@ export default function BlocklistScreen() {
               initialNumToRender={14}
               maxToRenderPerBatch={12}
               windowSize={7}
+              contentContainerStyle={{ paddingBottom: 96 }}
+              ListHeaderComponent={
+                <View style={styles.regainBlocksDeck}>
+                  {/* App Limits */}
+                  <View style={styles.regainRowHeader}>
+                    <Text style={styles.regainSectionTitle}>App Limits</Text>
+                    <TouchableOpacity onPress={() => setAppPickerOpen(true)}>
+                      <Text style={styles.addAppLink}>+ Add App</Text>
+                    </TouchableOpacity>
+                  </View>
+                  {settings.androidBlockedPackages.length === 0 ? (
+                    <TouchableOpacity
+                      style={styles.regainBlockCard}
+                      onPress={() => setAppPickerOpen(true)}
+                    >
+                      <Text style={styles.regainCardSub}>
+                        No apps limited yet. Tap + Add App to set daily limits or block apps.
+                      </Text>
+                    </TouchableOpacity>
+                  ) : (
+                    settings.androidBlockedPackages.slice(0, 3).map((pkg) => {
+                      const matched = installedApps.find((a) => a.packageName === pkg);
+                      const limitM = settings.appQuotaPolicies[pkg]?.dailyLimitMinutes || settings.dailyQuotas[pkg] || 0;
+                      return (
+                        <View key={`limit_${pkg}`} style={styles.regainBlockCard}>
+                          <View style={{ flex: 1 }}>
+                            <Text style={styles.regainCardTitle}>{matched?.name || pkg.split('.').pop()}</Text>
+                            <Text style={styles.regainCardSub}>
+                              {limitM > 0 ? `${limitM}m Daily Limit` : 'Blocked during Focus'}
+                            </Text>
+                          </View>
+                          <TouchableOpacity
+                            style={styles.regainAddPill}
+                            onPress={() => matched && setSelectedAppForConfig(matched)}
+                          >
+                            <Text style={styles.regainAddPillText}>+ Limit</Text>
+                          </TouchableOpacity>
+                        </View>
+                      );
+                    })
+                  )}
+
+                  {/* Block Shorts */}
+                  <Text style={[styles.regainSectionTitle, { marginTop: 8 }]}>Block Shorts</Text>
+                  {[
+                    { label: 'YouTube Shorts', pkg: 'com.google.android.youtube', icon: 'logo-youtube', color: '#EF4444' },
+                    { label: 'IG Reels', pkg: 'com.instagram.android', icon: 'logo-instagram', color: '#EC4899' },
+                    { label: 'Snapchat Spotlight', pkg: 'com.snapchat.android', icon: 'logo-snapchat', color: '#FACC15' },
+                  ].map((s) => {
+                    const active = settings.androidBlockedPackages.includes(s.pkg);
+                    return (
+                      <View key={s.pkg} style={styles.regainBlockCard}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                          <Ionicons name={s.icon as any} size={20} color={s.color} />
+                          <Text style={styles.regainCardTitle}>{s.label}</Text>
+                        </View>
+                        <TouchableOpacity
+                          style={[styles.regainAddPill, active && styles.regainAddPillActive]}
+                          onPress={() => void toggleAndroidPackage(s.pkg)}
+                        >
+                          <Text style={[styles.regainAddPillText, active && { color: '#070A11' }]}>
+                            {active ? 'Blocked ✓' : '+ Add'}
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+                    );
+                  })}
+
+                  {/* Other Blocks */}
+                  <Text style={[styles.regainSectionTitle, { marginTop: 8 }]}>Other blocks</Text>
+                  <View style={styles.regainBlockCard}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                      <Ionicons name="globe-outline" size={20} color="#94A3B8" />
+                      <Text style={styles.regainCardTitle}>Block Websites</Text>
+                    </View>
+                    <TouchableOpacity
+                      style={styles.regainAddPill}
+                      onPress={() => router.push('/guardian' as any)}
+                    >
+                      <Text style={styles.regainAddPillText}>+ Add</Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  {/* Strict Mode Protections */}
+                  <Text style={[styles.regainSectionTitle, { marginTop: 8 }]}>Strict mode protections</Text>
+                  {[
+                    {
+                      key: 'blockUninstall' as const,
+                      title: 'Block NeuroNinja app uninstall',
+                      sub: 'Cannot uninstall or log out while Focus Shield is active',
+                    },
+                    {
+                      key: 'blockSplitScreen' as const,
+                      title: 'Block split screen',
+                      sub: 'Cannot use blocked apps in split screen',
+                    },
+                    {
+                      key: 'blockFloatingWindow' as const,
+                      title: 'Block floating window',
+                      sub: 'Cannot use blocked apps in floating window',
+                    },
+                  ].map((prot) => (
+                    <View key={prot.key} style={styles.regainBlockCard}>
+                      <View style={{ flex: 1, paddingRight: 10 }}>
+                        <Text style={styles.regainCardTitle}>{prot.title}</Text>
+                        <Text style={styles.regainCardSub}>{prot.sub}</Text>
+                      </View>
+                      <Switch
+                        value={strictProtections[prot.key]}
+                        onValueChange={() => void toggleStrictProtection(prot.key)}
+                        thumbColor={strictProtections[prot.key] ? '#00E699' : '#94A3B8'}
+                        trackColor={{ false: '#1E293B', true: 'rgba(0, 230, 153, 0.35)' }}
+                      />
+                    </View>
+                  ))}
+
+                  <Text style={[styles.regainSectionTitle, { marginTop: 10 }]}>ALL INSTALLED APPS (A–Z)</Text>
+                </View>
+              }
               ListEmptyComponent={
                 <View style={styles.emptyBox}>
                   <Text style={styles.emptyText}>No apps found matching criteria.</Text>
@@ -378,6 +613,9 @@ export default function BlocklistScreen() {
                       app.name.toLowerCase().includes('reddit') ||
                       app.name.toLowerCase().includes('snapchat')));
                 const hasCustom = policy?.hasCustomSecurity;
+                const usedMins = Math.round(todayUsageMap[app.packageName] ?? 0);
+                const limitMins = policy?.dailyLimitMinutes ?? 0;
+                const usagePct = limitMins > 0 ? Math.min(100, Math.round((usedMins / limitMins) * 100)) : 0;
 
                 return (
                   <TouchableOpacity
@@ -412,8 +650,22 @@ export default function BlocklistScreen() {
                         )}
                       </View>
                       <Text style={styles.appPackage} numberOfLines={1}>
-                        {app.packageName}
+                        {usedMins > 0 ? `${usedMins}m used today` : app.packageName}
+                        {limitMins > 0 ? ` · ${limitMins}m limit` : ''}
                       </Text>
+                      {limitMins > 0 && (
+                        <View style={styles.quotaTrack}>
+                          <View
+                            style={[
+                              styles.quotaFill,
+                              {
+                                width: `${usagePct}%`,
+                                backgroundColor: usagePct >= 90 ? '#EF4444' : usagePct >= 65 ? '#F59E0B' : '#10B981',
+                              },
+                            ]}
+                          />
+                        </View>
+                      )}
                     </View>
                     <View style={styles.rowActions}>
                       <TouchableOpacity
@@ -452,6 +704,30 @@ export default function BlocklistScreen() {
             onSavePolicy={updateQuotaPolicy}
             onClose={() => setSelectedAppForConfig(null)}
           />
+
+          <FocusSchedulesModal
+            visible={schedulesOpen}
+            onClose={() => setSchedulesOpen(false)}
+            defaultPackages={settings.androidBlockedPackages}
+          />
+
+          <AppBlockPickerModal
+            visible={appPickerOpen}
+            installedApps={installedApps}
+            selectedPackages={settings.androidBlockedPackages}
+            onChangePackages={(next) => void setAndroidSelection(next)}
+            onClose={() => setAppPickerOpen(false)}
+          />
+
+          <View style={styles.bottomCtaBar}>
+            <TouchableOpacity
+              style={styles.startFocusBottomBtn}
+              onPress={() => router.push('/focus/pomodoro' as any)}
+            >
+              <Ionicons name="play" size={16} color="#070A11" />
+              <Text style={styles.startFocusBottomText}>Start Focus Timer</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       )}
     </SafeAreaView>
@@ -495,6 +771,56 @@ const styles = StyleSheet.create({
     color: NinjaPalette.emerald,
     fontWeight: 'bold',
     fontSize: 12,
+  },
+  scheduleHeaderBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(96, 165, 250, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(96, 165, 250, 0.35)',
+    borderRadius: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  scheduleHeaderBtnText: {
+    color: '#60A5FA',
+    fontSize: 11.5,
+    fontWeight: '800',
+  },
+  bundlesRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 12,
+  },
+  bundleCard: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    backgroundColor: '#0E1523',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+    borderRadius: 11,
+    paddingVertical: 8,
+    paddingHorizontal: 6,
+  },
+  bundleText: {
+    color: '#E2E8F0',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  quotaTrack: {
+    height: 4,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    marginTop: 5,
+    overflow: 'hidden',
+  },
+  quotaFill: {
+    height: '100%',
+    borderRadius: 999,
   },
   iosScroll: {
     padding: 20,
@@ -724,5 +1050,87 @@ const styles = StyleSheet.create({
   emptyText: {
     color: NinjaPalette.textMuted,
     fontSize: 13,
+  },
+  regainBlocksDeck: {
+    gap: 8,
+    marginBottom: 14,
+  },
+  regainRowHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  regainSectionTitle: {
+    color: '#F8FAFC',
+    fontSize: 15,
+    fontWeight: '900',
+    marginBottom: 2,
+  },
+  addAppLink: {
+    color: '#00E699',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  regainBlockCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#0F1829',
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    borderWidth: 1,
+    borderColor: '#1E293B',
+  },
+  regainCardTitle: {
+    color: '#F8FAFC',
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  regainCardSub: {
+    color: '#64748B',
+    fontSize: 11.5,
+    marginTop: 2,
+  },
+  regainAddPill: {
+    backgroundColor: '#162238',
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderWidth: 1,
+    borderColor: '#26354F',
+  },
+  regainAddPillActive: {
+    backgroundColor: '#00E699',
+    borderColor: '#00E699',
+  },
+  regainAddPillText: {
+    color: '#E2E8F0',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  bottomCtaBar: {
+    position: 'absolute',
+    bottom: 14,
+    left: 16,
+    right: 16,
+  },
+  startFocusBottomBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#F8FAFC',
+    borderRadius: 999,
+    paddingVertical: 14,
+    shadowColor: '#000',
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+    elevation: 6,
+  },
+  startFocusBottomText: {
+    color: '#070A11',
+    fontSize: 15,
+    fontWeight: '900',
   },
 });

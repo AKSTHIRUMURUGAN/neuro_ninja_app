@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useNinjaBack } from '../../../hooks/use-ninja-back';
 import {
@@ -20,6 +20,7 @@ import {
 } from '../../../services/ai/neuro-ai-context';
 import {
   approvePendingToolCall,
+  DEFAULT_AI_PROVIDER_CONFIG,
   executeApprovedPlan,
   getAiProviderConfig,
   runNeuroAiCommand,
@@ -28,6 +29,20 @@ import {
   type AiProviderMode,
   type PendingApprovalItem,
 } from '../../../services/ai/neuro-ai-router';
+import { AiProvidersPanel } from '../../../components/ai/AiProvidersPanel';
+import { AiOfflinePacksPanel } from '../../../components/ai/AiOfflinePacksPanel';
+import { AiPlaygroundPanel } from '../../../components/ai/AiPlaygroundPanel';
+import { AiSetupJourney } from '../../../components/ai/AiSetupJourney';
+import { AiKnowledgePanel } from '../../../components/ai/AiKnowledgePanel';
+import {
+  appendTurnToConversation,
+  createNewConversation,
+  deleteConversation,
+  getOrCreateActiveConversation,
+  listConversations,
+  setActiveConversationId,
+  type AiConversationThread,
+} from '../../../services/ai/ai-conversation-store';
 import type { MultiModulePlan } from '../../../services/ai/ai-planner';
 import {
   generateProactiveBriefing,
@@ -37,8 +52,10 @@ import {
   getMascotPersonaConfig,
   saveMascotPersonaConfig,
   type MascotPersonaConfig,
+  type MascotSoundMode,
   type MascotTone,
 } from '../../../services/ai/neuro-ai-persona';
+import { NinjaMascotStage } from '../../../components/voice/NinjaMascotStage';
 import {
   canDrawMascotOverlay,
   requestMascotOverlayPermission,
@@ -65,7 +82,20 @@ const QUICK_PROMPTS = [
 
 export default function NeuroAiCommandCenterScreen() {
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/(tabs)/lifeos' });
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const [hubTab, setHubTab] = useState<'chat' | 'journey' | 'providers' | 'offline' | 'knowledge' | 'playground'>(
+    params.tab === 'journey' ||
+      params.tab === 'providers' ||
+      params.tab === 'offline' ||
+      params.tab === 'knowledge' ||
+      params.tab === 'playground'
+      ? params.tab
+      : 'chat'
+  );
   const [snapshot, setSnapshot] = useState<OmnipotentContextSnapshot | null>(null);
+  const [activeConvId, setActiveConvId] = useState<string | null>(null);
+  const [conversations, setConversations] = useState<AiConversationThread[]>([]);
+  const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome',
@@ -79,13 +109,7 @@ export default function NeuroAiCommandCenterScreen() {
 
   // Settings modal
   const [showSettings, setShowSettings] = useState(false);
-  const [providerCfg, setProviderCfg] = useState<AiProviderConfig>({
-    mode: 'auto',
-    geminiApiKey: '',
-    geminiModel: 'gemini-2.5-flash',
-    openrouterApiKey: '',
-    openrouterModel: 'google/gemini-2.5-flash',
-  });
+  const [providerCfg, setProviderCfg] = useState<AiProviderConfig>(DEFAULT_AI_PROVIDER_CONFIG);
   const [personaCfg, setPersonaCfg] = useState<MascotPersonaConfig>({
     mascotName: 'NeuroNinja',
     tone: 'friendly_buddy',
@@ -101,12 +125,14 @@ export default function NeuroAiCommandCenterScreen() {
   useEffect(() => {
     let active = true;
     void (async () => {
-      const [snap, pCfg, mCfg, canDraw, brief] = await Promise.all([
+      const [snap, pCfg, mCfg, canDraw, brief, activeConv, allConvs] = await Promise.all([
         buildOmnipotentContextSnapshot(),
         getAiProviderConfig(),
         getMascotPersonaConfig(),
         canDrawMascotOverlay(),
         generateProactiveBriefing(),
+        getOrCreateActiveConversation(),
+        listConversations(),
       ]);
       if (!active) return;
       setSnapshot(snap);
@@ -114,6 +140,19 @@ export default function NeuroAiCommandCenterScreen() {
       setPersonaCfg(mCfg);
       setOverlayAllowed(canDraw);
       setBriefing(brief);
+      setActiveConvId(activeConv.id);
+      setConversations(allConvs);
+      if (activeConv.messages.length > 0) {
+        setMessages(
+          activeConv.messages.map((m) => ({
+            id: m.id,
+            role: m.role,
+            text: m.text,
+            provider: m.provider,
+            actions: m.actions,
+          }))
+        );
+      }
     })();
     return () => {
       active = false;
@@ -126,29 +165,45 @@ export default function NeuroAiCommandCenterScreen() {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (!promptOverride) setInput('');
 
+    const conv = activeConvId ? { id: activeConvId } : await getOrCreateActiveConversation();
+    if (!activeConvId) setActiveConvId(conv.id);
+
+    const history = messages
+      .filter((m) => m.id !== 'welcome')
+      .map((m) => ({ role: m.role, text: m.text }));
+
     const userMsg: ChatMessage = {
-      id: `u_${messages.length + 1}`,
+      id: `u_${Date.now()}`,
       role: 'user',
       text,
     };
     setMessages((prev) => [...prev, userMsg]);
     setBusy(true);
+    await appendTurnToConversation(conv.id, { role: 'user', text });
 
     try {
-      const res = await runNeuroAiCommand(text);
-      setSnapshot(res.snapshot);
+      const res = await runNeuroAiCommand(text, undefined, history);
+      if (res.snapshot) setSnapshot(res.snapshot);
+      const actions = res.executedActions.map((a) => a.displayTitle || a.spokenReply);
       setMessages((prev) => [
         ...prev,
         {
-          id: `a_${prev.length + 1}`,
+          id: `a_${Date.now()}`,
           role: 'assistant',
           text: res.reply,
           provider: res.providerUsed,
-          actions: res.executedActions.map((a) => a.displayTitle || a.spokenReply),
+          actions,
           pendingApprovals: res.pendingApprovals,
           pendingPlan: res.pendingPlan,
         },
       ]);
+      await appendTurnToConversation(conv.id, {
+        role: 'assistant',
+        text: res.reply,
+        provider: res.providerUsed,
+        actions,
+      });
+      setConversations(await listConversations());
     } finally {
       setBusy(false);
     }
@@ -213,22 +268,90 @@ export default function NeuroAiCommandCenterScreen() {
         <TouchableOpacity style={styles.iconBtn} onPress={handleSmartBack}>
           <Ionicons name="arrow-back" size={20} color="#F8FAFC" />
         </TouchableOpacity>
+        <NinjaMascotStage mode={busy ? 'thinking' : 'idle'} size={42} />
         <View style={{ flex: 1 }}>
-          <Text style={styles.headerTitle}>Neuro AI Command Center</Text>
-          <Text style={styles.headerSub}>
-            6-Domain Agent • {providerCfg.mode.toUpperCase()} • {personaCfg.mascotName}
-          </Text>
+          <Text style={styles.headerTitle}>{personaCfg.mascotName}</Text>
+          <Text style={styles.headerSub}>Your Dojo Companion</Text>
         </View>
-        <TouchableOpacity style={styles.iconBtn} onPress={() => router.push('/lifeos/ai/settings' as any)}>
-          <Ionicons name="shield-checkmark-outline" size={19} color="#38BDF8" />
+        <TouchableOpacity style={styles.iconBtn} onPress={() => void listConversations().then((list) => { setConversations(list); setShowHistoryModal(true); })}>
+          <Ionicons name="time-outline" size={19} color="#94A3B8" />
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.iconBtn}
+          onPress={() => {
+            void createNewConversation('New Chat').then((fresh) => {
+              setActiveConvId(fresh.id);
+              setMessages([
+                {
+                  id: 'welcome',
+                  role: 'assistant',
+                  text: 'New conversation started. How can I help you today?',
+                  provider: 'System',
+                },
+              ]);
+              setHubTab('chat');
+            });
+          }}
+        >
+          <Ionicons name="add" size={20} color="#10B981" />
         </TouchableOpacity>
         <TouchableOpacity style={styles.iconBtn} onPress={() => setShowSettings(true)}>
           <Ionicons name="settings-outline" size={20} color="#10B981" />
         </TouchableOpacity>
       </View>
 
+      {/* Unified AI Hub Tabs */}
+      <View style={styles.hubTabRow}>
+        {(
+          [
+            { key: 'chat', label: 'Chat', icon: 'chatbubble-ellipses-outline' },
+            { key: 'journey', label: 'Journey', icon: 'sparkles-outline' },
+            { key: 'providers', label: 'Brain', icon: 'cloud-outline' },
+            { key: 'offline', label: 'Ears', icon: 'mic-outline' },
+            { key: 'knowledge', label: 'Memory', icon: 'book-outline' },
+            { key: 'playground', label: 'Test', icon: 'flask-outline' },
+          ] as const
+        ).map((t) => {
+          const active = hubTab === t.key;
+          return (
+            <TouchableOpacity
+              key={t.key}
+              style={[styles.hubTabBtn, active && styles.hubTabBtnActive]}
+              onPress={() => setHubTab(t.key)}
+            >
+              <Ionicons name={t.icon} size={13} color={active ? '#070A11' : '#94A3B8'} />
+              <Text style={[styles.hubTabText, active && styles.hubTabTextActive]}>{t.label}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      {hubTab === 'journey' ? (
+        <AiSetupJourney
+          config={providerCfg}
+          onChangeConfig={setProviderCfg}
+          onFinish={() => setHubTab('chat')}
+        />
+      ) : hubTab === 'providers' ? (
+        <AiProvidersPanel config={providerCfg} onChangeConfig={setProviderCfg} />
+      ) : hubTab === 'offline' ? (
+        <AiOfflinePacksPanel />
+      ) : hubTab === 'knowledge' ? (
+        <AiKnowledgePanel />
+      ) : hubTab === 'playground' ? (
+        <AiPlaygroundPanel config={providerCfg} />
+      ) : (
+        <>
+
       {/* Companion Quick Modules */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.hubStrip} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
+        <TouchableOpacity
+          style={[styles.hubChip, { borderColor: 'rgba(16,185,129,0.5)', backgroundColor: 'rgba(16,185,129,0.12)' }]}
+          onPress={() => setHubTab('journey')}
+        >
+          <Ionicons name="sparkles" size={14} color="#10B981" />
+          <Text style={[styles.hubChipText, { color: '#10B981' }]}>AI Setup Journey</Text>
+        </TouchableOpacity>
         <TouchableOpacity style={styles.hubChip} onPress={() => router.push('/lifeos/ai/safe-search' as any)}>
           <Ionicons name="search-outline" size={14} color="#38BDF8" />
           <Text style={styles.hubChipText}>Safe Search</Text>
@@ -310,8 +433,8 @@ export default function NeuroAiCommandCenterScreen() {
             key={m.id}
             style={[styles.msgBubble, m.role === 'user' ? styles.userBubble : styles.aiBubble]}
           >
-            {m.provider && <Text style={styles.providerBadge}>{m.provider}</Text>}
             <Text style={styles.msgText}>{m.text}</Text>
+            {m.provider && <Text style={styles.providerBadge}>{m.provider}</Text>}
             {m.actions && m.actions.length > 0 && (
               <View style={{ marginTop: 8, gap: 4 }}>
                 {m.actions.map((act, idx) => (
@@ -399,6 +522,8 @@ export default function NeuroAiCommandCenterScreen() {
           <Ionicons name="send" size={18} color="#070A11" />
         </TouchableOpacity>
       </View>
+        </>
+      )}
 
       {/* AI Provider & Mascot Customizer Modal */}
       <Modal visible={showSettings} animationType="slide" transparent onRequestClose={() => setShowSettings(false)}>
@@ -482,6 +607,31 @@ export default function NeuroAiCommandCenterScreen() {
                 ))}
               </View>
 
+              <Text style={styles.fieldLabel}>Mascot Arrival Sound</Text>
+              <View style={styles.chipRow}>
+                {([
+                  { id: 'chime', label: 'Sensei Chime' },
+                  { id: 'bell', label: 'Zen Bell' },
+                  { id: 'system', label: 'System' },
+                  { id: 'silent', label: 'Silent' },
+                ] as { id: MascotSoundMode; label: string }[]).map((s) => (
+                  <TouchableOpacity
+                    key={s.id}
+                    style={[styles.chip, (personaCfg.soundMode ?? 'chime') === s.id && styles.chipActive]}
+                    onPress={() => setPersonaCfg({ ...personaCfg, soundMode: s.id })}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        (personaCfg.soundMode ?? 'chime') === s.id && { color: '#10B981' },
+                      ]}
+                    >
+                      {s.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
               <Text style={styles.fieldLabel}>Custom Mascot Popup Message ({'{title}'})</Text>
               <TextInput
                 style={styles.modalInput}
@@ -531,6 +681,98 @@ export default function NeuroAiCommandCenterScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* Conversation History Modal */}
+      <Modal
+        visible={showHistoryModal}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setShowHistoryModal(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Conversation History</Text>
+              <TouchableOpacity onPress={() => setShowHistoryModal(false)}>
+                <Ionicons name="close" size={22} color="#94A3B8" />
+              </TouchableOpacity>
+            </View>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {conversations.length === 0 ? (
+                <Text style={{ color: '#94A3B8', fontSize: 13, paddingVertical: 20 }}>
+                  No saved conversations yet.
+                </Text>
+              ) : (
+                conversations.map((conv) => {
+                  const isCurrent = conv.id === activeConvId;
+                  return (
+                    <View
+                      key={conv.id}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        paddingVertical: 12,
+                        borderBottomWidth: 1,
+                        borderBottomColor: 'rgba(255,255,255,0.06)',
+                      }}
+                    >
+                      <TouchableOpacity
+                        style={{ flex: 1 }}
+                        onPress={() => {
+                          void setActiveConversationId(conv.id).then(() => {
+                            setActiveConvId(conv.id);
+                            setMessages(
+                              conv.messages.length > 0
+                                ? conv.messages.map((m) => ({
+                                    id: m.id,
+                                    role: m.role,
+                                    text: m.text,
+                                    provider: m.provider,
+                                    actions: m.actions,
+                                  }))
+                                : [
+                                    {
+                                      id: 'welcome',
+                                      role: 'assistant',
+                                      text: 'Continue your conversation.',
+                                      provider: 'System',
+                                    },
+                                  ]
+                            );
+                            setShowHistoryModal(false);
+                            setHubTab('chat');
+                          });
+                        }}
+                      >
+                        <Text
+                          style={{
+                            color: isCurrent ? '#10B981' : '#F8FAFC',
+                            fontSize: 13.5,
+                            fontWeight: '700',
+                          }}
+                          numberOfLines={1}
+                        >
+                          {conv.title}
+                        </Text>
+                        <Text style={{ color: '#64748B', fontSize: 11, marginTop: 2 }}>
+                          {conv.messages.length} turns · {conv.updatedAt.slice(0, 10)}
+                        </Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        onPress={() => {
+                          void deleteConversation(conv.id).then(setConversations);
+                        }}
+                      >
+                        <Ionicons name="trash-outline" size={18} color="#64748B" />
+                      </TouchableOpacity>
+                    </View>
+                  );
+                })
+              )}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -550,6 +792,36 @@ const styles = StyleSheet.create({
   },
   headerTitle: { color: '#F8FAFC', fontSize: 16, fontWeight: '800' },
   headerSub: { color: '#64748B', fontSize: 11, fontWeight: '600', marginTop: 1 },
+  hubTabRow: {
+    flexDirection: 'row',
+    gap: 6,
+    paddingHorizontal: 16,
+    marginBottom: 10,
+  },
+  hubTabBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: '#0E1523',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.07)',
+  },
+  hubTabBtnActive: {
+    backgroundColor: '#10B981',
+    borderColor: '#10B981',
+  },
+  hubTabText: {
+    color: '#94A3B8',
+    fontSize: 10.5,
+    fontWeight: '800',
+  },
+  hubTabTextActive: {
+    color: '#070A11',
+  },
   pulseStrip: { maxHeight: 58, marginBottom: 6 },
   pulseChip: {
     backgroundColor: '#0F172A',
@@ -576,7 +848,7 @@ const styles = StyleSheet.create({
   msgBubble: { borderRadius: 16, padding: 12, maxWidth: '88%' },
   userBubble: { alignSelf: 'flex-end', backgroundColor: '#1E293B' },
   aiBubble: { alignSelf: 'flex-start', backgroundColor: '#0F172A', borderWidth: 1, borderColor: '#1E293B' },
-  providerBadge: { color: '#10B981', fontSize: 10, fontWeight: '800', marginBottom: 4 },
+  providerBadge: { color: '#475569', fontSize: 8.5, fontWeight: '600', marginTop: 4, textAlign: 'right' },
   msgText: { color: '#E2E8F0', fontSize: 13.5, lineHeight: 19 },
   actionPill: { color: '#38BDF8', fontSize: 11.5, fontWeight: '700' },
   inputBar: {

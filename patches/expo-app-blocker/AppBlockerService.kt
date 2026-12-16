@@ -161,12 +161,14 @@ class AppBlockerService : Service() {
 
   override fun onBind(intent: Intent?): IBinder? = null
 
+  fun getLastDetectedForeground(): String? = currentForeground
+
   override fun onCreate() {
     super.onCreate()
     instance = this
     Log.d(TAG, "AppBlockerService onCreate")
     overlayManager = OverlayManager(this)
-    floatingHudManager = FloatingHudManager(this)
+    floatingHudManager = FloatingHudManager.getOrCreate(this)
     createChannelsIfNeeded()
 
     // Purge legacy notification IDs

@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
-  Image,
   Modal,
   Platform,
   ScrollView,
@@ -19,7 +18,17 @@ import { findBestMatchingApp, normalizeVoiceTranscript } from '../../services/vo
 import { voiceBridge } from '../../services/finance/native-finance-bridge';
 import { assistantController } from '../../services/voice/assistant-controller';
 import { localLlmService, type AiLanguageMode, type NinjaVoiceIntent } from '../../services/ai/local-llm-service';
-import { runNeuroAiCommand } from '../../services/ai/neuro-ai-router';
+import {
+  approvePendingToolCall,
+  runNeuroAiCommand,
+  type PendingApprovalItem,
+} from '../../services/ai/neuro-ai-router';
+import {
+  appendTurnToConversation,
+  createNewConversation,
+  getOrCreateActiveConversation,
+  type AiChatTurn,
+} from '../../services/ai/ai-conversation-store';
 import { telemetry } from '../../services/telemetry/telemetry-service';
 import {
   cancelPendingVoiceAction,
@@ -35,7 +44,7 @@ import {
 
 type AssistantStage = 'greeting' | 'listening' | 'thinking' | 'speaking' | 'done';
 
-const NINJA_ICON = require('../../../assets/images/logo.png');
+import { NinjaMascotStage, type NinjaStageMode } from './NinjaMascotStage';
 
 const AI_LANG_OPTIONS: { id: AiLanguageMode; label: string; speechLang: string }[] = [
   { id: 'auto', label: 'Auto (EN+Indic)', speechLang: 'en-IN' },
@@ -54,12 +63,23 @@ export function NinjaAssistantOverlay() {
   const [reply, setReply] = useState('');
   const [intentInfo, setIntentInfo] = useState<NinjaVoiceIntent | null>(null);
   const [toolResult, setToolResult] = useState<VoiceToolResult | null>(null);
+  const [activeConvId, setActiveConvId] = useState<string | null>(null);
+  const [turns, setTurns] = useState<AiChatTurn[]>([]);
+  const [pendingApprovals, setPendingApprovals] = useState<PendingApprovalItem[]>([]);
 
   const [pulseAnim] = useState(() => new Animated.Value(1));
   const activeSessionRef = useRef(false);
   const bargedInRef = useRef(false);
   const stopBargeInRef = useRef<(() => void) | null>(null);
   const ttsQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const chatScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      chatScrollRef.current?.scrollToEnd({ animated: true });
+    }, 40);
+    return () => clearTimeout(t);
+  }, [turns.length, transcript, stage, reply]);
 
   const stopBargeIn = useCallback(() => {
     stopBargeInRef.current?.();
@@ -109,10 +129,20 @@ export function NinjaAssistantOverlay() {
 
   const runDirectCommand = useCallback(
     async (commandText: string) => {
+      const conv = activeConvId ? { id: activeConvId, messages: turns } : await getOrCreateActiveConversation();
+      if (!activeConvId) {
+        setActiveConvId(conv.id);
+        setTurns(conv.messages);
+      }
+      const history = conv.messages.map((m) => ({ role: m.role, text: m.text }));
       setTranscript(commandText);
       setStage('thinking');
       setToolResult(null);
-      const aiRes = await runNeuroAiCommand(commandText);
+      setPendingApprovals([]);
+      const afterUser = await appendTurnToConversation(conv.id, { role: 'user', text: commandText });
+      setTurns(afterUser.messages);
+
+      const aiRes = await runNeuroAiCommand(commandText, undefined, history);
       const firstAction = aiRes.executedActions[0] || null;
       setIntentInfo({
         intent: firstAction ? 'DAILY_BRIEFING' : 'CHAT',
@@ -120,7 +150,14 @@ export function NinjaAssistantOverlay() {
         modelId: aiRes.providerUsed,
       });
       setToolResult(firstAction);
+      setPendingApprovals(aiRes.pendingApprovals || []);
       setReply(aiRes.reply);
+      const afterAi = await appendTurnToConversation(conv.id, {
+        role: 'assistant',
+        text: aiRes.reply,
+        provider: aiRes.providerUsed,
+      });
+      setTurns(afterAi.messages);
       setStage('speaking');
       await voiceService.speak(aiRes.reply, { lang: speechLang });
       setStage('done');
@@ -128,11 +165,11 @@ export function NinjaAssistantOverlay() {
         await runNavigationOrLaunch(firstAction);
       }
     },
-    [runNavigationOrLaunch, speechLang]
+    [activeConvId, runNavigationOrLaunch, speechLang, turns]
   );
 
   const startAssistantSession = useCallback(
-    async (triggeredKeyword?: string) => {
+    async (triggeredKeyword?: string, skipGreeting = false) => {
       if (activeSessionRef.current) return;
       activeSessionRef.current = true;
       bargedInRef.current = false;
@@ -142,23 +179,32 @@ export function NinjaAssistantOverlay() {
       await voiceService.setCommunicationAudioMode(false);
       const headsetConnected = await voiceService.isHeadsetConnected();
 
+      const conv = await getOrCreateActiveConversation();
+      setActiveConvId(conv.id);
+      setTurns(conv.messages);
+      const hasHistory = conv.messages.length > 0;
+      const shouldSkipGreeting = skipGreeting || hasHistory || triggeredKeyword === 'Ask Again';
+
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setWakeLabel(triggeredKeyword ? triggeredKeyword.replace(/_/g, ' ') : 'NeuroNinja');
       setTranscript('');
-      setReply('Hi! I am NeuroNinja. What would you like to do?');
       setIntentInfo(null);
       setToolResult(null);
-      setStage('greeting');
+      setPendingApprovals([]);
       setVisible(true);
 
-      // Speak greeting cleanly without mic active (user can tap "Interrupt & Speak" anytime)
-      await voiceService.speak("Hi! I'm NeuroNinja. What would you like to do?", {
-        lang: speechLang,
-      });
-      if (!activeSessionRef.current) return;
-
-      // 350ms echo cooldown tail so room reverb of AI's last syllable isn't captured by STT
-      await new Promise((r) => setTimeout(r, 350));
+      if (!shouldSkipGreeting) {
+        setReply('Hi! I am NeuroNinja. What would you like to do?');
+        setStage('greeting');
+        await voiceService.speak("Hi! I'm NeuroNinja. What would you like to do?", {
+          lang: speechLang,
+        });
+        if (!activeSessionRef.current) return;
+        await new Promise((r) => setTimeout(r, 350));
+      } else {
+        setReply('Listening…');
+        await new Promise((r) => setTimeout(r, 180));
+      }
       if (!activeSessionRef.current) return;
 
       // Listen via 4-tier STT (now with AEC + isolated 512-sample Silero VAD)
@@ -212,7 +258,11 @@ export function NinjaAssistantOverlay() {
       }
 
       const voiceTrace = await telemetry.startTrace('voice_stt_to_intent');
-      const aiRes = await runNeuroAiCommand(spoken);
+      const historyForTurn = conv.messages.map((m) => ({ role: m.role, text: m.text }));
+      const afterUser = await appendTurnToConversation(conv.id, { role: 'user', text: spoken });
+      setTurns(afterUser.messages);
+
+      const aiRes = await runNeuroAiCommand(spoken, undefined, historyForTurn);
       await voiceTrace.stop();
 
       if (!activeSessionRef.current || bargedInRef.current) {
@@ -233,7 +283,14 @@ export function NinjaAssistantOverlay() {
         });
       }
       setToolResult(postSpeechRes);
+      setPendingApprovals(aiRes.pendingApprovals || []);
       setReply(aiRes.reply);
+      const afterAi = await appendTurnToConversation(conv.id, {
+        role: 'assistant',
+        text: aiRes.reply,
+        provider: aiRes.providerUsed,
+      });
+      setTurns(afterAi.messages);
       setStage('speaking');
       enqueueSpeech(aiRes.reply);
 
@@ -291,21 +348,42 @@ export function NinjaAssistantOverlay() {
       <View style={styles.backdrop}>
         <View style={styles.sheet}>
           <View style={styles.topRow}>
-            <Animated.View style={[styles.logoRing, { transform: [{ scale: pulseAnim }] }]}>
-              <Image source={NINJA_ICON} style={styles.logoImg} resizeMode="contain" />
-            </Animated.View>
+            <NinjaMascotStage
+              mode={
+                (stage === 'done'
+                  ? toolResult?.ok
+                    ? 'celebrate'
+                    : 'idle'
+                  : stage === 'greeting'
+                    ? 'walk'
+                    : stage) as NinjaStageMode
+              }
+              size={88}
+              onPress={async () => {
+                if (stage === 'listening') {
+                  await voiceBridge.stopListening().catch(() => {});
+                  return;
+                }
+                const wasSpeaking = stage === 'greeting' || stage === 'speaking';
+                activeSessionRef.current = false;
+                bargedInRef.current = true;
+                stopBargeIn();
+                await voiceService.stopSpeaking();
+                void startAssistantSession(wasSpeaking ? 'Interrupt' : 'Ask Again', true);
+              }}
+            />
             <View style={{ flex: 1 }}>
-              <Text style={styles.brandTag}>NEURONINJA AI · {wakeLabel}</Text>
+              <Text style={styles.brandTag}>NEURONINJA · {wakeLabel}</Text>
               <Text style={styles.stageTitle}>
                 {stage === 'greeting'
-                  ? 'Saying hello… (speak anytime to interrupt)'
+                  ? 'Ninja is here! Speak anytime…'
                   : stage === 'listening'
-                    ? 'Listening to you…'
+                    ? 'Listening to you… (tap Ninja to send)'
                     : stage === 'thinking'
-                      ? 'Thinking (Gemini / OpenRouter / Local)…'
+                      ? 'Ninja is thinking…'
                       : stage === 'speaking'
-                        ? 'Speaking… (speak anytime to interrupt)'
-                        : 'Ready'}
+                        ? 'Speaking… (tap Ninja to interrupt)'
+                        : 'Ready for your next command'}
               </Text>
             </View>
             <TouchableOpacity onPress={closeAssistant} style={styles.closeBtn}>
@@ -332,33 +410,79 @@ export function NinjaAssistantOverlay() {
               style={styles.resetChip}
               onPress={() => {
                 localLlmService.clearConversation();
-                setTranscript('');
-                setReply('New topic ready. What would you like to discuss?');
+                void createNewConversation('Voice Chat').then((fresh) => {
+                  setActiveConvId(fresh.id);
+                  setTurns([]);
+                  setTranscript('');
+                  setPendingApprovals([]);
+                  setReply('New conversation started. How can I help?');
+                });
               }}
             >
-              <Text style={styles.resetChipText}>New Topic</Text>
+              <Text style={styles.resetChipText}>+ New Chat</Text>
             </TouchableOpacity>
           </View>
 
-          {transcript ? (
-            <View style={styles.bubbleUser}>
-              <Text style={styles.bubbleLabel}>YOU</Text>
-              <Text style={styles.bubbleText}>{transcript}</Text>
-            </View>
-          ) : null}
+          {(turns.length > 0 || stage === 'listening' || Boolean(transcript.trim())) && (
+            <ScrollView
+              ref={chatScrollRef}
+              style={{ maxHeight: 220, marginBottom: 8 }}
+              contentContainerStyle={{ paddingBottom: 4 }}
+              nestedScrollEnabled
+              onContentSizeChange={() => chatScrollRef.current?.scrollToEnd({ animated: true })}
+            >
+              {turns.slice(-8).map((t, idx, arr) => {
+                const isLatestAssistant = t.role === 'assistant' && idx === arr.length - 1;
+                return (
+                  <View
+                    key={t.id}
+                    style={t.role === 'user' ? styles.bubbleUser : styles.bubbleAi}
+                  >
+                    <Text style={t.role === 'user' ? styles.bubbleLabel : styles.bubbleAiLabel}>
+                      {t.role === 'user' ? 'YOU' : 'NEURONINJA'}
+                    </Text>
+                    <Text style={styles.bubbleText}>{t.text}</Text>
+                    {isLatestAssistant && intentInfo?.modelId ? (
+                      <Text style={styles.metaText}>
+                        {intentInfo.intent} · {intentInfo.modelId}
+                        {intentInfo.tokensPerSec ? ` · ${intentInfo.tokensPerSec.toFixed(1)} tok/s` : ''}
+                      </Text>
+                    ) : null}
+                  </View>
+                );
+              })}
 
-          <View style={styles.bubbleAi}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Text style={styles.bubbleAiLabel}>NEURONINJA</Text>
-              {stage === 'thinking' ? <ActivityIndicator size="small" color="#00E699" /> : null}
-            </View>
-            <Text style={styles.bubbleText}>{reply || 'Hi! How can I help you today?'}</Text>
-            {intentInfo?.modelId ? (
-              <Text style={styles.metaText}>
-                {intentInfo.intent} · {intentInfo.modelId}
-                {intentInfo.tokensPerSec ? ` · ${intentInfo.tokensPerSec.toFixed(1)} tok/s` : ''}
-              </Text>
-            ) : null}
+              {(stage === 'listening' || (stage === 'greeting' && transcript.trim().length > 0)) && (
+                <View style={styles.liveSttCard}>
+                  <View style={styles.liveSttHeader}>
+                    <View style={styles.liveSttDot} />
+                    <Text style={styles.liveSttBadge}>LIVE STT · LISTENING</Text>
+                  </View>
+                  <Text style={styles.liveSttText}>
+                    {transcript.trim() ? transcript : 'Listening… speak your command now'}
+                  </Text>
+                </View>
+              )}
+            </ScrollView>
+          )}
+
+          {(turns.length === 0 ||
+            stage === 'thinking' ||
+            Boolean(toolResult?.pendingConfirm) ||
+            pendingApprovals.length > 0 ||
+            Boolean(toolResult?.undoAvailable)) && (
+            <View style={styles.bubbleAi}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Text style={styles.bubbleAiLabel}>NEURONINJA</Text>
+                {stage === 'thinking' ? <ActivityIndicator size="small" color="#00E699" /> : null}
+              </View>
+              {(turns.length === 0 || stage === 'thinking') && (
+                <Text style={styles.bubbleText}>
+                  {stage === 'thinking'
+                    ? 'Thinking & preparing response…'
+                    : reply || 'Hi! How can I help you today?'}
+                </Text>
+              )}
 
             {toolResult?.pendingConfirm ? (
               <View style={styles.actionBar}>
@@ -386,6 +510,32 @@ export function NinjaAssistantOverlay() {
               </View>
             ) : null}
 
+            {pendingApprovals.map((apr) => (
+              <View key={apr.id} style={styles.actionBar}>
+                <TouchableOpacity
+                  style={styles.confirmDangerBtn}
+                  onPress={() => {
+                    void approvePendingToolCall(apr.intent).then((res) => {
+                      setPendingApprovals((prev) => prev.filter((p) => p.id !== apr.id));
+                      setToolResult(res);
+                      setReply(res.spokenReply);
+                    });
+                  }}
+                >
+                  <Text style={styles.confirmDangerText}>Confirm</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.cancelActionBtn}
+                  onPress={() => {
+                    setPendingApprovals((prev) => prev.filter((p) => p.id !== apr.id));
+                    setReply('Cancelled.');
+                  }}
+                >
+                  <Text style={styles.cancelActionText}>Cancel</Text>
+                </TouchableOpacity>
+              </View>
+            ))}
+
             {toolResult?.undoAvailable ? (
               <View style={styles.actionBar}>
                 <TouchableOpacity
@@ -403,6 +553,7 @@ export function NinjaAssistantOverlay() {
               </View>
             ) : null}
           </View>
+          )}
 
           {toolResult?.items && toolResult.items.length > 0 ? (
             <ScrollView style={styles.resultsScroll} nestedScrollEnabled>
@@ -456,22 +607,38 @@ export function NinjaAssistantOverlay() {
               style={[
                 styles.micAgainBtn,
                 (stage === 'greeting' || stage === 'speaking') && { backgroundColor: '#F59E0B' },
+                stage === 'listening' && { backgroundColor: '#38BDF8' },
               ]}
-              onPress={() => {
+              onPress={async () => {
+                if (stage === 'listening') {
+                  await voiceBridge.stopListening().catch(() => {});
+                  return;
+                }
+                const wasSpeaking = stage === 'greeting' || stage === 'speaking';
                 activeSessionRef.current = false;
                 bargedInRef.current = true;
                 stopBargeIn();
-                void voiceService.stopSpeaking();
-                void startAssistantSession('Interrupt');
+                await voiceService.stopSpeaking();
+                void startAssistantSession(wasSpeaking ? 'Interrupt' : 'Ask Again', true);
               }}
             >
               <Ionicons
-                name={stage === 'greeting' || stage === 'speaking' ? 'hand-left' : 'mic'}
+                name={
+                  stage === 'listening'
+                    ? 'checkmark-circle'
+                    : stage === 'greeting' || stage === 'speaking'
+                      ? 'hand-left'
+                      : 'mic'
+                }
                 size={16}
                 color="#070A11"
               />
               <Text style={styles.micAgainText}>
-                {stage === 'greeting' || stage === 'speaking' ? 'Interrupt & Speak' : 'Ask Again'}
+                {stage === 'listening'
+                  ? 'Send Now'
+                  : stage === 'greeting' || stage === 'speaking'
+                    ? 'Interrupt & Speak'
+                    : 'Ask Again'}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.dismissBtn} onPress={closeAssistant}>
@@ -540,7 +707,7 @@ const styles = StyleSheet.create({
   bubbleLabel: { color: '#38BDF8', fontSize: 9.5, fontWeight: '800', marginBottom: 3 },
   bubbleAiLabel: { color: '#00E699', fontSize: 9.5, fontWeight: '800', marginBottom: 3 },
   bubbleText: { color: '#F8FAFC', fontSize: 14, lineHeight: 20 },
-  metaText: { color: '#64748B', fontSize: 10.5, fontWeight: '700', marginTop: 6 },
+  metaText: { color: '#475569', fontSize: 8.5, fontWeight: '600', marginTop: 6, textAlign: 'right' },
   footerRow: { flexDirection: 'row', gap: 10 },
   micAgainBtn: {
     flex: 1.4,
@@ -650,4 +817,37 @@ const styles = StyleSheet.create({
     borderColor: '#26354F',
   },
   quickChipText: { color: '#CBD5E1', fontSize: 11, fontWeight: '700' },
+  liveSttCard: {
+    backgroundColor: 'rgba(56, 189, 248, 0.14)',
+    borderRadius: 14,
+    padding: 12,
+    borderWidth: 1.5,
+    borderColor: '#38BDF8',
+    marginTop: 2,
+    marginBottom: 4,
+  },
+  liveSttHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 5,
+  },
+  liveSttDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#38BDF8',
+  },
+  liveSttBadge: {
+    color: '#38BDF8',
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 0.9,
+  },
+  liveSttText: {
+    color: '#F8FAFC',
+    fontSize: 15,
+    fontWeight: '700',
+    lineHeight: 21,
+  },
 });

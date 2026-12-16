@@ -6,9 +6,25 @@ import { resolveMobileSlug, toWebSlug } from './arena-engine';
 
 const ARENA_ROOM_KEY = '@nn_arena_active_room_v1';
 const ARENA_GUEST_KEY = '@nn_arena_guest_id_v1';
+const ARENA_2P_NAMES_KEY = '@nn_arena_2p_names_v1';
 
 export type ArenaPlayMode = 'solo' | '2p_local' | 'room';
 export type RoomMode = 'seeded_race' | 'sync_rounds' | 'turn_based';
+
+export interface ArenaEmojiReaction {
+  id: string;
+  senderId: string;
+  senderName: string;
+  emoji: string;
+  ts: number;
+}
+
+export interface ArenaPlayerProfile2P {
+  p1Name: string;
+  p2Name: string;
+  p1Color: string;
+  p2Color: string;
+}
 
 export interface ArenaRoomPlayer {
   userId?: string;
@@ -33,6 +49,9 @@ export interface ArenaRoomState {
   localPlayerId?: string;
   boardState?: Record<string, unknown>;
   winnerUserId?: string;
+  matchStartedAtMs?: number;
+  matchDurationMs?: number;
+  emojiReactions?: ArenaEmojiReaction[];
   players: ArenaRoomPlayer[];
 }
 
@@ -102,6 +121,17 @@ class ArenaMultiplayerService {
       localPlayerId,
       boardState: raw.boardState,
       winnerUserId: raw.winnerUserId,
+      matchStartedAtMs:
+        typeof raw.boardState?.matchStartedAtMs === 'number'
+          ? raw.boardState.matchStartedAtMs
+          : undefined,
+      matchDurationMs:
+        typeof raw.boardState?.matchDurationMs === 'number'
+          ? raw.boardState.matchDurationMs
+          : undefined,
+      emojiReactions: Array.isArray(raw.boardState?.emojiReactions)
+        ? (raw.boardState?.emojiReactions as ArenaEmojiReaction[])
+        : [],
       players: raw.players.map((p) => ({
         userId: p.userId,
         name: p.userName,
@@ -235,14 +265,55 @@ class ArenaMultiplayerService {
     return this.mapBackendRoom(res?.room, guestId);
   }
 
-  async startRoom(roomCode: string): Promise<ArenaRoomState | null> {
+  async startRoom(roomCode: string, durationMs = 90_000): Promise<ArenaRoomState | null> {
     const { guestId } = await this.getGuestIdentity();
+    const matchStartedAtMs = Date.now() + 3200;
     const res = await this.requestJson<BackendRoomResponse>(
       'PATCH',
       `/api/brain-games/rooms/${encodeURIComponent(roomCode.toUpperCase())}`,
-      { action: 'start', guestId }
+      { action: 'start', guestId, matchStartedAtMs, matchDurationMs: durationMs }
     );
-    return this.mapBackendRoom(res?.room, guestId);
+    const mapped = this.mapBackendRoom(res?.room, guestId);
+    if (mapped && !mapped.matchStartedAtMs) {
+      mapped.matchStartedAtMs = matchStartedAtMs;
+      mapped.matchDurationMs = durationMs;
+    }
+    return mapped;
+  }
+
+  async sendEmojiReaction(roomCode: string, emoji: string): Promise<ArenaRoomState | null> {
+    const { guestId, guestName } = await this.getGuestIdentity();
+    const reaction: ArenaEmojiReaction = {
+      id: `emo_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      senderId: guestId,
+      senderName: guestName,
+      emoji,
+      ts: Date.now(),
+    };
+    return this.submitTurnMove(roomCode, {
+      type: 'emoji',
+      reaction,
+    });
+  }
+
+  async get2PProfiles(): Promise<ArenaPlayerProfile2P> {
+    const defaults: ArenaPlayerProfile2P = {
+      p1Name: 'Player 1',
+      p2Name: 'Player 2',
+      p1Color: '#10B981',
+      p2Color: '#38BDF8',
+    };
+    try {
+      const raw = await AsyncStorage.getItem(ARENA_2P_NAMES_KEY);
+      if (!raw) return defaults;
+      return { ...defaults, ...JSON.parse(raw) };
+    } catch {
+      return defaults;
+    }
+  }
+
+  async save2PProfiles(profiles: ArenaPlayerProfile2P): Promise<void> {
+    await AsyncStorage.setItem(ARENA_2P_NAMES_KEY, JSON.stringify(profiles)).catch(() => {});
   }
 
   async rematchRoom(roomCode: string): Promise<ArenaRoomState | null> {

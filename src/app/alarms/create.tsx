@@ -17,13 +17,17 @@ import {
   ALARM_SOUNDS,
   addOrUpdateAlarm,
   canScheduleExactAlarms,
+  computeNextAlarmDate,
   getAlarmById,
+  hashMissionCode,
   openExactAlarmSettings,
   previewSound,
   stopPreviewSound,
   type AlarmMissionConfig,
   type MissionType,
 } from '../../services/alarms/alarm-engine';
+import { WheelTimePicker } from '../../components/alarms/WheelTimePicker';
+import { OfflineQrCard } from '../../components/alarms/OfflineQrCard';
 import { getAllRoutines, type RoutineDefinition } from '../../services/routines/routine-engine';
 import { getHabits, type HabitItemV2 } from '../../services/habits/habit-service';
 import { MathMission } from '../../components/alarms/math-mission';
@@ -135,6 +139,7 @@ export default function CreateAlarmScreen() {
   const [habits, setHabits] = useState<HabitItemV2[]>([]);
   const [exactOk, setExactOk] = useState(true);
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
+  const [generatedQrCode, setGeneratedQrCode] = useState<string | null>(null);
 
   useEffect(() => {
     void canScheduleExactAlarms().then(setExactOk);
@@ -209,26 +214,48 @@ export default function CreateAlarmScreen() {
         {/* Step 1: Time & Repeat */}
         <View style={styles.card}>
           <Text style={styles.stepTag}>1. TIME & REPEAT SCHEDULE</Text>
-          <View style={styles.timePickerRow}>
-            <View style={styles.timeCol}>
-              <TouchableOpacity onPress={() => setHour((h) => (h + 1) % 24)} style={styles.stepArrow}>
-                <Ionicons name="chevron-up" size={22} color="#10B981" />
+          <WheelTimePicker
+            hour24={hour}
+            minute={minute}
+            onChange={(nextH, nextM) => {
+              setHour(nextH);
+              setMinute(nextM);
+            }}
+          />
+          {(() => {
+            const nextDate = computeNextAlarmDate(hour, minute, days);
+            const diffMin = Math.max(1, Math.round((nextDate.getTime() - Date.now()) / 60000));
+            const hrs = Math.floor(diffMin / 60);
+            const mins = diffMin % 60;
+            return (
+              <Text style={{ color: '#10B981', fontSize: 12, fontWeight: '800', textAlign: 'center', marginTop: 8 }}>
+                Rings in {hrs > 0 ? `${hrs} hr ` : ''}{mins} min
+              </Text>
+            );
+          })()}
+
+          <View style={{ flexDirection: 'row', gap: 6, justifyContent: 'center', marginTop: 10 }}>
+            {[
+              { label: 'Once', d: [] as number[] },
+              { label: 'Every Day', d: [0, 1, 2, 3, 4, 5, 6] },
+              { label: 'Weekdays', d: [1, 2, 3, 4, 5] },
+              { label: 'Weekends', d: [0, 6] },
+            ].map((preset) => (
+              <TouchableOpacity
+                key={preset.label}
+                style={{
+                  paddingHorizontal: 10,
+                  paddingVertical: 5,
+                  borderRadius: 8,
+                  backgroundColor: '#0F172A',
+                  borderWidth: 1,
+                  borderColor: '#1E293B',
+                }}
+                onPress={() => setDays(preset.d)}
+              >
+                <Text style={{ color: '#94A3B8', fontSize: 11, fontWeight: '700' }}>{preset.label}</Text>
               </TouchableOpacity>
-              <Text style={styles.timeDigit}>{String(hour).padStart(2, '0')}</Text>
-              <TouchableOpacity onPress={() => setHour((h) => (h + 23) % 24)} style={styles.stepArrow}>
-                <Ionicons name="chevron-down" size={22} color="#10B981" />
-              </TouchableOpacity>
-            </View>
-            <Text style={styles.timeColon}>:</Text>
-            <View style={styles.timeCol}>
-              <TouchableOpacity onPress={() => setMinute((m) => (m + 5) % 60)} style={styles.stepArrow}>
-                <Ionicons name="chevron-up" size={22} color="#10B981" />
-              </TouchableOpacity>
-              <Text style={styles.timeDigit}>{String(minute).padStart(2, '0')}</Text>
-              <TouchableOpacity onPress={() => setMinute((m) => (m + 55) % 60)} style={styles.stepArrow}>
-                <Ionicons name="chevron-down" size={22} color="#10B981" />
-              </TouchableOpacity>
-            </View>
+            ))}
           </View>
 
           <View style={styles.daysRow}>
@@ -454,11 +481,28 @@ export default function CreateAlarmScreen() {
           )}
 
           {mission === 'qr' && (
-            <Text style={styles.infoNote}>
-              {config.qrHash
-                ? `Registered QR/Barcode: "${config.qrLabel}"`
-                : 'Tap "Test / Setup Mission" below to scan & register a household QR or barcode.'}
-            </Text>
+            <View style={{ gap: 10 }}>
+              <Text style={styles.infoNote}>
+                {config.qrHash
+                  ? `Registered QR/Barcode: "${config.qrLabel}"`
+                  : 'Tap "Test / Register Station" to scan a household QR, or generate an offline Wake-Up QR below.'}
+              </Text>
+              <TouchableOpacity
+                style={[styles.previewBtn, { backgroundColor: '#1E293B', borderWidth: 1, borderColor: '#38BDF8' }]}
+                onPress={() => {
+                  const code = `NEURONINJA_WAKE_QR_${Date.now().toString(36).toUpperCase()}`;
+                  const hash = hashMissionCode(code);
+                  setGeneratedQrCode(code);
+                  setConfig((c) => ({ ...c, qrHash: hash, qrLabel: `Wake-Up QR (${code.slice(-5)})` }));
+                }}
+              >
+                <Ionicons name="qr-code" size={18} color="#38BDF8" />
+                <Text style={[styles.previewBtnText, { color: '#38BDF8' }]}>Generate Offline Wake-Up QR</Text>
+              </TouchableOpacity>
+              {generatedQrCode && (
+                <OfflineQrCard value={generatedQrCode} label={config.qrLabel} />
+              )}
+            </View>
           )}
 
           {mission === 'photo' && (

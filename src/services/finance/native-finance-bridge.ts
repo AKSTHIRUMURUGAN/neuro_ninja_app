@@ -117,29 +117,37 @@ export async function drainNotificationsToEngine(): Promise<{
     return { processed: 0, saved: 0, queued: 0 };
   }
 
+  let processed = 0;
+  let saved = 0;
+  let queued = 0;
+
   try {
-    const rawJson = await CaptureModule.drainPendingNotifications();
-    const items = JSON.parse(rawJson || '[]') as RawPendingNotification[];
-    if (!Array.isArray(items) || items.length === 0) {
-      return { processed: 0, saved: 0, queued: 0 };
+    if (CaptureModule) {
+      const rawJson = await CaptureModule.drainPendingNotifications();
+      const items = JSON.parse(rawJson || '[]') as RawPendingNotification[];
+      if (Array.isArray(items) && items.length > 0) {
+        processed += items.length;
+        for (const item of items) {
+          const text = item.text || item.title || '';
+          if (!text.trim()) continue;
+          const candidate = parseSmsOrNotification(text, 'notification', {
+            packageName: item.packageName,
+            timestampMs: item.timestampMs,
+          });
+          if (!candidate) continue;
+          const res = await financeIngestionEngine.ingestCandidate(candidate);
+          if (res.outcome === 'auto_posted') saved += 1;
+          else if (res.outcome === 'pending_review') queued += 1;
+        }
+      }
     }
 
-    let saved = 0;
-    let queued = 0;
-    for (const item of items) {
-      const text = item.text || item.title || '';
-      if (!text.trim()) continue;
-      const candidate = parseSmsOrNotification(text, 'notification', {
-        packageName: item.packageName,
-        timestampMs: item.timestampMs,
-      });
-      if (!candidate) continue;
-      const res = await financeIngestionEngine.ingestCandidate(candidate);
-      if (res.outcome === 'auto_posted') saved += 1;
-      else if (res.outcome === 'pending_review') queued += 1;
-    }
+    const vaultSync = await financeIngestionEngine.syncNativeFinanceNotifications();
+    processed += vaultSync.added;
+    saved += vaultSync.autoPosted;
+    queued += vaultSync.pending;
 
-    return { processed: items.length, saved, queued };
+    return { processed, saved, queued };
   } catch (e) {
     console.warn('[NativeFinanceBridge] drainNotificationsToEngine failed:', e);
     return { processed: 0, saved: 0, queued: 0 };

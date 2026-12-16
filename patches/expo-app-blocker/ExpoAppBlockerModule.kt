@@ -759,6 +759,17 @@ class ExpoAppBlockerModule : Module() {
       AppBlockerPrefs.isFloatingHudEnabled(context)
     }
 
+    Function("setHudShowScrollCounter") { enabled: Boolean ->
+      AppBlockerPrefs.setHudShowScrollCounter(context, enabled)
+      android.os.Handler(android.os.Looper.getMainLooper()).post {
+        FloatingHudManager.instance?.refreshFromPrefs()
+      }
+    }
+
+    Function("isHudShowScrollCounterEnabled") {
+      AppBlockerPrefs.isHudShowScrollCounterEnabled(context)
+    }
+
     Function("setMonitoredHudPackages") { packages: List<String> ->
       AppBlockerPrefs.setMonitoredHudPackages(context, packages)
     }

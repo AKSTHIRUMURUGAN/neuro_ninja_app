@@ -36,7 +36,8 @@ import { SchulteGrid } from '../components/dojo/schulte-grid';
 import { logIntruderAttempt } from '../services/intruder-audit';
 import { getTodayKey } from '../services/storage';
 import { launchApplication } from '../services/launcher/launcher-service';
-import { blockerEngine } from '../services/blocker/blocker-engine';
+import { blockerEngine, type FocusSessionLockInfo } from '../services/blocker/blocker-engine';
+import { NinjaMascotStage } from '../components/voice/NinjaMascotStage';
 
 export type UnlockTab = 'pattern' | 'pin' | 'biometric' | 'gate' | 'reels' | 'replace' | 'qr';
 
@@ -45,7 +46,7 @@ export default function BlockedScreen() {
   const params = useLocalSearchParams<{
     app?: string;
     package?: string;
-    reason?: 'opened' | 'expired' | 'quota' | 'curfew' | 'session_limit';
+    reason?: 'opened' | 'expired' | 'quota' | 'curfew' | 'session_limit' | 'strict_focus' | 'strict_uninstall';
   }>();
 
   const appName = params.app ? decodeURIComponent(params.app) : 'This App';
@@ -65,6 +66,28 @@ export default function BlockedScreen() {
   const escalationTier: 1 | 2 | 3 = todayIntercepts >= 8 ? 3 : todayIntercepts >= 4 ? 2 : 1;
   const [unlockedSuccess, setUnlockedSuccess] = useState(false);
   const [isDecoyBypassed, setIsDecoyBypassed] = useState(!settings.decoyEnabled);
+  const [focusLock, setFocusLock] = useState<FocusSessionLockInfo | null>(null);
+  const [focusRemainingSec, setFocusRemainingSec] = useState<number>(0);
+
+  useEffect(() => {
+    let active = true;
+    const syncLock = async () => {
+      const info = await blockerEngine.getFocusSessionLock();
+      if (!active) return;
+      setFocusLock(info);
+      if (info.active && info.endsAtMs) {
+        setFocusRemainingSec(Math.max(0, Math.ceil((info.endsAtMs - Date.now()) / 1000)));
+      }
+    };
+    void syncLock();
+    const iv = setInterval(() => {
+      void syncLock();
+    }, 1000);
+    return () => {
+      active = false;
+      clearInterval(iv);
+    };
+  }, []);
 
   const isShortsFeed =
     appName.toLowerCase().includes('instagram') ||
@@ -466,7 +489,56 @@ export default function BlockedScreen() {
         </View>
 
         {/* Content Body */}
-        {unlockedSuccess ? (
+        {reason === 'strict_uninstall' || (focusLock?.active && focusLock.strictMode) ? (
+          <View style={[styles.challengeWrapper, { alignItems: 'center', justifyContent: 'center', paddingVertical: 24, gap: 14 }]}>
+            <NinjaMascotStage mode="thinking" size={114} />
+            <View style={{ backgroundColor: 'rgba(239, 68, 68, 0.16)', borderWidth: 1, borderColor: '#EF4444', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 6 }}>
+              <Text style={{ color: '#FCA5A5', fontSize: 11, fontWeight: '900', letterSpacing: 1.1 }}>
+                🔒 STRICT FOCUS LOCK ACTIVE
+              </Text>
+            </View>
+            <Text style={{ color: '#F8FAFC', fontSize: 22, fontWeight: '900', textAlign: 'center' }}>
+              {focusLock?.sessionName || 'Deep Focus Sprint'}
+            </Text>
+            <Text style={{ color: '#F59E0B', fontSize: 32, fontWeight: '900', fontVariant: ['tabular-nums'] }}>
+              {Math.floor(focusRemainingSec / 60)}:{String(focusRemainingSec % 60).padStart(2, '0')}
+            </Text>
+            <Text style={{ color: '#94A3B8', fontSize: 13.5, textAlign: 'center', lineHeight: 20, paddingHorizontal: 12 }}>
+              {reason === 'strict_uninstall'
+                ? 'Uninstall, Force Stop, and Device Admin changes are locked until your Strict Focus sprint ends.'
+                : `${appName} is sealed by your Strict Focus sprint. Stay locked in until the timer finishes!`}
+            </Text>
+            <TouchableOpacity
+              style={[styles.leaveAppBtnPrimary, { width: '100%', marginTop: 8 }]}
+              onPress={() => router.replace('/focus/pomodoro' as any)}
+            >
+              <Ionicons name="timer-outline" size={18} color="#070A11" />
+              <Text style={styles.leaveAppBtnPrimaryText}>Stay in Focus</Text>
+            </TouchableOpacity>
+            {pkgName.includes('youtube') && (
+              <TouchableOpacity
+                style={{
+                  width: '100%',
+                  backgroundColor: '#0F1829',
+                  borderRadius: 14,
+                  padding: 14,
+                  borderWidth: 1,
+                  borderColor: 'rgba(0, 230, 153, 0.3)',
+                  alignItems: 'center',
+                  gap: 4,
+                }}
+                onPress={() => router.replace('/focus/pomodoro' as any)}
+              >
+                <Text style={{ color: '#F8FAFC', fontSize: 13.5, fontWeight: '800' }}>
+                  Want to study on YouTube?
+                </Text>
+                <Text style={{ color: '#00E699', fontSize: 12, fontWeight: '700' }}>
+                  Block shorts &amp; distracting channels ›
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        ) : unlockedSuccess ? (
           <View style={styles.successCard}>
             <MaterialCommunityIcons
               name="check-decagram"

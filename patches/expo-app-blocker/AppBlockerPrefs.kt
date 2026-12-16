@@ -37,6 +37,7 @@ object AppBlockerPrefs {
 
   // Floating Doomscroll HUD Keys
   private const val KEY_FLOATING_HUD_ENABLED = "floating_hud_enabled"
+  private const val KEY_HUD_SHOW_SCROLL_COUNTER = "hud_show_scroll_counter"
   private const val KEY_MONITORED_HUD_PACKAGES = "monitored_hud_packages"
   private const val KEY_DOOMSCROLL_ALERT_MINUTES = "doomscroll_alert_minutes"
   private const val KEY_DOOMSCROLL_ALERT_SCROLLS = "doomscroll_alert_scrolls"
@@ -350,6 +351,13 @@ object AppBlockerPrefs {
 
   fun setFloatingHudEnabled(context: Context, enabled: Boolean) {
     get(context).edit().putBoolean(KEY_FLOATING_HUD_ENABLED, enabled).apply()
+  }
+
+  fun isHudShowScrollCounterEnabled(context: Context): Boolean =
+    get(context).getBoolean(KEY_HUD_SHOW_SCROLL_COUNTER, true)
+
+  fun setHudShowScrollCounter(context: Context, enabled: Boolean) {
+    get(context).edit().putBoolean(KEY_HUD_SHOW_SCROLL_COUNTER, enabled).apply()
   }
 
   fun getMonitoredHudPackages(context: Context): Set<String> {
@@ -708,6 +716,13 @@ object AppBlockerPrefs {
 
   fun getEyeShieldIntensity(context: Context): Int =
     get(context).getInt("eye_shield_intensity", 35)
+
+  fun setEyeShieldColorHex(context: Context, colorHex: String) {
+    get(context).edit().putString("eye_shield_color_hex", colorHex).apply()
+  }
+
+  fun getEyeShieldColorHex(context: Context): String =
+    get(context).getString("eye_shield_color_hex", "#DA7C22") ?: "#DA7C22"
 
   fun setAllAppChildShieldEnabled(context: Context, enabled: Boolean) {
     get(context).edit().putBoolean("all_app_child_shield", enabled).apply()

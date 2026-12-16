@@ -15,7 +15,7 @@ export interface LanRoomOffer {
 }
 
 export interface LanPacket {
-  type: 'JOIN' | 'START' | 'PROGRESS' | 'TURN_MOVE' | 'FINISH' | 'REMATCH';
+  type: 'JOIN' | 'START' | 'START_SYNC' | 'PROGRESS' | 'TURN_MOVE' | 'FINISH' | 'REMATCH' | 'EMOJI';
   senderName: string;
   payload?: Record<string, unknown>;
 }

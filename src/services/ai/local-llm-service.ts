@@ -388,6 +388,28 @@ class LocalLlmService {
       return { intent: 'DELETE_ALARM', title: delAlarmMatch[1].trim(), timeText: delAlarmMatch[1].trim(), reply: 'Checking alarm.' };
     }
 
+    // Auto Time-Block All Tasks
+    if (
+      /\b(?:time\s*block|auto\s*schedule|schedule\s+all|plan\s+all)\b.*\btasks?\b/i.test(lower) ||
+      /^(?:time\s*block|auto\s*time\s*block)(?:\s+(?:my\s+)?tasks?)?$/i.test(lower)
+    ) {
+      return {
+        intent: 'AUTO_TIME_BLOCK_TASKS',
+        reply: 'Time-blocking your pending tasks into open slots.',
+      };
+    }
+
+    // Save to Personal Knowledge Base
+    const rememberMatch = norm.match(/^(?:remember\s+that|remember|save\s+to\s+knowledge(?:\s+base)?)\s+(.+)$/i);
+    if (rememberMatch) {
+      const fact = rememberMatch[1].trim();
+      return {
+        intent: 'SAVE_KNOWLEDGE',
+        title: fact.slice(0, 36),
+        reply: fact,
+      };
+    }
+
     // Calendar Schedule
     const schedMatch = norm.match(
       /^schedule\s+(.+?)\s+(?:at|for)\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm)?(?:\s+tomorrow)?)(?:\s+for\s+(\d+)\s*(?:min|minutes|m))?$/i

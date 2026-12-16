@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
   Animated,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import Svg, { Circle } from 'react-native-svg';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { NinjaMascotStage } from '../voice/NinjaMascotStage';
 
 export type ClockFace = 'ring' | 'flip' | 'zen';
 
@@ -18,17 +20,27 @@ interface Props {
   isBreak: boolean;
   species?: string;
   clockFace: ClockFace;
+  tagLabel?: string;
+  onPressTag?: () => void;
+  onTakeBreak?: () => void;
   onChangeClockFace: (face: ClockFace) => void;
   onAdjustMinutes?: (delta: number) => void;
 }
+
+const RING_SIZE = 248;
+const STROKE_W = 4.5;
+const RADIUS = (RING_SIZE - STROKE_W * 2) / 2;
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 export function FluidRadialTimer({
   remainingSeconds,
   totalSeconds,
   isRunning,
   isBreak,
-  species = 'bonsai',
   clockFace,
+  tagLabel = 'Untagged',
+  onPressTag,
+  onTakeBreak,
   onChangeClockFace,
   onAdjustMinutes,
 }: Props) {
@@ -40,12 +52,12 @@ export function FluidRadialTimer({
       loop = Animated.loop(
         Animated.sequence([
           Animated.timing(pulseAnim, {
-            toValue: 1.04,
+            toValue: 1.03,
             duration: 1800,
             useNativeDriver: true,
           }),
           Animated.timing(pulseAnim, {
-            toValue: 0.98,
+            toValue: 0.985,
             duration: 1800,
             useNativeDriver: true,
           }),
@@ -60,19 +72,15 @@ export function FluidRadialTimer({
     };
   }, [isRunning, pulseAnim]);
 
-  const progress = totalSeconds > 0 ? Math.max(0, Math.min(1, 1 - remainingSeconds / totalSeconds)) : 0;
+  const progress =
+    totalSeconds > 0 ? Math.max(0, Math.min(1, 1 - remainingSeconds / totalSeconds)) : 0;
   const progressPercent = Math.round(progress * 100);
+  const strokeDashoffset = CIRCUMFERENCE * (1 - progress);
 
-  const formatParts = (secs: number) => {
-    const m = Math.floor(secs / 60);
-    const s = secs % 60;
-    return {
-      minutes: `${m < 10 ? '0' : ''}${m}`,
-      seconds: `${s < 10 ? '0' : ''}${s}`,
-    };
-  };
-
-  const { minutes, seconds } = formatParts(remainingSeconds);
+  const m = Math.floor(remainingSeconds / 60);
+  const s = remainingSeconds % 60;
+  const minutes = `${m < 10 ? '0' : ''}${m}`;
+  const seconds = `${s < 10 ? '0' : ''}${s}`;
 
   const handleAdjust = async (delta: number) => {
     if (isRunning) return;
@@ -84,125 +92,144 @@ export function FluidRadialTimer({
     <View style={styles.container}>
       {/* Visual Clock Face Mode Switcher */}
       <View style={styles.clockModeRow}>
-        <TouchableOpacity
-          style={[styles.clockModeBtn, clockFace === 'ring' && styles.clockModeBtnActive]}
-          onPress={() => onChangeClockFace('ring')}
-        >
-          <MaterialCommunityIcons
-            name="circle-slice-8"
-            size={14}
-            color={clockFace === 'ring' ? '#00E699' : '#64748B'}
-          />
-          <Text style={[styles.clockModeText, clockFace === 'ring' && styles.clockModeTextActive]}>
-            Fluid Arc
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.clockModeBtn, clockFace === 'flip' && styles.clockModeBtnActive]}
-          onPress={() => onChangeClockFace('flip')}
-        >
-          <MaterialCommunityIcons
-            name="numeric"
-            size={14}
-            color={clockFace === 'flip' ? '#00E699' : '#64748B'}
-          />
-          <Text style={[styles.clockModeText, clockFace === 'flip' && styles.clockModeTextActive]}>
-            Cyber Flip
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.clockModeBtn, clockFace === 'zen' && styles.clockModeBtnActive]}
-          onPress={() => onChangeClockFace('zen')}
-        >
-          <MaterialCommunityIcons
-            name="eye-off-outline"
-            size={14}
-            color={clockFace === 'zen' ? '#00E699' : '#64748B'}
-          />
-          <Text style={[styles.clockModeText, clockFace === 'zen' && styles.clockModeTextActive]}>
-            Zen HUD
-          </Text>
-        </TouchableOpacity>
+        {[
+          { id: 'ring' as const, label: 'Fluid Arc', icon: 'circle-slice-8' },
+          { id: 'flip' as const, label: 'Cyber Flip', icon: 'numeric' },
+          { id: 'zen' as const, label: 'Zen HUD', icon: 'eye-off-outline' },
+        ].map((item) => {
+          const active = clockFace === item.id;
+          return (
+            <TouchableOpacity
+              key={item.id}
+              style={[styles.clockModeBtn, active && styles.clockModeBtnActive]}
+              onPress={() => onChangeClockFace(item.id)}
+            >
+              <MaterialCommunityIcons
+                name={item.icon as any}
+                size={14}
+                color={active ? '#00E699' : '#64748B'}
+              />
+              <Text style={[styles.clockModeText, active && styles.clockModeTextActive]}>
+                {item.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
       </View>
 
-      {/* Main Clock Face Render */}
+      {/* 1. FLUID ARC (Regain-Style SVG Circular Ring) */}
       {clockFace === 'ring' && (
-        <Animated.View
-          style={[
-            styles.heroCircle,
-            isRunning && (isBreak ? styles.heroCircleBreak : styles.heroCircleRunning),
-            { transform: [{ scale: pulseAnim }] },
-          ]}
-        >
-          {/* Subtle Outer Neon Track */}
-          <View style={[styles.outerGlowRing, isRunning && styles.outerGlowRingActive]} />
-
-          {/* Center Tree Icon Sprout */}
-          <View style={styles.treeSproutContainer}>
-            <MaterialCommunityIcons
-              name={isBreak ? 'coffee' : 'tree'}
-              size={28}
-              color={isBreak ? '#F59E0B' : '#00E699'}
+        <Animated.View style={[styles.arcWrap, { transform: [{ scale: pulseAnim }] }]}>
+          <Svg width={RING_SIZE} height={RING_SIZE} style={styles.svgAbsolute}>
+            <Circle
+              cx={RING_SIZE / 2}
+              cy={RING_SIZE / 2}
+              r={RADIUS}
+              stroke="rgba(255, 255, 255, 0.14)"
+              strokeWidth={STROKE_W}
+              fill="rgba(7, 22, 16, 0.78)"
             />
-          </View>
+            <Circle
+              cx={RING_SIZE / 2}
+              cy={RING_SIZE / 2}
+              r={RADIUS}
+              stroke={isBreak ? '#F59E0B' : '#00E699'}
+              strokeWidth={STROKE_W}
+              fill="none"
+              strokeDasharray={`${CIRCUMFERENCE} ${CIRCUMFERENCE}`}
+              strokeDashoffset={strokeDashoffset}
+              strokeLinecap="round"
+              rotation="-90"
+              origin={`${RING_SIZE / 2}, ${RING_SIZE / 2}`}
+            />
+          </Svg>
 
-          {/* Time Numerals */}
-          <Text style={styles.timeDisplay}>
-            {minutes}:{seconds}
-          </Text>
+          <View style={styles.arcInner}>
+            <TouchableOpacity
+              style={styles.tagSelectorBtn}
+              onPress={onPressTag}
+              disabled={!onPressTag}
+            >
+              <Text style={styles.tagSelectorText}>{tagLabel}</Text>
+              {onPressTag && <Ionicons name="chevron-down" size={14} color="#CBD5E1" />}
+            </TouchableOpacity>
 
-          {/* Phase Badge */}
-          <View style={styles.phaseBadge}>
-            <Text style={styles.phaseText}>
-              {isBreak
-                ? 'RESTORATIVE BREAK'
-                : isRunning
-                ? `FLOW CONQUERED: ${progressPercent}%`
-                : 'READY TO ENGAGE'}
+            <Text style={styles.timerKicker}>
+              {isBreak ? 'Break' : isRunning ? 'Timer' : 'Ready'}
             </Text>
-          </View>
 
-          {/* Scrubbing +/- adjusters (Only visible when not running) */}
-          {!isRunning && onAdjustMinutes && (
-            <View style={styles.adjustRow}>
-              <TouchableOpacity style={styles.adjustBtn} onPress={() => void handleAdjust(-5)}>
-                <Text style={styles.adjustBtnText}>-5m</Text>
+            <Text style={styles.timeDisplay}>
+              {minutes}:{seconds}
+            </Text>
+
+            {isRunning && onTakeBreak ? (
+              <TouchableOpacity style={styles.breakPill} onPress={onTakeBreak}>
+                <Text style={styles.breakPillText}>
+                  {isBreak ? 'Resume Focus' : 'Take a break'}
+                </Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.adjustBtn} onPress={() => void handleAdjust(+5)}>
-                <Text style={styles.adjustBtnText}>+5m</Text>
-              </TouchableOpacity>
-            </View>
-          )}
+            ) : !isRunning && onAdjustMinutes ? (
+              <View style={styles.adjustRow}>
+                <TouchableOpacity style={styles.adjustBtn} onPress={() => void handleAdjust(-5)}>
+                  <Text style={styles.adjustBtnText}>-5m</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.adjustBtn} onPress={() => void handleAdjust(+5)}>
+                  <Text style={styles.adjustBtnText}>+5m</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <View style={styles.phaseBadge}>
+                <Text style={styles.phaseText}>{progressPercent}%</Text>
+              </View>
+            )}
+          </View>
         </Animated.View>
       )}
 
+      {/* 2. CYBER FLIP (Split-Flap Cards) */}
       {clockFace === 'flip' && (
-        <View style={styles.flipContainer}>
-          <View style={styles.flipCard}>
-            <Text style={styles.flipDigit}>{minutes}</Text>
-            <View style={styles.flipDivider} />
-            <Text style={styles.flipLabel}>MINUTES</Text>
+        <View style={styles.flipWrap}>
+          <View style={styles.flipContainer}>
+            <View style={styles.flipCard}>
+              <View style={styles.flipTopRim} />
+              <Text style={styles.flipDigit}>{minutes}</Text>
+              <View style={styles.flipDivider} />
+              <Text style={styles.flipLabel}>MIN</Text>
+            </View>
+            <Text style={styles.flipColon}>:</Text>
+            <View style={styles.flipCard}>
+              <View style={styles.flipTopRim} />
+              <Text style={styles.flipDigit}>{seconds}</Text>
+              <View style={styles.flipDivider} />
+              <Text style={styles.flipLabel}>SEC</Text>
+            </View>
           </View>
-          <Text style={styles.flipColon}>:</Text>
-          <View style={styles.flipCard}>
-            <Text style={styles.flipDigit}>{seconds}</Text>
-            <View style={styles.flipDivider} />
-            <Text style={styles.flipLabel}>SECONDS</Text>
+          <View style={styles.flipProgressTrack}>
+            <View style={[styles.flipProgressFill, { width: `${progressPercent}%` }]} />
+          </View>
+          <View style={styles.flipMetaRow}>
+            <TouchableOpacity onPress={onPressTag} style={styles.tagSelectorBtn}>
+              <Text style={styles.tagSelectorText}>{tagLabel}</Text>
+              {onPressTag && <Ionicons name="chevron-down" size={13} color="#CBD5E1" />}
+            </TouchableOpacity>
+            <Text style={styles.flipPctText}>{progressPercent}% Complete</Text>
           </View>
         </View>
       )}
 
+      {/* 3. ZEN HUD (Breathing Aura + Ninja Coach) */}
       {clockFace === 'zen' && (
-        <View style={styles.zenContainer}>
+        <Animated.View style={[styles.zenContainer, { transform: [{ scale: pulseAnim }] }]}>
+          <View style={styles.zenAuraRing}>
+            <NinjaMascotStage mode={isRunning ? 'listening' : 'idle'} size={72} />
+          </View>
           <Text style={styles.zenTime}>
             {minutes}:{seconds}
           </Text>
           <Text style={styles.zenSubtitle}>
-            {isBreak ? 'RESTORE MIND' : 'UNBROKEN DEEP WORK'}
+            {isBreak ? 'RESTORE MIND' : `${tagLabel.toUpperCase()} · DEEP FLOW`}
           </Text>
-        </View>
+        </Animated.View>
       )}
     </View>
   );
@@ -213,28 +240,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     width: '100%',
-    marginVertical: 12,
-    gap: 16,
+    marginVertical: 10,
+    gap: 14,
   },
   clockModeRow: {
     flexDirection: 'row',
-    backgroundColor: '#0F1829',
-    borderRadius: 14,
-    padding: 3,
+    backgroundColor: 'rgba(14, 21, 35, 0.85)',
+    borderRadius: 12,
+    padding: 4,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: 'rgba(255, 255, 255, 0.08)',
     gap: 4,
   },
   clockModeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 5,
     paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    gap: 6,
+    paddingHorizontal: 11,
+    borderRadius: 8,
   },
   clockModeBtnActive: {
-    backgroundColor: '#1E293B',
+    backgroundColor: 'rgba(0, 230, 153, 0.14)',
   },
   clockModeText: {
     fontSize: 11,
@@ -244,111 +271,119 @@ const styles = StyleSheet.create({
   clockModeTextActive: {
     color: '#00E699',
   },
-  heroCircle: {
-    width: 270,
-    height: 270,
-    borderRadius: 135,
-    backgroundColor: '#0B1120',
-    borderWidth: 5,
-    borderColor: '#1E293B',
+  arcWrap: {
+    width: RING_SIZE,
+    height: RING_SIZE,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  svgAbsolute: {
+    position: 'absolute',
+    inset: 0,
+  },
+  arcInner: {
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    position: 'relative',
-    shadowColor: '#00E699',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.15,
-    shadowRadius: 20,
-    elevation: 8,
   },
-  heroCircleRunning: {
-    borderColor: '#00E699',
-    shadowOpacity: 0.35,
-    shadowRadius: 28,
-  },
-  heroCircleBreak: {
-    borderColor: '#F59E0B',
-    shadowColor: '#F59E0B',
-  },
-  outerGlowRing: {
-    position: 'absolute',
-    width: 290,
-    height: 290,
-    borderRadius: 145,
-    borderWidth: 1,
-    borderColor: 'transparent',
-  },
-  outerGlowRingActive: {
-    borderColor: '#00E69922',
-  },
-  treeSproutContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#00E69910',
+  tagSelectorBtn: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  tagSelectorText: {
+    color: '#E2E8F0',
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+  timerKicker: {
+    color: '#94A3B8',
+    fontSize: 12,
+    fontWeight: '600',
   },
   timeDisplay: {
-    fontSize: 54,
+    fontSize: 48,
     fontWeight: '900',
-    color: '#F8FAFC',
-    letterSpacing: 2,
+    color: '#FFFFFF',
+    letterSpacing: 1.5,
     fontVariant: ['tabular-nums'],
   },
+  breakPill: {
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    borderRadius: 999,
+    paddingHorizontal: 16,
+    paddingVertical: 7,
+    marginTop: 4,
+  },
+  breakPillText: {
+    color: '#F8FAFC',
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
   phaseBadge: {
-    backgroundColor: '#1E293B',
-    paddingHorizontal: 14,
-    paddingVertical: 4,
-    borderRadius: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 10,
   },
   phaseText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#00E699',
-    letterSpacing: 1.2,
+    color: '#94A3B8',
   },
   adjustRow: {
     flexDirection: 'row',
-    gap: 16,
+    gap: 10,
     marginTop: 4,
   },
   adjustBtn: {
-    backgroundColor: '#1E293B',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    paddingHorizontal: 12,
+    paddingVertical: 5,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: 'rgba(255, 255, 255, 0.12)',
   },
   adjustBtnText: {
     fontSize: 11,
-    color: '#94A3B8',
-    fontWeight: '700',
+    fontWeight: '800',
+    color: '#CBD5E1',
+  },
+  flipWrap: {
+    alignItems: 'center',
+    gap: 14,
+    paddingVertical: 14,
   },
   flipContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    marginVertical: 24,
+    gap: 10,
   },
   flipCard: {
-    backgroundColor: '#0F1829',
-    width: 110,
-    height: 120,
+    width: 106,
+    height: 124,
+    backgroundColor: '#0E1523',
     borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 230, 153, 0.28)',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#334155',
     position: 'relative',
-    shadowColor: '#000',
-    shadowOpacity: 0.4,
-    shadowRadius: 10,
-    elevation: 6,
+    overflow: 'hidden',
+  },
+  flipTopRim: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 3,
+    backgroundColor: '#00E699',
   },
   flipDigit: {
-    fontSize: 60,
+    fontSize: 52,
     fontWeight: '900',
     color: '#F8FAFC',
     fontVariant: ['tabular-nums'],
@@ -356,40 +391,67 @@ const styles = StyleSheet.create({
   flipDivider: {
     position: 'absolute',
     width: '100%',
-    height: 1,
+    height: 2,
     backgroundColor: '#070A11',
+    top: '50%',
   },
   flipLabel: {
-    position: 'absolute',
-    bottom: 6,
-    fontSize: 9,
+    fontSize: 9.5,
     fontWeight: '800',
     color: '#64748B',
-    letterSpacing: 1,
+    letterSpacing: 1.5,
+    marginTop: 2,
   },
   flipColon: {
-    fontSize: 48,
+    fontSize: 40,
     fontWeight: '900',
     color: '#00E699',
-    marginHorizontal: 4,
+  },
+  flipProgressTrack: {
+    width: 220,
+    height: 5,
+    borderRadius: 999,
+    backgroundColor: '#1E293B',
+    overflow: 'hidden',
+  },
+  flipProgressFill: {
+    height: '100%',
+    backgroundColor: '#00E699',
+  },
+  flipMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
+  flipPctText: {
+    color: '#94A3B8',
+    fontSize: 12,
+    fontWeight: '700',
   },
   zenContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginVertical: 40,
+    paddingVertical: 22,
     gap: 10,
   },
+  zenAuraRing: {
+    padding: 8,
+    borderRadius: 999,
+    backgroundColor: 'rgba(0, 230, 153, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(0, 230, 153, 0.25)',
+  },
   zenTime: {
-    fontSize: 76,
-    fontWeight: '900',
+    fontSize: 58,
+    fontWeight: '200',
     color: '#F8FAFC',
-    letterSpacing: 3,
+    letterSpacing: 4,
     fontVariant: ['tabular-nums'],
   },
   zenSubtitle: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#64748B',
-    letterSpacing: 2,
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#00E699',
+    letterSpacing: 2.2,
   },
 });

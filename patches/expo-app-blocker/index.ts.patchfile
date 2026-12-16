@@ -519,6 +519,16 @@ export function isFloatingHudEnabled(): boolean {
   return NativeModule.isFloatingHudEnabled();
 }
 
+export function setHudShowScrollCounter(enabled: boolean): void {
+  if (Platform.OS !== "android") return;
+  NativeModule.setHudShowScrollCounter?.(enabled);
+}
+
+export function isHudShowScrollCounterEnabled(): boolean {
+  if (Platform.OS !== "android") return true;
+  return NativeModule.isHudShowScrollCounterEnabled?.() ?? true;
+}
+
 export function setMonitoredHudPackages(packages: string[]): void {
   if (Platform.OS !== "android") return;
   NativeModule.setMonitoredHudPackages(packages);

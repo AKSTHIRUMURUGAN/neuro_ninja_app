@@ -75,6 +75,7 @@ export async function saveModuleAccessMap(
 export function getIntentModule(intent: NinjaIntentType | string): AiModuleKey {
   switch (intent) {
     case 'CREATE_CALENDAR_BLOCK':
+    case 'AUTO_TIME_BLOCK_TASKS':
     case 'LIST_SCHEDULE':
     case 'DAILY_BRIEFING':
       return 'calendar';

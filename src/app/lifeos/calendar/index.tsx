@@ -6,36 +6,56 @@ import {
   TouchableOpacity,
   ScrollView,
   Modal,
-  TextInput,
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
+import * as Haptics from 'expo-haptics';
 
 import {
   connectReadOnlyExternalCalendar,
   createCalendarBlock,
   deleteCalendarBlock,
-  detectConflicts,
   disconnectExternalCalendar,
   exportBlockToExternalCalendar,
+  findFreeGapsForDay,
   generatePlanMyDayProposals,
   getBlocksForDay,
   getBlocksInRange,
+  getDailyCapacitySummary,
   getExternalCalendarState,
+  toggleCalendarBlockComplete,
+  updateCalendarBlock,
   updateCalendarBlockTime,
   type CalendarBlock,
+  type DailyCapacitySummary,
   type ExternalCalendarState,
+  type FreeTimeGap,
   type ProposedScheduleBlock,
 } from '../../../services/calendar/calendar-engine';
 import { getLocalTimezoneId } from '../../../services/database/database';
 import { getAllTasks, updateTask, type LifeOSTask } from '../../../services/tasks/task-engine';
 import { useNinja } from '../../../context/ninja-context';
+import { TimeBlockEditorModal } from '../../../components/calendar/TimeBlockEditorModal';
 
 type CalendarView = 'day' | 'week' | 'month' | 'agenda';
 
-const HOURS = Array.from({ length: 18 }, (_, i) => i + 6); // 06:00..23:00
+type TimelineSlot =
+  | { kind: 'block'; key: string; startMs: number; block: CalendarBlock }
+  | { kind: 'gap'; key: string; startMs: number; gap: FreeTimeGap };
+
+function formatDurationBadge(mins: number): string {
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (h > 0 && m > 0) return `${h}h ${m}m`;
+  if (h > 0) return `${h}h`;
+  return `${m}m`;
+}
+
+function formatHHMM(d: Date): string {
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
 
 export default function CalendarScreen() {
   const router = useRouter();
@@ -43,15 +63,29 @@ export default function CalendarScreen() {
 
   const [view, setView] = useState<CalendarView>('day');
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
+  const [todayKey, setTodayKey] = useState<string>(() => new Date().toDateString());
+  const [nowStr, setNowStr] = useState<string>(() =>
+    new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  );
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
   const [dayBlocks, setDayBlocks] = useState<CalendarBlock[]>([]);
+  const [freeGaps, setFreeGaps] = useState<FreeTimeGap[]>([]);
+  const [capacity, setCapacity] = useState<DailyCapacitySummary>({
+    plannedMinutes: 0,
+    completedMinutes: 0,
+    totalBlocks: 0,
+    completedBlocks: 0,
+    freeMinutes: 0,
+  });
   const [rangeBlocks, setRangeBlocks] = useState<CalendarBlock[]>([]);
+  const [pendingTasks, setPendingTasks] = useState<LifeOSTask[]>([]);
   const [extState, setExtState] = useState<ExternalCalendarState | null>(null);
 
-  const [createOpen, setCreateOpen] = useState(false);
-  const [blockTitle, setBlockTitle] = useState('');
-  const [startHour, setStartHour] = useState(9);
-  const [durationMin, setDurationMin] = useState(60);
-  const [conflictWarning, setConflictWarning] = useState<CalendarBlock[]>([]);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editorTime, setEditorTime] = useState('09:00');
+  const [editorDur, setEditorDur] = useState(60);
+  const [editingBlock, setEditingBlock] = useState<CalendarBlock | null>(null);
 
   const [planModalOpen, setPlanModalOpen] = useState(false);
   const [proposals, setProposals] = useState<ProposedScheduleBlock[]>([]);
@@ -64,16 +98,27 @@ export default function CalendarScreen() {
 
   const refresh = useCallback(() => {
     void (async () => {
+      const now = new Date();
+      setTodayKey(now.toDateString());
+      setNowStr(now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+      setNowMs(now.getTime());
+
       const startMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
       const endMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 7);
-      const [dBlocks, rBlocks, ext] = await Promise.all([
+      const [dBlocks, gaps, cap, rBlocks, ext, tasks] = await Promise.all([
         getBlocksForDay(selectedDate),
+        findFreeGapsForDay(selectedDate, 6, 23),
+        getDailyCapacitySummary(selectedDate),
         getBlocksInRange(startMonth.toISOString(), endMonth.toISOString()),
         getExternalCalendarState(),
+        getAllTasks(),
       ]);
       setDayBlocks(dBlocks);
+      setFreeGaps(gaps);
+      setCapacity(cap);
       setRangeBlocks(rBlocks);
       setExtState(ext);
+      setPendingTasks(tasks.filter((t) => t.status !== 'completed' && t.status !== 'cancelled'));
     })();
   }, [selectedDate]);
 
@@ -85,45 +130,96 @@ export default function CalendarScreen() {
     setSelectedDate(next);
   };
 
-  const openCreatorAtHour = async (hour: number) => {
-    setStartHour(hour);
-    setBlockTitle('');
-    setDurationMin(60);
-    const s = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate(), hour, 0, 0);
-    const e = new Date(s.getTime() + 60 * 60_000);
-    const conflicts = await detectConflicts(s.toISOString(), e.toISOString());
-    setConflictWarning(conflicts);
-    setCreateOpen(true);
+  const openCreator = (timeHHMM = '09:00', durationMin = 60) => {
+    setEditingBlock(null);
+    setEditorTime(timeHHMM);
+    setEditorDur(durationMin);
+    setEditorOpen(true);
   };
 
-  const checkDraftConflicts = async (hour: number, dur: number) => {
-    setStartHour(hour);
-    setDurationMin(dur);
-    const s = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate(), hour, 0, 0);
-    const e = new Date(s.getTime() + dur * 60_000);
-    const conflicts = await detectConflicts(s.toISOString(), e.toISOString());
-    setConflictWarning(conflicts);
+  const openEditor = (block: CalendarBlock) => {
+    if (block.source === 'external_readonly') return;
+    setEditingBlock(block);
+    setEditorOpen(true);
   };
 
-  const handleCreateBlock = async () => {
-    if (!blockTitle.trim()) return;
-    const s = new Date(
-      selectedDate.getFullYear(),
-      selectedDate.getMonth(),
-      selectedDate.getDate(),
-      startHour,
-      0,
-      0
-    );
-    const e = new Date(s.getTime() + durationMin * 60_000);
+  const handleSaveBlock = async (payload: {
+    blockId?: string;
+    title: string;
+    notes: string;
+    startDate: Date;
+    endDate: Date;
+    color: string;
+    icon: string;
+    category: string;
+    taskId: string | null;
+    mascotAlertMinutes: number;
+    focusShieldEnabled: boolean;
+  }) => {
+    if (payload.blockId) {
+      await updateCalendarBlock(payload.blockId, {
+        title: payload.title,
+        notes: payload.notes || null,
+        startDate: payload.startDate,
+        endDate: payload.endDate,
+        color: payload.color,
+        icon: payload.icon,
+        category: payload.category,
+        taskId: payload.taskId,
+        mascotAlertMinutes: payload.mascotAlertMinutes,
+        focusShieldEnabled: payload.focusShieldEnabled,
+      });
+    } else {
+      await createCalendarBlock({
+        title: payload.title,
+        notes: payload.notes || undefined,
+        startDate: payload.startDate,
+        endDate: payload.endDate,
+        color: payload.color,
+        icon: payload.icon,
+        category: payload.category,
+        taskId: payload.taskId,
+        mascotAlertMinutes: payload.mascotAlertMinutes,
+        focusShieldEnabled: payload.focusShieldEnabled,
+        source: payload.taskId ? 'task_link' : 'manual',
+      });
+    }
+    await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    notifyLifeOSChanged();
+    refresh();
+  };
+
+  const handleToggleComplete = async (b: CalendarBlock) => {
+    await Haptics.selectionAsync();
+    const status = await toggleCalendarBlockComplete(b.blockId);
+    if (status === 'completed' && b.taskId) {
+      await updateTask(b.taskId, { status: 'completed', completedAt: new Date().toISOString() }).catch(
+        () => {}
+      );
+    }
+    notifyLifeOSChanged();
+    refresh();
+  };
+
+  const handleDuplicateTomorrow = async (b: CalendarBlock) => {
+    const s = new Date(b.startAtUtc);
+    const e = new Date(b.endAtUtc);
+    s.setDate(s.getDate() + 1);
+    e.setDate(e.getDate() + 1);
     await createCalendarBlock({
-      title: blockTitle.trim(),
+      title: b.title,
+      notes: b.notes ?? undefined,
       startDate: s,
       endDate: e,
+      color: b.color,
+      icon: b.icon,
+      category: b.category,
+      mascotAlertMinutes: b.mascotAlertMinutes,
+      focusShieldEnabled: b.focusShieldEnabled,
       source: 'manual',
     });
-    setCreateOpen(false);
-    notifyLifeOSChanged();
+    await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    Alert.alert('Duplicated', `"${b.title}" copied to tomorrow at ${formatHHMM(s)}.`);
     refresh();
   };
 
@@ -140,6 +236,8 @@ export default function CalendarScreen() {
       startDate: new Date(prop.startAtUtc),
       endDate: new Date(prop.endAtUtc),
       color: '#818CF8',
+      icon: 'sparkles-outline',
+      mascotAlertMinutes: 5,
       source: 'ai_approved',
     });
     setProposals((prev) => prev.filter((p) => p.proposalId !== prop.proposalId));
@@ -229,13 +327,34 @@ export default function CalendarScreen() {
     return cells;
   }, [selectedDate]);
 
+  const timelineSlots = useMemo<TimelineSlot[]>(() => {
+    const items: TimelineSlot[] = [
+      ...dayBlocks.map((b) => ({
+        kind: 'block' as const,
+        key: `blk_${b.blockId}`,
+        startMs: new Date(b.startAtUtc).getTime(),
+        block: b,
+      })),
+      ...freeGaps.map((g, idx) => ({
+        kind: 'gap' as const,
+        key: `gap_${idx}_${g.startAtUtc}`,
+        startMs: new Date(g.startAtUtc).getTime(),
+        gap: g,
+      })),
+    ];
+    return items.sort((a, b) => a.startMs - b.startMs);
+  }, [dayBlocks, freeGaps]);
+
+  const isSelectedToday = selectedDate.toDateString() === todayKey;
+  const capacityPct = Math.min(100, Math.round((capacity.plannedMinutes / 480) * 100));
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
           <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
         </TouchableOpacity>
-        <View>
+        <View style={{ flex: 1, marginLeft: 8 }}>
           <Text style={styles.kicker}>TIME BLOCKING · {getLocalTimezoneId()}</Text>
           <Text style={styles.headerTitle}>
             {selectedDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric', weekday: 'short' })}
@@ -249,10 +368,35 @@ export default function CalendarScreen() {
               color={extState?.connected ? '#10B981' : '#94A3B8'}
             />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.iconPill} onPress={() => void openCreatorAtHour(9)}>
-            <Ionicons name="add" size={20} color="#10B981" />
+          <TouchableOpacity style={styles.addBlockBtn} onPress={() => openCreator('09:00', 60)}>
+            <Ionicons name="add" size={20} color="#070A11" />
           </TouchableOpacity>
         </View>
+      </View>
+
+      {/* Week Strip Selector */}
+      <View style={styles.weekStrip}>
+        {weekDays.map((d) => {
+          const isSel = d.toDateString() === selectedDate.toDateString();
+          const hasBlocks = rangeBlocks.some(
+            (b) => new Date(b.startAtUtc).toDateString() === d.toDateString()
+          );
+          return (
+            <TouchableOpacity
+              key={d.toDateString()}
+              style={[styles.weekStripDay, isSel && styles.weekStripDayActive]}
+              onPress={() => setSelectedDate(d)}
+            >
+              <Text style={[styles.weekStripDow, isSel && { color: '#070A11' }]}>
+                {d.toLocaleDateString(undefined, { weekday: 'narrow' })}
+              </Text>
+              <Text style={[styles.weekStripNum, isSel && { color: '#070A11' }]}>{d.getDate()}</Text>
+              {hasBlocks && (
+                <View style={[styles.weekStripDot, isSel && { backgroundColor: '#070A11' }]} />
+              )}
+            </TouchableOpacity>
+          );
+        })}
       </View>
 
       {/* Date Navigation + Plan My Day + EOD Review */}
@@ -271,8 +415,22 @@ export default function CalendarScreen() {
           <Text style={styles.aiPlanText}>Plan My Day</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.eodBtn} onPress={() => void handleOpenEodReview()}>
-          <Text style={styles.eodText}>EOD Review</Text>
+          <Text style={styles.eodText}>EOD</Text>
         </TouchableOpacity>
+      </View>
+
+      {/* Daily Capacity Meter */}
+      <View style={styles.capacityCard}>
+        <View style={styles.capacityTop}>
+          <Text style={styles.capacityText}>
+            {formatDurationBadge(capacity.plannedMinutes)} planned · {capacity.completedBlocks}/
+            {capacity.totalBlocks} done
+          </Text>
+          <Text style={styles.capacityFree}>{formatDurationBadge(capacity.freeMinutes)} open</Text>
+        </View>
+        <View style={styles.capacityBarBg}>
+          <View style={[styles.capacityBarFill, { width: `${capacityPct}%` }]} />
+        </View>
       </View>
 
       {/* View Mode Tabs */}
@@ -295,100 +453,164 @@ export default function CalendarScreen() {
 
       {view === 'day' && (
         <ScrollView contentContainerStyle={styles.timelineScroll}>
-          {HOURS.map((hr) => {
-            const hourBlocks = dayBlocks.filter(
-              (b) => new Date(b.startAtUtc).getHours() === hr
-            );
-            return (
-              <View key={hr} style={styles.hourRow}>
-                <TouchableOpacity onPress={() => void openCreatorAtHour(hr)} style={styles.hourLabelBox}>
-                  <Text style={styles.hourLabel}>{String(hr).padStart(2, '0')}:00</Text>
+          {isSelectedToday && (
+            <View style={styles.nowBanner}>
+              <View style={styles.nowDot} />
+              <Text style={styles.nowText}>NOW · {nowStr}</Text>
+              <View style={styles.nowLine} />
+            </View>
+          )}
+
+          {timelineSlots.map((slot) => {
+            if (slot.kind === 'gap') {
+              const gs = new Date(slot.gap.startAtUtc);
+              const ge = new Date(slot.gap.endAtUtc);
+              const suggestDur = Math.min(60, Math.max(15, Math.floor(slot.gap.durationMinutes / 15) * 15));
+              return (
+                <TouchableOpacity
+                  key={slot.key}
+                  style={styles.gapRow}
+                  onPress={() => openCreator(formatHHMM(gs), suggestDur)}
+                  activeOpacity={0.75}
+                >
+                  <Text style={styles.gapTime}>{formatHHMM(gs)}</Text>
+                  <View style={styles.gapPill}>
+                    <Ionicons name="add-circle-outline" size={15} color="#10B981" />
+                    <Text style={styles.gapText}>
+                      {formatDurationBadge(slot.gap.durationMinutes)} open ({formatHHMM(gs)}–{formatHHMM(ge)}) · Tap to block
+                    </Text>
+                  </View>
                 </TouchableOpacity>
-                <View style={styles.hourSlot}>
-                  {hourBlocks.length === 0 ? (
-                    <TouchableOpacity
-                      style={styles.emptySlotTap}
-                      onPress={() => void openCreatorAtHour(hr)}
-                    />
-                  ) : (
-                    hourBlocks.map((b) => {
-                      const s = new Date(b.startAtUtc);
-                      const e = new Date(b.endAtUtc);
-                      const mins = Math.round((e.getTime() - s.getTime()) / 60_000);
-                      const isExternal = b.source === 'external_readonly';
-                      return (
-                        <View
-                          key={b.blockId}
-                          style={[styles.blockCard, { borderLeftColor: b.color }]}
-                        >
-                          <View style={{ flex: 1 }}>
-                            <Text style={styles.blockTitle}>{b.title}</Text>
-                            <Text style={styles.blockMeta}>
-                              {s.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} –{' '}
-                              {e.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ({mins}m)
-                              {isExternal ? ' · External (Read-Only)' : ''}
-                            </Text>
-                          </View>
-                          {!isExternal && (
-                            <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-                              <TouchableOpacity
-                                style={styles.shiftBtn}
-                                onPress={() =>
-                                  router.push(
-                                    `/focus/pomodoro?minutes=${Math.max(5, mins)}&label=${encodeURIComponent(b.title)}` as any
-                                  )
-                                }
-                              >
-                                <Ionicons name="timer-outline" size={14} color="#10B981" />
-                              </TouchableOpacity>
-                              <TouchableOpacity
-                                style={styles.shiftBtn}
-                                onPress={() => {
-                                  Alert.alert(
-                                    'Export to Device Calendar?',
-                                    `Grant write access and export "${b.title}" to your OS calendar?`,
-                                    [
-                                      { text: 'Cancel', style: 'cancel' },
-                                      {
-                                        text: 'Export',
-                                        onPress: () =>
-                                          void exportBlockToExternalCalendar(b).then((r) =>
-                                            Alert.alert('Calendar Export', r.message)
-                                          ),
-                                      },
-                                    ]
-                                  );
-                                }}
-                              >
-                                <Ionicons name="share-outline" size={14} color="#60A5FA" />
-                              </TouchableOpacity>
-                              <TouchableOpacity
-                                style={styles.shiftBtn}
-                                onPress={() => {
-                                  const ns = new Date(s.getTime() + 30 * 60_000);
-                                  const ne = new Date(e.getTime() + 30 * 60_000);
-                                  void updateCalendarBlockTime(b.blockId, ns, ne).then(refresh);
-                                }}
-                              >
-                                <Text style={styles.shiftText}>+30m</Text>
-                              </TouchableOpacity>
-                              <TouchableOpacity
-                                onPress={() =>
-                                  void deleteCalendarBlock(b.blockId).then(() => {
-                                    notifyLifeOSChanged();
-                                    refresh();
-                                  })
-                                }
-                              >
-                                <Ionicons name="trash-outline" size={16} color="#EF4444" />
-                              </TouchableOpacity>
-                            </View>
-                          )}
-                        </View>
-                      );
-                    })
-                  )}
+              );
+            }
+
+            const b = slot.block;
+            const s = new Date(b.startAtUtc);
+            const e = new Date(b.endAtUtc);
+            const mins = Math.max(15, Math.round((e.getTime() - s.getTime()) / 60_000));
+            const isExternal = b.source === 'external_readonly';
+            const isDone = b.status === 'completed';
+            const isPast = isSelectedToday && e.getTime() < nowMs && !isDone;
+            const minHeight = Math.max(64, Math.min(156, Math.round(mins * 1.1)));
+
+            return (
+              <View key={slot.key} style={styles.blockRow}>
+                <View style={styles.timeCol}>
+                  <Text style={styles.timeColText}>{formatHHMM(s)}</Text>
+                  <Text style={styles.timeColSub}>{mins}m</Text>
                 </View>
+
+                <TouchableOpacity
+                  style={[
+                    styles.blockCard,
+                    { borderLeftColor: b.color || '#10B981', minHeight },
+                    isDone && { opacity: 0.55 },
+                    isPast && { borderColor: 'rgba(245, 158, 11, 0.35)' },
+                  ]}
+                  onPress={() => openEditor(b)}
+                  activeOpacity={0.85}
+                >
+                  <View style={styles.blockTopRow}>
+                    {!isExternal && (
+                      <TouchableOpacity
+                        style={[
+                          styles.checkCircle,
+                          isDone && { backgroundColor: b.color || '#10B981', borderColor: b.color || '#10B981' },
+                        ]}
+                        onPress={() => void handleToggleComplete(b)}
+                      >
+                        {isDone && <Ionicons name="checkmark" size={13} color="#070A11" />}
+                      </TouchableOpacity>
+                    )}
+
+                    <View style={{ flex: 1 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <Ionicons
+                          name={(b.icon || 'flash-outline') as any}
+                          size={14}
+                          color={b.color || '#10B981'}
+                        />
+                        <Text
+                          style={[
+                            styles.blockTitle,
+                            isDone && { textDecorationLine: 'line-through', color: '#94A3B8' },
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {b.title}
+                        </Text>
+                      </View>
+                      <Text style={styles.blockMeta}>
+                        {formatHHMM(s)} – {formatHHMM(e)} ({mins}m)
+                        {isExternal ? ' · External' : ''}
+                        {(b.mascotAlertMinutes ?? -1) >= 0 ? ` · 🥷 -${b.mascotAlertMinutes}m` : ''}
+                      </Text>
+                    </View>
+                  </View>
+
+                  {!isExternal && (
+                    <View style={styles.blockQuickRow}>
+                      <TouchableOpacity
+                        style={styles.shiftBtn}
+                        onPress={() =>
+                          router.push(
+                            `/focus/pomodoro?minutes=${Math.max(5, mins)}&label=${encodeURIComponent(b.title)}` as any
+                          )
+                        }
+                      >
+                        <Ionicons name="timer-outline" size={13} color="#10B981" />
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={styles.shiftBtn}
+                        onPress={() => {
+                          const ns = new Date(s.getTime() + 15 * 60_000);
+                          const ne = new Date(e.getTime() + 15 * 60_000);
+                          void updateCalendarBlockTime(b.blockId, ns, ne).then(refresh);
+                        }}
+                      >
+                        <Text style={styles.shiftText}>+15m</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={styles.shiftBtn}
+                        onPress={() => void handleDuplicateTomorrow(b)}
+                      >
+                        <Ionicons name="copy-outline" size={13} color="#38BDF8" />
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={styles.shiftBtn}
+                        onPress={() => {
+                          Alert.alert(
+                            'Export to Device Calendar?',
+                            `Grant write access and export "${b.title}" to your OS calendar?`,
+                            [
+                              { text: 'Cancel', style: 'cancel' },
+                              {
+                                text: 'Export',
+                                onPress: () =>
+                                  void exportBlockToExternalCalendar(b).then((r) =>
+                                    Alert.alert('Calendar Export', r.message)
+                                  ),
+                              },
+                            ]
+                          );
+                        }}
+                      >
+                        <Ionicons name="share-outline" size={13} color="#60A5FA" />
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={styles.shiftBtn}
+                        onPress={() =>
+                          void deleteCalendarBlock(b.blockId).then(() => {
+                            notifyLifeOSChanged();
+                            refresh();
+                          })
+                        }
+                      >
+                        <Ionicons name="trash-outline" size={13} color="#EF4444" />
+                      </TouchableOpacity>
+                    </View>
+                  )}
+                </TouchableOpacity>
               </View>
             );
           })}
@@ -472,7 +694,11 @@ export default function CalendarScreen() {
             <Text style={styles.emptyText}>No scheduled blocks this month yet.</Text>
           ) : (
             rangeBlocks.map((b) => (
-              <View key={b.blockId} style={styles.agendaRow}>
+              <TouchableOpacity
+                key={b.blockId}
+                style={styles.agendaRow}
+                onPress={() => openEditor(b)}
+              >
                 <View style={[styles.agendaBar, { backgroundColor: b.color }]} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.blockTitle}>{b.title}</Text>
@@ -481,64 +707,24 @@ export default function CalendarScreen() {
                     {new Date(b.startAtUtc).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </Text>
                 </View>
-              </View>
+              </TouchableOpacity>
             ))
           )}
         </ScrollView>
       )}
 
-      {/* Create Time Block Modal with Conflict Warning */}
-      <Modal visible={createOpen} transparent animationType="slide">
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalBox}>
-            <Text style={styles.modalTitle}>Create Time Block</Text>
-            <TextInput
-              style={styles.modalInput}
-              value={blockTitle}
-              onChangeText={setBlockTitle}
-              placeholder="Block title (e.g. Organic Chemistry)"
-              placeholderTextColor="#64748B"
-            />
-            <Text style={styles.modalSub}>Start Hour: {String(startHour).padStart(2, '0')}:00</Text>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              {[startHour - 1, startHour, startHour + 1].map((h) => (
-                <TouchableOpacity
-                  key={h}
-                  style={[styles.smallChip, startHour === h && styles.smallChipActive]}
-                  onPress={() => void checkDraftConflicts(Math.max(0, Math.min(23, h)), durationMin)}
-                >
-                  <Text style={styles.smallChipText}>{String(Math.max(0, h)).padStart(2, '0')}:00</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              {[30, 60, 90, 120].map((d) => (
-                <TouchableOpacity
-                  key={d}
-                  style={[styles.smallChip, durationMin === d && styles.smallChipActive]}
-                  onPress={() => void checkDraftConflicts(startHour, d)}
-                >
-                  <Text style={styles.smallChipText}>{d}m</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-            {conflictWarning.length > 0 && (
-              <View style={styles.conflictBanner}>
-                <Ionicons name="warning-outline" size={16} color="#EF4444" />
-                <Text style={styles.conflictText}>
-                  Overlaps with: {conflictWarning.map((c) => c.title).join(', ')}
-                </Text>
-              </View>
-            )}
-            <TouchableOpacity style={styles.confirmBtn} onPress={() => void handleCreateBlock()}>
-              <Text style={styles.confirmBtnText}>Save Time Block</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => setCreateOpen(false)} style={styles.cancelLink}>
-              <Text style={styles.cancelLinkText}>Cancel</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      {editorOpen && (
+        <TimeBlockEditorModal
+          visible={editorOpen}
+          selectedDate={selectedDate}
+          initialTime={editorTime}
+          initialDurationMin={editorDur}
+          editingBlock={editingBlock}
+          pendingTasks={pendingTasks}
+          onClose={() => setEditorOpen(false)}
+          onSave={handleSaveBlock}
+        />
+      )}
 
       {/* AI Plan My Day Review Modal (Explicit Approval Required) */}
       <Modal visible={planModalOpen} transparent animationType="slide">
@@ -615,7 +801,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#1E293B',
   },
-  iconBtn: { padding: 6 },
+  iconBtn: { padding: 4 },
   iconPill: {
     width: 36,
     height: 36,
@@ -626,13 +812,42 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  addBlockBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: '#10B981',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   kicker: { fontSize: 10, fontWeight: '800', color: '#60A5FA', letterSpacing: 1.4 },
   headerTitle: { fontSize: 19, fontWeight: '900', color: '#F8FAFC' },
+  weekStrip: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingTop: 10,
+    gap: 6,
+  },
+  weekStripDay: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 6,
+    borderRadius: 12,
+    backgroundColor: '#0F1829',
+    borderWidth: 1,
+    borderColor: '#1E293B',
+    gap: 2,
+  },
+  weekStripDayActive: { backgroundColor: '#10B981', borderColor: '#10B981' },
+  weekStripDow: { fontSize: 10, fontWeight: '700', color: '#94A3B8' },
+  weekStripNum: { fontSize: 13.5, fontWeight: '900', color: '#F8FAFC' },
+  weekStripDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#60A5FA' },
   actionStrip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingTop: 10,
   },
   navArrow: { padding: 6, backgroundColor: '#0F1829', borderRadius: 8 },
@@ -656,6 +871,22 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   eodText: { color: '#CBD5E1', fontSize: 11, fontWeight: '700' },
+  capacityCard: {
+    marginHorizontal: 14,
+    marginTop: 10,
+    backgroundColor: '#0F1829',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: '#1E293B',
+    gap: 6,
+  },
+  capacityTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  capacityText: { fontSize: 11.5, fontWeight: '700', color: '#CBD5E1' },
+  capacityFree: { fontSize: 11.5, fontWeight: '800', color: '#10B981' },
+  capacityBarBg: { height: 5, backgroundColor: '#1E293B', borderRadius: 99, overflow: 'hidden' },
+  capacityBarFill: { height: '100%', backgroundColor: '#10B981', borderRadius: 99 },
   viewTabs: { flexDirection: 'row', gap: 6, padding: 14 },
   viewTab: {
     flex: 1,
@@ -667,28 +898,65 @@ const styles = StyleSheet.create({
   viewTabActive: { backgroundColor: '#60A5FA' },
   viewTabText: { color: '#94A3B8', fontSize: 11, fontWeight: '800' },
   viewTabTextActive: { color: '#070A11' },
-  timelineScroll: { paddingHorizontal: 14, paddingBottom: 40 },
-  hourRow: { flexDirection: 'row', minHeight: 54, borderBottomWidth: 1, borderBottomColor: '#0F1829' },
-  hourLabelBox: { width: 52, paddingTop: 6 },
-  hourLabel: { color: '#64748B', fontSize: 11, fontWeight: '700' },
-  hourSlot: { flex: 1, paddingVertical: 4, gap: 6 },
-  emptySlotTap: { flex: 1, minHeight: 40 },
-  blockCard: {
+  timelineScroll: { paddingHorizontal: 14, paddingBottom: 40, gap: 8 },
+  nowBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#0F1829',
-    borderRadius: 10,
-    padding: 10,
-    borderLeftWidth: 4,
+    marginBottom: 4,
   },
-  blockTitle: { color: '#F8FAFC', fontSize: 13, fontWeight: '800' },
+  nowDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#EF4444' },
+  nowText: { fontSize: 10.5, fontWeight: '900', color: '#EF4444', letterSpacing: 0.8 },
+  nowLine: { flex: 1, height: 1, backgroundColor: 'rgba(239, 68, 68, 0.45)' },
+  gapRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  gapTime: { width: 46, fontSize: 10.5, fontWeight: '700', color: '#475569' },
+  gapPill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: '#1E293B',
+    backgroundColor: 'rgba(16, 185, 129, 0.05)',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  gapText: { fontSize: 11, fontWeight: '700', color: '#64748B' },
+  blockRow: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
+  timeCol: { width: 46, paddingTop: 6 },
+  timeColText: { fontSize: 11.5, fontWeight: '800', color: '#CBD5E1' },
+  timeColSub: { fontSize: 10, color: '#64748B', marginTop: 1 },
+  blockCard: {
+    flex: 1,
+    backgroundColor: '#0F1829',
+    borderRadius: 14,
+    padding: 11,
+    borderWidth: 1,
+    borderColor: '#1E293B',
+    borderLeftWidth: 4,
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  blockTopRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  checkCircle: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    borderColor: '#475569',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  blockTitle: { color: '#F8FAFC', fontSize: 13.5, fontWeight: '800', flexShrink: 1 },
   blockMeta: { color: '#94A3B8', fontSize: 11, marginTop: 2 },
+  blockQuickRow: { flexDirection: 'row', gap: 6, justifyContent: 'flex-end' },
   shiftBtn: {
     paddingHorizontal: 8,
     paddingVertical: 4,
     backgroundColor: '#1E293B',
-    borderRadius: 6,
+    borderRadius: 7,
   },
   shiftText: { color: '#60A5FA', fontSize: 10, fontWeight: '800' },
   weekCard: {
@@ -748,26 +1016,6 @@ const styles = StyleSheet.create({
   },
   modalTitle: { color: '#F8FAFC', fontSize: 18, fontWeight: '900' },
   modalSub: { color: '#94A3B8', fontSize: 12 },
-  modalInput: {
-    backgroundColor: '#162033',
-    borderRadius: 12,
-    padding: 12,
-    color: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: '#334155',
-  },
-  smallChip: { paddingHorizontal: 12, paddingVertical: 8, backgroundColor: '#162033', borderRadius: 10 },
-  smallChipActive: { backgroundColor: '#60A5FA' },
-  smallChipText: { color: '#F8FAFC', fontSize: 12, fontWeight: '700' },
-  conflictBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: 'rgba(239, 68, 68, 0.14)',
-    padding: 10,
-    borderRadius: 10,
-  },
-  conflictText: { flex: 1, color: '#FCA5A5', fontSize: 12, fontWeight: '700' },
   confirmBtn: {
     backgroundColor: '#10B981',
     borderRadius: 12,
@@ -793,4 +1041,3 @@ const styles = StyleSheet.create({
   },
   approveMiniText: { color: '#070A11', fontSize: 11, fontWeight: '900' },
 });
-

@@ -583,7 +583,7 @@ class SyncEngine {
                 await this.handleUnauthorizedResponse('drainOutbox');
                 throw new Error('Session expired. Please sign in again.');
               }
-              if (res.ok || res.status === 404) {
+              if (res.ok || res.status === 404 || res.status === 409) {
                 await db.runAsync('DELETE FROM sync_outbox WHERE outbox_id = ?', item.outbox_id);
                 successCount++;
               } else {
@@ -664,7 +664,7 @@ class SyncEngine {
                 await this.handleUnauthorizedResponse('drainOutbox');
                 throw new Error('Session expired. Please sign in again.');
               }
-              if (res.ok || res.status === 404) {
+              if (res.ok || res.status === 404 || res.status === 409) {
                 await db.runAsync('DELETE FROM sync_outbox WHERE outbox_id = ?', item.outbox_id);
                 successCount++;
               } else {
@@ -726,6 +726,9 @@ class SyncEngine {
                 taskId: payload.taskId || undefined,
                 habitId: payload.habitId || undefined,
                 verifierId: resolvedVerifierId,
+                verifierEmail: verifierEmail || undefined,
+                date: payload.date || undefined,
+                proofUrl: payload.proofUrl || undefined,
                 notes: payload.notes || undefined,
               }),
             });
@@ -1188,24 +1191,28 @@ class SyncEngine {
             const reqType = r.taskId ? 'task' : 'habit';
             await db.runAsync(
               `INSERT INTO verification_requests (
-                id, task_id, habit_id, user_id, verifier_id, verifier_email,
-                type, status, notes, verifier_notes, created_at, responded_at, sync_status
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'synced')
+                id, task_id, habit_id, date, user_id, verifier_id, verifier_email,
+                type, status, notes, proof_url, verifier_notes, created_at, responded_at, sync_status
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'synced')
               ON CONFLICT(id) DO UPDATE SET
                 status = excluded.status,
                 verifier_notes = excluded.verifier_notes,
                 responded_at = excluded.responded_at,
-                sync_status = 'synced'`,
+                proof_url = COALESCE(excluded.proof_url, verification_requests.proof_url),
+                sync_status = 'synced'
+              WHERE verification_requests.sync_status != 'pending'`,
               [
                 r.id,
                 r.taskId || null,
                 r.habitId || null,
+                r.date || (r.requestedAt ? String(r.requestedAt).slice(0, 10) : null),
                 r.userId || 'local_user',
                 r.verifierId || '',
-                r.verifier?.email || null,
+                r.verifierEmail || r.verifier?.email || null,
                 reqType,
                 r.status || 'pending',
                 r.notes || null,
+                r.proofUrl || null,
                 r.verifierNotes || null,
                 r.requestedAt || r.createdAt || new Date().toISOString(),
                 r.respondedAt || null,
@@ -1218,6 +1225,17 @@ class SyncEngine {
                 r.respondedAt || new Date().toISOString(),
                 r.taskId
               );
+            }
+            if (r.habitId && r.status === 'verified') {
+              const targetDate = r.date || (r.requestedAt ? String(r.requestedAt).slice(0, 10) : null);
+              if (targetDate) {
+                await db.runAsync(
+                  'UPDATE habit_checkins SET verified_at = ? WHERE habit_id = ? AND date = ?',
+                  r.respondedAt || new Date().toISOString(),
+                  r.habitId,
+                  targetDate
+                );
+              }
             }
           }
         }

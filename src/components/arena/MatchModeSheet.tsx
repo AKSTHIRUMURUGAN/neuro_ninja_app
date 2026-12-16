@@ -7,11 +7,13 @@ import {
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
+  TextInput,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { GameMetadata } from '../../services/games/game-types';
 import { BOT_TIERS, type BotTier } from '../../services/games/bot-opponent-engine';
 import { lanMultiplayerService, type LanRoomOffer } from '../../services/games/lan-multiplayer-service';
+import { arenaMultiplayerService } from '../../services/games/arena-multiplayer-service';
 import { randomSeed } from '../../services/games/seeded-rng';
 
 const SPLIT_REFLEX_SLUGS = new Set(['dual-math', 'math-blitz', 'math-sprint', 'mindsnap', 'stroop-clash']);
@@ -26,8 +28,11 @@ interface MatchModeSheetProps {
     botTier?: BotTier;
     lanOffer?: LanRoomOffer;
     isLanHost?: boolean;
+    p1Name?: string;
+    p2Name?: string;
   }) => void;
   onCreateOnlineRoom: (slug: string) => void;
+  onJoinOnlineRoom?: (code: string, fallbackSlug: string) => void;
 }
 
 export function MatchModeSheet({
@@ -35,16 +40,26 @@ export function MatchModeSheet({
   onClose,
   onLaunch,
   onCreateOnlineRoom,
+  onJoinOnlineRoom,
 }: MatchModeSheetProps) {
   const [selectedBot, setSelectedBot] = useState<BotTier>('club');
   const [lanScanning, setLanScanning] = useState(false);
   const [lanOffers, setLanOffers] = useState<LanRoomOffer[]>([]);
   const [lanHostOffer, setLanHostOffer] = useState<LanRoomOffer | null>(null);
   const [lanPeerName, setLanPeerName] = useState<string | null>(null);
+  const [show2PSetup, setShow2PSetup] = useState(false);
+  const [p1Name, setP1Name] = useState('Player 1');
+  const [p2Name, setP2Name] = useState('Player 2');
+  const [joinCodeInput, setJoinCodeInput] = useState('');
 
   useEffect(() => {
     if (!game) {
       lanMultiplayerService.stopAll();
+    } else {
+      void arenaMultiplayerService.get2PProfiles().then((p) => {
+        setP1Name(p.p1Name);
+        setP2Name(p.p2Name);
+      });
     }
   }, [game]);
 
@@ -144,29 +159,76 @@ export function MatchModeSheet({
             </View>
 
             {/* 3. 2P Same Mobile */}
-            <TouchableOpacity
-              style={styles.modeCard}
-              onPress={() =>
-                onLaunch({
-                  slug: game.slug,
-                  mode: supportsSplit ? '2p_split' : '2p_local',
-                  seed: randomSeed(),
-                })
-              }
-            >
-              <Ionicons name="people-outline" size={20} color="#F59E0B" />
-              <View style={styles.modeText}>
-                <Text style={styles.modeTitle}>
-                  {supportsSplit ? '2P Same Phone (180° Split-Screen)' : '2P Same Phone (Pass & Play)'}
-                </Text>
-                <Text style={styles.modeDesc}>
-                  {supportsSplit
-                    ? 'Live head-to-head on opposite halves of one screen'
-                    : 'Both players solve the identical seeded board'}
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color="#8B949E" />
-            </TouchableOpacity>
+            <View style={styles.modeCardCol}>
+              <TouchableOpacity
+                style={styles.modeRowTop}
+                onPress={() => setShow2PSetup((v) => !v)}
+              >
+                <Ionicons name="people-outline" size={20} color="#F59E0B" />
+                <View style={styles.modeText}>
+                  <Text style={styles.modeTitle}>
+                    {supportsSplit ? '2P Same Phone (180° Split-Screen)' : '2P Same Phone (Pass & Play)'}
+                  </Text>
+                  <Text style={styles.modeDesc}>
+                    {supportsSplit
+                      ? 'Live head-to-head on opposite halves of one screen'
+                      : 'Enter player names & solve the identical seeded board'}
+                  </Text>
+                </View>
+                <Ionicons name={show2PSetup ? 'chevron-up' : 'chevron-down'} size={18} color="#8B949E" />
+              </TouchableOpacity>
+              {show2PSetup && (
+                <View style={styles.twoPBox}>
+                  <View style={styles.twoPInputs}>
+                    <TextInput
+                      style={styles.twoPInput}
+                      value={p1Name}
+                      onChangeText={setP1Name}
+                      placeholder="Player 1 Name"
+                      placeholderTextColor="#64748B"
+                    />
+                    <TouchableOpacity
+                      style={styles.swapBtn}
+                      onPress={() => {
+                        setP1Name(p2Name);
+                        setP2Name(p1Name);
+                      }}
+                    >
+                      <Ionicons name="swap-horizontal" size={16} color="#F59E0B" />
+                    </TouchableOpacity>
+                    <TextInput
+                      style={styles.twoPInput}
+                      value={p2Name}
+                      onChangeText={setP2Name}
+                      placeholder="Player 2 Name"
+                      placeholderTextColor="#64748B"
+                    />
+                  </View>
+                  <TouchableOpacity
+                    style={styles.twoPStartBtn}
+                    onPress={() => {
+                      const cleanP1 = p1Name.trim() || 'Player 1';
+                      const cleanP2 = p2Name.trim() || 'Player 2';
+                      void arenaMultiplayerService.save2PProfiles({
+                        p1Name: cleanP1,
+                        p2Name: cleanP2,
+                        p1Color: '#10B981',
+                        p2Color: '#38BDF8',
+                      });
+                      onLaunch({
+                        slug: game.slug,
+                        mode: supportsSplit ? '2p_split' : '2p_local',
+                        seed: randomSeed(),
+                        p1Name: cleanP1,
+                        p2Name: cleanP2,
+                      });
+                    }}
+                  >
+                    <Text style={styles.actionPillText}>Start 2P Duel →</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+            </View>
 
             {/* 4. Same Wi-Fi / Hotspot LAN (Mini Militia Style) */}
             <View style={styles.modeCardCol}>
@@ -243,20 +305,48 @@ export function MatchModeSheet({
             </View>
 
             {/* 5. Online Room (Mobile <-> Web) */}
-            <TouchableOpacity
-              style={styles.modeCard}
-              onPress={() => {
-                onClose();
-                onCreateOnlineRoom(game.slug);
-              }}
-            >
-              <Ionicons name="globe-outline" size={20} color="#10B981" />
-              <View style={styles.modeText}>
-                <Text style={styles.modeTitle}>Online Room (Mobile ↔ Web)</Text>
-                <Text style={styles.modeDesc}>Create ARENA-XXXX room & play across devices</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color="#8B949E" />
-            </TouchableOpacity>
+            <View style={styles.modeCardCol}>
+              <TouchableOpacity
+                style={styles.modeRowTop}
+                onPress={() => {
+                  onClose();
+                  onCreateOnlineRoom(game.slug);
+                }}
+              >
+                <Ionicons name="globe-outline" size={20} color="#10B981" />
+                <View style={styles.modeText}>
+                  <Text style={styles.modeTitle}>Online Room (Mobile ↔ Web)</Text>
+                  <Text style={styles.modeDesc}>Create waiting lobby &amp; synced timer duel</Text>
+                </View>
+                <View style={styles.actionPill}>
+                  <Text style={styles.actionPillText}>Create</Text>
+                </View>
+              </TouchableOpacity>
+              {onJoinOnlineRoom && (
+                <View style={styles.joinRow}>
+                  <TextInput
+                    style={styles.joinInput}
+                    value={joinCodeInput}
+                    onChangeText={setJoinCodeInput}
+                    placeholder="Enter Room Code (e.g. ARENA-4821)"
+                    placeholderTextColor="#64748B"
+                    autoCapitalize="characters"
+                  />
+                  <TouchableOpacity
+                    style={[styles.joinBtn, !joinCodeInput.trim() && { opacity: 0.4 }]}
+                    disabled={!joinCodeInput.trim()}
+                    onPress={() => {
+                      const code = joinCodeInput.trim();
+                      setJoinCodeInput('');
+                      onClose();
+                      onJoinOnlineRoom(code, game.slug);
+                    }}
+                  >
+                    <Text style={styles.actionPillText}>Join</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+            </View>
           </ScrollView>
         </View>
       </View>
@@ -290,4 +380,50 @@ const styles = StyleSheet.create({
   lanInfo: { color: '#E2E8F0', fontSize: 12, fontWeight: '700' },
   lanOfferRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#0E1117', padding: 10, borderRadius: 10 },
   joinText: { color: '#10B981', fontWeight: '900', fontSize: 12 },
+  twoPBox: { gap: 8, paddingTop: 4 },
+  twoPInputs: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  twoPInput: {
+    flex: 1,
+    backgroundColor: '#0E1117',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    color: '#F0F6FC',
+    fontSize: 12.5,
+    fontWeight: '700',
+    borderWidth: 1,
+    borderColor: '#262C36',
+  },
+  swapBtn: {
+    padding: 8,
+    borderRadius: 10,
+    backgroundColor: '#0E1117',
+    borderWidth: 1,
+    borderColor: '#262C36',
+  },
+  twoPStartBtn: {
+    backgroundColor: '#F59E0B',
+    borderRadius: 10,
+    paddingVertical: 10,
+    alignItems: 'center',
+  },
+  joinRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  joinInput: {
+    flex: 1,
+    backgroundColor: '#0E1117',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    color: '#F0F6FC',
+    fontSize: 12,
+    fontWeight: '700',
+    borderWidth: 1,
+    borderColor: '#262C36',
+  },
+  joinBtn: {
+    backgroundColor: '#38BDF8',
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 10,
+  },
 });

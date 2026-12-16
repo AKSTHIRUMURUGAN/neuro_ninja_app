@@ -1,0 +1,591 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { useNinjaAlert } from '../../context/ninja-alert-context';
+import {
+  voicePackManager,
+  type VoicePackModule,
+} from '../../services/voice/voice-pack-manager';
+import { voiceService } from '../../services/voice/voice-service';
+import { assistantController } from '../../services/voice/assistant-controller';
+
+function formatMb(bytes: number): string {
+  const mb = bytes / (1024 * 1024);
+  return mb < 10 ? `${mb.toFixed(1)} MB` : `${Math.round(mb)} MB`;
+}
+
+export function AiOfflinePacksPanel() {
+  const { showToast, showAlert } = useNinjaAlert();
+
+  const [modules, setModules] = useState<VoicePackModule[]>([]);
+  const [cdnBase, setCdnBase] = useState('');
+  const [nnapiEnabled, setNnapiEnabled] = useState(false);
+  const [bgWakeWord, setBgWakeWord] = useState(false);
+  const [ignoreMediaAudio, setIgnoreMediaAudio] = useState(true);
+  const [progressMap, setProgressMap] = useState<Record<string, number>>({});
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [showAdvanced, setShowAdvanced] = useState(false);
+
+  const refreshState = useCallback(async () => {
+    const [list, base, nnapi, bg, ignoreMedia] = await Promise.all([
+      voicePackManager.getModules(),
+      voicePackManager.getCdnBaseUrl(),
+      voicePackManager.getNnapiEnabled(),
+      assistantController.getBackgroundWakeEnabled(),
+      assistantController.getIgnoreDeviceMediaEnabled(),
+    ]);
+    setModules(list);
+    setCdnBase(base);
+    setNnapiEnabled(nnapi);
+    setBgWakeWord(bg);
+    setIgnoreMediaAudio(ignoreMedia);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      await voicePackManager.resetStaleDownloads();
+      if (!active) return;
+      await refreshState();
+      void voiceService.warmUp();
+    })();
+    return () => {
+      active = false;
+    };
+  }, [refreshState]);
+
+  const aiAndCoreModules = useMemo(
+    () =>
+      modules.filter(
+        (m) =>
+          m.capability === 'llm' ||
+          m.capability === 'kws' ||
+          m.languageId === 'shared' ||
+          m.languageId === 'base'
+      ),
+    [modules]
+  );
+
+  const languageGroups = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        languageId: string;
+        displayName: string;
+        nativeName: string;
+        isActive: boolean;
+        stt?: VoicePackModule;
+        tts?: VoicePackModule;
+      }
+    >();
+    for (const m of modules) {
+      if (m.languageId === 'shared' || m.languageId === 'base' || m.capability === 'llm' || m.capability === 'kws') {
+        continue;
+      }
+      const existing = map.get(m.languageId) || {
+        languageId: m.languageId,
+        displayName: m.displayName.replace(/ (STT|TTS)$/, ''),
+        nativeName: m.nativeName,
+        isActive: m.isActive,
+      };
+      if (m.isActive) existing.isActive = true;
+      if (m.capability === 'stt') existing.stt = m;
+      if (m.capability === 'tts') existing.tts = m;
+      map.set(m.languageId, existing);
+    }
+    return Array.from(map.values());
+  }, [modules]);
+
+  const handleDownload = async (mod: VoicePackModule) => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setBusyId(mod.id);
+    setProgressMap((prev) => ({ ...prev, [mod.id]: 1 }));
+    try {
+      await voicePackManager.installModule(mod.id, undefined, (pct) => {
+        setProgressMap((prev) => ({ ...prev, [mod.id]: pct }));
+      });
+      await refreshState();
+      showToast({
+        title: `${mod.displayName} Ready`,
+        message: 'Installed and verified for offline use.',
+        type: 'success',
+        icon: 'check-circle',
+      });
+    } catch (e: any) {
+      showAlert({
+        title: 'Install Failed',
+        message: e?.message || 'Check internet connection or CDN settings.',
+      });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleRemove = (mod: VoicePackModule) => {
+    showAlert({
+      title: `Remove ${mod.displayName}?`,
+      message: 'Frees local storage. You can re-install anytime.',
+      buttons: [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Remove',
+          style: 'destructive',
+          onPress: () => {
+            void voicePackManager.removeModule(mod.id).then(refreshState);
+          },
+        },
+      ],
+    });
+  };
+
+  const handleActivateLanguage = async (languageId: string) => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    await voicePackManager.setActiveLanguage(languageId);
+    await refreshState();
+  };
+
+  return (
+    <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      {/* Hi Ninja Voice Wake Setup */}
+      <Text style={styles.sectionHeader}>HI NINJA VOICE ASSISTANT</Text>
+      <View style={styles.card}>
+        <View style={styles.cardTop}>
+          <View style={[styles.iconBox, { backgroundColor: 'rgba(16,185,129,0.14)' }]}>
+            <MaterialCommunityIcons name="microphone-outline" size={20} color="#10B981" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.cardTitle}>Hands-Free &quot;Hi Ninja&quot; Wake</Text>
+            <Text style={styles.cardDesc}>Speak anytime to log tasks, habits, or expenses.</Text>
+          </View>
+          <TouchableOpacity
+            style={styles.pillBtn}
+            onPress={() => assistantController.trigger('Test Wake')}
+          >
+            <Text style={styles.pillBtnText}>Test Wake</Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.toggleRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.toggleLabel}>Background Wake Word</Text>
+            <Text style={styles.toggleSub}>Listen for &quot;Hi Ninja&quot; while app is open</Text>
+          </View>
+          <Switch
+            value={bgWakeWord}
+            onValueChange={(v) => {
+              setBgWakeWord(v);
+              void assistantController.setBackgroundWakeEnabled(v);
+            }}
+            trackColor={{ false: '#334155', true: 'rgba(16,185,129,0.45)' }}
+            thumbColor={bgWakeWord ? '#10B981' : '#94A3B8'}
+          />
+        </View>
+
+        <View style={styles.toggleRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.toggleLabel}>Pause During Videos / Music</Text>
+            <Text style={styles.toggleSub}>Avoid false triggers from YouTube or Spotify</Text>
+          </View>
+          <Switch
+            value={ignoreMediaAudio}
+            onValueChange={(v) => {
+              setIgnoreMediaAudio(v);
+              void assistantController.setIgnoreDeviceMediaEnabled(v);
+            }}
+            trackColor={{ false: '#334155', true: 'rgba(16,185,129,0.45)' }}
+            thumbColor={ignoreMediaAudio ? '#10B981' : '#94A3B8'}
+          />
+        </View>
+      </View>
+
+      {/* Local LLM & Core Offline Models */}
+      <Text style={styles.sectionHeader}>OFFLINE AI BRAIN & CORE ENGINES</Text>
+      {aiAndCoreModules.map((mod) => {
+        const installed = mod.status === 'installed';
+        const isBusy = busyId === mod.id;
+        const pct = progressMap[mod.id] ?? 0;
+        const iconName =
+          mod.capability === 'llm'
+            ? 'chip'
+            : mod.capability === 'kws'
+            ? 'ear-hearing'
+            : 'waveform';
+
+        return (
+          <View key={mod.id} style={[styles.card, installed && styles.cardReady]}>
+            <View style={styles.cardTop}>
+              <View style={[styles.iconBox, { backgroundColor: installed ? 'rgba(16,185,129,0.16)' : 'rgba(96,165,250,0.14)' }]}>
+                <MaterialCommunityIcons
+                  name={iconName}
+                  size={20}
+                  color={installed ? '#10B981' : '#60A5FA'}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.cardTitle}>{mod.displayName}</Text>
+                <Text style={styles.cardDesc}>
+                  {mod.capability.toUpperCase()} · {formatMb(mod.sizeBytes)}
+                </Text>
+              </View>
+
+              {installed ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <View style={styles.readyBadge}>
+                    <Text style={styles.readyBadgeText}>INSTALLED</Text>
+                  </View>
+                  <TouchableOpacity onPress={() => handleRemove(mod)}>
+                    <Ionicons name="trash-outline" size={18} color="#94A3B8" />
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <TouchableOpacity
+                  style={styles.installBtn}
+                  disabled={isBusy}
+                  onPress={() => void handleDownload(mod)}
+                >
+                  {isBusy ? (
+                    <ActivityIndicator size="small" color="#070A11" />
+                  ) : (
+                    <Text style={styles.installBtnText}>Install</Text>
+                  )}
+                </TouchableOpacity>
+              )}
+            </View>
+
+            {isBusy && (
+              <View style={styles.progressTrack}>
+                <View style={[styles.progressFill, { width: `${Math.max(6, pct)}%` }]} />
+              </View>
+            )}
+          </View>
+        );
+      })}
+
+      {/* Language Voice Packs (STT & TTS) */}
+      <Text style={styles.sectionHeader}>OFFLINE SPEECH & VOICE PACKS (STT + TTS)</Text>
+      {languageGroups.map((grp) => (
+        <View key={grp.languageId} style={[styles.card, grp.isActive && styles.cardReady]}>
+          <View style={styles.cardTop}>
+            <TouchableOpacity
+              style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}
+              onPress={() => void handleActivateLanguage(grp.languageId)}
+            >
+              <View style={[styles.iconBox, { backgroundColor: grp.isActive ? 'rgba(16,185,129,0.16)' : 'rgba(255,255,255,0.06)' }]}>
+                <Ionicons
+                  name="language"
+                  size={18}
+                  color={grp.isActive ? '#10B981' : '#94A3B8'}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.cardTitle}>
+                  {grp.displayName} ({grp.nativeName})
+                </Text>
+                <Text style={styles.cardDesc}>
+                  {grp.isActive ? 'Active Voice Language' : 'Tap to set as active language'}
+                </Text>
+              </View>
+            </TouchableOpacity>
+            {grp.isActive && (
+              <View style={styles.readyBadge}>
+                <Text style={styles.readyBadgeText}>ACTIVE</Text>
+              </View>
+            )}
+          </View>
+
+          <View style={styles.sttTtsRow}>
+            {grp.stt && (
+              <TouchableOpacity
+                style={[
+                  styles.packChip,
+                  grp.stt.status === 'installed' && styles.packChipInstalled,
+                ]}
+                disabled={busyId === grp.stt.id}
+                onPress={() =>
+                  grp.stt?.status === 'installed'
+                    ? handleRemove(grp.stt)
+                    : void handleDownload(grp.stt!)
+                }
+              >
+                <MaterialCommunityIcons
+                  name={grp.stt.status === 'installed' ? 'check-circle' : 'download'}
+                  size={14}
+                  color={grp.stt.status === 'installed' ? '#10B981' : '#60A5FA'}
+                />
+                <Text style={styles.packChipText}>
+                  {busyId === grp.stt.id
+                    ? `STT ${progressMap[grp.stt.id] ?? 0}%`
+                    : grp.stt.status === 'installed'
+                    ? 'STT Ready'
+                    : `Install STT (${formatMb(grp.stt.sizeBytes)})`}
+                </Text>
+              </TouchableOpacity>
+            )}
+
+            {grp.tts && (
+              <TouchableOpacity
+                style={[
+                  styles.packChip,
+                  grp.tts.status === 'installed' && styles.packChipInstalled,
+                ]}
+                disabled={busyId === grp.tts.id}
+                onPress={() =>
+                  grp.tts?.status === 'installed'
+                    ? handleRemove(grp.tts)
+                    : void handleDownload(grp.tts!)
+                }
+              >
+                <MaterialCommunityIcons
+                  name={grp.tts.status === 'installed' ? 'check-circle' : 'download'}
+                  size={14}
+                  color={grp.tts.status === 'installed' ? '#10B981' : '#A78BFA'}
+                />
+                <Text style={styles.packChipText}>
+                  {busyId === grp.tts.id
+                    ? `TTS ${progressMap[grp.tts.id] ?? 0}%`
+                    : grp.tts.status === 'installed'
+                    ? 'TTS Ready'
+                    : `Install TTS (${formatMb(grp.tts.sizeBytes)})`}
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+      ))}
+
+      {/* Advanced Engine Options (Collapsed by Default) */}
+      <TouchableOpacity
+        style={styles.advancedToggle}
+        onPress={() => setShowAdvanced((p) => !p)}
+      >
+        <Text style={styles.advancedToggleText}>Advanced Engine Options (CDN / NNAPI)</Text>
+        <Ionicons name={showAdvanced ? 'chevron-up' : 'chevron-down'} size={16} color="#94A3B8" />
+      </TouchableOpacity>
+
+      {showAdvanced && (
+        <View style={styles.card}>
+          <View style={styles.toggleRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.toggleLabel}>Android NNAPI Acceleration</Text>
+              <Text style={styles.toggleSub}>Use NPU/GPU when supported by device</Text>
+            </View>
+            <Switch
+              value={nnapiEnabled}
+              onValueChange={(v) => {
+                setNnapiEnabled(v);
+                void voicePackManager.setNnapiEnabled(v);
+              }}
+              trackColor={{ false: '#334155', true: 'rgba(16,185,129,0.45)' }}
+              thumbColor={nnapiEnabled ? '#10B981' : '#94A3B8'}
+            />
+          </View>
+          <TextInput
+            style={styles.input}
+            placeholder="Custom Model CDN Base URL (optional)"
+            placeholderTextColor="#64748B"
+            autoCapitalize="none"
+            value={cdnBase}
+            onChangeText={setCdnBase}
+          />
+          <TouchableOpacity
+            style={styles.saveCdnBtn}
+            onPress={() => {
+              void voicePackManager.setCdnBaseUrl(cdnBase).then(() => {
+                showToast({ title: 'CDN Saved', message: 'Model download mirror updated.', type: 'success' });
+              });
+            }}
+          >
+            <Text style={styles.saveCdnBtnText}>Save CDN Mirror</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  scroll: {
+    padding: 16,
+    paddingBottom: 36,
+  },
+  sectionHeader: {
+    color: '#10B981',
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.2,
+    marginTop: 6,
+    marginBottom: 8,
+  },
+  card: {
+    backgroundColor: '#0E1523',
+    borderRadius: 16,
+    padding: 14,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+  },
+  cardReady: {
+    borderColor: 'rgba(16,185,129,0.4)',
+  },
+  cardTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  iconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cardTitle: {
+    color: '#F8FAFC',
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  cardDesc: {
+    color: '#94A3B8',
+    fontSize: 11.5,
+    marginTop: 2,
+  },
+  pillBtn: {
+    backgroundColor: 'rgba(16,185,129,0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(16,185,129,0.45)',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 9,
+  },
+  pillBtnText: {
+    color: '#10B981',
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  toggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.06)',
+  },
+  toggleLabel: {
+    color: '#E2E8F0',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  toggleSub: {
+    color: '#64748B',
+    fontSize: 11,
+    marginTop: 1,
+  },
+  installBtn: {
+    backgroundColor: '#10B981',
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 9,
+  },
+  installBtnText: {
+    color: '#070A11',
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  readyBadge: {
+    backgroundColor: 'rgba(16,185,129,0.15)',
+    borderWidth: 1,
+    borderColor: 'rgba(16,185,129,0.4)',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 7,
+  },
+  readyBadgeText: {
+    color: '#10B981',
+    fontSize: 10,
+    fontWeight: '900',
+  },
+  progressTrack: {
+    height: 4,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    marginTop: 10,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    backgroundColor: '#10B981',
+    borderRadius: 999,
+  },
+  sttTtsRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 12,
+  },
+  packChip: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    paddingVertical: 8,
+    borderRadius: 10,
+  },
+  packChipInstalled: {
+    backgroundColor: 'rgba(16,185,129,0.1)',
+    borderColor: 'rgba(16,185,129,0.35)',
+  },
+  packChipText: {
+    color: '#E2E8F0',
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  advancedToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    paddingHorizontal: 4,
+  },
+  advancedToggleText: {
+    color: '#94A3B8',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  input: {
+    backgroundColor: '#070A11',
+    color: '#F8FAFC',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 12.5,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.09)',
+    marginTop: 12,
+  },
+  saveCdnBtn: {
+    backgroundColor: '#1E293B',
+    borderRadius: 10,
+    paddingVertical: 9,
+    alignItems: 'center',
+    marginTop: 10,
+  },
+  saveCdnBtnText: {
+    color: '#E2E8F0',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+});

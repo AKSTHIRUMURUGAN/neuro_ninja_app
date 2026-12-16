@@ -10,6 +10,7 @@ interface GameHUDProps {
   onPause?: () => void;
   onRestart?: () => void;
   title: string;
+  accentColor?: string;
 }
 
 export function GameHUD({
@@ -20,6 +21,7 @@ export function GameHUD({
   onPause,
   onRestart,
   title,
+  accentColor = '#00E699',
 }: GameHUDProps) {
   const minutes = Math.floor(timeLeft / 60);
   const seconds = timeLeft % 60;
@@ -30,8 +32,8 @@ export function GameHUD({
   return (
     <View style={styles.container}>
       <View style={styles.topRow}>
-        <View style={styles.titleBadge}>
-          <Text style={styles.titleText}>{title}</Text>
+        <View style={[styles.titleBadge, { borderColor: `${accentColor}55`, backgroundColor: `${accentColor}1E` }]}>
+          <Text style={[styles.titleText, { color: accentColor }]}>{title}</Text>
         </View>
 
         <View style={styles.controlsRow}>
@@ -75,8 +77,8 @@ export function GameHUD({
         </View>
 
         {/* Combo Multiplier */}
-        <View style={styles.statBox}>
-          <Ionicons name="flash-outline" size={18} color="#00E699" style={styles.statIcon} />
+        <View style={[styles.statBox, combo >= 3 && { borderColor: 'rgba(0, 230, 153, 0.45)', backgroundColor: 'rgba(0, 230, 153, 0.08)' }]}>
+          <Ionicons name={combo >= 3 ? 'flame' : 'flash-outline'} size={18} color="#00E699" style={styles.statIcon} />
           <View>
             <Text style={styles.statLabel}>COMBO</Text>
             <Text style={[styles.statValue, { color: '#00E699' }]}>{combo}x</Text>
@@ -161,6 +163,7 @@ const styles = StyleSheet.create({
     color: '#F8FAFC',
     fontSize: 16,
     fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
   statValueDanger: {
     color: '#EF4444',

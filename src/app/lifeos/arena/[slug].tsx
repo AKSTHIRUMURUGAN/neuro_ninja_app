@@ -1,8 +1,12 @@
-import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, TouchableOpacity, Text } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, StyleSheet, TouchableOpacity, Text, ActivityIndicator } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useNinjaBack } from '../../../hooks/use-ninja-back';
+import { ArenaWaitingLobby } from '../../../components/arena/ArenaWaitingLobby';
+import { ArenaVersusBar } from '../../../components/arena/ArenaVersusBar';
+import { EmojiReactionBar, type FloatingEmojiItem } from '../../../components/arena/EmojiReactionBar';
+import { VersusResultsModal } from '../../../components/arena/VersusResultsModal';
 import { QueensGame } from '../../../components/arena/QueensGame';
 import { TangoGame } from '../../../components/arena/TangoGame';
 import { MindSnapGame } from '../../../components/arena/MindSnapGame';
@@ -47,7 +51,7 @@ import { lanMultiplayerService } from '../../../services/games/lan-multiplayer-s
 
 export default function GamePlayerScreen() {
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/lifeos/arena' });
-  const { slug, seed: seedParam, mode: modeParam, roomId, roomCode, botTier } =
+  const { slug, seed: seedParam, mode: modeParam, roomId, roomCode, botTier, p1Name: p1Param, p2Name: p2Param } =
     useLocalSearchParams<{
       slug: string;
       seed?: string;
@@ -55,7 +59,12 @@ export default function GamePlayerScreen() {
       roomId?: string;
       roomCode?: string;
       botTier?: string;
+      p1Name?: string;
+      p2Name?: string;
     }>();
+
+  const p1Name = p1Param?.trim() || 'Player 1';
+  const p2Name = p2Param?.trim() || 'Player 2';
 
   const parsedSeed = seedParam && !Number.isNaN(Number(seedParam)) ? Number(seedParam) : undefined;
   const playMode =
@@ -83,6 +92,11 @@ export default function GamePlayerScreen() {
   const [botResult, setBotResult] = useState<{ playerScore: number; botScore: number; duration: number } | null>(null);
   const [lanPeerResult, setLanPeerResult] = useState<{ name: string; score: number } | null>(null);
   const [lanLocalResult, setLanLocalResult] = useState<{ score: number; duration: number } | null>(null);
+  const [peekP1Score, setPeekP1Score] = useState(false);
+  const [syncTimeLeftSec, setSyncTimeLeftSec] = useState<number | null>(null);
+  const [floatingEmojis, setFloatingEmojis] = useState<FloatingEmojiItem[]>([]);
+  const roomStartedFallbackMsRef = useRef<number | null>(null);
+  const seenEmojiIdsRef = useRef<Set<string>>(new Set());
 
   const botState = useBotOpponent(playMode === 'bot' ? activeBotTier || 'club' : undefined, playMode === 'bot' && !botResult);
 
@@ -91,6 +105,12 @@ export default function GamePlayerScreen() {
     const unsub = lanMultiplayerService.onPacket((pkt) => {
       if (pkt.type === 'FINISH' && pkt.payload) {
         setLanPeerResult({ name: pkt.senderName, score: Number(pkt.payload.score || 0) });
+      } else if (pkt.type === 'EMOJI' && pkt.payload?.emoji) {
+        const id = `lan_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+        setFloatingEmojis((prev) => [
+          ...prev.slice(-3),
+          { id, emoji: String(pkt.payload?.emoji), senderName: pkt.senderName },
+        ]);
       }
     });
     return () => {
@@ -104,7 +124,23 @@ export default function GamePlayerScreen() {
     let active = true;
     const poll = async () => {
       const next = await arenaMultiplayerService.fetchRoom(roomCode);
-      if (active && next) setRemoteRoom(next);
+      if (!active || !next) return;
+      setRemoteRoom(next);
+      if (next.status === 'in_progress' && !roomStartedFallbackMsRef.current) {
+        roomStartedFallbackMsRef.current = next.matchStartedAtMs ?? Date.now();
+      }
+      if (next.emojiReactions && next.emojiReactions.length > 0) {
+        const fresh = next.emojiReactions.filter(
+          (r) => !seenEmojiIdsRef.current.has(r.id) && r.senderId !== next.localPlayerId
+        );
+        if (fresh.length > 0) {
+          fresh.forEach((r) => seenEmojiIdsRef.current.add(r.id));
+          setFloatingEmojis((prev) => [
+            ...prev.slice(-3),
+            ...fresh.map((r) => ({ id: r.id, emoji: r.emoji, senderName: r.senderName })),
+          ]);
+        }
+      }
     };
     void poll();
     const iv = setInterval(() => { void poll(); }, 1500);
@@ -113,6 +149,36 @@ export default function GamePlayerScreen() {
       clearInterval(iv);
     };
   }, [playMode, roomCode]);
+
+  // Simultaneous synchronized countdown for Online Room
+  useEffect(() => {
+    if (playMode !== 'room' || remoteRoom?.status !== 'in_progress') {
+      return;
+    }
+    const startMs = remoteRoom.matchStartedAtMs ?? roomStartedFallbackMsRef.current ?? Date.now();
+    const durationMs = remoteRoom.matchDurationMs ?? 90_000;
+    const endsAt = startMs + durationMs;
+
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+      setSyncTimeLeftSec(left);
+      if (left === 0 && !roomSubmitted && roomId) {
+        const localPlayer = remoteRoom.players.find((p) => p.userId === remoteRoom.localPlayerId);
+        void arenaMultiplayerService
+          .submitRoomScore(roomId, localPlayer?.score ?? 0, Math.round(durationMs / 1000))
+          .then((remote) => {
+            setRoomSubmitted({
+              score: localPlayer?.score ?? 0,
+              duration: Math.round(durationMs / 1000),
+              onlineSynced: Boolean(remote),
+            });
+          });
+      }
+    };
+    tick();
+    const iv = setInterval(tick, 500);
+    return () => clearInterval(iv);
+  }, [playMode, remoteRoom?.status, remoteRoom?.matchStartedAtMs, remoteRoom?.matchDurationMs, remoteRoom?.players, remoteRoom?.localPlayerId, roomSubmitted, roomId]);
 
   const localSlot = remoteRoom?.players.findIndex((p) => p.userId === remoteRoom.localPlayerId) ?? 0;
   const effectiveSeed = remoteRoom?.seed ?? parsedSeed;
@@ -159,8 +225,8 @@ export default function GamePlayerScreen() {
   const playerLabel =
     playMode === '2p_local'
       ? duelTurn === 'p1'
-        ? 'Player 1'
-        : 'Player 2'
+        ? p1Name
+        : p2Name
       : playMode === 'room' && roomCode
         ? `Room ${roomCode}`
         : undefined;
@@ -276,6 +342,8 @@ export default function GamePlayerScreen() {
           <Connect4Game
             key={key}
             playerLabel={playerLabel}
+            p1Name={p1Name}
+            p2Name={p2Name}
             remoteBoard={playMode === 'room' ? (remoteRoom?.boardState as any) : undefined}
             localPlayerSlot={localSlot >= 0 ? localSlot : 0}
             onTurnMove={handleTurnMove}
@@ -287,6 +355,8 @@ export default function GamePlayerScreen() {
           <DotsAndBoxesGame
             key={key}
             playerLabel={playerLabel}
+            p1Name={p1Name}
+            p2Name={p2Name}
             remoteBoard={playMode === 'room' ? (remoteRoom?.boardState as any) : undefined}
             localPlayerSlot={localSlot >= 0 ? localSlot : 0}
             onTurnMove={handleTurnMove}
@@ -331,121 +401,156 @@ export default function GamePlayerScreen() {
       </View>
 
       {playMode === 'bot' && botState.config && !botResult && (
-        <View style={{ paddingHorizontal: 16, paddingVertical: 8, backgroundColor: '#161B22', borderBottomWidth: 1, borderBottomColor: '#262C36', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text style={{ color: '#38BDF8', fontSize: 12, fontWeight: '800' }}>
-            🤖 {botState.config.label} ({botState.config.elo})
-          </Text>
-          <Text style={{ color: '#F0F6FC', fontSize: 12, fontWeight: '800' }}>
-            {botState.botProgress}% · {botState.botScore} pts
-          </Text>
-        </View>
+        <ArenaVersusBar
+          leftName="You"
+          leftScore={0}
+          leftColor="#10B981"
+          leftActive
+          rightName={botState.config.label}
+          rightScore={botState.botScore}
+          rightColor="#38BDF8"
+          statusLabel={`${botState.botProgress}%`}
+        />
       )}
 
-      {playMode === 'room' && remoteRoom && (
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, backgroundColor: '#111827', borderBottomWidth: 1, borderBottomColor: '#1E293B' }}>
-          <Text style={{ color: '#94A3B8', fontSize: 12, fontWeight: '700' }}>
-            {remoteRoom.players.map((p) => `${p.name}: ${p.score}`).join('  vs  ')}
-          </Text>
-          {remoteRoom.status === 'waiting' && roomCode && (
-            <TouchableOpacity
-              onPress={() => void arenaMultiplayerService.startRoom(roomCode).then((r) => r && setRemoteRoom(r))}
-              style={{ backgroundColor: '#10B981', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8 }}
-            >
-              <Text style={{ color: '#052E16', fontWeight: '900', fontSize: 11 }}>Start Match</Text>
-            </TouchableOpacity>
-          )}
-        </View>
+      {playMode === '2p_local' && duelTurn !== 'results' && (
+        <ArenaVersusBar
+          leftName={p1Name}
+          leftScore={p1Result?.score ?? 0}
+          leftColor="#10B981"
+          leftActive={duelTurn === 'p1'}
+          rightName={p2Name}
+          rightScore={p2Result?.score ?? 0}
+          rightColor="#38BDF8"
+          rightActive={duelTurn === 'p2'}
+          statusLabel={duelTurn === 'handoff' ? 'HANDOFF' : 'PASS & PLAY'}
+        />
+      )}
+
+      {playMode === 'room' && remoteRoom && remoteRoom.status === 'in_progress' && (
+        <ArenaVersusBar
+          leftName={remoteRoom.players[0]?.name || 'Host'}
+          leftScore={remoteRoom.players[0]?.score ?? 0}
+          leftColor="#10B981"
+          leftActive
+          rightName={remoteRoom.players[1]?.name || 'Opponent'}
+          rightScore={remoteRoom.players[1]?.score ?? 0}
+          rightColor="#38BDF8"
+          rightActive={Boolean(remoteRoom.players[1])}
+          syncTimeLeftSec={syncTimeLeftSec}
+        />
       )}
 
       <View style={styles.content}>
-        {playMode === 'bot' && botResult ? (
+        {playMode === 'room' && !remoteRoom ? (
           <View style={styles.centerCard}>
-            <Text style={styles.bigEmoji}>{botResult.playerScore >= botResult.botScore ? '🏆' : '🤖'}</Text>
-            <Text style={styles.cardTitle}>
-              {botResult.playerScore >= botResult.botScore ? 'You Beat the Bot!' : `${botState.config?.label ?? 'Bot'} Wins!`}
-            </Text>
-            <Text style={styles.cardSub}>
-              You: {botResult.playerScore} pts ({botResult.duration}s){'\n'}
-              {botState.config?.label ?? 'Bot'}: {botResult.botScore} pts
-            </Text>
-            <TouchableOpacity style={styles.primaryBtn} onPress={handleSmartBack}>
-              <Text style={styles.primaryBtnText}>Back to Arena</Text>
-            </TouchableOpacity>
+            <ActivityIndicator size="large" color="#10B981" />
+            <Text style={styles.cardTitle}>Connecting to Room...</Text>
+            <Text style={styles.cardDesc}>Joining {roomCode || 'lobby'}...</Text>
           </View>
+        ) : playMode === 'room' && remoteRoom?.status === 'waiting' ? (
+          <ArenaWaitingLobby
+            room={remoteRoom}
+            gameTitle={resolveMobileSlug(slug || 'sudoku').toUpperCase()}
+            qrPayload={arenaMultiplayerService.buildRoomQrPayload(remoteRoom)}
+            onStartMatch={() => {
+              if (roomCode) {
+                void arenaMultiplayerService.startRoom(roomCode, 90_000).then((r) => {
+                  if (r) setRemoteRoom(r);
+                });
+              }
+            }}
+            onLeave={handleSmartBack}
+          />
+        ) : playMode === 'bot' && botResult ? (
+          <VersusResultsModal
+            visible
+            gameTitle={resolveMobileSlug(slug || 'sudoku').toUpperCase()}
+            leftPlayer={{ name: 'You', score: botResult.playerScore, durationSeconds: botResult.duration, color: '#10B981', isLocal: true }}
+            rightPlayer={{ name: botState.config?.label ?? 'Bot', score: botResult.botScore, color: '#38BDF8' }}
+            onRematch={() => setBotResult(null)}
+            onExit={handleSmartBack}
+          />
         ) : playMode === 'lan' && lanLocalResult ? (
-          <View style={styles.centerCard}>
-            <Text style={styles.bigEmoji}>📡</Text>
-            <Text style={styles.cardTitle}>LAN Match Finished!</Text>
-            <Text style={styles.cardSub}>
-              Your Score: {lanLocalResult.score} pts ({lanLocalResult.duration}s){'\n'}
-              {lanPeerResult ? `${lanPeerResult.name}: ${lanPeerResult.score} pts` : 'Waiting for LAN opponent to finish...'}
-            </Text>
-            <TouchableOpacity style={styles.primaryBtn} onPress={handleSmartBack}>
-              <Text style={styles.primaryBtnText}>Back to Arena</Text>
-            </TouchableOpacity>
-          </View>
+          <VersusResultsModal
+            visible
+            gameTitle={resolveMobileSlug(slug || 'sudoku').toUpperCase()}
+            leftPlayer={{ name: 'You', score: lanLocalResult.score, durationSeconds: lanLocalResult.duration, color: '#10B981', isLocal: true }}
+            rightPlayer={{ name: lanPeerResult?.name ?? 'LAN Opponent', score: lanPeerResult?.score ?? 0, color: '#38BDF8' }}
+            onExit={handleSmartBack}
+          />
         ) : playMode === 'room' && remoteRoom?.status === 'completed' ? (
+          <VersusResultsModal
+            visible
+            gameTitle={resolveMobileSlug(slug || 'sudoku').toUpperCase()}
+            leftPlayer={{
+              name: remoteRoom.players[0]?.name || 'Player 1',
+              score: remoteRoom.players[0]?.score ?? 0,
+              durationSeconds: remoteRoom.players[0]?.durationSeconds,
+              color: '#10B981',
+              isLocal: remoteRoom.players[0]?.userId === remoteRoom.localPlayerId,
+            }}
+            rightPlayer={{
+              name: remoteRoom.players[1]?.name || 'Player 2',
+              score: remoteRoom.players[1]?.score ?? 0,
+              durationSeconds: remoteRoom.players[1]?.durationSeconds,
+              color: '#38BDF8',
+              isLocal: remoteRoom.players[1]?.userId === remoteRoom.localPlayerId,
+            }}
+            onRematch={() => {
+              if (roomCode) {
+                void arenaMultiplayerService.rematchRoom(roomCode).then((r) => {
+                  if (r) {
+                    setRemoteRoom(r);
+                    setRoomSubmitted(null);
+                    roomStartedFallbackMsRef.current = null;
+                    setSyncTimeLeftSec(null);
+                  }
+                });
+              }
+            }}
+            onExit={handleSmartBack}
+          />
+        ) : playMode === '2p_local' && duelTurn === 'handoff' ? (
           <View style={styles.centerCard}>
-            <Text style={styles.bigEmoji}>🏆</Text>
-            <Text style={styles.cardTitle}>Room Match Complete!</Text>
-            <Text style={styles.cardSub}>
-              {remoteRoom.players
-                .slice()
-                .sort((a, b) => b.score - a.score)
-                .map((p, idx) => `${idx === 0 ? '👑 ' : ''}${p.name}: ${p.score} pts`)
-                .join('\n')}
+            <Text style={styles.bigEmoji}>🤝</Text>
+            <Text style={styles.cardTitle}>{p1Name} Finished!</Text>
+            <TouchableOpacity
+              onPress={() => setPeekP1Score((v) => !v)}
+              style={{ paddingHorizontal: 14, paddingVertical: 6, borderRadius: 10, backgroundColor: '#1E293B' }}
+            >
+              <Text style={{ color: '#38BDF8', fontSize: 12.5, fontWeight: '800' }}>
+                {peekP1Score
+                  ? `Target Score: ${p1Result?.score ?? 0} pts (${p1Result?.duration ?? 0}s)`
+                  : `🔒 Score Hidden — Tap to Peek`}
+              </Text>
+            </TouchableOpacity>
+            <Text style={styles.cardDesc}>
+              Hand the phone to {p2Name} to play the exact same seeded board!
             </Text>
             <TouchableOpacity
               style={styles.primaryBtn}
               onPress={() => {
-                if (roomCode) {
-                  void arenaMultiplayerService.rematchRoom(roomCode).then((r) => {
-                    if (r) {
-                      setRemoteRoom(r);
-                      setRoomSubmitted(null);
-                    }
-                  });
-                }
+                setPeekP1Score(false);
+                setDuelTurn('p2');
               }}
             >
-              <Text style={styles.primaryBtnText}>Rematch</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[styles.primaryBtn, { backgroundColor: '#1E293B', marginTop: 8 }]} onPress={handleSmartBack}>
-              <Text style={[styles.primaryBtnText, { color: '#E2E8F0' }]}>Back to Arena</Text>
-            </TouchableOpacity>
-          </View>
-        ) : playMode === '2p_local' && duelTurn === 'handoff' ? (
-          <View style={styles.centerCard}>
-            <Text style={styles.bigEmoji}>🤝</Text>
-            <Text style={styles.cardTitle}>Player 1 Finished!</Text>
-            <Text style={styles.cardSub}>
-              Score: {p1Result?.score ?? 0} · Time: {p1Result?.duration ?? 0}s
-            </Text>
-            <Text style={styles.cardDesc}>
-              Hand the phone to Player 2 to play the exact same seeded board!
-            </Text>
-            <TouchableOpacity style={styles.primaryBtn} onPress={() => setDuelTurn('p2')}>
-              <Text style={styles.primaryBtnText}>Start Player 2 Turn</Text>
+              <Text style={styles.primaryBtnText}>I&apos;m {p2Name} — Start Turn!</Text>
             </TouchableOpacity>
           </View>
         ) : playMode === '2p_local' && duelTurn === 'results' ? (
-          <View style={styles.centerCard}>
-            <Text style={styles.bigEmoji}>🏆</Text>
-            <Text style={styles.cardTitle}>
-              {(p1Result?.score ?? 0) === (p2Result?.score ?? 0)
-                ? 'Draw Match!'
-                : (p1Result?.score ?? 0) > (p2Result?.score ?? 0)
-                  ? 'Player 1 Wins!'
-                  : 'Player 2 Wins!'}
-            </Text>
-            <Text style={styles.cardSub}>
-              Player 1: {p1Result?.score ?? 0} pts ({p1Result?.duration ?? 0}s){'\n'}
-              Player 2: {p2Result?.score ?? 0} pts ({p2Result?.duration ?? 0}s)
-            </Text>
-            <TouchableOpacity style={styles.primaryBtn} onPress={handleSmartBack}>
-              <Text style={styles.primaryBtnText}>Back to Arena</Text>
-            </TouchableOpacity>
-          </View>
+          <VersusResultsModal
+            visible
+            gameTitle={resolveMobileSlug(slug || 'sudoku').toUpperCase()}
+            leftPlayer={{ name: p1Name, score: p1Result?.score ?? 0, durationSeconds: p1Result?.duration, color: '#10B981' }}
+            rightPlayer={{ name: p2Name, score: p2Result?.score ?? 0, durationSeconds: p2Result?.duration, color: '#38BDF8' }}
+            onRematch={() => {
+              setP1Result(null);
+              setP2Result(null);
+              setDuelTurn('p1');
+            }}
+            onExit={handleSmartBack}
+          />
         ) : roomSubmitted ? (
           <View style={styles.centerCard}>
             <Text style={styles.bigEmoji}>⚔️</Text>
@@ -456,7 +561,7 @@ export default function GamePlayerScreen() {
             </Text>
             <Text style={styles.cardDesc}>
               {roomSubmitted.onlineSynced
-                ? 'Synced with online room leaderboard!'
+                ? 'Waiting for opponent to finish — results podium will appear automatically!'
                 : 'Compare this score & time with your friend on the same seeded board!'}
             </Text>
             <TouchableOpacity style={styles.primaryBtn} onPress={handleSmartBack}>
@@ -467,6 +572,26 @@ export default function GamePlayerScreen() {
           renderGame()
         )}
       </View>
+
+      {(playMode === 'room' || playMode === 'lan') &&
+        remoteRoom?.status !== 'waiting' &&
+        remoteRoom?.status !== 'completed' &&
+        !lanLocalResult && (
+          <EmojiReactionBar
+            incomingReactions={floatingEmojis}
+            onSendEmoji={(emoji) => {
+              if (playMode === 'room' && roomCode) {
+                void arenaMultiplayerService.sendEmojiReaction(roomCode, emoji);
+              } else if (playMode === 'lan') {
+                lanMultiplayerService.sendPacket({
+                  type: 'EMOJI',
+                  senderName: 'Opponent',
+                  payload: { emoji },
+                });
+              }
+            }}
+          />
+        )}
     </View>
   );
 }

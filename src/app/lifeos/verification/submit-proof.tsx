@@ -56,16 +56,6 @@ export default function SubmitProofScreen() {
       });
       return;
     }
-    if (!capturedUri) {
-      showToast({
-        title: 'Photo Required',
-        message: 'Please take a photo proof before submitting.',
-        type: 'warning',
-        icon: 'camera-alert',
-      });
-      return;
-    }
-
     setIsSubmitting(true);
     await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
@@ -75,13 +65,15 @@ export default function SubmitProofScreen() {
         entityId: 'habit_' + Date.now(),
         entityTitle: title.trim(),
         verifierId: 'guardian_parent',
-        photoUri: capturedUri,
+        photoUri: capturedUri ?? '',
         notes: notes.trim(),
       });
 
       showToast({
-        title: '📸 Proof Submitted!',
-        message: 'Your photo proof is in the Verifier Inbox for inspection and coin reward.',
+        title: capturedUri ? '📸 Proof Submitted!' : '✅ Verification Sent!',
+        message: capturedUri
+          ? 'Your photo proof is in the Verifier Inbox for inspection and coin reward.'
+          : 'Submitted without photo proof to your Verifier Inbox.',
         type: 'success',
         icon: 'check-decagram',
       });
@@ -133,7 +125,7 @@ export default function SubmitProofScreen() {
         />
 
         {/* Camera / Photo Section */}
-        <Text style={styles.fieldLabel}>CAMERA PROOF SNAPSHOT</Text>
+        <Text style={styles.fieldLabel}>CAMERA PROOF SNAPSHOT (OPTIONAL)</Text>
         <View style={styles.cameraBox}>
           {capturedUri ? (
             <View style={styles.previewContainer}>
@@ -180,7 +172,7 @@ export default function SubmitProofScreen() {
         >
           <MaterialCommunityIcons name="send-check" size={20} color="#070A11" />
           <Text style={styles.submitBtnText}>
-            {isSubmitting ? 'Uploading Proof...' : 'Submit Proof to Verifier (+100 Coins)'}
+            {isSubmitting ? 'Submitting...' : 'Submit Verification (Photo Optional)'}
           </Text>
         </TouchableOpacity>
       </ScrollView>

@@ -1,9 +1,18 @@
 import { Platform } from 'react-native';
 import * as Calendar from 'expo-calendar';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getDatabase, generateUuid, getLocalTimezoneId, getLifeOSState, setLifeOSState } from '../database/database';
 import { getAllTasks, type LifeOSTask } from '../tasks/task-engine';
+import { cancelMascotPopup, scheduleMascotPopup } from '../ai/mascot-scheduler';
 
-export interface CalendarBlock {
+export interface CalendarBlockMeta {
+  icon?: string;
+  category?: string;
+  mascotAlertMinutes?: number; // -1 = off, 0 = at start, 5 = 5m before, 10 = 10m before
+  focusShieldEnabled?: boolean;
+}
+
+export interface CalendarBlock extends CalendarBlockMeta {
   blockId: string;
   taskId?: string | null;
   title: string;
@@ -15,6 +24,20 @@ export interface CalendarBlock {
   source: 'manual' | 'task_link' | 'ai_approved' | 'external_readonly';
   externalEventRef?: string | null;
   status: 'scheduled' | 'completed' | 'cancelled';
+}
+
+export interface FreeTimeGap {
+  startAtUtc: string;
+  endAtUtc: string;
+  durationMinutes: number;
+}
+
+export interface DailyCapacitySummary {
+  plannedMinutes: number;
+  completedMinutes: number;
+  totalBlocks: number;
+  completedBlocks: number;
+  freeMinutes: number;
 }
 
 export interface ProposedScheduleBlock {
@@ -37,6 +60,46 @@ export interface ExternalCalendarState {
 }
 
 const EXTERNAL_STATE_KEY = 'external_calendar_connection';
+const BLOCK_META_STORAGE_KEY = '@neuroninja_calendar_block_meta_v1';
+
+async function getBlockMetaMap(): Promise<Record<string, CalendarBlockMeta>> {
+  try {
+    const raw = await AsyncStorage.getItem(BLOCK_META_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+async function setBlockMeta(blockId: string, meta: CalendarBlockMeta): Promise<void> {
+  const map = await getBlockMetaMap();
+  map[blockId] = { ...map[blockId], ...meta };
+  await AsyncStorage.setItem(BLOCK_META_STORAGE_KEY, JSON.stringify(map));
+}
+
+async function removeBlockMeta(blockId: string): Promise<void> {
+  const map = await getBlockMetaMap();
+  if (map[blockId]) {
+    delete map[blockId];
+    await AsyncStorage.setItem(BLOCK_META_STORAGE_KEY, JSON.stringify(map));
+  }
+}
+
+async function scheduleBlockMascotAlert(block: CalendarBlock): Promise<void> {
+  const mins = block.mascotAlertMinutes;
+  await cancelMascotPopup(`blk_${block.blockId}`).catch(() => {});
+  if (mins === undefined || mins < 0 || block.status !== 'scheduled') return;
+  const triggerAt = new Date(new Date(block.startAtUtc).getTime() - mins * 60_000);
+  if (triggerAt.getTime() <= Date.now() + 5000) return;
+  const lead = mins === 0 ? 'starting now' : `starting in ${mins} min`;
+  await scheduleMascotPopup({
+    id: `blk_${block.blockId}`,
+    triggerAt,
+    title: block.title,
+    customMessage: `Time Block "${block.title}" is ${lead}. Lock in!`,
+    route: '/lifeos/calendar',
+  }).catch(() => {});
+}
 
 interface RawBlockRow {
   block_id: string;
@@ -70,16 +133,19 @@ function mapBlock(r: RawBlockRow): CalendarBlock {
 
 export async function getBlocksInRange(startUtcIso: string, endUtcIso: string): Promise<CalendarBlock[]> {
   const db = await getDatabase();
-  const rows = await db.getAllAsync<RawBlockRow>(
-    `SELECT * FROM calendar_blocks
-     WHERE status != 'cancelled'
-       AND end_at_utc > ?
-       AND start_at_utc < ?
-     ORDER BY start_at_utc ASC`,
-    startUtcIso,
-    endUtcIso
-  );
-  return rows.map(mapBlock);
+  const [rows, metaMap] = await Promise.all([
+    db.getAllAsync<RawBlockRow>(
+      `SELECT * FROM calendar_blocks
+       WHERE status != 'cancelled'
+         AND end_at_utc > ?
+         AND start_at_utc < ?
+       ORDER BY start_at_utc ASC`,
+      startUtcIso,
+      endUtcIso
+    ),
+    getBlockMetaMap(),
+  ]);
+  return rows.map((r) => ({ ...mapBlock(r), ...(metaMap[r.block_id] ?? {}) }));
 }
 
 export async function getBlocksForDay(date: Date): Promise<CalendarBlock[]> {
@@ -116,6 +182,10 @@ export async function createCalendarBlock(input: {
   taskId?: string | null;
   color?: string;
   source?: CalendarBlock['source'];
+  icon?: string;
+  category?: string;
+  mascotAlertMinutes?: number;
+  focusShieldEnabled?: boolean;
 }): Promise<CalendarBlock> {
   const db = await getDatabase();
   const blockId = generateUuid('blk');
@@ -139,7 +209,15 @@ export async function createCalendarBlock(input: {
     input.source ?? 'manual'
   );
 
-  return {
+  const meta: CalendarBlockMeta = {
+    icon: input.icon ?? 'time-outline',
+    category: input.category ?? 'deep_work',
+    mascotAlertMinutes: input.mascotAlertMinutes ?? 5,
+    focusShieldEnabled: input.focusShieldEnabled ?? false,
+  };
+  await setBlockMeta(blockId, meta);
+
+  const created: CalendarBlock = {
     blockId,
     taskId: input.taskId ?? null,
     title: input.title.trim(),
@@ -150,6 +228,180 @@ export async function createCalendarBlock(input: {
     color: input.color ?? '#10B981',
     source: input.source ?? 'manual',
     status: 'scheduled',
+    ...meta,
+  };
+  await scheduleBlockMascotAlert(created);
+  return created;
+}
+
+export async function updateCalendarBlock(
+  blockId: string,
+  patch: {
+    title?: string;
+    notes?: string | null;
+    startDate?: Date;
+    endDate?: Date;
+    color?: string;
+    taskId?: string | null;
+    icon?: string;
+    category?: string;
+    mascotAlertMinutes?: number;
+    focusShieldEnabled?: boolean;
+  }
+): Promise<void> {
+  const db = await getDatabase();
+  const existing = await db.getFirstAsync<RawBlockRow>(
+    'SELECT * FROM calendar_blocks WHERE block_id = ?',
+    blockId
+  );
+  if (!existing) return;
+
+  const nextTitle = patch.title !== undefined ? patch.title.trim() : existing.title;
+  const nextNotes = patch.notes !== undefined ? patch.notes : existing.notes;
+  const nextStart = patch.startDate ? patch.startDate.toISOString() : existing.start_at_utc;
+  const nextEnd = patch.endDate ? patch.endDate.toISOString() : existing.end_at_utc;
+  const nextColor = patch.color ?? existing.color;
+  const nextTaskId = patch.taskId !== undefined ? patch.taskId : existing.task_id;
+
+  await db.runAsync(
+    `UPDATE calendar_blocks
+     SET title = ?, notes = ?, start_at_utc = ?, end_at_utc = ?, color = ?, task_id = ?
+     WHERE block_id = ?`,
+    nextTitle,
+    nextNotes,
+    nextStart,
+    nextEnd,
+    nextColor,
+    nextTaskId,
+    blockId
+  );
+
+  const metaPatch: CalendarBlockMeta = {};
+  if (patch.icon !== undefined) metaPatch.icon = patch.icon;
+  if (patch.category !== undefined) metaPatch.category = patch.category;
+  if (patch.mascotAlertMinutes !== undefined) metaPatch.mascotAlertMinutes = patch.mascotAlertMinutes;
+  if (patch.focusShieldEnabled !== undefined) metaPatch.focusShieldEnabled = patch.focusShieldEnabled;
+  if (Object.keys(metaPatch).length > 0) {
+    await setBlockMeta(blockId, metaPatch);
+  }
+  const metaMap = await getBlockMetaMap();
+  await scheduleBlockMascotAlert({
+    ...mapBlock(existing),
+    title: nextTitle,
+    notes: nextNotes,
+    startAtUtc: nextStart,
+    endAtUtc: nextEnd,
+    color: nextColor,
+    taskId: nextTaskId,
+    ...(metaMap[blockId] ?? {}),
+  });
+}
+
+export async function toggleCalendarBlockComplete(blockId: string): Promise<'scheduled' | 'completed'> {
+  const db = await getDatabase();
+  const existing = await db.getFirstAsync<RawBlockRow>(
+    'SELECT * FROM calendar_blocks WHERE block_id = ?',
+    blockId
+  );
+  const nextStatus: 'scheduled' | 'completed' =
+    existing?.status === 'completed' ? 'scheduled' : 'completed';
+  await db.runAsync('UPDATE calendar_blocks SET status = ? WHERE block_id = ?', nextStatus, blockId);
+  if (nextStatus === 'completed') {
+    await cancelMascotPopup(`blk_${blockId}`).catch(() => {});
+  }
+  return nextStatus;
+}
+
+export async function findFreeGapsForDay(
+  date: Date,
+  dayStartHour = 6,
+  dayEndHour = 23
+): Promise<FreeTimeGap[]> {
+  const blocks = await getBlocksForDay(date);
+  const dayStart = new Date(date.getFullYear(), date.getMonth(), date.getDate(), dayStartHour, 0, 0, 0).getTime();
+  const dayEnd = new Date(date.getFullYear(), date.getMonth(), date.getDate(), dayEndHour, 0, 0, 0).getTime();
+
+  const intervals = blocks
+    .map((b) => ({
+      start: Math.max(dayStart, new Date(b.startAtUtc).getTime()),
+      end: Math.min(dayEnd, new Date(b.endAtUtc).getTime()),
+    }))
+    .filter((i) => i.end > i.start)
+    .sort((a, b) => a.start - b.start);
+
+  const gaps: FreeTimeGap[] = [];
+  let cursor = dayStart;
+  for (const iv of intervals) {
+    if (iv.start - cursor >= 20 * 60_000) {
+      gaps.push({
+        startAtUtc: new Date(cursor).toISOString(),
+        endAtUtc: new Date(iv.start).toISOString(),
+        durationMinutes: Math.round((iv.start - cursor) / 60_000),
+      });
+    }
+    cursor = Math.max(cursor, iv.end);
+  }
+  if (dayEnd - cursor >= 20 * 60_000) {
+    gaps.push({
+      startAtUtc: new Date(cursor).toISOString(),
+      endAtUtc: new Date(dayEnd).toISOString(),
+      durationMinutes: Math.round((dayEnd - cursor) / 60_000),
+    });
+  }
+  return gaps;
+}
+
+export async function findNextFreeSlot(
+  date: Date,
+  preferredStart: Date,
+  durationMinutes: number
+): Promise<{ startDate: Date; endDate: Date } | null> {
+  const gaps = await findFreeGapsForDay(date, 6, 23);
+  const prefMs = preferredStart.getTime();
+  const durMs = durationMinutes * 60_000;
+  for (const g of gaps) {
+    const gs = new Date(g.startAtUtc).getTime();
+    const ge = new Date(g.endAtUtc).getTime();
+    const candidateStart = Math.max(gs, prefMs);
+    if (ge - candidateStart >= durMs) {
+      return {
+        startDate: new Date(candidateStart),
+        endDate: new Date(candidateStart + durMs),
+      };
+    }
+  }
+  for (const g of gaps) {
+    if (g.durationMinutes >= durationMinutes) {
+      const startDate = new Date(g.startAtUtc);
+      return { startDate, endDate: new Date(startDate.getTime() + durMs) };
+    }
+  }
+  return null;
+}
+
+export async function getDailyCapacitySummary(date: Date): Promise<DailyCapacitySummary> {
+  const blocks = await getBlocksForDay(date);
+  let plannedMinutes = 0;
+  let completedMinutes = 0;
+  let completedBlocks = 0;
+  for (const b of blocks) {
+    const mins = Math.max(
+      0,
+      Math.round((new Date(b.endAtUtc).getTime() - new Date(b.startAtUtc).getTime()) / 60_000)
+    );
+    plannedMinutes += mins;
+    if (b.status === 'completed') {
+      completedMinutes += mins;
+      completedBlocks += 1;
+    }
+  }
+  const totalDayMinutes = (23 - 6) * 60;
+  return {
+    plannedMinutes,
+    completedMinutes,
+    totalBlocks: blocks.length,
+    completedBlocks,
+    freeMinutes: Math.max(0, totalDayMinutes - plannedMinutes),
   };
 }
 
@@ -158,18 +410,14 @@ export async function updateCalendarBlockTime(
   startDate: Date,
   endDate: Date
 ): Promise<void> {
-  const db = await getDatabase();
-  await db.runAsync(
-    'UPDATE calendar_blocks SET start_at_utc = ?, end_at_utc = ? WHERE block_id = ?',
-    startDate.toISOString(),
-    endDate.toISOString(),
-    blockId
-  );
+  await updateCalendarBlock(blockId, { startDate, endDate });
 }
 
 export async function deleteCalendarBlock(blockId: string): Promise<void> {
   const db = await getDatabase();
   await db.runAsync('DELETE FROM calendar_blocks WHERE block_id = ?', blockId);
+  await removeBlockMeta(blockId);
+  await cancelMascotPopup(`blk_${blockId}`).catch(() => {});
 }
 
 /**

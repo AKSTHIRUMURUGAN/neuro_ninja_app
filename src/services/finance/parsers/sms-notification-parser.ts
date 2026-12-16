@@ -1,12 +1,7 @@
 import type { PaymentMethod, TransactionType } from '../finance-types';
 import type { ParsedTransactionCandidate } from './parser-types';
 
-const OTP_OR_SPAM_PATTERNS = [
-  /\botp\b/i,
-  /one[\s-]?time[\s-]?password/i,
-  /verification\s+code/i,
-  /\bcvv\b/i,
-  /do\s+not\s+share/i,
+const HARD_SPAM_PATTERNS = [
   /pre[\s-]?approved/i,
   /apply\s+now/i,
   /win\s+up\s*to/i,
@@ -15,6 +10,14 @@ const OTP_OR_SPAM_PATTERNS = [
   /collect\s+request/i,
   /mandate\s+created/i,
   /available\s+limit\s+is/i,
+];
+
+const PURE_OTP_PATTERNS = [
+  /\botp\b/i,
+  /one[\s-]?time[\s-]?password/i,
+  /verification\s+code/i,
+  /\bcvv\b/i,
+  /do\s+not\s+share/i,
 ];
 
 const DEBIT_KEYWORDS = /\b(debited|spent|paid|sent|withdrawn|charged|purchase|txn\s+of|deducted)\b/i;
@@ -73,19 +76,25 @@ export function parseSmsOrNotification(
 ): ParsedTransactionCandidate | null {
   if (!text || text.trim().length < 12) return null;
 
-  // 1. Reject OTPs, promos, collect requests
-  for (const pat of OTP_OR_SPAM_PATTERNS) {
+  // 1. Reject hard spam / collect requests unconditionally
+  for (const pat of HARD_SPAM_PATTERNS) {
     if (pat.test(text)) return null;
   }
 
-  // 2. Must contain an explicit amount
+  // 2. Must contain an explicit amount & transaction direction
   const amount = extractAmount(text);
   if (!amount) return null;
 
-  // 3. Determine transaction direction
   const hasDebit = DEBIT_KEYWORDS.test(text);
   const hasCredit = CREDIT_KEYWORDS.test(text);
-  if (!hasDebit && !hasCredit) return null;
+  if (!hasDebit && !hasCredit) {
+    return null;
+  }
+
+  // Only reject OTP patterns if it looks like a pure OTP rather than a debit/credit alert with a security footer
+  if (PURE_OTP_PATTERNS.some((pat) => pat.test(text)) && !/debited|credited|spent|paid|received/i.test(text)) {
+    return null;
+  }
 
   let type: TransactionType = hasDebit ? 'expense' : 'income';
   if (TRANSFER_KEYWORDS.test(text)) {

@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   ScrollView,
   Platform,
+  Share,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
@@ -19,6 +20,7 @@ import { UsageTimeline } from '../../components/usage-timeline';
 import { DoomscrollCard } from '../../components/doomscroll-card';
 import { AppQuotaModal } from '../../components/wellbeing/app-quota-modal';
 import { WellbeingDonutChart } from '../../components/analytics/WellbeingDonutChart';
+import { FocusProgressPanel } from '../../components/focus/FocusProgressPanel';
 import { upsertWellbeingDays } from '../../services/database/wellbeing-store';
 import { syncEngine } from '../../services/sync/sync-engine';
 
@@ -71,9 +73,15 @@ export default function StatsScreen() {
   >([]);
   const [selectedDayIdx, setSelectedDayIdx] = useState<number>(6);
   const [notifListenerGranted, setNotifListenerGranted] = useState<boolean>(true);
+  const [todayReels, setTodayReels] = useState<number>(0);
+  const [reelBudget, setReelBudget] = useState<number>(30);
+  const [surgicalReels, setSurgicalReels] = useState<boolean>(false);
 
   const loadWeekly = useCallback(async () => {
     if (Platform.OS !== 'android') return;
+    setTodayReels(blockerEngine.getTodayReelsCount());
+    setReelBudget(blockerEngine.getReelDailyBudget());
+    setSurgicalReels(blockerEngine.isSurgicalReelsBlockEnabled());
     const [weekly, realToday, notifOk] = await Promise.all([
       blockerEngine.getWeeklyUsageStats(),
       blockerEngine.getRealUsageStats().catch(() => null),
@@ -263,6 +271,31 @@ export default function StatsScreen() {
     color: ringColors[i % ringColors.length],
   }));
 
+  const handleShareWeeklyReport = async () => {
+    const weeklyFocusMins = weeklyData.reduce((s, d) => s + d.focusMin, 0);
+    const reclaimedHrs = ((totalIntercepts * 6) / 60).toFixed(1);
+    try {
+      await Share.share({
+        message:
+          `🛡️ NeuroNinja Weekly Focus Report\n` +
+          `• Focus Score: ${cognitiveScore}/100 (${rank.title})\n` +
+          `• Urges Resisted: ${totalIntercepts} (~${reclaimedHrs}h reclaimed)\n` +
+          `• Deep Focus Earned This Week: ${weeklyFocusMins}m\n` +
+          `• Short-Video Guardian: ${todayReels}/${reelBudget} reels today`,
+      });
+    } catch {
+      // Ignore share cancellation
+    }
+  };
+
+  const handleToggleSurgicalReels = () => {
+    const next = !surgicalReels;
+    setSurgicalReels(next);
+    if (Platform.OS === 'android') {
+      blockerEngine.setSurgicalReelsBlockEnabled(next);
+    }
+  };
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
@@ -286,6 +319,16 @@ export default function StatsScreen() {
             </TouchableOpacity>
           </View>
         </View>
+
+        {/* Regain-Style Day | Week | Month Focus Progress */}
+        <FocusProgressPanel
+          todayFocusMins={weeklyData[weeklyData.length - 1]?.focusMin ?? 0}
+          weeklyData={weeklyData.map((d) => ({
+            dateKey: d.day,
+            label: d.day,
+            focusMin: d.focusMin,
+          }))}
+        />
 
         {/* Screen 1: Digital Wellbeing Main Donut Dashboard */}
         <View style={styles.mindPalHeroCard}>
@@ -386,6 +429,92 @@ export default function StatsScreen() {
           </View>
         </View>
 
+        {/* Short-Video Guardian & Top Distractions 1-Tap Limit */}
+        <View style={styles.mindPalHeroCard}>
+          <View style={styles.heroTopRow}>
+            <TouchableOpacity
+              style={styles.heroBadgeBox}
+              onPress={() => router.push('/focus/dopamine-guardian' as any)}
+            >
+              <MaterialCommunityIcons name="movie-off-outline" size={14} color="#F43F5E" />
+              <Text style={[styles.heroBadgeText, { color: '#FDA4AF' }]}>SHORT-VIDEO GUARDIAN →</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={handleToggleSurgicalReels}
+              style={{
+                backgroundColor: surgicalReels ? 'rgba(16,185,129,0.2)' : 'rgba(255,255,255,0.06)',
+                borderWidth: 1,
+                borderColor: surgicalReels ? '#10B981' : 'rgba(255,255,255,0.14)',
+                paddingHorizontal: 10,
+                paddingVertical: 5,
+                borderRadius: 9,
+              }}
+            >
+              <Text style={{ color: surgicalReels ? '#10B981' : '#CBD5E1', fontSize: 11, fontWeight: '800' }}>
+                {surgicalReels ? 'Shorts Blocked ✓' : 'Block Shorts Only'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+          <Text style={{ color: '#F8FAFC', fontSize: 14, fontWeight: '800', marginBottom: 4 }}>
+            {todayReels} / {reelBudget} Reels & Shorts Today
+          </Text>
+          <Text style={{ color: '#94A3B8', fontSize: 12, marginBottom: 12 }}>
+            Keep long-form study videos open while blocking addictive vertical feeds.
+          </Text>
+
+          {activeDay?.apps && activeDay.apps.length > 0 && (
+            <View style={{ borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.07)', paddingTop: 10 }}>
+              <Text style={{ color: '#94A3B8', fontSize: 10.5, fontWeight: '800', letterSpacing: 1, marginBottom: 8 }}>
+                TOP DISTRACTIONS · QUICK LIMITS
+              </Text>
+              {activeDay.apps.slice(0, 4).map((app) => {
+                const limit = settings.appQuotaPolicies?.[app.packageName]?.dailyLimitMinutes ?? 0;
+                return (
+                  <View
+                    key={app.packageName}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      paddingVertical: 7,
+                    }}
+                  >
+                    <View style={{ flex: 1, paddingRight: 8 }}>
+                      <Text style={{ color: '#F8FAFC', fontSize: 13, fontWeight: '700' }} numberOfLines={1}>
+                        {app.name}
+                      </Text>
+                      <Text style={{ color: '#64748B', fontSize: 11 }}>
+                        {Math.round(app.minutes)}m today{limit > 0 ? ` · ${limit}m limit` : ''}
+                      </Text>
+                    </View>
+                    <TouchableOpacity
+                      onPress={() => {
+                        if (limit > 0) {
+                          setSelectedApp({ pkg: app.packageName, name: app.name });
+                        } else {
+                          void updateQuotaPolicy(app.packageName, { dailyLimitMinutes: 30 });
+                        }
+                      }}
+                      style={{
+                        backgroundColor: limit > 0 ? 'rgba(16,185,129,0.14)' : 'rgba(96,165,250,0.14)',
+                        borderWidth: 1,
+                        borderColor: limit > 0 ? 'rgba(16,185,129,0.4)' : 'rgba(96,165,250,0.4)',
+                        paddingHorizontal: 10,
+                        paddingVertical: 5,
+                        borderRadius: 9,
+                      }}
+                    >
+                      <Text style={{ color: limit > 0 ? '#10B981' : '#60A5FA', fontSize: 11, fontWeight: '800' }}>
+                        {limit > 0 ? `${limit}m Limit` : '+ 30m Limit'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                );
+              })}
+            </View>
+          )}
+        </View>
+
         {/* Honest Hero Readiness Card */}
         <View style={styles.mindPalHeroCard}>
           <View style={styles.heroGlowBackdrop} />
@@ -394,9 +523,28 @@ export default function StatsScreen() {
               <MaterialCommunityIcons name="lightning-bolt" size={14} color="#10B981" />
               <Text style={styles.heroBadgeText}>LOCAL READINESS INDEX</Text>
             </View>
-            <View style={styles.percentilePill}>
-              <Ionicons name="analytics-outline" size={13} color="#10B981" />
-              <Text style={styles.percentileText}>{percentileText}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <TouchableOpacity
+                onPress={() => void handleShareWeeklyReport()}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 4,
+                  backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                  borderWidth: 1,
+                  borderColor: 'rgba(16, 185, 129, 0.4)',
+                  paddingHorizontal: 9,
+                  paddingVertical: 4,
+                  borderRadius: 9,
+                }}
+              >
+                <Ionicons name="share-social-outline" size={13} color="#10B981" />
+                <Text style={{ color: '#10B981', fontSize: 11, fontWeight: '800' }}>Share</Text>
+              </TouchableOpacity>
+              <View style={styles.percentilePill}>
+                <Ionicons name="analytics-outline" size={13} color="#10B981" />
+                <Text style={styles.percentileText}>{percentileText}</Text>
+              </View>
             </View>
           </View>
 

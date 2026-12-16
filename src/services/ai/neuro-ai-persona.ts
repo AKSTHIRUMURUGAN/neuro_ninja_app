@@ -3,6 +3,7 @@ import type { CharacterMode } from './ai-memory';
 
 export type MascotTone = 'strict_sensei' | 'friendly_buddy' | 'hype_coach' | 'calm_monk';
 export type MascotLanguage = 'en' | 'ta' | 'hi';
+export type MascotSoundMode = 'chime' | 'bell' | 'system' | 'silent';
 
 export interface MascotPersonaConfig {
   mascotName: string;
@@ -12,6 +13,7 @@ export interface MascotPersonaConfig {
   customGreeting: string;
   customPopupTemplate: string;
   voiceAlertEnabled: boolean;
+  soundMode?: MascotSoundMode;
 }
 
 const PERSONA_STORAGE_KEY = 'neuroninja_mascot_persona_v1';
@@ -66,6 +68,7 @@ export const DEFAULT_MASCOT_PERSONA: MascotPersonaConfig = {
   customGreeting: 'Ready to conquer your day, Ninja?',
   customPopupTemplate: 'Hey! Your {title} is starting now. Drop distractions and lock in!',
   voiceAlertEnabled: false,
+  soundMode: 'chime',
 };
 
 export async function getMascotPersonaConfig(): Promise<MascotPersonaConfig> {

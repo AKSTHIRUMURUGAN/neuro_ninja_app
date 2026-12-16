@@ -1,408 +1,539 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ScrollView,
   Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
   TextInput,
-  Share,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { NinjaPalette } from '../../constants/theme';
-import { useNinjaAlert } from '../../context/ninja-alert-context';
-
 import { socialService } from '../../services/social/social-service';
 
-interface StudyRoom {
+export interface FocusGroupItem {
   id: string;
   title: string;
-  category: 'exam' | 'craft' | 'reading';
-  activeParticipants: number;
-  currentCycle: string;
-  hostName: string;
-  badgeColor: string;
+  category: string;
+  privacy: 'Public' | 'Private';
+  membersCount: number;
+  liveCount: number;
+  iconName: string;
+  iconColor: string;
+  joined?: boolean;
+  inviteCode?: string;
 }
+
+const STORAGE_GROUPS_KEY = '@study_rooms_custom_v1';
+
+const GROUP_CATEGORIES = [
+  'IIT JEE',
+  'NEET',
+  'Class 12',
+  'Class 11',
+  'Class 10',
+  'UPSC',
+  'CA',
+  'SSC',
+  'State Govt Exams',
+  'NEET PG',
+  'GATE',
+  'Coding & Tech',
+  'Others',
+];
+
+const SUGGESTED_GROUPS: FocusGroupItem[] = [
+  {
+    id: 'grp_townhall',
+    title: 'NeuroNinja Townhall',
+    category: 'Self Study',
+    privacy: 'Public',
+    membersCount: 23400,
+    liveCount: 48,
+    iconName: 'shuriken',
+    iconColor: '#00E699',
+  },
+  {
+    id: 'grp_neet',
+    title: 'NEET Aspirants',
+    category: 'NEET',
+    privacy: 'Public',
+    membersCount: 8600,
+    liveCount: 31,
+    iconName: 'stethoscope',
+    iconColor: '#38BDF8',
+  },
+  {
+    id: 'grp_jee',
+    title: 'IIT JEE Aspirants',
+    category: 'IIT JEE',
+    privacy: 'Public',
+    membersCount: 7700,
+    liveCount: 27,
+    iconName: 'atom',
+    iconColor: '#A78BFA',
+  },
+  {
+    id: 'grp_coding',
+    title: 'Coding & Builders Dojo',
+    category: 'Coding & Tech',
+    privacy: 'Public',
+    membersCount: 6200,
+    liveCount: 19,
+    iconName: 'code-tags',
+    iconColor: '#F59E0B',
+  },
+  {
+    id: 'grp_self_study',
+    title: 'Self Study',
+    category: 'Self Study',
+    privacy: 'Public',
+    membersCount: 7600,
+    liveCount: 22,
+    iconName: 'book-open-variant',
+    iconColor: '#10B981',
+  },
+  {
+    id: 'grp_ca',
+    title: 'CA Foundation & Finals',
+    category: 'CA',
+    privacy: 'Public',
+    membersCount: 2900,
+    liveCount: 11,
+    iconName: 'calculator-variant',
+    iconColor: '#EC4899',
+  },
+];
 
 export default function StudyRoomsScreen() {
   const router = useRouter();
-  const { showAlert, showToast } = useNinjaAlert();
-  const [rooms, setRooms] = useState<StudyRoom[]>([]);
-  const [selectedFilter, setSelectedFilter] = useState<'all' | 'exam' | 'craft'>('all');
-  const [joinedRoomId, setJoinedRoomId] = useState<string | null>(null);
+  const [myGroups, setMyGroups] = useState<FocusGroupItem[]>([]);
+  const [suggested, setSuggested] = useState<FocusGroupItem[]>(SUGGESTED_GROUPS);
+  const [exploreOpen, setExploreOpen] = useState(false);
+  const [exploreQuery, setExploreQuery] = useState('');
+  const [exploreFilter, setExploreFilter] = useState('All');
 
-  // Room Creation Modal
-  const [showCreateModal, setShowCreateModal] = useState<boolean>(false);
-  const [newTitle, setNewTitle] = useState('');
-  const [newCategory, setNewCategory] = useState<'exam' | 'craft' | 'reading'>('exam');
-  const [newDuration, setNewDuration] = useState('25m Pomodoro');
-  const [joinCode, setJoinCode] = useState('');
+  // 3-Step Create Group Wizard
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createStep, setCreateStep] = useState<1 | 2 | 3>(1);
+  const [groupName, setGroupName] = useState('');
+  const [groupCategory, setGroupCategory] = useState('');
+  const [groupPrivacy, setGroupPrivacy] = useState<'Public' | 'Private' | null>(null);
 
   useEffect(() => {
     void (async () => {
       try {
-        const [stored, remoteRes] = await Promise.all([
-          AsyncStorage.getItem('@study_rooms_custom_v1'),
+        const [rawLocal, remoteRes] = await Promise.all([
+          AsyncStorage.getItem(STORAGE_GROUPS_KEY),
           socialService.getRooms(),
         ]);
-        const localRooms: StudyRoom[] = stored ? JSON.parse(stored) : [];
-        const liveRemote: StudyRoom[] =
-          remoteRes.ok && remoteRes.data?.rooms
-            ? remoteRes.data.rooms
-                .filter((r) => r.timing === 'live')
-                .map((r) => ({
-                  id: r.roomId,
-                  title: r.title,
-                  category: 'craft' as const,
-                  activeParticipants: r.participantIds?.length ?? 1,
-                  currentCycle: `${r.template.replace('_', ' ')} (${r.status})`,
-                  hostName: 'Friend Host',
-                  badgeColor: '#10B981',
-                }))
-            : [];
-        setRooms([...liveRemote, ...localRooms]);
+        if (rawLocal) {
+          const parsed: FocusGroupItem[] = JSON.parse(rawLocal);
+          if (Array.isArray(parsed)) setMyGroups(parsed);
+        }
+        if (remoteRes.ok && remoteRes.data?.rooms?.length) {
+          const remoteMapped: FocusGroupItem[] = remoteRes.data.rooms.map((r) => ({
+            id: r.roomId,
+            title: r.title,
+            category: 'Coding & Tech',
+            privacy: 'Public',
+            membersCount: Math.max(1, r.participantIds?.length ?? 1),
+            liveCount: Math.max(1, r.participantIds?.length ?? 1),
+            iconName: 'account-group',
+            iconColor: '#00E699',
+          }));
+          setSuggested((prev) => {
+            const existingIds = new Set(prev.map((x) => x.id));
+            return [...remoteMapped.filter((r) => !existingIds.has(r.id)), ...prev];
+          });
+        }
       } catch (e) {
-        console.warn('Failed to load study rooms:', e);
+        console.warn('[StudyRooms] load error:', e);
       }
     })();
   }, []);
 
-  const filteredRooms = rooms.filter((r) => {
-    if (selectedFilter === 'all') return true;
-    return r.category === selectedFilter;
-  });
-
-  const handleJoinRoom = async (room: StudyRoom) => {
-    await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    setJoinedRoomId(room.id);
+  const openChamber = (group: FocusGroupItem, autoInvite = false) => {
+    void Haptics.selectionAsync();
     router.push({
       pathname: '/focus/study-chamber' as any,
       params: {
-        roomId: room.id,
-        title: room.title,
-        hostName: room.hostName,
+        roomId: group.id,
+        title: group.title,
+        category: group.category,
+        privacy: group.privacy,
+        membersCount: String(group.membersCount),
+        liveCount: String(group.liveCount),
+        inviteCode: group.inviteCode || group.id.slice(-6).toUpperCase(),
+        autoInvite: autoInvite ? '1' : '0',
       },
     });
   };
 
-  const handleOpenCreateModal = async () => {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setShowCreateModal(true);
-  };
-
-  const handleJoinByCode = async () => {
-    const code = joinCode.trim();
-    if (!code) return;
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const res = await socialService.joinRoom(code).catch(() => null);
-    if (res?.ok && res.data?.roomId) {
-      router.push(`/social/rooms/${res.data.roomId}` as any);
-      return;
+  const handleJoinSuggested = async (group: FocusGroupItem) => {
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    const already = myGroups.some((g) => g.id === group.id);
+    if (!already) {
+      const joinedItem: FocusGroupItem = { ...group, joined: true };
+      const updated = [joinedItem, ...myGroups];
+      setMyGroups(updated);
+      await AsyncStorage.setItem(STORAGE_GROUPS_KEY, JSON.stringify(updated));
     }
-    router.push({
-      pathname: '/focus/study-chamber' as any,
-      params: { roomId: code, title: `Room ${code}`, hostName: 'Live Host' },
-    });
+    setExploreOpen(false);
+    openChamber(group);
   };
 
-  const handleShareRoom = async (room: StudyRoom) => {
+  const handleCreateGroup = async () => {
+    if (!groupName.trim() || !groupCategory || !groupPrivacy) return;
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    const id = `grp_${Date.now()}`;
+    let inviteCode = id.slice(-6).toUpperCase();
     try {
-      await Share.share({
-        message: `Join my live NeuroNinja Study Room "${room.title}"! Room Code: ${room.id}`,
-      });
-    } catch {}
-  };
-
-  const handleSaveCustomRoom = async () => {
-    if (!newTitle.trim()) {
-      showToast({
-        title: 'Title Required',
-        message: 'Please enter a name for your study room.',
-        type: 'warning',
-        icon: 'alert-outline',
-      });
-      return;
-    }
-    await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    let roomId = `custom_room_${Date.now()}`;
-    try {
-      const remote = await socialService.createRoom({
-        title: newTitle.trim(),
+      const res = await socialService.createRoom({
+        title: groupName.trim(),
         template: 'pomodoro_25_5',
         mode: 'cooperative',
         timing: 'live',
+        durationMinutes: 50,
       });
-      if (remote.ok && remote.data?.room?.roomId) {
-        roomId = remote.data.room.roomId;
+      if (res.ok && res.data?.inviteCode) {
+        inviteCode = res.data.inviteCode;
       }
     } catch {}
 
-    const newRoom: StudyRoom = {
-      id: roomId,
-      title: newTitle.trim(),
-      category: newCategory,
-      activeParticipants: 1,
-      currentCycle: `Just Started (${newDuration})`,
-      hostName: 'You (Sensei)',
-      badgeColor: newCategory === 'exam' ? '#EF4444' : newCategory === 'craft' ? '#60A5FA' : '#10B981',
+    const created: FocusGroupItem = {
+      id,
+      title: groupName.trim(),
+      category: groupCategory,
+      privacy: groupPrivacy,
+      membersCount: 1,
+      liveCount: 1,
+      iconName: 'chair-school',
+      iconColor: '#F59E0B',
+      joined: true,
+      inviteCode,
     };
+    const updated = [created, ...myGroups];
+    setMyGroups(updated);
+    await AsyncStorage.setItem(STORAGE_GROUPS_KEY, JSON.stringify(updated));
 
-    const updated = [newRoom, ...rooms];
-    setRooms(updated);
-    setShowCreateModal(false);
-    setNewTitle('');
-
-    try {
-      const customOnly = updated.filter((r) => r.id.startsWith('custom_room_'));
-      await AsyncStorage.setItem('@study_rooms_custom_v1', JSON.stringify(customOnly));
-    } catch (e) {
-      console.warn('Failed to persist custom study room:', e);
-    }
-
-    showAlert({
-      title: 'Study Room Created!',
-      message: `"${newRoom.title}" is now open for focus sprints.`,
-      type: 'success',
-      icon: 'door-open',
-      buttons: [
-        {
-          text: 'Start Sprint Now',
-          onPress: () => router.push('/focus/pomodoro' as any),
-        },
-      ],
-    });
+    setCreateOpen(false);
+    setCreateStep(1);
+    setGroupName('');
+    setGroupCategory('');
+    setGroupPrivacy(null);
+    openChamber(created, true);
   };
+
+  const exploreFiltered = useMemo(() => {
+    const q = exploreQuery.trim().toLowerCase();
+    return suggested.filter((g) => {
+      const matchesFilter = exploreFilter === 'All' || g.category === exploreFilter;
+      const matchesQ = !q || g.title.toLowerCase().includes(q) || g.category.toLowerCase().includes(q);
+      return matchesFilter && matchesQ;
+    });
+  }, [exploreFilter, exploreQuery, suggested]);
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
-        </TouchableOpacity>
-        <View style={{ flex: 1, marginLeft: 12 }}>
-          <Text style={styles.badge}>REGAIN PARITY</Text>
-          <Text style={styles.title}>Study Lounges</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+            <Ionicons name="arrow-back" size={22} color="#F8FAFC" />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Focus Groups</Text>
         </View>
-        <TouchableOpacity style={styles.createBtn} onPress={handleOpenCreateModal}>
-          <MaterialCommunityIcons name="plus" size={18} color="#070A11" />
-          <Text style={styles.createBtnText}>Create</Text>
-        </TouchableOpacity>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <TouchableOpacity
+            style={styles.headerLinkPill}
+            onPress={() => router.push('/(tabs)/blocklist' as any)}
+          >
+            <Ionicons name="ban-outline" size={14} color="#F59E0B" />
+            <Text style={[styles.headerLinkText, { color: '#F59E0B' }]}>Blocks</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.headerLinkPill}
+            onPress={() => router.push('/focus/pomodoro' as any)}
+          >
+            <Ionicons name="timer-outline" size={14} color="#00E699" />
+            <Text style={styles.headerLinkText}>Focus</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll}>
-        {/* Hero Notice */}
-        <View style={styles.heroCard}>
-          <MaterialCommunityIcons name="account-group" size={28} color="#00E699" />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.heroTitle}>Multiplayer Focus Accountability</Text>
-            <Text style={styles.heroSub}>
-              Study alongside competitive aspirants and craftsmen. Breaking focus is publicly logged on room boards.
-            </Text>
-          </View>
-        </View>
-
-        {/* Join by Room Code */}
-        <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
-          <TextInput
-            style={{
-              flex: 1,
-              backgroundColor: '#0F172A',
-              borderWidth: 1,
-              borderColor: '#1E293B',
-              borderRadius: 12,
-              paddingHorizontal: 14,
-              paddingVertical: 10,
-              color: '#F8FAFC',
-              fontSize: 13,
-            }}
-            placeholder="Enter Room Code / Invite ID to join live..."
-            placeholderTextColor="#64748B"
-            value={joinCode}
-            onChangeText={setJoinCode}
-          />
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        {/* Your Groups */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Your groups</Text>
           <TouchableOpacity
-            style={{
-              backgroundColor: '#00E699',
-              borderRadius: 12,
-              paddingHorizontal: 16,
-              justifyContent: 'center',
+            onPress={() => {
+              setCreateStep(1);
+              setCreateOpen(true);
             }}
-            onPress={() => void handleJoinByCode()}
           >
-            <Text style={{ color: '#070A11', fontSize: 13, fontWeight: '800' }}>Join</Text>
+            <Text style={styles.greenAction}>+ Create Group</Text>
           </TouchableOpacity>
         </View>
 
-        {/* Category Filters - Horizontal Scroll to prevent chip squeezing */}
-        <View style={styles.filterContainer}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.filterScroll}
-          >
-            {[
-              { id: 'all' as const, label: 'All Lounges' },
-              { id: 'exam' as const, label: 'Exams (JEE/NEET/UPSC)' },
-              { id: 'craft' as const, label: 'Craft & Code' },
-            ].map((f) => (
-              <TouchableOpacity
-                key={f.id}
-                style={[styles.filterChip, selectedFilter === f.id && styles.filterChipActive]}
-                onPress={() => setSelectedFilter(f.id)}
-              >
-                <Text
-                  style={[
-                    styles.filterChipText,
-                    selectedFilter === f.id && styles.filterChipTextActive,
-                  ]}
-                >
-                  {f.label}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
+        <TouchableOpacity
+          style={styles.createDashedCard}
+          onPress={() => {
+            setCreateStep(1);
+            setCreateOpen(true);
+          }}
+        >
+          <View style={styles.plusCircle}>
+            <Ionicons name="add" size={22} color="#00E699" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.createCardTitle}>Create group with friends!</Text>
+            <View style={styles.avatarCluster}>
+              {[0, 1, 2, 3].map((i) => (
+                <View key={i} style={[styles.clusterDot, { marginLeft: i === 0 ? 0 : -8 }]}>
+                  <Ionicons name="person" size={13} color="#64748B" />
+                </View>
+              ))}
+            </View>
+          </View>
+        </TouchableOpacity>
+
+        {myGroups.map((g) => (
+          <TouchableOpacity key={g.id} style={styles.groupCard} onPress={() => openChamber(g)}>
+            <View style={[styles.groupIconBox, { backgroundColor: `${g.iconColor}20` }]}>
+              <MaterialCommunityIcons name={g.iconName as any} size={22} color={g.iconColor} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.groupName} numberOfLines={1}>{g.title}</Text>
+              <Text style={styles.groupMeta}>
+                {g.membersCount} {g.membersCount === 1 ? 'member' : 'members'} · {g.privacy}
+              </Text>
+            </View>
+            <View style={styles.openPill}>
+              <Text style={styles.openPillText}>Open</Text>
+            </View>
+          </TouchableOpacity>
+        ))}
+
+        {/* Suggested Groups */}
+        <View style={[styles.sectionHeader, { marginTop: 12 }]}>
+          <Text style={styles.sectionTitle}>Suggested groups</Text>
+          <TouchableOpacity onPress={() => setExploreOpen(true)}>
+            <Text style={styles.greenAction}>View all</Text>
+          </TouchableOpacity>
         </View>
 
-        {/* Room Cards List */}
-        <View style={styles.roomsList}>
-          {filteredRooms.map((room) => {
-            const isJoined = joinedRoomId === room.id;
-            return (
-              <View key={room.id} style={styles.roomCard}>
-                <View style={styles.roomTop}>
-                  <View style={[styles.roomIndicator, { backgroundColor: room.badgeColor }]} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.roomTitle}>{room.title}</Text>
-                    <Text style={styles.hostText}>Hosted by {room.hostName}</Text>
-                  </View>
-                  <TouchableOpacity
-                    style={{ padding: 6, marginRight: 6 }}
-                    onPress={() => void handleShareRoom(room)}
-                  >
-                    <Ionicons name="share-social-outline" size={18} color="#38BDF8" />
-                  </TouchableOpacity>
-                  <View style={styles.livePill}>
-                    <View style={styles.liveDot} />
-                    <Text style={styles.liveText}>{room.activeParticipants} Live</Text>
-                  </View>
-                </View>
-
-                <View style={styles.cycleBox}>
-                  <MaterialCommunityIcons name="timer-sand" size={16} color="#94A3B8" />
-                  <Text style={styles.cycleText}>{room.currentCycle}</Text>
-                </View>
-
-                <TouchableOpacity
-                  style={[styles.joinBtn, isJoined && styles.joinBtnActive]}
-                  onPress={() => handleJoinRoom(room)}
-                >
-                  <MaterialCommunityIcons
-                    name={isJoined ? 'check' : 'login'}
-                    size={16}
-                    color={isJoined ? '#00E699' : '#070A11'}
-                  />
-                  <Text style={[styles.joinBtnText, isJoined && styles.joinBtnTextActive]}>
-                    {isJoined ? 'Synced to Lounge' : 'Join Synchronous Sprint'}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            );
-          })}
-        </View>
+        {suggested.slice(0, 4).map((g) => (
+          <View key={g.id} style={styles.groupCard}>
+            <View style={[styles.groupIconBox, { backgroundColor: `${g.iconColor}20` }]}>
+              <MaterialCommunityIcons name={g.iconName as any} size={22} color={g.iconColor} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.groupName} numberOfLines={1}>{g.title}</Text>
+              <Text style={styles.groupMeta}>
+                {(g.membersCount / 1000).toFixed(1)}k+ members · {g.liveCount} live
+              </Text>
+            </View>
+            <TouchableOpacity style={styles.joinWhitePill} onPress={() => void handleJoinSuggested(g)}>
+              <Text style={styles.joinWhiteText}>Join</Text>
+            </TouchableOpacity>
+          </View>
+        ))}
       </ScrollView>
 
-      {/* Real Room Creation Modal */}
-      <Modal
-        visible={showCreateModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowCreateModal(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Create Study Room</Text>
-              <TouchableOpacity onPress={() => setShowCreateModal(false)}>
+      {/* Explore Focus Groups Modal */}
+      <Modal visible={exploreOpen} animationType="slide" onRequestClose={() => setExploreOpen(false)}>
+        <SafeAreaView style={styles.safeArea}>
+          <View style={styles.header}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <TouchableOpacity onPress={() => setExploreOpen(false)} style={styles.backBtn}>
+                <Ionicons name="arrow-back" size={22} color="#F8FAFC" />
+              </TouchableOpacity>
+              <Text style={styles.headerTitle}>Explore focus groups</Text>
+            </View>
+          </View>
+
+          <View style={{ paddingHorizontal: 18, gap: 12, flex: 1 }}>
+            <View style={styles.searchBox}>
+              <Ionicons name="search" size={18} color="#64748B" />
+              <TextInput
+                style={styles.searchInput}
+                value={exploreQuery}
+                onChangeText={setExploreQuery}
+                placeholder="Search by group name..."
+                placeholderTextColor="#64748B"
+              />
+            </View>
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ flexGrow: 0 }}
+              contentContainerStyle={{ gap: 8, paddingVertical: 2 }}
+            >
+              {['All', 'IIT JEE', 'NEET', 'Coding & Tech', 'Self Study', 'CA'].map((cat) => {
+                const active = exploreFilter === cat;
+                return (
+                  <TouchableOpacity
+                    key={cat}
+                    style={[styles.filterChip, active && styles.filterChipActive]}
+                    onPress={() => setExploreFilter(cat)}
+                  >
+                    <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
+                      {cat}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+
+            <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
+              {exploreFiltered.map((g) => (
+                <View key={g.id} style={styles.groupCard}>
+                  <View style={[styles.groupIconBox, { backgroundColor: `${g.iconColor}20` }]}>
+                    <MaterialCommunityIcons name={g.iconName as any} size={22} color={g.iconColor} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.groupName}>{g.title}</Text>
+                    <Text style={styles.groupMeta}>
+                      {(g.membersCount / 1000).toFixed(1)}k+ members
+                    </Text>
+                  </View>
+                  <TouchableOpacity style={styles.joinWhitePill} onPress={() => void handleJoinSuggested(g)}>
+                    <Text style={styles.joinWhiteText}>Join</Text>
+                  </TouchableOpacity>
+                </View>
+              ))}
+            </ScrollView>
+          </View>
+        </SafeAreaView>
+      </Modal>
+
+      {/* 3-Step Create Group Modal */}
+      <Modal visible={createOpen} transparent animationType="slide" onRequestClose={() => setCreateOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.wizardSheet}>
+            {/* 3-Segment Progress Bar */}
+            <View style={styles.stepSegments}>
+              {[1, 2, 3].map((s) => (
+                <View
+                  key={s}
+                  style={[styles.segmentBar, createStep >= s && styles.segmentBarActive]}
+                />
+              ))}
+            </View>
+
+            <View style={styles.wizardHeader}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                {createStep > 1 && (
+                  <TouchableOpacity onPress={() => setCreateStep((s) => (s === 3 ? 2 : 1))}>
+                    <Ionicons name="chevron-back" size={22} color="#F8FAFC" />
+                  </TouchableOpacity>
+                )}
+                <Text style={styles.wizardTitle}>
+                  {createStep === 1 ? 'Create Group' : groupName.trim() || 'New Group'}
+                </Text>
+              </View>
+              <TouchableOpacity onPress={() => setCreateOpen(false)}>
                 <Ionicons name="close" size={22} color="#94A3B8" />
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.inputLabel}>ROOM TITLE</Text>
-            <TextInput
-              style={styles.textInput}
-              placeholder="e.g. UPSC Prelims Revision Hub"
-              placeholderTextColor="#64748B"
-              value={newTitle}
-              onChangeText={setNewTitle}
-              autoFocus
-            />
+            {createStep === 1 && (
+              <View style={{ gap: 12, flex: 1 }}>
+                <Text style={styles.wizardLabel}>Name</Text>
+                <TextInput
+                  style={styles.wizardInput}
+                  value={groupName}
+                  onChangeText={setGroupName}
+                  placeholder="Group name (e.g. TECHBUDDY)"
+                  placeholderTextColor="#64748B"
+                  autoFocus
+                />
+              </View>
+            )}
 
-            <Text style={styles.inputLabel}>CATEGORY</Text>
-            <View style={styles.categoryPicker}>
-              {(['exam', 'craft', 'reading'] as const).map((cat) => (
-                <TouchableOpacity
-                  key={cat}
-                  style={[
-                    styles.catChoice,
-                    newCategory === cat && styles.catChoiceActive,
-                  ]}
-                  onPress={() => setNewCategory(cat)}
-                >
-                  <Text
-                    style={[
-                      styles.catChoiceText,
-                      newCategory === cat && styles.catChoiceTextActive,
-                    ]}
-                  >
-                    {cat.toUpperCase()}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+            {createStep === 2 && (
+              <View style={{ gap: 10, flex: 1 }}>
+                <Text style={styles.wizardLabel}>Select category</Text>
+                <ScrollView contentContainerStyle={{ gap: 8 }} showsVerticalScrollIndicator={false}>
+                  {GROUP_CATEGORIES.map((cat) => {
+                    const selected = groupCategory === cat;
+                    return (
+                      <TouchableOpacity
+                        key={cat}
+                        style={[styles.radioRow, selected && styles.radioRowActive]}
+                        onPress={() => setGroupCategory(cat)}
+                      >
+                        <Text style={styles.radioText}>{cat}</Text>
+                        <Ionicons
+                          name={selected ? 'radio-button-on' : 'radio-button-off'}
+                          size={20}
+                          color={selected ? '#00E699' : '#64748B'}
+                        />
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            )}
 
-            <Text style={styles.inputLabel}>SESSION PROTOCOL</Text>
-            <View style={styles.categoryPicker}>
-              {['25m Pomodoro', '50m Deep Work', '90m Ultra Sprint'].map((dur) => (
-                <TouchableOpacity
-                  key={dur}
-                  style={[
-                    styles.catChoice,
-                    newDuration === dur && styles.catChoiceActive,
-                  ]}
-                  onPress={() => setNewDuration(dur)}
-                >
-                  <Text
-                    style={[
-                      styles.catChoiceText,
-                      newDuration === dur && styles.catChoiceTextActive,
-                    ]}
-                  >
-                    {dur}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+            {createStep === 3 && (
+              <View style={{ gap: 10, flex: 1 }}>
+                <Text style={styles.wizardLabel}>Who can join?</Text>
+                {[
+                  { id: 'Public' as const, sub: 'Anyone can join' },
+                  { id: 'Private' as const, sub: 'Only people with invite can join' },
+                ].map((opt) => {
+                  const selected = groupPrivacy === opt.id;
+                  return (
+                    <TouchableOpacity
+                      key={opt.id}
+                      style={[styles.radioRow, selected && styles.radioRowActive]}
+                      onPress={() => setGroupPrivacy(opt.id)}
+                    >
+                      <View>
+                        <Text style={styles.radioText}>{opt.id}</Text>
+                        <Text style={styles.radioSub}>{opt.sub}</Text>
+                      </View>
+                      <Ionicons
+                        name={selected ? 'radio-button-on' : 'radio-button-off'}
+                        size={20}
+                        color={selected ? '#00E699' : '#64748B'}
+                      />
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            )}
 
-            <View style={styles.modalActions}>
-              <TouchableOpacity
-                style={styles.cancelBtn}
-                onPress={() => setShowCreateModal(false)}
-              >
-                <Text style={styles.cancelBtnText}>Cancel</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.confirmBtn}
-                onPress={() => void handleSaveCustomRoom()}
-              >
-                <Text style={styles.confirmBtnText}>Create &amp; Enter</Text>
-              </TouchableOpacity>
-            </View>
+            <TouchableOpacity
+              style={[
+                styles.wizardNextBtn,
+                ((createStep === 1 && !groupName.trim()) ||
+                  (createStep === 2 && !groupCategory) ||
+                  (createStep === 3 && !groupPrivacy)) &&
+                  styles.wizardNextDisabled,
+              ]}
+              disabled={
+                (createStep === 1 && !groupName.trim()) ||
+                (createStep === 2 && !groupCategory) ||
+                (createStep === 3 && !groupPrivacy)
+              }
+              onPress={() => {
+                if (createStep === 1) setCreateStep(2);
+                else if (createStep === 2) setCreateStep(3);
+                else void handleCreateGroup();
+              }}
+            >
+              <Text style={styles.wizardNextText}>
+                {createStep === 3 ? 'Create Group' : 'Next'}
+              </Text>
+            </TouchableOpacity>
           </View>
         </View>
       </Modal>
@@ -411,288 +542,168 @@ export default function StudyRoomsScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#070A11',
-  },
+  safeArea: { flex: 1, backgroundColor: '#070A11' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 20,
+    justifyContent: 'space-between',
+    paddingHorizontal: 18,
     paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
   },
-  backBtn: {
-    padding: 6,
-  },
-  badge: {
-    color: '#00E699',
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1.5,
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: '900',
-    color: '#F8FAFC',
-  },
-  createBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: '#00E699',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 12,
-  },
-  createBtnText: {
-    color: '#070A11',
-    fontWeight: 'bold',
-    fontSize: 12,
-  },
-  scroll: {
-    padding: 20,
-    paddingBottom: 40,
-  },
-  heroCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    backgroundColor: '#0F1829',
-    borderRadius: 20,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(0, 230, 153, 0.25)',
-    marginBottom: 20,
-  },
-  heroTitle: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: NinjaPalette.textPrimary,
-  },
-  heroSub: {
-    fontSize: 11,
-    color: NinjaPalette.textSecondary,
-    lineHeight: 16,
-    marginTop: 2,
-  },
-  filterContainer: {
-    marginBottom: 16,
-  },
-  filterScroll: {
-    flexDirection: 'row',
-    gap: 8,
-    paddingRight: 16,
-  },
-  filterChip: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 14,
-    backgroundColor: '#0F172A',
-    borderWidth: 1,
-    borderColor: '#1E293B',
-  },
-  filterChipActive: {
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
-    borderColor: '#00E699',
-  },
-  filterChipText: {
-    fontSize: 11,
-    color: '#64748B',
-    fontWeight: '600',
-  },
-  filterChipTextActive: {
-    color: '#00E699',
-    fontWeight: 'bold',
-  },
-  roomsList: {
-    gap: 14,
-  },
-  roomCard: {
-    backgroundColor: '#0F1829',
-    borderRadius: 20,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-  },
-  roomTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginBottom: 10,
-  },
-  roomIndicator: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
-  roomTitle: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: NinjaPalette.textPrimary,
-  },
-  hostText: {
-    fontSize: 11,
-    color: NinjaPalette.textMuted,
-    marginTop: 1,
-  },
-  livePill: {
+  backBtn: { padding: 4 },
+  headerTitle: { color: '#F8FAFC', fontSize: 21, fontWeight: '900' },
+  headerLinkPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: 'rgba(239, 68, 68, 0.15)',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 10,
+    backgroundColor: '#0F1829',
+    borderRadius: 999,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
     borderWidth: 1,
-    borderColor: 'rgba(239, 68, 68, 0.3)',
+    borderColor: '#1E293B',
   },
-  liveDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#EF4444',
-  },
-  liveText: {
-    color: '#EF4444',
-    fontSize: 10,
-    fontWeight: '800',
-  },
-  cycleBox: {
+  headerLinkText: { color: '#00E699', fontSize: 12, fontWeight: '800' },
+  scroll: { paddingHorizontal: 18, paddingBottom: 40, gap: 10 },
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  sectionTitle: { color: '#F8FAFC', fontSize: 16, fontWeight: '900' },
+  greenAction: { color: '#00E699', fontSize: 13, fontWeight: '800' },
+  createDashedCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    backgroundColor: 'rgba(0, 0, 0, 0.25)',
-    padding: 10,
-    borderRadius: 12,
-    marginBottom: 12,
-  },
-  cycleText: {
-    fontSize: 12,
-    color: '#94A3B8',
-    fontWeight: '600',
-  },
-  joinBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: '#00E699',
-    borderRadius: 12,
-    paddingVertical: 10,
-  },
-  joinBtnActive: {
-    backgroundColor: '#0F172A',
-    borderWidth: 1,
-    borderColor: '#00E699',
-  },
-  joinBtnText: {
-    color: '#070A11',
-    fontWeight: 'bold',
-    fontSize: 12,
-  },
-  joinBtnTextActive: {
-    color: '#00E699',
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.75)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-  },
-  modalCard: {
-    width: '100%',
-    backgroundColor: '#0F172A',
-    borderRadius: 20,
-    borderWidth: 1,
+    gap: 14,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
     borderColor: '#334155',
-    padding: 20,
+    borderRadius: 18,
+    padding: 16,
+    backgroundColor: '#0B1220',
   },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  plusCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(0, 230, 153, 0.14)',
     alignItems: 'center',
-    marginBottom: 16,
+    justifyContent: 'center',
   },
-  modalTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#F8FAFC',
-  },
-  inputLabel: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#64748B',
-    letterSpacing: 1,
-    marginTop: 12,
-    marginBottom: 6,
-  },
-  textInput: {
-    backgroundColor: '#1E293B',
+  createCardTitle: { color: '#F8FAFC', fontSize: 15, fontWeight: '800', marginBottom: 6 },
+  avatarCluster: { flexDirection: 'row', alignItems: 'center' },
+  clusterDot: {
+    width: 24,
+    height: 24,
     borderRadius: 12,
+    backgroundColor: '#1E293B',
+    borderWidth: 1.5,
+    borderColor: '#0B1220',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  groupCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#0F1829',
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#1E293B',
+  },
+  groupIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  groupName: { color: '#F8FAFC', fontSize: 15, fontWeight: '800' },
+  groupMeta: { color: '#94A3B8', fontSize: 12, marginTop: 2 },
+  joinWhitePill: {
+    backgroundColor: '#F8FAFC',
+    borderRadius: 999,
+    paddingHorizontal: 18,
+    paddingVertical: 8,
+  },
+  joinWhiteText: { color: '#070A11', fontSize: 13, fontWeight: '900' },
+  openPill: {
+    backgroundColor: 'rgba(0, 230, 153, 0.14)',
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 230, 153, 0.35)',
+  },
+  openPillText: { color: '#00E699', fontSize: 12, fontWeight: '800' },
+  searchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#0F1829',
+    borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: '#1E293B',
+  },
+  searchInput: { flex: 1, color: '#F8FAFC', fontSize: 14 },
+  filterChip: {
+    backgroundColor: '#0F1829',
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderWidth: 1,
+    borderColor: '#1E293B',
+  },
+  filterChipActive: { backgroundColor: 'rgba(0, 230, 153, 0.16)', borderColor: '#00E699' },
+  filterChipText: { color: '#94A3B8', fontSize: 12.5, fontWeight: '700' },
+  filterChipTextActive: { color: '#00E699', fontWeight: '900' },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(2, 6, 23, 0.85)', justifyContent: 'flex-end' },
+  wizardSheet: {
+    backgroundColor: '#0F1829',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 20,
+    height: '78%',
+    borderTopWidth: 1,
+    borderColor: '#1E293B',
+    gap: 14,
+  },
+  stepSegments: { flexDirection: 'row', gap: 6 },
+  segmentBar: { flex: 1, height: 3, borderRadius: 999, backgroundColor: '#1E293B' },
+  segmentBarActive: { backgroundColor: '#F8FAFC' },
+  wizardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  wizardTitle: { color: '#F8FAFC', fontSize: 20, fontWeight: '900' },
+  wizardLabel: { color: '#E2E8F0', fontSize: 15, fontWeight: '800' },
+  wizardInput: {
+    backgroundColor: '#070A11',
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
     color: '#F8FAFC',
-    fontSize: 14,
+    fontSize: 15,
     borderWidth: 1,
     borderColor: '#334155',
   },
-  categoryPicker: {
+  radioRow: {
     flexDirection: 'row',
-    gap: 8,
-  },
-  catChoice: {
-    flex: 1,
-    paddingVertical: 8,
-    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#070A11',
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 15,
     borderWidth: 1,
-    borderColor: '#334155',
-    backgroundColor: '#1E293B',
+    borderColor: '#1E293B',
+  },
+  radioRowActive: { borderColor: '#00E699', backgroundColor: 'rgba(0, 230, 153, 0.08)' },
+  radioText: { color: '#F8FAFC', fontSize: 15, fontWeight: '700' },
+  radioSub: { color: '#94A3B8', fontSize: 12, marginTop: 2 },
+  wizardNextBtn: {
+    backgroundColor: '#F8FAFC',
+    borderRadius: 999,
+    paddingVertical: 15,
     alignItems: 'center',
   },
-  catChoiceActive: {
-    borderColor: '#00E699',
-    backgroundColor: 'rgba(0, 230, 153, 0.1)',
-  },
-  catChoiceText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#94A3B8',
-  },
-  catChoiceTextActive: {
-    color: '#00E699',
-  },
-  modalActions: {
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: 20,
-  },
-  cancelBtn: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#334155',
-    alignItems: 'center',
-  },
-  cancelBtnText: {
-    color: '#94A3B8',
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  confirmBtn: {
-    flex: 1.5,
-    paddingVertical: 12,
-    borderRadius: 12,
-    backgroundColor: '#00E699',
-    alignItems: 'center',
-  },
-  confirmBtnText: {
-    color: '#070A11',
-    fontSize: 13,
-    fontWeight: '800',
-  },
+  wizardNextDisabled: { backgroundColor: '#1E293B' },
+  wizardNextText: { color: '#070A11', fontSize: 15, fontWeight: '900' },
 });
-

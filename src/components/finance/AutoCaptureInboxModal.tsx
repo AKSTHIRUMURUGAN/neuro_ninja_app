@@ -35,6 +35,7 @@ export function AutoCaptureInboxModal({
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const loadItems = useCallback(async () => {
+    await financeIngestionEngine.syncNativeFinanceNotifications().catch(() => {});
     const pending = await financeIngestionEngine.getPendingItems();
     setItems(pending);
   }, []);
@@ -43,6 +44,7 @@ export function AutoCaptureInboxModal({
     if (!visible) return;
     let active = true;
     void (async () => {
+      await financeIngestionEngine.syncNativeFinanceNotifications().catch(() => {});
       const pending = await financeIngestionEngine.getPendingItems();
       if (active) setItems(pending);
     })();

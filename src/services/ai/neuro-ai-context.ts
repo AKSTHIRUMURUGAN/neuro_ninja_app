@@ -253,3 +253,89 @@ export async function buildOmnipotentContextSnapshot(): Promise<OmnipotentContex
 
   return snapshot;
 }
+
+/**
+ * Token- & query-optimized scoped context builder.
+ * Only fetches the domain(s) relevant to the user's prompt instead of running all 20 queries.
+ */
+export async function buildScopedAiContext(
+  query: string
+): Promise<{ promptSummary: string; snapshot?: OmnipotentContextSnapshot }> {
+  const q = query.toLowerCase();
+  const wantsFull =
+    /\b(brief|briefing|overview|whole day|full summary|everything|all stats)\b/.test(q);
+  if (wantsFull) {
+    const snap = await buildOmnipotentContextSnapshot();
+    return { promptSummary: snap.promptSummary, snapshot: snap };
+  }
+
+  const needTasks = /\b(task|todo|schedule|calendar|time\s*block|meeting|remind|alarm|plan)\b/.test(q);
+  const needHabits = /\b(habit|streak|routine)\b/.test(q);
+  const needFinance = /\b(spend|spent|money|rupee|rs|₹|budget|finance|expense|income|goal|save)\b/.test(q);
+  const needHealth = /\b(water|step|walk|sleep|workout|gym|health|mood|vital|med|fast)\b/.test(q);
+  const needScreen = /\b(screen|focus|block|app|reel|instagram|youtube|pomodoro|shield)\b/.test(q);
+
+  const today = getTodayDateKey();
+  const timeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+  const lines: string[] = [`Date: ${today} (${timeStr})`];
+
+  const jobs: Promise<void>[] = [
+    getMascotPersonaConfig().then((p) => {
+      lines.push(`Mascot: ${p.mascotName} | Tone: ${p.tone}`);
+    }),
+  ];
+
+  if (needTasks) {
+    jobs.push(
+      Promise.all([getAllTasks().catch(() => []), getBlocksForDay(new Date()).catch(() => [])]).then(
+        ([tasks, blocks]) => {
+          const pending = tasks.filter((t: any) => t.status !== 'completed' && t.status !== 'cancelled');
+          lines.push(
+            `Tasks(${pending.length}): ${pending.slice(0, 5).map((t: any) => `${t.title}[${t.priority || 'med'}]`).join(', ') || 'None'} | Blocks(${blocks.length}): ${blocks.slice(0, 4).map((b: any) => b.title).join(', ') || 'Open'}`
+          );
+        }
+      )
+    );
+  }
+  if (needHabits) {
+    jobs.push(
+      getHabits()
+        .catch(() => [])
+        .then((habits) => {
+          const done = habits.filter((h: any) => h.todayStatus === 'completed').length;
+          const pending = habits.filter((h: any) => h.todayStatus !== 'completed').map((h: any) => h.title);
+          lines.push(`Habits: ${done}/${habits.length} done | Pending: ${pending.slice(0, 4).join(', ') || 'None'}`);
+        })
+    );
+  }
+  if (needFinance) {
+    jobs.push(
+      getDailyLimitStatus()
+        .catch(() => ({ todaySpent: 0, dailyLimit: 330, remainingToday: 330 }))
+        .then((dl: any) => {
+          lines.push(`Finance: ₹${dl.todaySpent}/₹${dl.dailyLimit} today (₹${dl.remainingToday} left)`);
+        })
+    );
+  }
+  if (needHealth) {
+    jobs.push(
+      Promise.all([
+        getDailySteps().catch(() => ({ steps: 0, goalSteps: 8000 })),
+        neuroBodyEngine.getDaySummary().catch(() => ({ waterTotalMl: 0 })),
+      ]).then(([st, body]) => {
+        const water = Number((body as any)?.waterTotalMl || 0);
+        lines.push(`Health: Steps ${st.steps}/${st.goalSteps} | Water ${water}ml`);
+      })
+    );
+  }
+  if (needScreen) {
+    jobs.push(
+      loadNinjaSettings().then((s) => {
+        lines.push(`Shield: ${s.shieldActive ? 'ON' : 'OFF'} (${s.androidBlockedPackages.length} sealed)`);
+      })
+    );
+  }
+
+  await Promise.all(jobs);
+  return { promptSummary: lines.join('\n') };
+}

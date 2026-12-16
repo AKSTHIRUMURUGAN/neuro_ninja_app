@@ -8,6 +8,7 @@ import {
   ScrollView,
   TextInput,
   ActivityIndicator,
+  Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -16,6 +17,7 @@ import {
   getVerificationRequests,
   respondToVerificationRequest,
 } from '../../services/verification/verification-service';
+import { syncEngine } from '../../services/sync/sync-engine';
 
 interface VerificationInboxModalProps {
   visible: boolean;
@@ -30,33 +32,48 @@ export default function VerificationInboxModal({
 }: VerificationInboxModalProps) {
   const [requests, setRequests] = useState<VerificationRequestRecord[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<'pending' | 'verified' | 'all'>('pending');
+  const [direction, setDirection] = useState<'received' | 'sent'>('received');
+  const [filter, setFilter] = useState<'pending' | 'verified' | 'rejected' | 'all'>('pending');
   const [feedbackNotes, setFeedbackNotes] = useState<Record<string, string>>({});
+  const [syncing, setSyncing] = useState(false);
 
-  const loadRequests = async () => {
+  const loadRequests = async (syncFirst = false) => {
     setLoading(true);
     try {
-      const list = await getVerificationRequests(filter === 'all' ? undefined : filter);
+      if (syncFirst) {
+        setSyncing(true);
+        await syncEngine.syncNow().catch(() => {});
+        setSyncing(false);
+      }
+      const list = await getVerificationRequests(filter === 'all' ? undefined : filter, direction);
       setRequests(list);
     } finally {
       setLoading(false);
+      setSyncing(false);
     }
   };
 
   useEffect(() => {
     let ignore = false;
     if (visible) {
-      getVerificationRequests(filter === 'all' ? undefined : filter).then((list) => {
+      void getVerificationRequests(filter === 'all' ? undefined : filter, direction).then((list) => {
         if (!ignore) {
           setRequests(list);
           setLoading(false);
         }
       });
+      void syncEngine.syncNow().then(() => {
+        if (!ignore) {
+          void getVerificationRequests(filter === 'all' ? undefined : filter, direction).then((fresh) => {
+            if (!ignore) setRequests(fresh);
+          });
+        }
+      }).catch(() => {});
     }
     return () => {
       ignore = true;
     };
-  }, [visible, filter]);
+  }, [visible, filter, direction]);
 
   const handleAction = async (id: string, action: 'verify' | 'reject') => {
     await Haptics.notificationAsync(
@@ -65,9 +82,17 @@ export default function VerificationInboxModal({
         : Haptics.NotificationFeedbackType.Warning
     );
 
+    const nextStatus = action === 'verify' ? 'verified' : 'rejected';
+    // Optimistically update UI immediately so verified items never appear stuck in pending
+    setRequests((prev) =>
+      filter === 'pending'
+        ? prev.filter((r) => r.id !== id)
+        : prev.map((r) => (r.id === id ? { ...r, status: nextStatus } : r))
+    );
+
     const notes = feedbackNotes[id];
     await respondToVerificationRequest(id, action, notes);
-    await loadRequests();
+    await loadRequests(false);
     if (onUpdated) onUpdated();
   };
 
@@ -81,14 +106,45 @@ export default function VerificationInboxModal({
               <Text style={styles.badge}>ACCOUNTABILITY INBOX</Text>
               <Text style={styles.title}>Verification Requests</Text>
             </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <Ionicons name="close" size={20} color="#94A3B8" />
-            </TouchableOpacity>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <TouchableOpacity onPress={() => void loadRequests(true)} style={styles.closeBtn}>
+                {syncing ? (
+                  <ActivityIndicator size="small" color="#00E699" />
+                ) : (
+                  <Ionicons name="refresh" size={18} color="#00E699" />
+                )}
+              </TouchableOpacity>
+              <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
+                <Ionicons name="close" size={20} color="#94A3B8" />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Direction Tabs: To Verify (Incoming) vs My Requests (Outgoing) */}
+          <View style={[styles.filterRow, { marginBottom: 8 }]}>
+            {([
+              { key: 'received' as const, label: 'To Verify (Inbox)' },
+              { key: 'sent' as const, label: 'My Requests' },
+            ]).map((d) => {
+              const active = direction === d.key;
+              return (
+                <TouchableOpacity
+                  key={d.key}
+                  style={[
+                    styles.filterPill,
+                    active && { backgroundColor: 'rgba(129, 140, 248, 0.22)', borderColor: '#818CF8' },
+                  ]}
+                  onPress={() => setDirection(d.key)}
+                >
+                  <Text style={[styles.filterText, active && { color: '#C7D2FE' }]}>{d.label}</Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
 
           {/* Filter Tabs */}
           <View style={styles.filterRow}>
-            {(['pending', 'verified', 'all'] as const).map((f) => {
+            {(['pending', 'verified', 'rejected', 'all'] as const).map((f) => {
               const active = filter === f;
               return (
                 <TouchableOpacity
@@ -142,8 +198,16 @@ export default function VerificationInboxModal({
                     </View>
 
                     <Text style={styles.cardTitle}>
-                      {r.type === 'habit' ? 'Habit Completion Verification' : 'Task Completion Verification'}
+                      {r.itemTitle || (r.type === 'habit' ? 'Habit Completion Verification' : 'Task Completion Verification')}
                     </Text>
+
+                    {r.proofUrl ? (
+                      <Image
+                        source={{ uri: r.proofUrl }}
+                        style={{ width: '100%', height: 140, borderRadius: 10, marginTop: 8, marginBottom: 4 }}
+                        resizeMode="cover"
+                      />
+                    ) : null}
 
                     {r.notes ? (
                       <View style={styles.noteBox}>
@@ -151,7 +215,7 @@ export default function VerificationInboxModal({
                       </View>
                     ) : null}
 
-                    {isPending ? (
+                    {isPending && direction === 'received' ? (
                       <View style={styles.actionContainer}>
                         <TextInput
                           style={styles.commentInput}

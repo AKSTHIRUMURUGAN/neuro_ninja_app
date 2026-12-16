@@ -84,7 +84,9 @@ export type NinjaIntentType =
   | 'TOGGLE_ALARM'
   | 'DELETE_ALARM'
   | 'CREATE_CALENDAR_BLOCK'
+  | 'AUTO_TIME_BLOCK_TASKS'
   | 'LIST_SCHEDULE'
+  | 'SAVE_KNOWLEDGE'
   // Notes, Journal, Shopping & Goals
   | 'QUICK_NOTE'
   | 'LIST_NOTES'
@@ -944,6 +946,96 @@ export async function executeVoiceAgentTool(intent: NinjaVoiceIntent): Promise<V
         pendingConfirm: true,
         confirmLabel: `Delete ${match.time} alarm (${match.label})`,
         spokenReply: `Say confirm or tap Delete to remove the ${match.time} alarm.`,
+      };
+    }
+
+    case 'AUTO_TIME_BLOCK_TASKS': {
+      const allTasks = await getAllTasks();
+      const pending = allTasks.filter((t) => t.status !== 'completed' && t.status !== 'cancelled');
+      if (pending.length === 0) {
+        return { ok: true, spokenReply: 'You have no pending tasks to time block today.' };
+      }
+
+      const priorityRank: Record<string, number> = { urgent: 0, high: 1, medium: 2, normal: 2, low: 3 };
+      const sorted = [...pending].sort(
+        (a, b) => (priorityRank[a.priority] ?? 2) - (priorityRank[b.priority] ?? 2)
+      );
+
+      const existingBlocks = await getBlocksForDay(new Date());
+      const occupied = existingBlocks.map((b) => ({
+        start: new Date(b.startAtUtc).getTime(),
+        end: new Date(b.endAtUtc).getTime(),
+      }));
+
+      // Align start cursor to next 15-minute mark
+      const nowMs = Date.now();
+      const stepMs = 15 * 60_000;
+      let cursorMs = Math.ceil(nowMs / stepMs) * stepMs;
+      const endOfDay = new Date();
+      endOfDay.setHours(22, 30, 0, 0);
+      const limitMs = endOfDay.getTime();
+
+      const scheduledItems: VoiceResultItem[] = [];
+      for (const task of sorted.slice(0, 8)) {
+        const durMins = Math.max(15, Math.min(120, task.estimatedMinutes || 30));
+        const durMs = durMins * 60_000;
+        let placed = false;
+
+        while (cursorMs + durMs <= limitMs) {
+          const slotEnd = cursorMs + durMs;
+          const conflict = occupied.find((o) => cursorMs < o.end && slotEnd > o.start);
+          if (!conflict) {
+            const startDate = new Date(cursorMs);
+            const endDate = new Date(slotEnd);
+            await createCalendarBlock({
+              title: task.title,
+              startDate,
+              endDate,
+              source: 'task_link',
+              taskId: task.taskId,
+            });
+            occupied.push({ start: cursorMs, end: slotEnd });
+            const timeLabel = `${String(startDate.getHours()).padStart(2, '0')}:${String(startDate.getMinutes()).padStart(2, '0')}`;
+            scheduledItems.push({
+              id: task.taskId,
+              title: task.title,
+              subtitle: `${timeLabel} · ${durMins}m`,
+              badge: task.priority,
+              kind: 'calendar',
+            });
+            cursorMs = slotEnd + 5 * 60_000; // 5m buffer between blocks
+            placed = true;
+            break;
+          }
+          cursorMs = Math.ceil(conflict.end / stepMs) * stepMs;
+        }
+        if (!placed) break;
+      }
+
+      if (scheduledItems.length === 0) {
+        return {
+          ok: false,
+          spokenReply: 'No open time slots left before 10:30 PM today.',
+        };
+      }
+      return {
+        ok: true,
+        displayTitle: 'Tasks Time-Blocked',
+        spokenReply: `Time-blocked ${scheduledItems.length} task${scheduledItems.length > 1 ? 's' : ''} into your free slots today.`,
+        items: scheduledItems,
+      };
+    }
+
+    case 'SAVE_KNOWLEDGE': {
+      const { addKnowledgeEntry } = await import('./ai-knowledge-store');
+      const content = (intent.reply || intent.title || '').trim();
+      if (!content) return { ok: false, spokenReply: 'What would you like me to remember?' };
+      const title = (intent.title || content.slice(0, 32)).trim();
+      await addKnowledgeEntry({ category: 'fact', title, content });
+      return {
+        ok: true,
+        displayTitle: 'Saved to Knowledge Base',
+        spokenReply: `Got it, I will remember: ${content}`,
       };
     }
 
