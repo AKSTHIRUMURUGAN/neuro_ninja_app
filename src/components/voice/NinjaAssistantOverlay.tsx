@@ -2,13 +2,11 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
-  KeyboardAvoidingView,
   Modal,
   Platform,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -20,7 +18,7 @@ import { voiceService } from '../../services/voice/voice-service';
 import { findBestMatchingApp, normalizeVoiceTranscript } from '../../services/voice/voice-normalizer';
 import { voiceBridge } from '../../services/finance/native-finance-bridge';
 import { assistantController } from '../../services/voice/assistant-controller';
-import { localLlmService, type AiLanguageMode, type NinjaVoiceIntent } from '../../services/ai/local-llm-service';
+import { localLlmService, type AiLanguageMode } from '../../services/ai/local-llm-service';
 import {
   approvePendingToolCall,
   runNeuroAiCommand,
@@ -70,7 +68,6 @@ export function NinjaAssistantOverlay() {
   const [pendingApprovals, setPendingApprovals] = useState<PendingApprovalItem[]>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [threads, setThreads] = useState<AiConversationThread[]>([]);
-  const [draftInput, setDraftInput] = useState('');
   const [isPausingMidSpeech, setIsPausingMidSpeech] = useState(false);
 
   const [pulseAnim] = useState(() => new Animated.Value(1));
@@ -78,14 +75,6 @@ export function NinjaAssistantOverlay() {
   const bargedInRef = useRef(false);
   const stopBargeInRef = useRef<(() => void) | null>(null);
   const ttsQueueRef = useRef<Promise<void>>(Promise.resolve());
-  const chatScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
-
-  useEffect(() => {
-    const t = setTimeout(() => {
-      chatScrollRef.current?.scrollToEnd({ animated: true });
-    }, 40);
-    return () => clearTimeout(t);
-  }, [turns.length, transcript, stage, reply]);
 
   const stopBargeIn = useCallback(() => {
     stopBargeInRef.current?.();
@@ -375,13 +364,6 @@ export function NinjaAssistantOverlay() {
     void startAssistantSession(wasSpeaking ? 'Interrupt' : 'Ask Again', true);
   }, [stage, startAssistantSession, stopBargeIn]);
 
-  const handleSendTyped = useCallback(async () => {
-    const trimmed = draftInput.trim();
-    if (!trimmed) return;
-    setDraftInput('');
-    await runDirectCommand(trimmed);
-  }, [draftInput, runDirectCommand]);
-
   const mascotStatusText =
     stage === 'listening'
       ? isPausingMidSpeech
@@ -393,13 +375,20 @@ export function NinjaAssistantOverlay() {
           ? 'Speaking… tap Ninja to interrupt'
           : 'Tap Ninja to speak';
 
+  const latestUserText =
+    stage === 'listening' || (stage === 'greeting' && transcript.trim().length > 0)
+      ? transcript.trim() || 'Listening…'
+      : [...turns].reverse().find((t) => t.role === 'user')?.text || '';
+
+  const latestAiText =
+    stage === 'thinking'
+      ? ''
+      : [...turns].reverse().find((t) => t.role === 'assistant')?.text || reply || '';
+
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={closeAssistant}>
       <SafeAreaView style={styles.backdrop}>
-        <KeyboardAvoidingView
-          style={styles.container}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
+        <View style={styles.container}>
           {/* Minimal Floating Header: History · New Chat · Close */}
           <View style={styles.minimalHeader}>
             <TouchableOpacity onPress={() => void handleOpenHistory()} style={styles.iconBtn}>
@@ -428,8 +417,8 @@ export function NinjaAssistantOverlay() {
             </View>
           </View>
 
-          {/* Transparent Mascot Hero (No Circle / No Card) */}
-          <View style={styles.mascotHero}>
+          {/* Center-Stage Transparent Mascot */}
+          <View style={styles.stageCenter}>
             <NinjaMascotStage
               mode={
                 (stage === 'done'
@@ -440,131 +429,114 @@ export function NinjaAssistantOverlay() {
                     ? 'walk'
                     : stage) as NinjaStageMode
               }
-              size={136}
+              size={168}
               transparent
               onPress={() => void handleMascotPress()}
             />
             <Text style={styles.mascotStatus}>{mascotStatusText}</Text>
-          </View>
 
-          {/* WhatsApp-Style Chat Stream */}
-          <ScrollView
-            ref={chatScrollRef}
-            style={styles.chatScroll}
-            contentContainerStyle={styles.chatContent}
-            showsVerticalScrollIndicator={false}
-            onContentSizeChange={() => chatScrollRef.current?.scrollToEnd({ animated: true })}
-          >
-            {turns.length === 0 && stage !== 'listening' && stage !== 'thinking' && (
-              <View style={styles.waRowLeft}>
-                <View style={styles.waBubbleAi}>
-                  <Text style={styles.waText}>{reply || 'Hi! Tap me and speak anytime.'}</Text>
-                </View>
-              </View>
-            )}
-
-            {turns.slice(-20).map((t, idx, arr) => {
-              const isUser = t.role === 'user';
-              const isLatestAssistant = !isUser && idx === arr.length - 1;
-              return (
-                <View key={t.id} style={isUser ? styles.waRowRight : styles.waRowLeft}>
-                  <View style={isUser ? styles.waBubbleUser : styles.waBubbleAi}>
-                    <Text style={styles.waText}>{t.text}</Text>
-                    {isLatestAssistant && toolResult?.pendingConfirm ? (
-                      <View style={styles.actionBar}>
-                        <TouchableOpacity
-                          style={styles.confirmDangerBtn}
-                          onPress={() => {
-                            void confirmPendingVoiceAction().then((res) => {
-                              setToolResult(res);
-                              setReply(res.spokenReply);
-                            });
-                          }}
-                        >
-                          <Text style={styles.confirmDangerText}>Confirm</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                          style={styles.cancelActionBtn}
-                          onPress={() => {
-                            const res = cancelPendingVoiceAction();
-                            setToolResult(res);
-                            setReply(res.spokenReply);
-                          }}
-                        >
-                          <Text style={styles.cancelActionText}>Cancel</Text>
-                        </TouchableOpacity>
-                      </View>
-                    ) : null}
-                    {isLatestAssistant &&
-                      pendingApprovals.map((apr) => (
-                        <View key={apr.id} style={styles.actionBar}>
-                          <TouchableOpacity
-                            style={styles.confirmDangerBtn}
-                            onPress={() => {
-                              void approvePendingToolCall(apr.intent).then((res) => {
-                                setPendingApprovals((prev) => prev.filter((p) => p.id !== apr.id));
-                                setToolResult(res);
-                                setReply(res.spokenReply);
-                              });
-                            }}
-                          >
-                            <Text style={styles.confirmDangerText}>Confirm</Text>
-                          </TouchableOpacity>
-                          <TouchableOpacity
-                            style={styles.cancelActionBtn}
-                            onPress={() => {
-                              setPendingApprovals((prev) => prev.filter((p) => p.id !== apr.id));
-                              setReply('Cancelled.');
-                            }}
-                          >
-                            <Text style={styles.cancelActionText}>Cancel</Text>
-                          </TouchableOpacity>
-                        </View>
-                      ))}
-                    {isLatestAssistant && toolResult?.undoAvailable ? (
-                      <View style={styles.actionBar}>
-                        <TouchableOpacity
-                          style={styles.undoBtn}
-                          onPress={() => {
-                            void undoLastVoiceAction().then((res) => {
-                              setToolResult(res);
-                              setReply(res.spokenReply);
-                            });
-                          }}
-                        >
-                          <Ionicons name="arrow-undo" size={13} color="#FBBF24" />
-                          <Text style={styles.undoText}>Undo</Text>
-                        </TouchableOpacity>
-                      </View>
-                    ) : null}
-                  </View>
-                </View>
-              );
-            })}
-
-            {(stage === 'listening' || (stage === 'greeting' && transcript.trim().length > 0)) && (
-              <View style={styles.waRowRight}>
-                <View style={[styles.waBubbleUser, styles.waBubbleLive]}>
-                  <Text style={styles.waText}>
-                    {transcript.trim() ? transcript : 'Listening…'}
+            {/* Direct Face-to-Face Dialogue: Last 2 Turns Only (1 User + 1 Ninja) */}
+            <View style={styles.dialogueContainer}>
+              {latestUserText ? (
+                <View style={styles.dialogueUserBox}>
+                  <Text style={styles.dialogueTagUser}>YOU</Text>
+                  <Text style={styles.dialogueText} numberOfLines={3}>
+                    {latestUserText}
                   </Text>
                 </View>
-              </View>
-            )}
+              ) : null}
 
-            {stage === 'thinking' && (
-              <View style={styles.waRowLeft}>
-                <View style={[styles.waBubbleAi, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
+              {stage === 'thinking' ? (
+                <View style={[styles.dialogueAiBox, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
                   <ActivityIndicator size="small" color="#00E699" />
-                  <Text style={styles.waTextMuted}>Thinking…</Text>
+                  <Text style={styles.dialogueTextMuted}>Thinking…</Text>
                 </View>
-              </View>
-            )}
+              ) : latestAiText ? (
+                <View style={styles.dialogueAiBox}>
+                  <Text style={styles.dialogueTagAi}>NEURONINJA</Text>
+                  <Text style={styles.dialogueText} numberOfLines={6}>
+                    {latestAiText}
+                  </Text>
 
-            {toolResult?.items && toolResult.items.length > 0 ? (
-              <View style={styles.waRowLeft}>
-                <View style={styles.waItemsBubble}>
-                  {toolResult.items.slice(0, 6).map((item) => (
+                  {toolResult?.pendingConfirm ? (
+                    <View style={styles.actionBar}>
+                      <TouchableOpacity
+                        style={styles.confirmDangerBtn}
+                        onPress={() => {
+                          void confirmPendingVoiceAction().then((res) => {
+                            setToolResult(res);
+                            setReply(res.spokenReply);
+                          });
+                        }}
+                      >
+                        <Text style={styles.confirmDangerText}>Confirm</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={styles.cancelActionBtn}
+                        onPress={() => {
+                          const res = cancelPendingVoiceAction();
+                          setToolResult(res);
+                          setReply(res.spokenReply);
+                        }}
+                      >
+                        <Text style={styles.cancelActionText}>Cancel</Text>
+                      </TouchableOpacity>
+                    </View>
+                  ) : null}
+
+                  {pendingApprovals.map((apr) => (
+                    <View key={apr.id} style={styles.actionBar}>
+                      <TouchableOpacity
+                        style={styles.confirmDangerBtn}
+                        onPress={() => {
+                          void approvePendingToolCall(apr.intent).then((res) => {
+                            setPendingApprovals((prev) => prev.filter((p) => p.id !== apr.id));
+                            setToolResult(res);
+                            setReply(res.spokenReply);
+                          });
+                        }}
+                      >
+                        <Text style={styles.confirmDangerText}>Confirm</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={styles.cancelActionBtn}
+                        onPress={() => {
+                          setPendingApprovals((prev) => prev.filter((p) => p.id !== apr.id));
+                          setReply('Cancelled.');
+                        }}
+                      >
+                        <Text style={styles.cancelActionText}>Cancel</Text>
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+
+                  {toolResult?.undoAvailable ? (
+                    <View style={styles.actionBar}>
+                      <TouchableOpacity
+                        style={styles.undoBtn}
+                        onPress={() => {
+                          void undoLastVoiceAction().then((res) => {
+                            setToolResult(res);
+                            setReply(res.spokenReply);
+                          });
+                        }}
+                      >
+                        <Ionicons name="arrow-undo" size={13} color="#FBBF24" />
+                        <Text style={styles.undoText}>Undo</Text>
+                      </TouchableOpacity>
+                    </View>
+                  ) : null}
+                </View>
+              ) : (
+                <View style={styles.dialogueAiBox}>
+                  <Text style={styles.dialogueTagAi}>NEURONINJA</Text>
+                  <Text style={styles.dialogueText}>Hi! Tap me and speak anytime.</Text>
+                </View>
+              )}
+
+              {toolResult?.items && toolResult.items.length > 0 ? (
+                <ScrollView style={styles.itemsBox} nestedScrollEnabled>
+                  {toolResult.items.slice(0, 5).map((item) => (
                     <View key={`${item.kind}_${item.id}`} style={styles.resultRow}>
                       <View style={{ flex: 1 }}>
                         <Text style={styles.resultTitle} numberOfLines={1}>
@@ -583,49 +555,23 @@ export function NinjaAssistantOverlay() {
                       ) : null}
                     </View>
                   ))}
-                </View>
-              </View>
-            ) : null}
-          </ScrollView>
-
-          {/* Compact WhatsApp-Style Input Pill */}
-          <View style={styles.inputBar}>
-            <TextInput
-              style={styles.textInput}
-              value={draftInput}
-              onChangeText={setDraftInput}
-              placeholder="Message or tap Ninja above…"
-              placeholderTextColor="#64748B"
-              returnKeyType="send"
-              onSubmitEditing={() => void handleSendTyped()}
-            />
-            {draftInput.trim().length > 0 ? (
-              <TouchableOpacity style={styles.sendCircle} onPress={() => void handleSendTyped()}>
-                <Ionicons name="send" size={16} color="#070A11" />
-              </TouchableOpacity>
-            ) : (
-              <TouchableOpacity style={styles.sendCircle} onPress={() => void handleMascotPress()}>
-                <Ionicons
-                  name={stage === 'listening' ? 'checkmark' : 'mic'}
-                  size={18}
-                  color="#070A11"
-                />
-              </TouchableOpacity>
-            )}
+                </ScrollView>
+              ) : null}
+            </View>
           </View>
-        </KeyboardAvoidingView>
+        </View>
 
-        {/* Minimal History Sheet */}
+        {/* Full History Sheet */}
         <Modal visible={historyOpen} transparent animationType="slide" onRequestClose={() => setHistoryOpen(false)}>
           <View style={styles.historyBackdrop}>
             <View style={styles.historySheet}>
               <View style={styles.historyHeader}>
-                <Text style={styles.historyTitle}>Chat History</Text>
+                <Text style={styles.historyTitle}>Conversation History</Text>
                 <TouchableOpacity onPress={() => setHistoryOpen(false)}>
                   <Ionicons name="close" size={20} color="#CBD5E1" />
                 </TouchableOpacity>
               </View>
-              <ScrollView style={{ maxHeight: 340 }}>
+              <ScrollView style={{ maxHeight: 360 }}>
                 {threads.map((th) => {
                   const active = th.id === activeConvId;
                   const lastMsg = th.messages[th.messages.length - 1]?.text || 'Empty chat';
@@ -641,9 +587,9 @@ export function NinjaAssistantOverlay() {
                       }}
                     >
                       <Text style={styles.historyRowTitle} numberOfLines={1}>
-                        {th.title || 'Voice Chat'}
+                        {th.title || 'Voice Chat'} ({th.messages.length})
                       </Text>
-                      <Text style={styles.historyRowSub} numberOfLines={1}>
+                      <Text style={styles.historyRowSub} numberOfLines={2}>
                         {lastMsg}
                       </Text>
                     </TouchableOpacity>
@@ -661,12 +607,12 @@ export function NinjaAssistantOverlay() {
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(5, 10, 20, 0.94)',
+    backgroundColor: 'rgba(5, 10, 20, 0.92)',
   },
   container: {
     flex: 1,
-    paddingHorizontal: 14,
-    paddingBottom: 12,
+    paddingHorizontal: 18,
+    paddingBottom: 16,
   },
   minimalHeader: {
     flexDirection: 'row',
@@ -678,96 +624,72 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: 'rgba(255,255,255,0.07)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  mascotHero: {
+  stageCenter: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 4,
+    paddingBottom: 24,
   },
   mascotStatus: {
     color: '#94A3B8',
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: '600',
-    marginTop: 4,
-  },
-  chatScroll: {
-    flex: 1,
     marginTop: 8,
+    marginBottom: 22,
   },
-  chatContent: {
-    paddingVertical: 8,
-    gap: 8,
+  dialogueContainer: {
+    width: '100%',
+    gap: 12,
   },
-  waRowRight: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-  },
-  waRowLeft: {
-    flexDirection: 'row',
-    justifyContent: 'flex-start',
-  },
-  waBubbleUser: {
-    maxWidth: '82%',
-    backgroundColor: '#065F46',
+  dialogueUserBox: {
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
     borderRadius: 16,
-    borderBottomRightRadius: 4,
-    paddingHorizontal: 13,
-    paddingVertical: 9,
+    paddingHorizontal: 15,
+    paddingVertical: 11,
   },
-  waBubbleLive: {
-    backgroundColor: '#047857',
-  },
-  waBubbleAi: {
-    maxWidth: '84%',
-    backgroundColor: '#162238',
+  dialogueAiBox: {
+    backgroundColor: 'rgba(0, 230, 153, 0.08)',
+    borderLeftWidth: 3,
+    borderLeftColor: '#00E699',
     borderRadius: 16,
-    borderBottomLeftRadius: 4,
-    paddingHorizontal: 13,
-    paddingVertical: 9,
+    paddingHorizontal: 15,
+    paddingVertical: 12,
   },
-  waItemsBubble: {
-    maxWidth: '88%',
-    width: '88%',
-    backgroundColor: '#111B2E',
+  dialogueTagUser: {
+    color: '#94A3B8',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+    marginBottom: 3,
+  },
+  dialogueTagAi: {
+    color: '#00E699',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+    marginBottom: 4,
+  },
+  dialogueText: {
+    color: '#F8FAFC',
+    fontSize: 15.5,
+    lineHeight: 22,
+    fontWeight: '500',
+  },
+  dialogueTextMuted: {
+    color: '#CBD5E1',
+    fontSize: 14.5,
+  },
+  itemsBox: {
+    maxHeight: 150,
+    backgroundColor: 'rgba(15, 24, 41, 0.85)',
     borderRadius: 14,
     padding: 10,
   },
-  waText: {
-    color: '#F8FAFC',
-    fontSize: 14.5,
-    lineHeight: 20,
-  },
-  waTextMuted: {
-    color: '#CBD5E1',
-    fontSize: 13.5,
-  },
-  inputBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingTop: 8,
-  },
-  textInput: {
-    flex: 1,
-    backgroundColor: '#111B2E',
-    color: '#F8FAFC',
-    borderRadius: 24,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    fontSize: 14.5,
-  },
-  sendCircle: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: '#00E699',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  actionBar: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  actionBar: { flexDirection: 'row', gap: 8, marginTop: 10 },
   confirmDangerBtn: {
     backgroundColor: '#EF4444',
     borderRadius: 8,

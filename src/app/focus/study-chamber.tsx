@@ -1,6 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Modal,
+  RefreshControl,
   ScrollView,
   Share,
   StyleSheet,
@@ -12,38 +14,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
+import {
+  fetchStudyChamber,
+  leaveStudyRoom,
+  sendChamberCheer,
+  type StudyChamberMember,
+} from '../../services/focus/study-rooms-api';
 
-interface ChamberMember {
-  id: string;
-  name: string;
-  initials: string;
-  color: string;
-  focusMinutes: number;
-  isFocusing: boolean;
-  isSelf?: boolean;
-  verified?: boolean;
-}
-
-const STORAGE_ROOM_MINUTES_KEY = '@study_room_user_minutes_v1';
-
-const INITIAL_MEMBERS: ChamberMember[] = [
-  { id: 'u_noones', name: 'No-ones', initials: 'N', color: '#FDE047', focusMinutes: 920, isFocusing: true },
-  { id: 'u_zenith', name: 'Zenith', initials: 'Z', color: '#E2E8F0', focusMinutes: 482, isFocusing: true },
-  { id: 'u_sowmya', name: 'Sowmya', initials: 'S', color: '#FEF08A', focusMinutes: 325, isFocusing: true },
-  { id: 'u_ami', name: 'ami', initials: 'A', color: '#93C5FD', focusMinutes: 312, isFocusing: true },
-  { id: 'u_smit', name: 'Smit', initials: 'S', color: '#FDE68A', focusMinutes: 267, isFocusing: true, verified: true },
-  { id: 'u_twinkle', name: 'Twinkle', initials: 'T', color: '#F8FAFC', focusMinutes: 259, isFocusing: true },
-  { id: 'u_gairi', name: 'gairi', initials: 'G', color: '#FACC15', focusMinutes: 191, isFocusing: true },
-  { id: 'u_ixce', name: 'ixce', initials: 'I', color: '#EC4899', focusMinutes: 172, isFocusing: true },
-  { id: 'u_self', name: 'You', initials: 'Y', color: '#93C5FD', focusMinutes: 0, isFocusing: false, isSelf: true },
-  { id: 'u_gowtham', name: 'Gowtham', initials: 'G', color: '#64748B', focusMinutes: 0, isFocusing: false },
-  { id: 'u_aman', name: 'Aman', initials: 'A', color: '#94A3B8', focusMinutes: 0, isFocusing: false },
-  { id: 'u_tanu', name: 'Tanu', initials: 'T', color: '#64748B', focusMinutes: 0, isFocusing: false, verified: true },
-  { id: 'u_thisa', name: 'thisa', initials: 'T', color: '#475569', focusMinutes: 0, isFocusing: false },
-  { id: 'u_ziya', name: 'ziya', initials: 'Z', color: '#475569', focusMinutes: 0, isFocusing: false },
-];
+type ChamberMember = StudyChamberMember & { verified?: boolean };
 
 function formatMins(mins: number): string {
   if (mins <= 0) return '0m';
@@ -73,24 +52,49 @@ export default function StudyChamberScreen() {
 
   const [activeTab, setActiveTab] = useState<'leaderboard' | 'live'>('live');
   const [inviteOpen, setInviteOpen] = useState(autoInvite === '1');
-  const [selfMinutes, setSelfMinutes] = useState(0);
+  const [members, setMembers] = useState<ChamberMember[]>([]);
+  const [liveMemberCount, setLiveMemberCount] = useState(Number(membersCount) || 1);
+  const [liveInviteCode, setLiveInviteCode] = useState(inviteCode);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
-  useEffect(() => {
-    void AsyncStorage.getItem(`${STORAGE_ROOM_MINUTES_KEY}:${roomId}`).then((raw) => {
-      if (raw) {
-        const val = Number(raw);
-        if (!Number.isNaN(val)) setSelfMinutes(val);
-      }
-    });
+  const loadChamber = useCallback(async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true);
+    const res = await fetchStudyChamber(roomId);
+    if (res.ok && res.data) {
+      setMembers(res.data.members);
+      setLiveMemberCount(res.data.room.membersCount);
+      if (res.data.room.inviteCode) setLiveInviteCode(res.data.room.inviteCode);
+    }
+    setLoading(false);
+    setRefreshing(false);
   }, [roomId]);
 
-  const members = useMemo(() => {
-    const isPrivateSingle = Number(membersCount) <= 1 && privacy === 'Private';
-    const base = isPrivateSingle
-      ? INITIAL_MEMBERS.filter((m) => m.isSelf)
-      : INITIAL_MEMBERS;
-    return base.map((m) => (m.isSelf ? { ...m, focusMinutes: selfMinutes } : m));
-  }, [membersCount, privacy, selfMinutes]);
+  useEffect(() => {
+    let active = true;
+    const syncOnce = () => {
+      void fetchStudyChamber(roomId).then((res) => {
+        if (!active) return;
+        if (res.ok && res.data) {
+          setMembers(res.data.members);
+          setLiveMemberCount(res.data.room.membersCount);
+          if (res.data.room.inviteCode) setLiveInviteCode(res.data.room.inviteCode);
+        }
+        setLoading(false);
+      });
+    };
+    syncOnce();
+    const id = setInterval(syncOnce, 15000);
+    return () => {
+      active = false;
+      clearInterval(id);
+    };
+  }, [roomId]);
+
+  const selfMinutes = useMemo(
+    () => members.find((m) => m.isSelf)?.focusMinutes ?? 0,
+    [members]
+  );
 
   const sortedLeaderboard = useMemo(
     () => [...members].sort((a, b) => b.focusMinutes - a.focusMinutes),
@@ -105,16 +109,17 @@ export default function StudyChamberScreen() {
   const handleShareInvite = async () => {
     try {
       await Share.share({
-        message: `Let's focus together! Join "${title}" on NeuroNinja with code ${inviteCode} and crush our goals without distractions.`,
+        message: `Let's focus together! Join "${title}" on NeuroNinja with code ${liveInviteCode} and crush our goals without distractions.`,
       });
     } catch {}
   };
 
-  const handleCheer = (memberName: string) => {
+  const handleCheer = (member: ChamberMember) => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void sendChamberCheer(roomId, member.id);
     showToast({
       title: 'Focus Cheer Sent!',
-      message: `Sent a Shinobi spark to ${memberName}.`,
+      message: `Sent a Shinobi spark to ${member.name}.`,
       type: 'success',
       icon: 'fire',
     });
@@ -132,7 +137,7 @@ export default function StudyChamberScreen() {
     });
   };
 
-  const displayMemberCount = Math.max(members.length, Number(membersCount) || 1);
+  const displayMemberCount = Math.max(members.length, liveMemberCount);
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -160,14 +165,7 @@ export default function StudyChamberScreen() {
         <TouchableOpacity
           style={styles.backBtn}
           onPress={() => {
-            void AsyncStorage.getItem('@study_rooms_custom_v1').then(async (raw) => {
-              if (!raw) {
-                router.back();
-                return;
-              }
-              const list = JSON.parse(raw);
-              const next = Array.isArray(list) ? list.filter((g: any) => g.id !== roomId) : [];
-              await AsyncStorage.setItem('@study_rooms_custom_v1', JSON.stringify(next));
+            void leaveStudyRoom(roomId).then(() => {
               showToast({
                 title: 'Left Focus Group',
                 message: `Removed ${title} from Your Groups.`,
@@ -204,7 +202,17 @@ export default function StudyChamberScreen() {
       </View>
 
       {activeTab === 'leaderboard' ? (
-        <ScrollView contentContainerStyle={styles.scrollBody} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={styles.scrollBody}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => void loadChamber(true)}
+              tintColor="#00E699"
+            />
+          }
+        >
           <View style={styles.leagueBanner}>
             <View>
               <Text style={styles.leagueWeek}>This Week</Text>
@@ -243,6 +251,11 @@ export default function StudyChamberScreen() {
         <ScrollView contentContainerStyle={styles.scrollBody} showsVerticalScrollIndicator={false}>
           {/* Live Focusing 3-Column Grid */}
           <View style={styles.gridWrap}>
+            {loading ? (
+              <View style={{ paddingVertical: 16, width: '100%', alignItems: 'center' }}>
+                <ActivityIndicator color="#00E699" />
+              </View>
+            ) : null}
             <TouchableOpacity style={styles.gridCell} onPress={() => setInviteOpen(true)}>
               <View style={styles.inviteCircleDashed}>
                 <Ionicons name="person-add-outline" size={22} color="#94A3B8" />
@@ -254,7 +267,7 @@ export default function StudyChamberScreen() {
               <TouchableOpacity
                 key={m.id}
                 style={styles.gridCell}
-                onPress={() => handleCheer(m.name)}
+                onPress={() => handleCheer(m)}
               >
                 <View style={[styles.gridAvatar, { backgroundColor: m.color }]}>
                   <Text style={styles.gridInitials}>{m.initials}</Text>
@@ -316,7 +329,7 @@ export default function StudyChamberScreen() {
               Invite your friends to{'\n'}
               {title} and focus together
             </Text>
-            <Text style={styles.inviteCodeText}>Room Code: {inviteCode}</Text>
+            <Text style={styles.inviteCodeText}>Room Code: {liveInviteCode}</Text>
 
             <TouchableOpacity style={styles.invitePrimaryBtn} onPress={() => void handleShareInvite()}>
               <Ionicons name="logo-whatsapp" size={20} color="#22C55E" />
@@ -335,7 +348,7 @@ export default function StudyChamberScreen() {
                     if (act.label === 'Copy code') {
                       showToast({
                         title: 'Code Copied',
-                        message: `Share invite code ${inviteCode} with friends.`,
+                        message: `Share invite code ${liveInviteCode} with friends.`,
                         type: 'info',
                         icon: 'content-copy',
                       });

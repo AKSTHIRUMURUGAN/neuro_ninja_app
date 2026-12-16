@@ -176,20 +176,6 @@ export function FocusAudioPlayer({ isTimerRunning = false }: Props) {
         </View>
 
         <View style={styles.controlsRow}>
-          {/* Audio Vault Button */}
-          <TouchableOpacity
-            style={styles.vaultTriggerBtn}
-            onPress={() => {
-              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              setShowVaultModal(true);
-            }}
-          >
-            <MaterialCommunityIcons name="safe" size={14} color="#00E699" />
-            <Text style={styles.vaultTriggerText}>
-              Vault ({unlockedCount}/{totalCount})
-            </Text>
-          </TouchableOpacity>
-
           {/* Volume Cycler */}
           <TouchableOpacity style={styles.volumeBtn} onPress={() => void handleCycleVolume()}>
             <MaterialCommunityIcons
@@ -249,7 +235,7 @@ export function FocusAudioPlayer({ isTimerRunning = false }: Props) {
           }}
         >
           <MaterialCommunityIcons name="lock-open-variant-outline" size={12} color="#F59E0B" />
-          <Text style={styles.morePillText}>+ Vault</Text>
+          <Text style={styles.morePillText}>+ Vault ({unlockedCount}/{totalCount})</Text>
         </TouchableOpacity>
       </ScrollView>
 

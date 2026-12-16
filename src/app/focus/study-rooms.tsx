@@ -1,6 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Modal,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,23 +14,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { socialService } from '../../services/social/social-service';
+import { useNinjaAlert } from '../../context/ninja-alert-context';
+import {
+  createStudyRoom,
+  fetchStudyRooms,
+  joinStudyRoomByCode,
+  joinStudyRoomById,
+  type StudyRoomSummary,
+} from '../../services/focus/study-rooms-api';
 
-export interface FocusGroupItem {
-  id: string;
-  title: string;
-  category: string;
-  privacy: 'Public' | 'Private';
-  membersCount: number;
-  liveCount: number;
-  iconName: string;
-  iconColor: string;
-  joined?: boolean;
-  inviteCode?: string;
-}
-
-const STORAGE_GROUPS_KEY = '@study_rooms_custom_v1';
+export type FocusGroupItem = StudyRoomSummary;
 
 const GROUP_CATEGORIES = [
   'IIT JEE',
@@ -46,76 +41,19 @@ const GROUP_CATEGORIES = [
   'Others',
 ];
 
-const SUGGESTED_GROUPS: FocusGroupItem[] = [
-  {
-    id: 'grp_townhall',
-    title: 'NeuroNinja Townhall',
-    category: 'Self Study',
-    privacy: 'Public',
-    membersCount: 23400,
-    liveCount: 48,
-    iconName: 'shuriken',
-    iconColor: '#00E699',
-  },
-  {
-    id: 'grp_neet',
-    title: 'NEET Aspirants',
-    category: 'NEET',
-    privacy: 'Public',
-    membersCount: 8600,
-    liveCount: 31,
-    iconName: 'stethoscope',
-    iconColor: '#38BDF8',
-  },
-  {
-    id: 'grp_jee',
-    title: 'IIT JEE Aspirants',
-    category: 'IIT JEE',
-    privacy: 'Public',
-    membersCount: 7700,
-    liveCount: 27,
-    iconName: 'atom',
-    iconColor: '#A78BFA',
-  },
-  {
-    id: 'grp_coding',
-    title: 'Coding & Builders Dojo',
-    category: 'Coding & Tech',
-    privacy: 'Public',
-    membersCount: 6200,
-    liveCount: 19,
-    iconName: 'code-tags',
-    iconColor: '#F59E0B',
-  },
-  {
-    id: 'grp_self_study',
-    title: 'Self Study',
-    category: 'Self Study',
-    privacy: 'Public',
-    membersCount: 7600,
-    liveCount: 22,
-    iconName: 'book-open-variant',
-    iconColor: '#10B981',
-  },
-  {
-    id: 'grp_ca',
-    title: 'CA Foundation & Finals',
-    category: 'CA',
-    privacy: 'Public',
-    membersCount: 2900,
-    liveCount: 11,
-    iconName: 'calculator-variant',
-    iconColor: '#EC4899',
-  },
-];
-
 export default function StudyRoomsScreen() {
   const router = useRouter();
+  const { showToast } = useNinjaAlert();
   const [myGroups, setMyGroups] = useState<FocusGroupItem[]>([]);
-  const [suggested, setSuggested] = useState<FocusGroupItem[]>(SUGGESTED_GROUPS);
+  const [suggested, setSuggested] = useState<FocusGroupItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
   const [exploreOpen, setExploreOpen] = useState(false);
   const [exploreQuery, setExploreQuery] = useState('');
   const [exploreFilter, setExploreFilter] = useState('All');
+  const [joinCodeInput, setJoinCodeInput] = useState('');
+  const [joiningByCode, setJoiningByCode] = useState(false);
 
   // 3-Step Create Group Wizard
   const [createOpen, setCreateOpen] = useState(false);
@@ -124,37 +62,36 @@ export default function StudyRoomsScreen() {
   const [groupCategory, setGroupCategory] = useState('');
   const [groupPrivacy, setGroupPrivacy] = useState<'Public' | 'Private' | null>(null);
 
+  const loadRooms = useCallback(async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true);
+    const res = await fetchStudyRooms();
+    if (res.ok && res.data) {
+      setMyGroups(res.data.myRooms);
+      setSuggested(res.data.discoverRooms);
+      setApiError(null);
+    } else {
+      setApiError(res.error || 'Could not load online study rooms');
+    }
+    setLoading(false);
+    setRefreshing(false);
+  }, []);
+
   useEffect(() => {
-    void (async () => {
-      try {
-        const [rawLocal, remoteRes] = await Promise.all([
-          AsyncStorage.getItem(STORAGE_GROUPS_KEY),
-          socialService.getRooms(),
-        ]);
-        if (rawLocal) {
-          const parsed: FocusGroupItem[] = JSON.parse(rawLocal);
-          if (Array.isArray(parsed)) setMyGroups(parsed);
-        }
-        if (remoteRes.ok && remoteRes.data?.rooms?.length) {
-          const remoteMapped: FocusGroupItem[] = remoteRes.data.rooms.map((r) => ({
-            id: r.roomId,
-            title: r.title,
-            category: 'Coding & Tech',
-            privacy: 'Public',
-            membersCount: Math.max(1, r.participantIds?.length ?? 1),
-            liveCount: Math.max(1, r.participantIds?.length ?? 1),
-            iconName: 'account-group',
-            iconColor: '#00E699',
-          }));
-          setSuggested((prev) => {
-            const existingIds = new Set(prev.map((x) => x.id));
-            return [...remoteMapped.filter((r) => !existingIds.has(r.id)), ...prev];
-          });
-        }
-      } catch (e) {
-        console.warn('[StudyRooms] load error:', e);
+    let active = true;
+    void fetchStudyRooms().then((res) => {
+      if (!active) return;
+      if (res.ok && res.data) {
+        setMyGroups(res.data.myRooms);
+        setSuggested(res.data.discoverRooms);
+        setApiError(null);
+      } else {
+        setApiError(res.error || 'Could not load online study rooms');
       }
-    })();
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const openChamber = (group: FocusGroupItem, autoInvite = false) => {
@@ -168,7 +105,7 @@ export default function StudyRoomsScreen() {
         privacy: group.privacy,
         membersCount: String(group.membersCount),
         liveCount: String(group.liveCount),
-        inviteCode: group.inviteCode || group.id.slice(-6).toUpperCase(),
+        inviteCode: group.inviteCode || '',
         autoInvite: autoInvite ? '1' : '0',
       },
     });
@@ -176,51 +113,59 @@ export default function StudyRoomsScreen() {
 
   const handleJoinSuggested = async (group: FocusGroupItem) => {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    const already = myGroups.some((g) => g.id === group.id);
-    if (!already) {
-      const joinedItem: FocusGroupItem = { ...group, joined: true };
-      const updated = [joinedItem, ...myGroups];
-      setMyGroups(updated);
-      await AsyncStorage.setItem(STORAGE_GROUPS_KEY, JSON.stringify(updated));
+    if (!group.joined) {
+      const res = await joinStudyRoomById(group.id);
+      if (!res.ok) {
+        showToast({ title: 'Could not join', message: res.error || 'Try again', type: 'warning' });
+        return;
+      }
+      await loadRooms(true);
     }
     setExploreOpen(false);
-    openChamber(group);
+    openChamber({ ...group, joined: true });
+  };
+
+  const handleJoinByCode = async () => {
+    const code = joinCodeInput.trim().toUpperCase();
+    if (!code || joiningByCode) return;
+    setJoiningByCode(true);
+    const res = await joinStudyRoomByCode(code);
+    setJoiningByCode(false);
+    if (!res.ok || !res.data?.room) {
+      showToast({
+        title: 'Invalid Invite Code',
+        message: res.error || 'No study group matches that code.',
+        type: 'warning',
+      });
+      return;
+    }
+    setJoinCodeInput('');
+    await loadRooms(true);
+    openChamber(res.data.room);
   };
 
   const handleCreateGroup = async () => {
     if (!groupName.trim() || !groupCategory || !groupPrivacy) return;
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    const id = `grp_${Date.now()}`;
-    let inviteCode = id.slice(-6).toUpperCase();
-    try {
-      const res = await socialService.createRoom({
-        title: groupName.trim(),
-        template: 'pomodoro_25_5',
-        mode: 'cooperative',
-        timing: 'live',
-        durationMinutes: 50,
-      });
-      if (res.ok && res.data?.inviteCode) {
-        inviteCode = res.data.inviteCode;
-      }
-    } catch {}
-
-    const created: FocusGroupItem = {
-      id,
+    const res = await createStudyRoom({
       title: groupName.trim(),
       category: groupCategory,
       privacy: groupPrivacy,
-      membersCount: 1,
-      liveCount: 1,
-      iconName: 'chair-school',
-      iconColor: '#F59E0B',
-      joined: true,
-      inviteCode,
-    };
-    const updated = [created, ...myGroups];
-    setMyGroups(updated);
-    await AsyncStorage.setItem(STORAGE_GROUPS_KEY, JSON.stringify(updated));
+      iconName: groupPrivacy === 'Private' ? 'lock' : 'chair-school',
+      iconColor: groupPrivacy === 'Private' ? '#F59E0B' : '#00E699',
+    });
 
+    if (!res.ok || !res.data?.room) {
+      showToast({
+        title: 'Create Group Failed',
+        message: res.error || 'Sign in via Cloud Sync to create online study rooms.',
+        type: 'warning',
+      });
+      return;
+    }
+
+    const created = res.data.room;
+    setMyGroups((prev) => [created, ...prev]);
     setCreateOpen(false);
     setCreateStep(1);
     setGroupName('');
@@ -266,7 +211,66 @@ export default function StudyRoomsScreen() {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void loadRooms(true)}
+            tintColor="#00E699"
+          />
+        }
+      >
+        {loading ? (
+          <View style={{ paddingVertical: 20, alignItems: 'center' }}>
+            <ActivityIndicator color="#00E699" />
+          </View>
+        ) : null}
+
+        {apiError ? (
+          <View style={{ backgroundColor: 'rgba(245,158,11,0.12)', borderRadius: 12, padding: 12, marginBottom: 12 }}>
+            <Text style={{ color: '#FBBF24', fontSize: 12.5, fontWeight: '700' }}>{apiError}</Text>
+          </View>
+        ) : null}
+
+        {/* Join by Invite Code */}
+        <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
+          <TextInput
+            style={{
+              flex: 1,
+              backgroundColor: '#0F1829',
+              color: '#F8FAFC',
+              borderRadius: 12,
+              paddingHorizontal: 14,
+              paddingVertical: 10,
+              fontSize: 13.5,
+              borderWidth: 1,
+              borderColor: '#1E293B',
+            }}
+            placeholder="Enter invite code (e.g. NJ3A9F1B)"
+            placeholderTextColor="#64748B"
+            autoCapitalize="characters"
+            value={joinCodeInput}
+            onChangeText={setJoinCodeInput}
+          />
+          <TouchableOpacity
+            style={{
+              backgroundColor: '#00E699',
+              borderRadius: 12,
+              paddingHorizontal: 16,
+              justifyContent: 'center',
+              opacity: joinCodeInput.trim() ? 1 : 0.5,
+            }}
+            disabled={!joinCodeInput.trim() || joiningByCode}
+            onPress={() => void handleJoinByCode()}
+          >
+            <Text style={{ color: '#070A11', fontWeight: '800', fontSize: 13 }}>
+              {joiningByCode ? '...' : 'Join'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
         {/* Your Groups */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Your groups</Text>

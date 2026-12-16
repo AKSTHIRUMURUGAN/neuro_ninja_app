@@ -32,6 +32,7 @@ import { ImpulseLoggerModal } from '../../components/focus/impulse-logger-modal'
 import { SessionDebriefModal } from '../../components/focus/session-debrief-modal';
 import { NinjaMascotStage } from '../../components/voice/NinjaMascotStage';
 import { loadNinjaSettings, saveNinjaSettings } from '../../services/storage';
+import { sendChamberHeartbeat } from '../../services/focus/study-rooms-api';
 import type { AndroidBlockableApp } from 'expo-app-blocker';
 import type {
   PresetType,
@@ -102,6 +103,23 @@ export default function PomodoroFocusScreen() {
       setInstalledApps(apps);
     });
   }, []);
+
+  useEffect(() => {
+    const targetRoomId = params.roomId;
+    if (!targetRoomId) return;
+    if (!isRunning) {
+      void sendChamberHeartbeat(targetRoomId, false, 0);
+      return;
+    }
+    void sendChamberHeartbeat(targetRoomId, true, 0);
+    const interval = setInterval(() => {
+      void sendChamberHeartbeat(targetRoomId, true, 1);
+    }, 60_000);
+    return () => {
+      clearInterval(interval);
+      void sendChamberHeartbeat(targetRoomId, false, 0);
+    };
+  }, [isRunning, params.roomId]);
 
   const handleUpdateBlockedPackages = useCallback((next: string[]) => {
     setBlockedPackages(next);
@@ -607,7 +625,6 @@ export default function PomodoroFocusScreen() {
             isBreak={isBreak}
             species="bonsai"
             clockFace={clockFace}
-            hideModeBar
             tagLabel={sessionTag}
             onPressTag={() => setShowTagSheet(true)}
             onChangeClockFace={setClockFace}

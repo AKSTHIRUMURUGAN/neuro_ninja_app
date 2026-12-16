@@ -32,23 +32,6 @@ export interface LoungeReaction {
   timestamp: string;
 }
 
-const DEFAULT_PARTICIPANTS: LoungeParticipant[] = [
-  {
-    id: 'user_self',
-    name: 'You',
-    avatar: '🥷',
-    role: 'Aspirant',
-    status: 'focused',
-    focusMinutesToday: 0,
-    streakDays: 0,
-  },
-];
-
-/**
- * Deterministic master sprint clock:
- * 50 minutes study sprint + 10 minutes break (60 minutes total)
- * Synchronized globally across all devices using wall-clock time
- */
 export function getSynchronizedLoungeCycle(sprintDurationMin = 50, breakDurationMin = 10): StudyLoungeCycleState {
   const totalCycleMin = sprintDurationMin + breakDurationMin;
   const now = new Date();
@@ -93,8 +76,4 @@ export function getSynchronizedLoungeCycle(sprintDurationMin = 50, breakDuration
       formattedTime: `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`,
     };
   }
-}
-
-export function getInitialLoungeParticipants(): LoungeParticipant[] {
-  return DEFAULT_PARTICIPANTS;
 }
