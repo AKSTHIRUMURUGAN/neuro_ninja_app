@@ -24,6 +24,8 @@ import {
   type CharacterMode,
 } from '../../services/ai/ai-memory';
 import { CHARACTER_MODE_META, saveMascotPersonaConfig } from '../../services/ai/neuro-ai-persona';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 const CATEGORIES: { id: KnowledgeCategory; label: string }[] = [
   { id: 'identity', label: 'Identity' },
@@ -34,6 +36,7 @@ const CATEGORIES: { id: KnowledgeCategory; label: string }[] = [
 ];
 
 export function AiKnowledgePanel() {
+  const styles = useThemedStyles(createStyles);
   const [callPref, setCallPref] = useState<UserCallingPreference>({
     preferredUserName: '',
     responseStyle: 'concise',
@@ -212,28 +215,28 @@ export function AiKnowledgePanel() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   scroll: { padding: 16, paddingBottom: 40 },
   sectionHeader: {
-    color: '#10B981',
+    color: theme.primary,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 1.2,
     marginBottom: 8,
   },
   card: {
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderRadius: 16,
     padding: 14,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.cardBorder,
   },
-  label: { color: '#94A3B8', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.8, marginBottom: 6 },
-  sub: { color: '#94A3B8', fontSize: 12 },
+  label: { color: theme.textSecondary, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.8, marginBottom: 6 },
+  sub: { color: theme.textSecondary, fontSize: 12 },
   input: {
-    backgroundColor: '#070A11',
-    color: '#F8FAFC',
+    backgroundColor: theme.bg,
+    color: theme.textPrimary,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -243,45 +246,45 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   saveBtn: {
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     borderRadius: 10,
     paddingHorizontal: 16,
     justifyContent: 'center',
   },
-  saveBtnText: { color: '#070A11', fontSize: 12.5, fontWeight: '900' },
-  savedText: { color: '#10B981', fontSize: 11, marginTop: 6, fontWeight: '700' },
+  saveBtnText: { color: theme.bg, fontSize: 12.5, fontWeight: '900' },
+  savedText: { color: theme.primary, fontSize: 11, marginTop: 6, fontWeight: '700' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   chip: {
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)',
   },
-  chipActive: { backgroundColor: 'rgba(16,185,129,0.16)', borderColor: '#10B981' },
-  chipText: { color: '#94A3B8', fontSize: 11.5, fontWeight: '700' },
-  chipTextActive: { color: '#10B981' },
+  chipActive: { backgroundColor: 'rgba(16,185,129,0.16)', borderColor: theme.primary },
+  chipText: { color: theme.textSecondary, fontSize: 11.5, fontWeight: '700' },
+  chipTextActive: { color: theme.primary },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     borderRadius: 10,
     paddingVertical: 11,
     marginTop: 10,
   },
-  addBtnText: { color: '#070A11', fontSize: 12.5, fontWeight: '900' },
-  emptyText: { color: '#64748B', fontSize: 12, marginTop: 12, textAlign: 'center' },
+  addBtnText: { color: theme.bg, fontSize: 12.5, fontWeight: '900' },
+  emptyText: { color: theme.textMuted, fontSize: 12, marginTop: 12, textAlign: 'center' },
   entryRow: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 10,
     marginTop: 8,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.06)',
+    borderTopColor: theme.cardBorder,
   },
-  entryTitle: { color: '#F8FAFC', fontSize: 12.5, fontWeight: '800' },
-  entryContent: { color: '#CBD5E1', fontSize: 12, marginTop: 2 },
+  entryTitle: { color: theme.textPrimary, fontSize: 12.5, fontWeight: '800' },
+  entryContent: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
 });

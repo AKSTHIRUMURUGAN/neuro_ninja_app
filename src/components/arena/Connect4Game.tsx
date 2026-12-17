@@ -10,6 +10,8 @@ import {
   checkConnect4Win,
   connect4AiMove,
 } from '../../services/games/engines/arcade-generators';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 function findWinning4(grid: number[][]): Set<string> {
   const dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
@@ -58,6 +60,7 @@ export function Connect4Game({
   localPlayerSlot = 0,
   onTurnMove,
 }: Connect4GameProps) {
+  const styles = useThemedStyles(createStyles);
   const isRemote = Boolean(remoteBoard && onTurnMove);
   const [localGrid, setLocalGrid] = useState<number[][]>(() =>
     Array.from({ length: 6 }, () => Array(7).fill(0))
@@ -244,14 +247,14 @@ export function Connect4Game({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0A0D18', padding: 14, alignItems: 'center' },
   turnBanner: { color: '#E2E8F0', fontSize: 15, fontWeight: '800', marginVertical: 12 },
   board: { backgroundColor: '#1E3A8A', padding: 10, borderRadius: 16, gap: 6 },
   row: { flexDirection: 'row', gap: 6 },
   slot: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#0A0D18', padding: 3 },
-  slotWin: { borderWidth: 2.5, borderColor: '#00E699' },
+  slotWin: { borderWidth: 2.5, borderColor: theme.primary },
   disc: { flex: 1, borderRadius: 18, backgroundColor: 'transparent' },
-  discRed: { backgroundColor: '#EF4444' },
-  discGold: { backgroundColor: '#F59E0B' },
+  discRed: { backgroundColor: theme.danger },
+  discGold: { backgroundColor: theme.warning },
 });

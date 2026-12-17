@@ -10,11 +10,15 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { CozyIcon } from '../../../components/ui/CozyIcon';
 import * as Haptics from 'expo-haptics';
 import { guardianService } from '../../../services/guardian/guardian-service';
 import type { SubscriptionInfo, SubscriptionTier } from '../../../services/guardian/guardian-types';
+import type { NinjaThemeTokens } from '../../../constants/theme';
+import { useThemedStyles } from '../../../context/theme-context';
 
 export default function BillingScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null);
   const [cycle, setCycle] = useState<'monthly' | 'yearly'>('monthly');
@@ -106,7 +110,10 @@ export default function BillingScreen() {
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
           <Ionicons name="arrow-back" size={20} color="#F8FAFC" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Subscription & Plans</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <CozyIcon name="membership" size={28} bare />
+          <Text style={styles.headerTitle}>Subscription &amp; Plans</Text>
+        </View>
         <View style={{ width: 38 }} />
       </View>
 
@@ -246,10 +253,10 @@ export default function BillingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   header: {
     paddingTop: 52,
@@ -258,20 +265,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+    borderBottomColor: theme.cardBorder,
   },
   backBtn: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 18,
     fontWeight: '800',
   },
@@ -280,7 +287,7 @@ const styles = StyleSheet.create({
     paddingBottom: 60,
   },
   currentPlanCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 20,
     padding: 20,
     borderWidth: 1,
@@ -288,7 +295,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   currentPlanSub: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1,
@@ -301,32 +308,32 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   currentPlanName: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 22,
     fontWeight: '900',
   },
   activePill: {
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
+    backgroundColor: theme.primarySoft,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
   },
   activeText: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 11,
     fontWeight: '800',
   },
   renewsText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
   },
   cycleToggleContainer: {
     flexDirection: 'row',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 14,
     padding: 4,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     marginBottom: 20,
   },
   cycleBtn: {
@@ -336,27 +343,27 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   cycleBtnActive: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
   },
   cycleText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 13,
     fontWeight: '700',
   },
   cycleTextActive: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: '800',
   },
   couponCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
     marginBottom: 24,
   },
   couponLabel: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 0.5,
@@ -368,25 +375,25 @@ const styles = StyleSheet.create({
   },
   couponInput: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     fontWeight: '700',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   applyCouponBtn: {
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: theme.cardBorder,
     borderRadius: 12,
     paddingHorizontal: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },
   applyCouponText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 13,
     fontWeight: '800',
   },
@@ -396,16 +403,16 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   planCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 24,
     padding: 22,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     marginBottom: 20,
     position: 'relative',
   },
   planCardCurrent: {
-    borderColor: '#00E699',
+    borderColor: theme.primary,
   },
   planCardHighlight: {
     borderColor: 'rgba(245, 158, 11, 0.35)',
@@ -422,30 +429,30 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(245, 158, 11, 0.3)',
   },
   badgeText: {
-    color: '#F59E0B',
+    color: theme.warning,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 0.5,
   },
   tierName: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 20,
     fontWeight: '800',
     marginBottom: 6,
   },
   tierPrice: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 32,
     fontWeight: '900',
     marginBottom: 6,
   },
   tierCycle: {
     fontSize: 14,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontWeight: '600',
   },
   tierDesc: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 13,
     lineHeight: 18,
     marginBottom: 18,
@@ -460,24 +467,24 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   featText: {
-    color: '#CBD5E1',
+    color: theme.textSecondary,
     fontSize: 13,
   },
   selectPlanBtn: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 14,
     paddingVertical: 14,
     alignItems: 'center',
   },
   selectPlanBtnCurrent: {
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: theme.cardBorder,
   },
   selectPlanText: {
-    color: '#070A11',
+    color: theme.bg,
     fontSize: 14,
     fontWeight: '800',
   },
   selectPlanTextCurrent: {
-    color: '#64748B',
+    color: theme.textMuted,
   },
 });

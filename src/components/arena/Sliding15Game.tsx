@@ -5,6 +5,8 @@ import { GameHUD } from './GameHUD';
 import { GameResultsModal } from './GameResultsModal';
 import { arenaEngine } from '../../services/games/arena-engine';
 import { generateSliding15Board } from '../../services/games/engines/arcade-generators';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface Sliding15GameProps {
   onBack: () => void;
@@ -23,6 +25,7 @@ export function Sliding15Game({
   onMatchFinish,
   onProgress,
 }: Sliding15GameProps) {
+  const styles = useThemedStyles(createStyles);
   const size: 3 | 4 = level >= 20 ? 4 : 3;
   const [localSeed, setLocalSeed] = useState(() => seed ?? Math.floor(100000 + Math.random() * 899999));
   const activeSeed = seed ?? localSeed;
@@ -158,12 +161,12 @@ export function Sliding15Game({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0A0D18', padding: 14, alignItems: 'center' },
-  sub: { color: '#94A3B8', fontSize: 13, fontWeight: '700', marginVertical: 12 },
+  sub: { color: theme.textSecondary, fontSize: 13, fontWeight: '700', marginVertical: 12 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 10, borderRadius: 16, backgroundColor: '#111827' },
-  tile: { borderRadius: 12, backgroundColor: '#1E293B', alignItems: 'center', justifyContent: 'center' },
-  correctTile: { backgroundColor: '#065F46', borderWidth: 1, borderColor: '#10B981' },
+  tile: { borderRadius: 12, backgroundColor: theme.cardBorder, alignItems: 'center', justifyContent: 'center' },
+  correctTile: { backgroundColor: '#065F46', borderWidth: 1, borderColor: theme.primary },
   blankTile: { backgroundColor: 'transparent' },
   tileText: { color: '#FFFFFF', fontSize: 22, fontWeight: '900' },
 });

@@ -1,5 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface HabitScoreGaugeProps {
   score: number; // 0 to 100
@@ -12,6 +14,7 @@ export default function HabitScoreGauge({
   title = 'Habit score',
   size = 170,
 }: HabitScoreGaugeProps) {
+  const styles = useThemedStyles(createStyles);
   const safeScore = Math.min(100, Math.max(0, Math.round(score)));
   const strokeWidth = 14;
 
@@ -69,13 +72,13 @@ export default function HabitScoreGauge({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   card: {
     backgroundColor: '#0F172A',
     borderRadius: 20,
     padding: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     marginBottom: 16,
     alignItems: 'center',
   },
@@ -94,7 +97,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     letterSpacing: 0.2,
   },
   gaugeContainer: {
@@ -104,7 +107,7 @@ const styles = StyleSheet.create({
     marginVertical: 6,
   },
   baseRing: {
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     position: 'absolute',
   },
   arcLayer: {
@@ -118,6 +121,6 @@ const styles = StyleSheet.create({
   scoreText: {
     fontSize: 42,
     fontWeight: '900',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
 });

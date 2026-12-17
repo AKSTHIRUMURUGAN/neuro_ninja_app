@@ -12,8 +12,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { realmEngine, type BattleMatchData } from '@/services/shinobi-realm/realm-engine';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export default function RealmBattleScreen() {
+  const styles = useThemedStyles(createStyles);
   const { mode: initialMode, defenderId } = useLocalSearchParams<{ mode?: string; defenderId?: string }>();
   const [loading, setLoading] = useState(false);
   const [match, setMatch] = useState<BattleMatchData | null>(null);
@@ -189,8 +192,8 @@ export default function RealmBattleScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#090D16' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: theme.bgAlt },
   container: { padding: 16, gap: 14 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   backBtn: {
@@ -201,25 +204,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  eyebrow: { color: '#EF4444', fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
-  title: { color: '#F8FAFC', fontSize: 20, fontWeight: '800' },
+  eyebrow: { color: theme.danger, fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
+  title: { color: theme.textPrimary, fontSize: 20, fontWeight: '800' },
   modeBox: { gap: 12, marginTop: 10 },
   pveBtn: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     padding: 18,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#EF4444',
+    borderColor: theme.danger,
   },
   pvpBtn: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     padding: 18,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: '#3B82F6',
   },
-  modeTitle: { color: '#F8FAFC', fontSize: 16, fontWeight: '800' },
-  modeSub: { color: '#94A3B8', fontSize: 12, marginTop: 4 },
+  modeTitle: { color: theme.textPrimary, fontSize: 16, fontWeight: '800' },
+  modeSub: { color: theme.textSecondary, fontSize: 12, marginTop: 4 },
   arena: { gap: 14 },
   fighters: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   fighterCard: {
@@ -230,9 +233,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#1F2937',
   },
-  fName: { color: '#F8FAFC', fontSize: 14, fontWeight: '800' },
-  fHp: { color: '#38BDF8', fontSize: 13, fontWeight: '700', marginTop: 4 },
-  vs: { color: '#F59E0B', fontWeight: '900', fontSize: 16 },
+  fName: { color: theme.textPrimary, fontSize: 14, fontWeight: '800' },
+  fHp: { color: theme.info, fontSize: 13, fontWeight: '700', marginTop: 4 },
+  vs: { color: theme.warning, fontWeight: '900', fontSize: 16 },
   actions: { flexDirection: 'row', gap: 8 },
   actBtn: {
     flex: 1,
@@ -248,5 +251,5 @@ const styles = StyleSheet.create({
     padding: 12,
     gap: 4,
   },
-  logLine: { color: '#CBD5E1', fontSize: 12 },
+  logLine: { color: theme.textSecondary, fontSize: 12 },
 });

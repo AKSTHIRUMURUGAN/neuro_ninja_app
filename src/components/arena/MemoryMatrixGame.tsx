@@ -5,6 +5,8 @@ import { GameHUD } from './GameHUD';
 import { GameResultsModal } from './GameResultsModal';
 import { arenaEngine } from '../../services/games/arena-engine';
 import { mulberry32, seededShuffle } from '../../services/games/seeded-rng';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface MemoryMatrixGameProps {
   onBack: () => void;
@@ -19,6 +21,7 @@ export function MemoryMatrixGame({
   playerLabel,
   onMatchFinish,
 }: MemoryMatrixGameProps) {
+  const styles = useThemedStyles(createStyles);
   const [level, setLevel] = useState(1);
   const [score, setScore] = useState(0);
   const [elapsed, setElapsed] = useState(0);
@@ -172,26 +175,26 @@ export function MemoryMatrixGame({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { flex: 1, paddingHorizontal: 16, alignItems: 'center' },
-  hint: { color: '#38BDF8', fontSize: 15, fontWeight: '800', marginVertical: 14 },
+  hint: { color: theme.info, fontSize: 15, fontWeight: '800', marginVertical: 14 },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
     justifyContent: 'center',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     padding: 12,
     borderRadius: 16,
   },
   cell: {
     borderRadius: 12,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.cardBorder,
   },
   cellLit: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderColor: '#A7F3D0',
   },
 });

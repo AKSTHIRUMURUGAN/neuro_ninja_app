@@ -8,6 +8,8 @@ import { PauseOverlay } from './PauseOverlay';
 import { useGameTimer } from '../../hooks/use-game-timer';
 import { arenaEngine } from '../../services/games/arena-engine';
 import { mulberry32, seededShuffle } from '../../services/games/seeded-rng';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface SudokuGameProps {
   onBack: () => void;
@@ -79,6 +81,7 @@ export function SudokuGame({
   playerLabel,
   onMatchFinish,
 }: SudokuGameProps) {
+  const styles = useThemedStyles(createStyles);
   const { puzzle, solution } = useMemo(() => generateSeededSudoku(gridSize, seed), [gridSize, seed]);
 
   const [board, setBoard] = useState<number[][]>(() => puzzle.map((r) => [...r]));
@@ -373,13 +376,13 @@ export function SudokuGame({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { flex: 1, paddingHorizontal: 14, paddingBottom: 16 },
   boardWrap: {
     alignSelf: 'center',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderWidth: 2,
-    borderColor: '#38BDF8',
+    borderColor: theme.info,
     borderRadius: 8,
     overflow: 'hidden',
     marginVertical: 10,
@@ -389,7 +392,7 @@ const styles = StyleSheet.create({
     width: 37,
     height: 37,
     borderWidth: 0.5,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -397,12 +400,12 @@ const styles = StyleSheet.create({
   cellRelated: { backgroundColor: 'rgba(56,189,248,0.08)' },
   cellSameDigit: { backgroundColor: 'rgba(56,189,248,0.2)' },
   cellSelected: { backgroundColor: 'rgba(0,230,153,0.24)' },
-  thickRight: { borderRightWidth: 2, borderRightColor: '#38BDF8' },
-  thickBottom: { borderBottomWidth: 2, borderBottomColor: '#38BDF8' },
-  cellText: { color: '#38BDF8', fontSize: 17, fontWeight: '800' },
-  givenText: { color: '#F8FAFC' },
-  wrongText: { color: '#EF4444' },
-  noteText: { color: '#94A3B8', fontSize: 9, textAlign: 'center' },
+  thickRight: { borderRightWidth: 2, borderRightColor: theme.info },
+  thickBottom: { borderBottomWidth: 2, borderBottomColor: theme.info },
+  cellText: { color: theme.info, fontSize: 17, fontWeight: '800' },
+  givenText: { color: theme.textPrimary },
+  wrongText: { color: theme.danger },
+  noteText: { color: theme.textSecondary, fontSize: 9, textAlign: 'center' },
   toolsRow: { flexDirection: 'row', gap: 8, marginTop: 6 },
   toolBtn: {
     flex: 1,
@@ -410,13 +413,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     paddingVertical: 10,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.cardBorder,
   },
-  toolBtnActive: { backgroundColor: '#00E699', borderColor: '#00E699' },
+  toolBtnActive: { backgroundColor: theme.primary, borderColor: theme.primary },
   toolText: { color: '#E2E8F0', fontSize: 12, fontWeight: '800' },
   numPad: {
     flexDirection: 'row',
@@ -429,9 +432,9 @@ const styles = StyleSheet.create({
     width: 36,
     height: 44,
     borderRadius: 10,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  numBtnText: { color: '#F8FAFC', fontSize: 18, fontWeight: '900' },
+  numBtnText: { color: theme.textPrimary, fontSize: 18, fontWeight: '900' },
 });

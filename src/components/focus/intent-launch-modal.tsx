@@ -15,6 +15,8 @@ import type { ZeroResistanceState } from '../../services/focus/deep-work-types';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
 import { loadNinjaSettings } from '../../services/storage';
 import type { AndroidBlockableApp } from 'expo-app-blocker';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface Props {
   visible: boolean;
@@ -55,6 +57,7 @@ export function IntentLaunchModal({
   onDismiss,
   onLaunch,
 }: Props) {
+  const styles = useThemedStyles(createStyles);
   const [intent, setIntent] = useState(initialIntent || '');
   const [selectedStake, setSelectedStake] = useState(25);
   const [zrState, setZrState] = useState<ZeroResistanceState>(initialZeroResistance);
@@ -364,18 +367,18 @@ export function IntentLaunchModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.75)',
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     maxHeight: '90%',
   },
   header: {
@@ -386,24 +389,24 @@ const styles = StyleSheet.create({
     paddingTop: 20,
     paddingBottom: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
+    borderBottomColor: theme.cardBorder,
   },
   preTitle: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 1.5,
   },
   title: {
     fontSize: 20,
     fontWeight: '900',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 2,
   },
   closeBtn: {
     padding: 6,
     borderRadius: 12,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
   },
   body: {
     padding: 20,
@@ -415,17 +418,17 @@ const styles = StyleSheet.create({
   sectionLabel: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#94A3B8',
+    color: theme.textSecondary,
     letterSpacing: 1.2,
   },
   textInput: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: '#334155',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 15,
     fontWeight: '600',
   },
@@ -434,7 +437,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   chip: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
@@ -444,23 +447,23 @@ const styles = StyleSheet.create({
   },
   chipActive: {
     backgroundColor: '#00E69922',
-    borderColor: '#00E699',
+    borderColor: theme.primary,
   },
   chipText: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontWeight: '600',
   },
   chipTextActive: {
-    color: '#00E699',
+    color: theme.primary,
     fontWeight: '700',
   },
   checklist: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 16,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     gap: 10,
   },
   checkRow: {
@@ -486,7 +489,7 @@ const styles = StyleSheet.create({
   },
   stakeHint: {
     fontSize: 10,
-    color: '#F59E0B',
+    color: theme.warning,
     fontWeight: '700',
   },
   stakeRow: {
@@ -499,34 +502,34 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     paddingVertical: 12,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   stakeBtnActive: {
     backgroundColor: '#F59E0B15',
-    borderColor: '#F59E0B',
+    borderColor: theme.warning,
   },
   stakeBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#64748B',
+    color: theme.textMuted,
   },
   stakeBtnTextActive: {
-    color: '#F59E0B',
+    color: theme.warning,
   },
   footer: {
     paddingHorizontal: 20,
     paddingTop: 10,
     paddingBottom: 24,
     borderTopWidth: 1,
-    borderTopColor: '#1E293B',
-    backgroundColor: '#0F1829',
+    borderTopColor: theme.cardBorder,
+    backgroundColor: theme.surface,
   },
   launchBtn: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -537,7 +540,7 @@ const styles = StyleSheet.create({
   launchBtnText: {
     fontSize: 16,
     fontWeight: '900',
-    color: '#070A11',
+    color: theme.bg,
     letterSpacing: 0.5,
   },
 });

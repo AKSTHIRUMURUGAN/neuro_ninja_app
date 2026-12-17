@@ -4,8 +4,11 @@ import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import { NinjaPalette } from '../constants/theme';
 import { doomscrollEngine, type DoomscrollDayReport } from '../services/doomscroll/doomscroll-engine';
 import { blockerEngine } from '../services/blocker/blocker-engine';
+import type { NinjaThemeTokens } from '../constants/theme';
+import { useThemedStyles } from '../context/theme-context';
 
 export function DoomscrollCard() {
+  const styles = useThemedStyles(createStyles);
   const [report, setReport] = useState<DoomscrollDayReport | null>(null);
   const [breakdown, setBreakdown] = useState<{ instagramReels: number; youtubeShorts: number; total: number }>({
     instagramReels: 0,
@@ -195,9 +198,9 @@ export function DoomscrollCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   card: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 24,
     borderWidth: 1,
     borderColor: 'rgba(244, 63, 94, 0.2)',
@@ -231,7 +234,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
   },
   debtPill: {
     flexDirection: 'row',
@@ -251,7 +254,7 @@ const styles = StyleSheet.create({
   },
   subtext: {
     fontSize: 12,
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     marginBottom: 16,
     lineHeight: 16,
   },
@@ -268,22 +271,22 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   statNumber: {
     fontSize: 22,
     fontWeight: '900',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
   },
   statLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
     marginTop: 2,
   },
   statSub: {
     fontSize: 10,
-    color: NinjaPalette.textMuted,
+    color: theme.textMuted,
     marginTop: 1,
   },
   heatmapSection: {
@@ -300,7 +303,7 @@ const styles = StyleSheet.create({
   heatmapTitle: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#94A3B8',
+    color: theme.textSecondary,
     letterSpacing: 1,
   },
   heatmapLegend: {
@@ -323,7 +326,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 44,
     justifyContent: 'flex-end',
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 3,
     overflow: 'hidden',
   },
@@ -332,7 +335,7 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   barFillNormal: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
   },
   barFillHigh: {
     backgroundColor: '#F43F5E',
@@ -342,7 +345,7 @@ const styles = StyleSheet.create({
   },
   hourLabel: {
     fontSize: 8,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 3,
   },
   insightsBox: {
@@ -358,19 +361,19 @@ const styles = StyleSheet.create({
   },
   insightText: {
     fontSize: 11,
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     flex: 1,
     lineHeight: 15,
   },
   reelsStrip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 14,
     padding: 12,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     justifyContent: 'space-around',
   },
   reelsCol: {
@@ -380,13 +383,13 @@ const styles = StyleSheet.create({
   reelsNum: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#F59E0B',
+    color: theme.warning,
     marginBottom: 2,
   },
   reelsLabel: {
     fontSize: 10,
     fontWeight: '600',
-    color: '#94A3B8',
+    color: theme.textSecondary,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
@@ -404,16 +407,16 @@ const styles = StyleSheet.create({
   platformBadgeText: {
     fontSize: 9,
     fontWeight: '700',
-    color: '#CBD5E1',
+    color: theme.textSecondary,
   },
   platformBadgeDivider: {
     fontSize: 9,
-    color: '#64748B',
+    color: theme.textMuted,
   },
   platformBadgeSubText: {
     fontSize: 9,
     fontWeight: '600',
-    color: '#38BDF8',
+    color: theme.info,
     marginTop: 3,
   },
 });

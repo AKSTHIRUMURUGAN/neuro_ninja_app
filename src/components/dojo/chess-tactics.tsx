@@ -8,6 +8,8 @@ import {
   ChessPuzzle,
   getRandomPuzzle,
 } from '../../services/chess/chess-service';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface ChessTacticsProps {
   difficulty?: 'easy' | 'medium' | 'hard';
@@ -22,6 +24,7 @@ export function ChessTactics({
   onCompleted,
   standalone = false,
 }: ChessTacticsProps) {
+  const styles = useThemedStyles(createStyles);
   const [puzzle, setPuzzle] = useState<ChessPuzzle>(() => getRandomPuzzle(difficulty));
   const [chess] = useState(() => new Chess(puzzle.fen));
   const [fen, setFen] = useState(puzzle.fen);
@@ -258,7 +261,7 @@ export function ChessTactics({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     alignItems: 'center',
     gap: 12,
@@ -283,7 +286,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(0, 230, 153, 0.3)',
   },
   badgeText: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.5,
@@ -298,18 +301,18 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   streakText: {
-    color: '#F59E0B',
+    color: theme.warning,
     fontSize: 11,
     fontWeight: '800',
   },
   themeBadge: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingHorizontal: 8,
     paddingVertical: 5,
     borderRadius: 12,
   },
   themeText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 11,
     fontWeight: '600',
   },
@@ -319,12 +322,12 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     width: '100%',
     alignItems: 'center',
   },
   objectiveText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     fontWeight: '700',
     textAlign: 'center',
@@ -339,22 +342,22 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   feedbackSuccess: {
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
+    backgroundColor: theme.primarySoft,
     borderWidth: 1,
-    borderColor: '#00E699',
+    borderColor: theme.primary,
   },
   feedbackError: {
     backgroundColor: 'rgba(239, 68, 68, 0.15)',
     borderWidth: 1,
-    borderColor: '#EF4444',
+    borderColor: theme.danger,
   },
   feedbackHint: {
     backgroundColor: 'rgba(245, 158, 11, 0.15)',
     borderWidth: 1,
-    borderColor: '#F59E0B',
+    borderColor: theme.warning,
   },
   feedbackText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 13,
     fontWeight: '600',
     flex: 1,
@@ -368,15 +371,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   toolBtnText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 12,
     fontWeight: '700',
   },

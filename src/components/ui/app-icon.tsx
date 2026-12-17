@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, Image, Platform, type StyleProp, type ViewStyle } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface AppIconProps {
   packageName?: string;
@@ -70,6 +72,7 @@ export function AppIcon({
   style,
   showBorder = true,
 }: AppIconProps) {
+  const styles = useThemedStyles(createStyles);
   const [imageError, setImageError] = useState(false);
   const [lazyBase64, setLazyBase64] = useState<string | null>(null);
 
@@ -213,14 +216,14 @@ export function AppIcon({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: '#0F172A',
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   borderGlow: {
     borderColor: 'rgba(0, 230, 153, 0.25)',

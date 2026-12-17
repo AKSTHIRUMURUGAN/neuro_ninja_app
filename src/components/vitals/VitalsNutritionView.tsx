@@ -16,8 +16,11 @@ import {
   getSleepConsistencyAndHydrationStreak,
   scheduleHydrationIntervalReminders,
 } from '../../services/health/vitals-service';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export function VitalsNutritionView() {
+  const styles = useThemedStyles(createStyles);
   const [summary, setSummary] = useState<BodyDaySummary | null>(null);
   const [mealType, setMealType] = useState<MealType>('lunch');
   const [portionMult, setPortionMult] = useState(1);
@@ -316,14 +319,14 @@ export function VitalsNutritionView() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { padding: 16, paddingBottom: 40, gap: 12 },
-  card: { backgroundColor: '#0F172A', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: '#1E293B' },
-  cardTitle: { color: '#94A3B8', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6, marginBottom: 8 },
+  card: { backgroundColor: '#0F172A', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: theme.cardBorder },
+  cardTitle: { color: theme.textSecondary, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6, marginBottom: 8 },
   macroRow: { flexDirection: 'row', gap: 8 },
-  macroBox: { flex: 1, backgroundColor: '#070A11', borderRadius: 12, padding: 10, alignItems: 'center' },
-  macroVal: { color: '#F8FAFC', fontSize: 16, fontWeight: '900' },
-  macroLabel: { color: '#64748B', fontSize: 10, fontWeight: '700', marginTop: 2 },
+  macroBox: { flex: 1, backgroundColor: theme.bg, borderRadius: 12, padding: 10, alignItems: 'center' },
+  macroVal: { color: theme.textPrimary, fontSize: 16, fontWeight: '900' },
+  macroLabel: { color: theme.textMuted, fontSize: 10, fontWeight: '700', marginTop: 2 },
   waterBtn: {
     flex: 1,
     backgroundColor: 'rgba(56,189,248,0.14)',
@@ -333,36 +336,36 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(56,189,248,0.35)',
   },
-  waterBtnText: { color: '#38BDF8', fontSize: 12, fontWeight: '800' },
-  noteText: { color: '#94A3B8', fontSize: 11.5, marginTop: 8, lineHeight: 16 },
+  waterBtnText: { color: theme.info, fontSize: 12, fontWeight: '800' },
+  noteText: { color: theme.textSecondary, fontSize: 11.5, marginTop: 8, lineHeight: 16 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
-  chip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: '#070A11', borderWidth: 1, borderColor: '#1E293B' },
-  chipActive: { borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.16)' },
-  chipText: { color: '#CBD5E1', fontSize: 11, fontWeight: '700' },
+  chip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: theme.bg, borderWidth: 1, borderColor: theme.cardBorder },
+  chipActive: { borderColor: theme.primary, backgroundColor: 'rgba(16,185,129,0.16)' },
+  chipText: { color: theme.textSecondary, fontSize: 11, fontWeight: '700' },
   input: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 9,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 13,
   },
   foodRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 10,
     padding: 10,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  foodName: { color: '#F8FAFC', fontSize: 13, fontWeight: '700' },
-  foodMeta: { color: '#64748B', fontSize: 11, marginTop: 2 },
-  addFoodText: { color: '#10B981', fontSize: 12, fontWeight: '800' },
-  saveSmallBtn: { backgroundColor: '#10B981', borderRadius: 12, paddingHorizontal: 14, justifyContent: 'center' },
-  saveSmallText: { color: '#070A11', fontWeight: '800', fontSize: 12 },
-  planTitle: { color: '#F8FAFC', fontSize: 14, fontWeight: '800', marginBottom: 6 },
-  planLine: { color: '#CBD5E1', fontSize: 12, lineHeight: 18 },
+  foodName: { color: theme.textPrimary, fontSize: 13, fontWeight: '700' },
+  foodMeta: { color: theme.textMuted, fontSize: 11, marginTop: 2 },
+  addFoodText: { color: theme.primary, fontSize: 12, fontWeight: '800' },
+  saveSmallBtn: { backgroundColor: theme.primary, borderRadius: 12, paddingHorizontal: 14, justifyContent: 'center' },
+  saveSmallText: { color: theme.bg, fontWeight: '800', fontSize: 12 },
+  planTitle: { color: theme.textPrimary, fontSize: 14, fontWeight: '800', marginBottom: 6 },
+  planLine: { color: theme.textSecondary, fontSize: 12, lineHeight: 18 },
 });

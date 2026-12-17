@@ -9,6 +9,8 @@ import {
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { NinjaPalette } from '../constants/theme';
+import type { NinjaThemeTokens } from '../constants/theme';
+import { useThemedStyles } from '../context/theme-context';
 
 interface ProminentDisclosureModalProps {
   visible: boolean;
@@ -26,6 +28,7 @@ export const ProminentDisclosureModal: React.FC<ProminentDisclosureModalProps> =
   onAgree,
   onDecline,
 }) => {
+  const styles = useThemedStyles(createStyles);
   return (
     <Modal
       visible={visible}
@@ -128,7 +131,7 @@ export const ProminentDisclosureModal: React.FC<ProminentDisclosureModalProps> =
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.85)',
@@ -142,7 +145,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#0B111E',
     borderRadius: 24,
     borderWidth: 1.5,
-    borderColor: 'rgba(16, 185, 129, 0.3)',
+    borderColor: theme.primaryGlow,
     padding: 24,
     alignItems: 'center',
   },
@@ -150,9 +153,9 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+    backgroundColor: theme.primarySoft,
     borderWidth: 1.5,
-    borderColor: NinjaPalette.emerald,
+    borderColor: theme.primary,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 16,
@@ -160,13 +163,13 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: '800',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
     textAlign: 'center',
     letterSpacing: 0.5,
   },
   subtitle: {
     fontSize: 13,
-    color: NinjaPalette.emerald,
+    color: theme.primary,
     fontWeight: '600',
     marginTop: 4,
     marginBottom: 16,
@@ -180,12 +183,12 @@ const styles = StyleSheet.create({
   sectionHeading: {
     fontSize: 14,
     fontWeight: '700',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
     marginBottom: 8,
   },
   bodyText: {
     fontSize: 13,
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     lineHeight: 19,
     marginBottom: 16,
   },
@@ -201,12 +204,12 @@ const styles = StyleSheet.create({
   bulletText: {
     flex: 1,
     fontSize: 12.5,
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     lineHeight: 18,
   },
   bold: {
     fontWeight: '700',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
   },
   privacyCard: {
     backgroundColor: 'rgba(16, 185, 129, 0.08)',
@@ -226,11 +229,11 @@ const styles = StyleSheet.create({
   privacyTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#10B981',
+    color: theme.primary,
   },
   privacyText: {
     fontSize: 12,
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     lineHeight: 17,
   },
   actions: {
@@ -239,18 +242,18 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   agreeButton: {
-    backgroundColor: NinjaPalette.emerald,
+    backgroundColor: theme.primary,
     paddingVertical: 14,
     borderRadius: 14,
     alignItems: 'center',
-    shadowColor: NinjaPalette.emerald,
+    shadowColor: theme.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
     elevation: 4,
   },
   agreeButtonText: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: '800',
     fontSize: 15,
   },
@@ -259,7 +262,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   declineButtonText: {
-    color: NinjaPalette.textMuted,
+    color: theme.textMuted,
     fontSize: 13,
     fontWeight: '600',
   },

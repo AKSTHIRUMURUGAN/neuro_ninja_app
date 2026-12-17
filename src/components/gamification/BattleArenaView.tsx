@@ -36,6 +36,8 @@ import {
   getBossMasterSprite,
   getWeaponSpriteForId,
 } from '../../assets/game-asset-registry';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface DamagePopup {
   id: number;
@@ -99,6 +101,7 @@ export function BattleArenaView({
   onAttack,
   disabled = false,
 }: BattleArenaViewProps) {
+  const styles = useThemedStyles(createStyles);
   const hpPercent = maxHp > 0 ? Math.max(0, Math.min(100, (currentHp / maxHp) * 100)) : 0;
 
   // Dual-layer Ghost HP Animation
@@ -637,6 +640,7 @@ function FloatingDamageText({
   isCrit: boolean;
   offsetX: number;
 }) {
+  const styles = useThemedStyles(createStyles);
   const translateY = useSharedValue(0);
   const opacity = useSharedValue(1);
   const scale = useSharedValue(0.6);
@@ -665,12 +669,12 @@ function FloatingDamageText({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     backgroundColor: '#0D131F',
     borderRadius: 20,
     borderWidth: 1.5,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     padding: 16,
     marginBottom: 16,
     overflow: 'hidden',
@@ -693,7 +697,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: 12,
     borderWidth: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: theme.surfaceElevated,
   },
   elementBadgeText: {
     fontSize: 10,
@@ -708,16 +712,16 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   defeatedBadgeText: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 10,
     fontWeight: '800',
   },
   muteBtn: {
     padding: 5,
     borderRadius: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: theme.cardBorder,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   phaseBanner: {
     marginTop: 10,
@@ -734,18 +738,18 @@ const styles = StyleSheet.create({
     letterSpacing: 0.6,
   },
   phaseBannerHint: {
-    color: '#CBD5E1',
+    color: theme.textSecondary,
     fontSize: 11,
     marginTop: 2,
   },
   bossNameText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 18,
     fontWeight: '800',
     letterSpacing: 0.3,
   },
   bossTitleText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     marginTop: 2,
   },
@@ -758,7 +762,7 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   healthTitle: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 10,
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
     fontWeight: '700',
@@ -771,7 +775,7 @@ const styles = StyleSheet.create({
   },
   hpTrack: {
     height: 12,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 6,
     overflow: 'hidden',
     position: 'relative',
@@ -849,14 +853,14 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   fighterLabelText: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 9,
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
     fontWeight: '800',
     letterSpacing: 0.6,
   },
   weaponLabelText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 10,
     fontWeight: '600',
   },
@@ -880,7 +884,7 @@ const styles = StyleSheet.create({
     height: 4,
     backgroundColor: '#FFFFFF',
     borderRadius: 2,
-    shadowColor: '#00E699',
+    shadowColor: theme.primary,
     shadowOpacity: 0.9,
     shadowRadius: 10,
   },
@@ -904,11 +908,11 @@ const styles = StyleSheet.create({
     textShadowRadius: 3,
   },
   normalDamageText: {
-    color: '#EF4444',
+    color: theme.danger,
     fontSize: 18,
   },
   critText: {
-    color: '#F59E0B',
+    color: theme.warning,
     fontSize: 22,
     letterSpacing: 0.5,
   },
@@ -916,18 +920,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingVertical: 12,
     borderRadius: 14,
     marginTop: 10,
-    shadowColor: '#00E699',
+    shadowColor: theme.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.35,
     shadowRadius: 8,
     elevation: 4,
   },
   strikeButtonText: {
-    color: '#070A11',
+    color: theme.bg,
     fontSize: 12,
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
     fontWeight: '800',

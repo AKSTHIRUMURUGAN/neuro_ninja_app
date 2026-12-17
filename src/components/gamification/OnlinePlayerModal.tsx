@@ -20,6 +20,8 @@ import {
 } from '../../services/gamification/online-arena-service';
 import { socialService } from '../../services/social/social-service';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface OnlinePlayerModalProps {
   visible: boolean;
@@ -36,6 +38,7 @@ export function OnlinePlayerModal({
   onRaidCompleted,
   onStartBrainDuel,
 }: OnlinePlayerModalProps) {
+  const styles = useThemedStyles(createStyles);
   const { showToast } = useNinjaAlert();
   const [loading, setLoading] = useState(false);
   const [raiding, setRaiding] = useState(false);
@@ -264,20 +267,20 @@ export function OnlinePlayerModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(4,7,13,0.85)',
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,
     maxHeight: '84%',
     borderTopWidth: 1,
-    borderColor: 'rgba(16,185,129,0.3)',
+    borderColor: theme.primaryGlow,
   },
   topRow: {
     flexDirection: 'row',
@@ -286,7 +289,7 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   sheetTag: {
-    color: '#10B981',
+    color: theme.primary,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 1.1,
@@ -295,7 +298,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -304,7 +307,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  loadingText: { color: '#94A3B8', fontSize: 13 },
+  loadingText: { color: theme.textSecondary, fontSize: 13 },
   heroRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -315,31 +318,31 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderWidth: 2,
-    borderColor: '#10B981',
+    borderColor: theme.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarImg: { width: 52, height: 52 },
-  name: { color: '#F8FAFC', fontSize: 19, fontWeight: '900' },
+  name: { color: theme.textPrimary, fontSize: 19, fontWeight: '900' },
   onlineDot: { width: 8, height: 8, borderRadius: 4 },
-  subMeta: { color: '#94A3B8', fontSize: 12, marginTop: 2 },
-  leagueText: { color: '#FBBF24', fontSize: 13, fontWeight: '800', marginTop: 4 },
+  subMeta: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
+  leagueText: { color: theme.warning, fontSize: 13, fontWeight: '800', marginTop: 4 },
   baseCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 16,
     padding: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.cardBorder,
     marginBottom: 14,
   },
   keepImg: { width: 72, height: 72 },
-  baseTitle: { color: '#F8FAFC', fontSize: 15, fontWeight: '800' },
-  baseSub: { color: '#94A3B8', fontSize: 12, marginTop: 2 },
+  baseTitle: { color: theme.textPrimary, fontSize: 15, fontWeight: '800' },
+  baseSub: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
   domainsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -347,24 +350,24 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   domainPill: {
-    backgroundColor: 'rgba(16,185,129,0.1)',
+    backgroundColor: theme.primarySoft,
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderWidth: 1,
     borderColor: 'rgba(16,185,129,0.25)',
   },
-  domainName: { color: '#10B981', fontSize: 10, fontWeight: '800' },
+  domainName: { color: theme.primary, fontSize: 10, fontWeight: '800' },
   domainVal: { color: '#E2E8F0', fontSize: 11, fontWeight: '600', marginTop: 1 },
   outcomeBox: {
-    backgroundColor: 'rgba(16,185,129,0.1)',
+    backgroundColor: theme.primarySoft,
     borderRadius: 14,
     padding: 12,
     borderWidth: 1.5,
     marginBottom: 14,
   },
-  outcomeTitle: { color: '#F8FAFC', fontSize: 14, fontWeight: '900' },
-  outcomeSub: { color: '#CBD5E1', fontSize: 12, marginTop: 4 },
+  outcomeTitle: { color: theme.textPrimary, fontSize: 14, fontWeight: '900' },
+  outcomeSub: { color: theme.textSecondary, fontSize: 12, marginTop: 4 },
   actionsRow: {
     flexDirection: 'row',
     gap: 10,
@@ -377,11 +380,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     paddingVertical: 13,
     borderRadius: 14,
   },
-  raidBtnText: { color: '#070A11', fontSize: 14, fontWeight: '900' },
+  raidBtnText: { color: theme.bg, fontSize: 14, fontWeight: '900' },
   duelBtn: {
     flex: 1,
     flexDirection: 'row',
@@ -394,5 +397,5 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     borderRadius: 14,
   },
-  duelBtnText: { color: '#38BDF8', fontSize: 14, fontWeight: '800' },
+  duelBtnText: { color: theme.info, fontSize: 14, fontWeight: '800' },
 });

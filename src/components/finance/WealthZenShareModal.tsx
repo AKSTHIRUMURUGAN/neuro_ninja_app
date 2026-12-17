@@ -10,6 +10,8 @@ import {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { NetWorthSummary, EMISafetyInfo } from '../../services/finance/finance-types';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export interface WealthZenShareModalProps {
   visible: boolean;
@@ -26,6 +28,7 @@ export function WealthZenShareModal({
   emiSafety,
   currencySymbol,
 }: WealthZenShareModalProps) {
+  const styles = useThemedStyles(createStyles);
   const handleShare = async () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
@@ -101,7 +104,7 @@ export function WealthZenShareModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.85)',
@@ -114,12 +117,12 @@ const styles = StyleSheet.create({
     maxWidth: 380,
   },
   card: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 24,
     padding: 22,
     borderWidth: 1.5,
     borderColor: '#00E69950',
-    shadowColor: '#00E699',
+    shadowColor: theme.primary,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.25,
     shadowRadius: 16,
@@ -138,7 +141,7 @@ const styles = StyleSheet.create({
   brandText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 1,
   },
   rankPill: {
@@ -152,7 +155,7 @@ const styles = StyleSheet.create({
   rankText: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
   },
   netWorthBlock: {
     alignItems: 'center',
@@ -161,7 +164,7 @@ const styles = StyleSheet.create({
   nwLabel: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#64748B',
+    color: theme.textMuted,
     letterSpacing: 1,
   },
   nwValue: {
@@ -171,7 +174,7 @@ const styles = StyleSheet.create({
   },
   statsGrid: {
     flexDirection: 'row',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 14,
     paddingVertical: 12,
   },
@@ -182,13 +185,13 @@ const styles = StyleSheet.create({
   statLabel: {
     fontSize: 8.5,
     fontWeight: '800',
-    color: '#64748B',
+    color: theme.textMuted,
     letterSpacing: 0.6,
   },
   statVal: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 4,
   },
   quoteBlock: {
@@ -197,7 +200,7 @@ const styles = StyleSheet.create({
   },
   quoteText: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontStyle: 'italic',
     textAlign: 'center',
     lineHeight: 16,
@@ -209,7 +212,7 @@ const styles = StyleSheet.create({
   },
   closeBtn: {
     flex: 1,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
@@ -217,12 +220,12 @@ const styles = StyleSheet.create({
   closeBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   shareBtn: {
     flex: 2,
     flexDirection: 'row',
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
@@ -232,6 +235,6 @@ const styles = StyleSheet.create({
   shareBtnText: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
   },
 });

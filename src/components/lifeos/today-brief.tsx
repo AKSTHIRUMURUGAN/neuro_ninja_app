@@ -7,8 +7,11 @@ import { getAllTasks, type LifeOSTask } from '../../services/tasks/task-engine';
 import { getNextUpcomingBlock, type CalendarBlock } from '../../services/calendar/calendar-engine';
 import { getNextEnabledAlarm, type MissionAlarm } from '../../services/alarms/alarm-engine';
 import { getActiveRoutineRun, getAllRoutines } from '../../services/routines/routine-engine';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export function LifeOSTodayBrief() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { productivityMode, lifeOSRevision } = useNinja();
   const [nextAlarm, setNextAlarm] = useState<MissionAlarm | null>(null);
@@ -134,9 +137,9 @@ export function LifeOSTodayBrief() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 20,
     padding: 16,
     borderWidth: 1,
@@ -145,27 +148,27 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  kicker: { color: '#10B981', fontSize: 10, fontWeight: '800', letterSpacing: 1.4 },
+  kicker: { color: theme.primary, fontSize: 10, fontWeight: '800', letterSpacing: 1.4 },
   openAll: { color: '#60A5FA', fontSize: 12, fontWeight: '700' },
   rowGrid: { flexDirection: 'row', gap: 10 },
   miniCard: {
     flex: 1,
-    backgroundColor: '#162033',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 12,
     padding: 10,
     gap: 4,
   },
-  miniLabel: { color: '#94A3B8', fontSize: 10, fontWeight: '700', textTransform: 'uppercase' },
-  miniVal: { color: '#F8FAFC', fontSize: 12, fontWeight: '700' },
+  miniLabel: { color: theme.textSecondary, fontSize: 10, fontWeight: '700', textTransform: 'uppercase' },
+  miniVal: { color: theme.textPrimary, fontSize: 12, fontWeight: '700' },
   listCard: {
-    backgroundColor: '#162033',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 12,
     padding: 11,
     gap: 4,
   },
   listHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 },
-  listHeaderTitle: { color: '#F8FAFC', fontSize: 12, fontWeight: '800' },
-  emptyText: { color: '#64748B', fontSize: 12 },
-  taskLine: { color: '#CBD5E1', fontSize: 12, fontWeight: '600' },
+  listHeaderTitle: { color: theme.textPrimary, fontSize: 12, fontWeight: '800' },
+  emptyText: { color: theme.textMuted, fontSize: 12 },
+  taskLine: { color: theme.textSecondary, fontSize: 12, fontWeight: '600' },
 });
 

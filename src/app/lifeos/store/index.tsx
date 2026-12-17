@@ -22,6 +22,9 @@ import type {
   StoreShippingAddress,
 } from '../../../services/store/store-types';
 import type { WalletBalance } from '../../../services/wallet/wallet-types';
+import type { NinjaThemeTokens } from '../../../constants/theme';
+import { useThemedStyles } from '../../../context/theme-context';
+import { CozyIcon } from '../../../components/ui/CozyIcon';
 
 type TabType = 'all' | 'impact' | 'goodies' | 'digital' | 'orders';
 
@@ -34,6 +37,7 @@ const TABS: { label: string; value: TabType }[] = [
 ];
 
 export default function StoreScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabType>('all');
   const [items, setItems] = useState<StoreItem[]>([]);
@@ -146,9 +150,12 @@ export default function StoreScreen() {
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
           <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
         </TouchableOpacity>
-        <View style={{ flex: 1, marginLeft: 12 }}>
-          <Text style={styles.badge}>MERCH & ECO-IMPACT</Text>
-          <Text style={styles.title}>Neuro Store</Text>
+        <View style={{ flex: 1, marginLeft: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <CozyIcon name="store" size={32} bare />
+          <View>
+            <Text style={styles.badge}>MERCH &amp; ECO-IMPACT</Text>
+            <Text style={styles.title}>Neuro Store</Text>
+          </View>
         </View>
         <TouchableOpacity
           style={styles.coinBalanceBox}
@@ -433,61 +440,61 @@ export default function StoreScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#070A11' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: theme.bg },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.05)',
+    borderBottomColor: theme.surfaceElevated,
   },
   backBtn: {
     padding: 6,
     borderRadius: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: theme.surfaceElevated,
   },
-  badge: { fontSize: 10, fontWeight: '800', color: '#00E699', letterSpacing: 1 },
-  title: { fontSize: 20, fontWeight: '800', color: '#F8FAFC' },
+  badge: { fontSize: 10, fontWeight: '800', color: theme.primary, letterSpacing: 1 },
+  title: { fontSize: 20, fontWeight: '800', color: theme.textPrimary },
   coinBalanceBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
+    backgroundColor: theme.primarySoft,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 16,
   },
-  coinBalanceText: { fontSize: 13, fontWeight: '800', color: '#00E699' },
+  coinBalanceText: { fontSize: 13, fontWeight: '800', color: theme.primary },
   tabsRow: { paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
   tabPill: {
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 20,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   tabPillActive: {
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
-    borderColor: '#00E699',
+    backgroundColor: theme.primarySoft,
+    borderColor: theme.primary,
   },
-  tabPillText: { fontSize: 12, fontWeight: '700', color: '#94A3B8' },
-  tabPillTextActive: { color: '#00E699' },
+  tabPillText: { fontSize: 12, fontWeight: '700', color: theme.textSecondary },
+  tabPillTextActive: { color: theme.primary },
   scroll: { padding: 16, paddingBottom: 40 },
   catalogGrid: { gap: 16 },
   catalogCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 18,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   catalogImage: {
     width: '100%',
     height: 160,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
   },
   itemBadge: {
     position: 'absolute',
@@ -500,10 +507,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.15)',
   },
-  itemBadgeText: { fontSize: 11, fontWeight: '800', color: '#00E699' },
+  itemBadgeText: { fontSize: 11, fontWeight: '800', color: theme.primary },
   cardContent: { padding: 16 },
-  cardTitle: { fontSize: 16, fontWeight: '800', color: '#F8FAFC' },
-  cardSubtitle: { fontSize: 12, color: '#94A3B8', marginTop: 4, lineHeight: 17 },
+  cardTitle: { fontSize: 16, fontWeight: '800', color: theme.textPrimary },
+  cardSubtitle: { fontSize: 12, color: theme.textSecondary, marginTop: 4, lineHeight: 17 },
   impactPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -515,7 +522,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     marginTop: 8,
   },
-  impactPillText: { fontSize: 11, fontWeight: '700', color: '#00E699' },
+  impactPillText: { fontSize: 11, fontWeight: '700', color: theme.primary },
   priceRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -523,47 +530,47 @@ const styles = StyleSheet.create({
     marginTop: 14,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.05)',
+    borderTopColor: theme.surfaceElevated,
   },
   coinsPriceBox: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  coinsPriceText: { fontSize: 14, fontWeight: '800', color: '#00E699' },
+  coinsPriceText: { fontSize: 14, fontWeight: '800', color: theme.primary },
   buyBtn: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingHorizontal: 18,
     paddingVertical: 8,
     borderRadius: 10,
   },
-  buyBtnDisabled: { backgroundColor: 'rgba(255, 255, 255, 0.08)' },
-  buyBtnText: { fontSize: 13, fontWeight: '800', color: '#070A11' },
+  buyBtnDisabled: { backgroundColor: theme.cardBorder },
+  buyBtnText: { fontSize: 13, fontWeight: '800', color: theme.bg },
   ordersContainer: { gap: 12 },
   emptyBox: {
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 40,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
-  emptyTitle: { fontSize: 16, fontWeight: '800', color: '#F8FAFC', marginTop: 12 },
-  emptySub: { fontSize: 12, color: '#64748B', textAlign: 'center', marginTop: 4, paddingHorizontal: 20 },
+  emptyTitle: { fontSize: 16, fontWeight: '800', color: theme.textPrimary, marginTop: 12 },
+  emptySub: { fontSize: 12, color: theme.textMuted, textAlign: 'center', marginTop: 4, paddingHorizontal: 20 },
   orderCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   orderCardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   orderIdText: { fontSize: 11, fontWeight: '800', color: '#818CF8' },
-  orderItemTitle: { fontSize: 15, fontWeight: '800', color: '#F8FAFC', marginTop: 2 },
+  orderItemTitle: { fontSize: 15, fontWeight: '800', color: theme.textPrimary, marginTop: 2 },
   statusBadge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
-  statusDelivered: { backgroundColor: 'rgba(0, 230, 153, 0.15)' },
+  statusDelivered: { backgroundColor: theme.primarySoft },
   statusProcessing: { backgroundColor: 'rgba(245, 158, 11, 0.15)' },
-  statusBadgeText: { fontSize: 10, fontWeight: '800', color: '#F8FAFC' },
+  statusBadgeText: { fontSize: 10, fontWeight: '800', color: theme.textPrimary },
   orderMetaRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 },
-  orderCoinSpent: { fontSize: 13, fontWeight: '800', color: '#EF4444' },
-  orderDate: { fontSize: 11, color: '#64748B' },
+  orderCoinSpent: { fontSize: 13, fontWeight: '800', color: theme.danger },
+  orderDate: { fontSize: 11, color: theme.textMuted },
   certBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -573,27 +580,27 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     marginTop: 10,
   },
-  certText: { fontSize: 11, fontWeight: '700', color: '#00E699' },
+  certText: { fontSize: 11, fontWeight: '700', color: theme.primary },
   shippingInfoBox: {
     marginTop: 10,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.05)',
+    borderTopColor: theme.surfaceElevated,
   },
-  shippingInfoTitle: { fontSize: 10, color: '#64748B', fontWeight: '700' },
-  shippingInfoText: { fontSize: 12, color: '#94A3B8', marginTop: 2 },
+  shippingInfoTitle: { fontSize: 10, color: theme.textMuted, fontWeight: '700' },
+  shippingInfoText: { fontSize: 12, color: theme.textSecondary, marginTop: 2 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.85)', justifyContent: 'center' },
   modalScroll: { padding: 20 },
   modalCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 20,
     padding: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
-  modalTitle: { fontSize: 12, fontWeight: '800', color: '#00E699', letterSpacing: 1 },
-  modalItemTitle: { fontSize: 18, fontWeight: '800', color: '#F8FAFC', marginTop: 4 },
-  modalDesc: { fontSize: 12, color: '#94A3B8', marginTop: 6, lineHeight: 18 },
+  modalTitle: { fontSize: 12, fontWeight: '800', color: theme.primary, letterSpacing: 1 },
+  modalItemTitle: { fontSize: 18, fontWeight: '800', color: theme.textPrimary, marginTop: 4 },
+  modalDesc: { fontSize: 12, color: theme.textSecondary, marginTop: 6, lineHeight: 18 },
   stepperContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -603,36 +610,36 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 12,
   },
-  stepperLabel: { fontSize: 13, fontWeight: '700', color: '#F8FAFC' },
+  stepperLabel: { fontSize: 13, fontWeight: '700', color: theme.textPrimary },
   stepperRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   stepBtn: {
     width: 32,
     height: 32,
     borderRadius: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepBtnText: { fontSize: 18, fontWeight: '800', color: '#00E699' },
-  stepValText: { fontSize: 16, fontWeight: '800', color: '#F8FAFC' },
+  stepBtnText: { fontSize: 18, fontWeight: '800', color: theme.primary },
+  stepValText: { fontSize: 16, fontWeight: '800', color: theme.textPrimary },
   formContainer: { marginTop: 14 },
   formHeader: { fontSize: 12, fontWeight: '800', color: '#818CF8', marginBottom: 10 },
   sizeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
-  sizeLabel: { fontSize: 12, color: '#94A3B8' },
+  sizeLabel: { fontSize: 12, color: theme.textSecondary },
   sizeChip: {
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: theme.surfaceElevated,
   },
-  sizeChipActive: { backgroundColor: '#00E699' },
-  sizeChipText: { fontSize: 12, fontWeight: '700', color: '#94A3B8' },
-  sizeChipTextActive: { color: '#070A11' },
+  sizeChipActive: { backgroundColor: theme.primary },
+  sizeChipText: { fontSize: 12, fontWeight: '700', color: theme.textSecondary },
+  sizeChipTextActive: { color: theme.bg },
   formInput: {
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 10,
     padding: 12,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 13,
     marginBottom: 8,
   },
@@ -645,23 +652,23 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     marginTop: 14,
   },
-  costLabel: { fontSize: 13, fontWeight: '700', color: '#F8FAFC' },
-  costValue: { fontSize: 16, fontWeight: '800', color: '#00E699' },
+  costLabel: { fontSize: 13, fontWeight: '700', color: theme.textPrimary },
+  costValue: { fontSize: 16, fontWeight: '800', color: theme.primary },
   modalBtnRow: { flexDirection: 'row', gap: 10, marginTop: 18 },
   modalCancelBtn: {
     flex: 1,
     paddingVertical: 12,
     borderRadius: 12,
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: theme.surfaceElevated,
   },
-  modalCancelText: { fontSize: 14, fontWeight: '700', color: '#94A3B8' },
+  modalCancelText: { fontSize: 14, fontWeight: '700', color: theme.textSecondary },
   modalConfirmBtn: {
     flex: 1,
     paddingVertical: 12,
     borderRadius: 12,
     alignItems: 'center',
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
   },
-  modalConfirmText: { fontSize: 14, fontWeight: '800', color: '#070A11' },
+  modalConfirmText: { fontSize: 14, fontWeight: '800', color: theme.bg },
 });

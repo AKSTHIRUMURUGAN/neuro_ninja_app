@@ -18,6 +18,8 @@ import * as Linking from 'expo-linking';
 import { authService } from '../../services/auth/auth-service';
 import { syncEngine } from '../../services/sync/sync-engine';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export interface SyncAuthModalProps {
   visible: boolean;
@@ -39,6 +41,7 @@ function parseUserJson(rawUser: string): any | null {
 }
 
 export function SyncAuthModal({ visible, onClose, onSuccess }: SyncAuthModalProps) {
+  const styles = useThemedStyles(createStyles);
   const { showToast } = useNinjaAlert();
 
   const [authMode, setAuthMode] = useState<'google' | 'email'>('google');
@@ -443,14 +446,14 @@ export function SyncAuthModal({ visible, onClose, onSuccess }: SyncAuthModalProp
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.78)',
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     borderWidth: 1,
@@ -481,17 +484,17 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
   },
   headerBadgeText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 1.2,
   },
   closeBtn: {
     padding: 6,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 14,
   },
   scroll: {
@@ -500,26 +503,26 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginBottom: 6,
   },
   subtitle: {
     fontSize: 13,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     lineHeight: 18,
     marginBottom: 16,
   },
   urlHighlight: {
-    color: '#38BDF8',
+    color: theme.info,
     fontWeight: '700',
   },
   benefitsGrid: {
-    backgroundColor: '#0B1220',
+    backgroundColor: theme.tabBarBg,
     borderRadius: 16,
     padding: 12,
     gap: 8,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
+    borderColor: theme.surfaceElevated,
     marginBottom: 18,
   },
   benefitItem: {
@@ -534,7 +537,7 @@ const styles = StyleSheet.create({
   },
   modeTabs: {
     flexDirection: 'row',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 4,
     gap: 6,
@@ -550,15 +553,15 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   modeTabActive: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
   },
   modeTabText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   modeTabTextActive: {
-    color: '#070A11',
+    color: theme.bg,
   },
   authSection: {
     gap: 12,
@@ -566,7 +569,7 @@ const styles = StyleSheet.create({
   },
   subModeRow: {
     flexDirection: 'row',
-    backgroundColor: '#0B1220',
+    backgroundColor: theme.tabBarBg,
     borderRadius: 12,
     padding: 3,
     marginBottom: 6,
@@ -585,10 +588,10 @@ const styles = StyleSheet.create({
   subModeText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#64748B',
+    color: theme.textMuted,
   },
   subModeTextActive: {
-    color: '#38BDF8',
+    color: theme.info,
     fontWeight: '700',
   },
   inputGroup: {
@@ -597,24 +600,24 @@ const styles = StyleSheet.create({
   inputLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: theme.textSecondary,
     textTransform: 'uppercase',
     letterSpacing: 0.8,
   },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0B1220',
+    backgroundColor: theme.tabBarBg,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     paddingHorizontal: 14,
     height: 48,
     gap: 10,
   },
   input: {
     flex: 1,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     fontWeight: '500',
   },
@@ -622,28 +625,28 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 16,
     height: 50,
     gap: 8,
     marginTop: 8,
-    shadowColor: '#00E699',
+    shadowColor: theme.primary,
     shadowOpacity: 0.35,
     shadowRadius: 10,
   },
   googleBtn: {
-    backgroundColor: '#F8FAFC',
-    shadowColor: '#F8FAFC',
+    backgroundColor: theme.textPrimary,
+    shadowColor: theme.textPrimary,
   },
   googleBtnText: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
   },
   primaryActionText: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
   },
   btnDisabled: {
     opacity: 0.6,
@@ -659,7 +662,7 @@ const styles = StyleSheet.create({
   localOptionText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#64748B',
+    color: theme.textMuted,
   },
   firebaseInfoBadge: {
     flexDirection: 'row',
@@ -680,13 +683,13 @@ const styles = StyleSheet.create({
   },
   googleExplainerText: {
     fontSize: 13,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     lineHeight: 18,
     marginVertical: 4,
   },
   googleSecurityNotice: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
     textAlign: 'center',
     marginTop: 6,
     lineHeight: 16,

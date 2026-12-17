@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface StroopTestProps {
   onCompleted: (score: number) => void;
@@ -37,6 +39,7 @@ function generateTrial(): StroopTrial {
 }
 
 export function StroopTest({ onCompleted, roundsCount = 5 }: StroopTestProps) {
+  const styles = useThemedStyles(createStyles);
   const [round, setRound] = useState(0);
   const [trial, setTrial] = useState<StroopTrial>(() => generateTrial());
   const [correctScore, setCorrectScore] = useState(0);
@@ -102,7 +105,7 @@ export function StroopTest({ onCompleted, roundsCount = 5 }: StroopTestProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     alignItems: 'center',
     padding: 20,
@@ -112,7 +115,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingVertical: 6,
     paddingHorizontal: 12,
     borderRadius: 16,
@@ -127,7 +130,7 @@ const styles = StyleSheet.create({
   },
   prompt: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     letterSpacing: 1.5,
     fontWeight: '800',
     marginBottom: 20,
@@ -145,7 +148,7 @@ const styles = StyleSheet.create({
   },
   feedback: {
     fontSize: 12,
-    color: '#00E699',
+    color: theme.primary,
     fontWeight: '600',
     height: 20,
     marginBottom: 20,
@@ -161,7 +164,7 @@ const styles = StyleSheet.create({
     width: 130,
     height: 58,
     borderRadius: 16,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderWidth: 1.5,
     flexDirection: 'row',
     alignItems: 'center',
@@ -176,7 +179,7 @@ const styles = StyleSheet.create({
   choiceText: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
 });
 

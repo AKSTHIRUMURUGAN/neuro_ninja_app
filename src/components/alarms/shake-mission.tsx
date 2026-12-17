@@ -3,6 +3,8 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Accelerometer } from 'expo-sensors';
 import { Ionicons } from '@expo/vector-icons';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface ShakeMissionProps {
   targetShakes?: number;
@@ -15,6 +17,7 @@ export function ShakeMission({
   sensitivity = 'medium',
   onCompleted,
 }: ShakeMissionProps) {
+  const styles = useThemedStyles(createStyles);
   const [currentCount, setCurrentCount] = useState(0);
   const [sensorAvailable, setSensorAvailable] = useState<boolean>(true);
   const [lastForce, setLastForce] = useState<number>(0);
@@ -112,7 +115,7 @@ export function ShakeMission({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { alignItems: 'center', padding: 20, width: '100%' },
   badge: {
     flexDirection: 'row',
@@ -123,14 +126,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#F59E0B',
+    borderColor: theme.warning,
     marginBottom: 14,
   },
-  badgeText: { fontSize: 12, color: '#F59E0B', fontWeight: '700' },
+  badgeText: { fontSize: 12, color: theme.warning, fontWeight: '700' },
   title: { fontSize: 24, fontWeight: '900', color: '#FFFFFF', marginBottom: 8 },
   subtitle: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     textAlign: 'center',
     lineHeight: 18,
     marginBottom: 20,
@@ -140,17 +143,17 @@ const styles = StyleSheet.create({
     width: 190,
     height: 190,
     borderRadius: 95,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderWidth: 2,
-    borderColor: '#F59E0B',
+    borderColor: theme.warning,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 24,
   },
-  countText: { fontSize: 30, fontWeight: '900', color: '#F59E0B', marginTop: 6 },
+  countText: { fontSize: 30, fontWeight: '900', color: theme.warning, marginTop: 6 },
   tapPrompt: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     textTransform: 'uppercase',
     letterSpacing: 1,
     marginTop: 4,
@@ -162,5 +165,5 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     overflow: 'hidden',
   },
-  progressFill: { height: '100%', backgroundColor: '#F59E0B', borderRadius: 5 },
+  progressFill: { height: '100%', backgroundColor: theme.warning, borderRadius: 5 },
 });

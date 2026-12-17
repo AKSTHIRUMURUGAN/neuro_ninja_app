@@ -18,6 +18,8 @@ import {
 import { parseVoiceExpense } from '../../services/finance/parsers/voice-expense-parser';
 import { normalizeVoiceTranscript } from '../../services/voice/voice-normalizer';
 import { voiceService } from '../../services/voice/voice-service';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export interface VoiceExpenseModalProps {
   visible: boolean;
@@ -42,6 +44,7 @@ export function VoiceExpenseModal({
   currencySymbol,
   onSaveTransaction,
 }: VoiceExpenseModalProps) {
+  const styles = useThemedStyles(createStyles);
   const [transcript, setTranscript] = useState('');
   const [isListening, setIsListening] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
@@ -329,14 +332,14 @@ export function VoiceExpenseModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(2, 6, 23, 0.78)',
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#0B1220',
+    backgroundColor: theme.tabBarBg,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 18,
@@ -358,7 +361,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   closeBtn: {
     width: 34,
@@ -381,8 +384,8 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   micCardActive: {
-    borderColor: '#00E699',
-    backgroundColor: 'rgba(0, 230, 153, 0.08)',
+    borderColor: theme.primary,
+    backgroundColor: theme.primarySoft,
   },
   micCircle: {
     width: 68,
@@ -394,15 +397,15 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   micCircleActive: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
   },
   micHeadline: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 15,
     fontWeight: '700',
   },
   micSub: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     marginTop: 4,
     textAlign: 'center',
@@ -422,7 +425,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   sectionLabel: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 10,
     fontWeight: '700',
     letterSpacing: 0.8,
@@ -432,11 +435,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#111C30',
     borderRadius: 12,
     padding: 12,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     minHeight: 62,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   sampleRow: {
     marginTop: 10,
@@ -449,10 +452,10 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     marginRight: 8,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   sampleChipText: {
-    color: '#CBD5E1',
+    color: theme.textSecondary,
     fontSize: 11,
   },
   previewCard: {
@@ -468,13 +471,13 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   previewTag: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 0.8,
   },
   confidenceText: {
-    color: '#38BDF8',
+    color: theme.info,
     fontSize: 10,
     fontWeight: '700',
   },
@@ -483,14 +486,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   fieldLabel: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 10,
     fontWeight: '700',
     marginBottom: 4,
   },
   amountInput: {
-    backgroundColor: '#070A11',
-    color: '#00E699',
+    backgroundColor: theme.bg,
+    color: theme.primary,
     fontSize: 20,
     fontWeight: '800',
     borderRadius: 10,
@@ -500,12 +503,12 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(0, 230, 153, 0.25)',
   },
   previewValue: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 15,
     fontWeight: '700',
   },
   previewSub: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 11,
     marginTop: 3,
   },
@@ -513,29 +516,29 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   catChip: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 6,
     marginRight: 8,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   catChipActive: {
-    backgroundColor: '#38BDF8',
-    borderColor: '#38BDF8',
+    backgroundColor: theme.info,
+    borderColor: theme.info,
   },
   catChipText: {
-    color: '#CBD5E1',
+    color: theme.textSecondary,
     fontSize: 12,
     fontWeight: '600',
   },
   catChipTextActive: {
-    color: '#070A11',
+    color: theme.bg,
   },
   saveBtn: {
     marginTop: 10,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 14,
     paddingVertical: 14,
     flexDirection: 'row',
@@ -547,7 +550,7 @@ const styles = StyleSheet.create({
     opacity: 0.45,
   },
   saveBtnText: {
-    color: '#070A11',
+    color: theme.bg,
     fontSize: 15,
     fontWeight: '800',
   },

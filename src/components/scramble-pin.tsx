@@ -3,6 +3,8 @@ import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
+import type { NinjaThemeTokens } from '../constants/theme';
+import { useThemedStyles } from '../context/theme-context';
 
 interface ScramblePinProps {
   correctPin?: string;
@@ -42,6 +44,7 @@ export function ScramblePin({
   autoPromptBiometrics = false,
   isScramble = false,
 }: ScramblePinProps) {
+  const styles = useThemedStyles(createStyles);
   const [digits, setDigits] = useState<string[]>([]);
   const [keypad, setKeypad] = useState<string[]>(() =>
     isScramble ? generateScrambledKeypad() : STANDARD_KEYPAD
@@ -238,7 +241,7 @@ export function ScramblePin({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     paddingHorizontal: 20,
     alignItems: 'center',
@@ -255,7 +258,7 @@ const styles = StyleSheet.create({
     borderRadius: 29,
     backgroundColor: '#071610',
     borderWidth: 1.5,
-    borderColor: '#00E699',
+    borderColor: theme.primary,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 10,
@@ -268,7 +271,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 4,
     textAlign: 'center',
     paddingHorizontal: 16,
@@ -283,20 +286,20 @@ const styles = StyleSheet.create({
     height: 14,
     borderRadius: 7,
     borderWidth: 1.5,
-    borderColor: '#475569',
+    borderColor: theme.textMuted,
     backgroundColor: 'transparent',
   },
   dotFilled: {
-    backgroundColor: '#00E699',
-    borderColor: '#00E699',
+    backgroundColor: theme.primary,
+    borderColor: theme.primary,
     transform: [{ scale: 1.15 }],
   },
   dotError: {
-    backgroundColor: '#EF4444',
-    borderColor: '#EF4444',
+    backgroundColor: theme.danger,
+    borderColor: theme.danger,
   },
   errorText: {
-    color: '#EF4444',
+    color: theme.danger,
     fontSize: 12,
     fontWeight: '700',
     marginBottom: 8,
@@ -322,7 +325,7 @@ const styles = StyleSheet.create({
   },
   biometricKeyButton: {
     backgroundColor: 'rgba(0, 230, 153, 0.1)',
-    borderColor: 'rgba(0, 230, 153, 0.4)',
+    borderColor: theme.primaryGlow,
   },
   keyButtonPlaceholder: {
     width: 76,
@@ -344,7 +347,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(30, 41, 59, 0.7)',
   },
   cancelText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 13,
     fontWeight: '600',
   },

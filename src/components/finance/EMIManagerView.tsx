@@ -20,6 +20,8 @@ import {
 } from '../../services/finance/finance-service';
 import { syncBillReminderNotifications } from '../../services/finance/bill-reminder-service';
 import { EMIRecord, EMISafetyInfo, LoanType, ObligationType } from '../../services/finance/finance-types';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export interface EMIManagerViewProps {
   currencySymbol: string;
@@ -38,6 +40,7 @@ const LOAN_TYPES: { id: LoanType; label: string; icon: string }[] = [
 ];
 
 export function EMIManagerView({ currencySymbol }: EMIManagerViewProps) {
+  const styles = useThemedStyles(createStyles);
   const [emis, setEmis] = useState<EMIRecord[]>([]);
   const [safety, setSafety] = useState<EMISafetyInfo>({
     maxSafeEMI: 20000,
@@ -577,18 +580,18 @@ export function EMIManagerView({ currencySymbol }: EMIManagerViewProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     flex: 1,
   },
   heroCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 20,
     padding: 18,
     alignItems: 'center',
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   badgeRow: {
     flexDirection: 'row',
@@ -599,7 +602,7 @@ const styles = StyleSheet.create({
   heroTag: {
     fontSize: 9.5,
     fontWeight: '800',
-    color: '#64748B',
+    color: theme.textMuted,
     letterSpacing: 0.8,
   },
   statusBadge: {
@@ -619,14 +622,14 @@ const styles = StyleSheet.create({
   },
   heroSub: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 3,
     textAlign: 'center',
   },
   dtiTrack: {
     width: '100%',
     height: 8,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 4,
     marginTop: 14,
     overflow: 'hidden',
@@ -643,7 +646,7 @@ const styles = StyleSheet.create({
   },
   dtiCapText: {
     fontSize: 10,
-    color: '#64748B',
+    color: theme.textMuted,
     fontWeight: '600',
   },
   actionRow: {
@@ -656,7 +659,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 14,
     paddingVertical: 12,
     gap: 6,
@@ -664,14 +667,14 @@ const styles = StyleSheet.create({
   addLoanBtnText: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
   },
   calcBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 14,
     paddingVertical: 12,
     borderWidth: 1,
@@ -681,44 +684,44 @@ const styles = StyleSheet.create({
   calcBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#38BDF8',
+    color: theme.info,
   },
   sectionHeader: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#64748B',
+    color: theme.textMuted,
     letterSpacing: 0.8,
     marginBottom: 10,
   },
   emptyCard: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     paddingVertical: 36,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   emptyTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 10,
   },
   emptySub: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 4,
     textAlign: 'center',
     paddingHorizontal: 24,
   },
   loanCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 14,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
     position: 'relative',
   },
   loanCardTop: {
@@ -738,11 +741,11 @@ const styles = StyleSheet.create({
   loanTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   loanMeta: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 2,
   },
   loanEMI: {
@@ -752,20 +755,20 @@ const styles = StyleSheet.create({
   },
   loanEMISub: {
     fontSize: 10,
-    color: '#64748B',
+    color: theme.textMuted,
   },
   loanProgressWrap: {
     marginTop: 12,
   },
   loanProgressBarBg: {
     height: 6,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 3,
     overflow: 'hidden',
   },
   loanProgressBarFill: {
     height: '100%',
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 3,
   },
   loanProgressTextRow: {
@@ -775,12 +778,12 @@ const styles = StyleSheet.create({
   },
   loanProgressText: {
     fontSize: 10,
-    color: '#64748B',
+    color: theme.textMuted,
   },
   loanOutstandingText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   delBtn: {
     position: 'absolute',
@@ -794,7 +797,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalSheet: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderWidth: 1,
@@ -810,12 +813,12 @@ const styles = StyleSheet.create({
     paddingTop: 18,
     paddingBottom: 14,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+    borderBottomColor: theme.cardBorder,
   },
   modalTitle: {
     fontSize: 17,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   modalScroll: {
     paddingHorizontal: 18,
@@ -823,16 +826,16 @@ const styles = StyleSheet.create({
   },
   inputLabel: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginBottom: 6,
     fontWeight: '600',
   },
   input: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    color: '#F8FAFC',
+    borderColor: theme.cardBorder,
+    color: theme.textPrimary,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14,
@@ -848,30 +851,30 @@ const styles = StyleSheet.create({
   typeChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     paddingHorizontal: 12,
     paddingVertical: 6,
     marginRight: 8,
     gap: 6,
   },
   typeChipActive: {
-    borderColor: '#38BDF8',
+    borderColor: theme.info,
     backgroundColor: '#38BDF820',
   },
   typeChipText: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontWeight: '600',
   },
   typeChipTextActive: {
-    color: '#38BDF8',
+    color: theme.info,
     fontWeight: '700',
   },
   submitBtn: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
@@ -881,27 +884,27 @@ const styles = StyleSheet.create({
   submitBtnText: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
   },
   simCard: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     alignItems: 'center',
     marginVertical: 10,
   },
   simLabel: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#64748B',
+    color: theme.textMuted,
     letterSpacing: 0.8,
   },
   simEMI: {
     fontSize: 28,
     fontWeight: '900',
-    color: '#00E699',
+    color: theme.primary,
     marginTop: 4,
     marginBottom: 12,
   },
@@ -913,17 +916,17 @@ const styles = StyleSheet.create({
   },
   simMeta: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   simMetaVal: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   simSafetyBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 10,
     padding: 10,
     marginTop: 12,
@@ -933,7 +936,7 @@ const styles = StyleSheet.create({
   },
   simSafetyText: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     flex: 1,
   },
 });

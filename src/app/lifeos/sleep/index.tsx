@@ -29,8 +29,11 @@ import {
   type SleepScheduleConfig,
   type SleepSoundOptInResearchState,
 } from '../../../services/sleep/sleep-engine';
+import type { NinjaThemeTokens } from '../../../constants/theme';
+import { useThemedStyles } from '../../../context/theme-context';
 
 export default function SleepScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const [entries, setEntries] = useState<SleepDiaryEntry[]>([]);
   const [schedule, setSchedule] = useState<SleepScheduleConfig | null>(null);
@@ -349,8 +352,8 @@ export default function SleepScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#070A11' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: theme.bg },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -358,56 +361,56 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
+    borderBottomColor: theme.cardBorder,
   },
   iconBtn: { padding: 6 },
   kicker: { fontSize: 10, fontWeight: '800', color: '#06B6D4', letterSpacing: 1.4 },
-  headerTitle: { fontSize: 20, fontWeight: '900', color: '#F8FAFC' },
+  headerTitle: { fontSize: 20, fontWeight: '900', color: theme.textPrimary },
   scroll: { padding: 16, gap: 14, paddingBottom: 40 },
   card: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 18,
     padding: 15,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     gap: 10,
   },
   label: { color: '#06B6D4', fontSize: 10, fontWeight: '800', letterSpacing: 1.3 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  schedTitle: { color: '#F8FAFC', fontSize: 16, fontWeight: '800', marginTop: 4 },
-  subText: { color: '#94A3B8', fontSize: 12 },
+  schedTitle: { color: theme.textPrimary, fontSize: 16, fontWeight: '800', marginTop: 4 },
+  subText: { color: theme.textSecondary, fontSize: 12 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: '#162033' },
+  chip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: theme.surfaceElevated },
   chipActive: { backgroundColor: '#06B6D4' },
-  chipText: { color: '#CBD5E1', fontSize: 11, fontWeight: '700' },
+  chipText: { color: theme.textSecondary, fontSize: 11, fontWeight: '700' },
   soundRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#162033',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
     borderColor: 'transparent',
   },
   soundRowActive: { borderColor: '#06B6D4' },
-  soundTitle: { color: '#F8FAFC', fontSize: 14, fontWeight: '700' },
+  soundTitle: { color: theme.textPrimary, fontSize: 14, fontWeight: '700' },
   input: {
-    backgroundColor: '#162033',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     borderWidth: 1,
     borderColor: '#334155',
   },
   logBtn: { backgroundColor: '#06B6D4', borderRadius: 12, paddingVertical: 12, alignItems: 'center' },
-  logBtnText: { color: '#070A11', fontWeight: '900' },
+  logBtnText: { color: theme.bg, fontWeight: '900' },
   entryRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: '#162033',
+    backgroundColor: theme.surfaceElevated,
     padding: 10,
     borderRadius: 10,
   },
@@ -416,13 +419,13 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     justifyContent: 'space-around',
     height: 100,
-    backgroundColor: '#162033',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 12,
     padding: 10,
   },
   chartCol: { alignItems: 'center', gap: 4, flex: 1 },
   chartBar: { width: 16, borderRadius: 6, backgroundColor: '#06B6D4' },
-  chartVal: { color: '#94A3B8', fontSize: 10, fontWeight: '700' },
-  chartDay: { color: '#64748B', fontSize: 10, fontWeight: '700' },
+  chartVal: { color: theme.textSecondary, fontSize: 10, fontWeight: '700' },
+  chartDay: { color: theme.textMuted, fontSize: 10, fontWeight: '700' },
 });
 

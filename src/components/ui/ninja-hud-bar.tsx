@@ -10,12 +10,15 @@ import type { PlayerRpgState } from '../../services/gamification/gamification-ty
 import { walletService } from '../../services/wallet/wallet-service';
 import type { WalletBalance } from '../../services/wallet/wallet-types';
 import { NinjaPressable } from './ninja-pressable';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface NinjaHudBarProps {
   compact?: boolean;
 }
 
 export function NinjaHudBar({ compact = false }: NinjaHudBarProps) {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const [player, setPlayer] = useState<PlayerRpgState | null>(null);
   const [balance, setBalance] = useState<WalletBalance | null>(null);
@@ -108,18 +111,18 @@ export function NinjaHudBar({ compact = false }: NinjaHudBarProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderRadius: 14,
     paddingHorizontal: 10,
     paddingVertical: 8,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.07)',
+    borderColor: theme.cardBorder,
     marginBottom: 14,
   },
   containerCompact: {
@@ -137,9 +140,9 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#162033',
+    backgroundColor: theme.surfaceElevated,
     borderWidth: 1.5,
-    borderColor: NinjaPalette.emerald,
+    borderColor: theme.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -152,7 +155,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: -3,
     right: -4,
-    backgroundColor: NinjaPalette.emerald,
+    backgroundColor: theme.primary,
     borderRadius: 7,
     minWidth: 16,
     height: 15,
@@ -160,7 +163,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#090D16',
+    borderColor: theme.bgAlt,
   },
   levelBadgeText: {
     color: '#06120E',
@@ -173,7 +176,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   rankTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 12,
     fontWeight: '700',
     marginBottom: 3,
@@ -187,16 +190,16 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 5,
     borderRadius: 3,
-    backgroundColor: '#162033',
+    backgroundColor: theme.surfaceElevated,
     overflow: 'hidden',
   },
   xpFill: {
     height: 5,
     borderRadius: 3,
-    backgroundColor: NinjaPalette.emerald,
+    backgroundColor: theme.primary,
   },
   xpText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 10,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
@@ -211,23 +214,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#162033',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 10,
     paddingHorizontal: 8,
     paddingVertical: 6,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   bossPill: {
-    borderColor: 'rgba(16, 185, 129, 0.3)',
-    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+    borderColor: theme.primaryGlow,
+    backgroundColor: theme.primarySoft,
   },
   metricIcon: {
     width: 14,
     height: 14,
   },
   metricVal: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 12,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],

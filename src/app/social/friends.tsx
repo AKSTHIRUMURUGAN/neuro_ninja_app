@@ -19,8 +19,11 @@ import {
   type SocialFriend,
   type SocialFriendRequest,
 } from '@/services/social/social-service';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export default function SocialFriendsScreen() {
+  const styles = useThemedStyles(createStyles);
   const [loading, setLoading] = useState(true);
   const [friends, setFriends] = useState<SocialFriend[]>([]);
   const [requests, setRequests] = useState<SocialFriendRequest[]>([]);
@@ -214,22 +217,22 @@ export default function SocialFriendsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#090D16' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: theme.bgAlt },
   container: { padding: 16, gap: 14 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   backBtn: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#131A2A', alignItems: 'center', justifyContent: 'center' },
-  eyebrow: { color: '#10B981', fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
-  title: { color: '#F8FAFC', fontSize: 20, fontWeight: '800' },
+  eyebrow: { color: theme.primary, fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
+  title: { color: theme.textPrimary, fontSize: 20, fontWeight: '800' },
   addRow: { flexDirection: 'row', gap: 8 },
-  input: { flex: 1, backgroundColor: '#111827', borderWidth: 1, borderColor: '#1F2937', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, color: '#F8FAFC', fontSize: 13 },
-  addBtn: { backgroundColor: '#10B981', paddingHorizontal: 16, borderRadius: 12, justifyContent: 'center' },
+  input: { flex: 1, backgroundColor: '#111827', borderWidth: 1, borderColor: '#1F2937', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, color: theme.textPrimary, fontSize: 13 },
+  addBtn: { backgroundColor: theme.primary, paddingHorizontal: 16, borderRadius: 12, justifyContent: 'center' },
   btnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 12 },
   section: { gap: 8 },
   secTitle: { color: '#E2E8F0', fontSize: 15, fontWeight: '800' },
   card: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#111827', padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#1F2937' },
-  name: { color: '#F8FAFC', fontSize: 15, fontWeight: '800' },
-  sub: { color: '#94A3B8', fontSize: 12, marginTop: 2 },
+  name: { color: theme.textPrimary, fontSize: 15, fontWeight: '800' },
+  sub: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
   smallBtn: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 9 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', padding: 20 },
   modalCard: { backgroundColor: '#111827', borderRadius: 16, padding: 18, borderWidth: 1, borderColor: '#1F2937', gap: 12 },

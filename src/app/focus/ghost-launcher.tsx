@@ -44,6 +44,8 @@ import {
   subscribeToPackageChanges,
 } from '../../services/launcher/launcher-service';
 import { assistantController } from '../../services/voice/assistant-controller';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export interface GhostApp {
   id: string;
@@ -125,6 +127,7 @@ type LauncherProfile = 'minimal' | 'deep_focus' | 'normal';
 type ThemeMode = 'oled' | 'slate' | 'paper';
 
 export default function GhostLauncherScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { showAlert, showToast } = useNinjaAlert();
   const { settings, setGhostLauncherAsHome } = useNinja();
@@ -1811,7 +1814,7 @@ export default function GhostLauncherScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   safeArea: {
     flex: 1,
   },
@@ -1839,7 +1842,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: '#E6FFF5',
     borderWidth: 1.5,
-    borderColor: '#10B981',
+    borderColor: theme.primary,
     padding: 5,
     alignItems: 'center',
     justifyContent: 'center',
@@ -2032,7 +2035,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
+    backgroundColor: theme.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
@@ -2041,7 +2044,7 @@ const styles = StyleSheet.create({
   contactAvatarInitials: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
   },
   contactInfo: {
     flex: 1,
@@ -2168,7 +2171,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+    backgroundColor: theme.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,

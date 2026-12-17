@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Dimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface SchulteGridProps {
   gridSize?: 4 | 5; // 4x4 (16 cells) or 5x5 (25 cells)
@@ -16,6 +18,7 @@ function shuffleNumbers(max: number): number[] {
 }
 
 export function SchulteGrid({ gridSize = 4, onCompleted }: SchulteGridProps) {
+  const styles = useThemedStyles(createStyles);
   const maxNumber = gridSize * gridSize;
   const [numbers, setNumbers] = useState<number[]>(() => shuffleNumbers(maxNumber));
   const [currentTarget, setCurrentTarget] = useState(1);
@@ -150,7 +153,7 @@ export function SchulteGrid({ gridSize = 4, onCompleted }: SchulteGridProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     width: '100%',
     alignItems: 'center',
@@ -171,10 +174,10 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#00E699',
+    borderColor: theme.primary,
   },
   badgeText: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 11,
     fontWeight: '800',
   },
@@ -182,13 +185,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 10,
   },
   restartText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -203,19 +206,19 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: 'rgba(0, 230, 153, 0.1)',
     borderWidth: 1,
-    borderColor: '#00E699',
+    borderColor: theme.primary,
     paddingVertical: 10,
     borderRadius: 14,
     alignItems: 'center',
   },
   targetLabel: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1,
   },
   targetNumber: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 26,
     fontWeight: '900',
   },
@@ -223,19 +226,19 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#0B132B',
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     paddingVertical: 10,
     borderRadius: 14,
     alignItems: 'center',
   },
   stopwatchLabel: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1,
   },
   stopwatchVal: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 22,
     fontWeight: '900',
   },
@@ -243,19 +246,19 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#0B132B',
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     paddingVertical: 10,
     borderRadius: 14,
     alignItems: 'center',
   },
   errorsLabel: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1,
   },
   errorsVal: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 22,
     fontWeight: '900',
   },
@@ -263,41 +266,41 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     padding: 6,
     borderRadius: 16,
     borderWidth: 2,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   cell: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   cellCurrent: {
-    borderColor: '#00E699',
+    borderColor: theme.primary,
     backgroundColor: '#0C2B22',
   },
   cellPassed: {
     backgroundColor: '#0F172A',
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     opacity: 0.35,
   },
   cellText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontWeight: '900',
   },
   cellTextCurrent: {
-    color: '#00E699',
+    color: theme.primary,
   },
   cellTextPassed: {
-    color: '#475569',
+    color: theme.textMuted,
   },
   hintText: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 11,
     textAlign: 'center',
     paddingHorizontal: 16,

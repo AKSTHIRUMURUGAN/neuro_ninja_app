@@ -12,6 +12,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { realmEngine, type InventoryResponse } from '@/services/shinobi-realm/realm-engine';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 const CRAFTABLE = [
   { itemId: 'wpn_kunai', name: 'Steel Kunai', cost: '20 Mat · 100c' },
@@ -21,6 +23,7 @@ const CRAFTABLE = [
 ];
 
 export default function RealmArmoryScreen() {
+  const styles = useThemedStyles(createStyles);
   const [loading, setLoading] = useState(true);
   const [inv, setInv] = useState<InventoryResponse | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -217,8 +220,8 @@ export default function RealmArmoryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#090D16' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: theme.bgAlt },
   container: { padding: 16, gap: 12 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   backBtn: {
@@ -229,17 +232,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  eyebrow: { color: '#F59E0B', fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
-  title: { color: '#F8FAFC', fontSize: 20, fontWeight: '800' },
+  eyebrow: { color: theme.warning, fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
+  title: { color: theme.textPrimary, fontSize: 20, fontWeight: '800' },
   matBadge: {
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 10,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
   },
-  matText: { color: '#FBBF24', fontWeight: '800', fontSize: 12 },
+  matText: { color: theme.warning, fontWeight: '800', fontSize: 12 },
   section: { color: '#E2E8F0', fontSize: 15, fontWeight: '800', marginTop: 6 },
-  muted: { color: '#94A3B8', fontSize: 13 },
+  muted: { color: theme.textSecondary, fontSize: 13 },
   errorText: { color: '#F87171', fontSize: 14, marginTop: 12 },
   card: {
     flexDirection: 'row',
@@ -251,8 +254,8 @@ const styles = StyleSheet.create({
     borderColor: '#1F2937',
     gap: 10,
   },
-  cardTitle: { color: '#F8FAFC', fontSize: 14, fontWeight: '800' },
-  cardSub: { color: '#94A3B8', fontSize: 12, marginTop: 2 },
+  cardTitle: { color: theme.textPrimary, fontSize: 14, fontWeight: '800' },
+  cardSub: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
   goldBtn: { backgroundColor: '#D97706', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 },
   blueBtn: { backgroundColor: '#2563EB', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 },
   equippedBtn: { backgroundColor: '#065F46' },

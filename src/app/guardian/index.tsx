@@ -24,8 +24,12 @@ import { useNinjaAlert } from '../../context/ninja-alert-context';
 import { TOP_10_DNS_PRESETS, type DnsPreset } from '../../constants/dns-presets';
 import { telemetry } from '../../services/telemetry/telemetry-service';
 import type { GuardianStats } from 'expo-app-blocker';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
+import { CozyIcon } from '../../components/ui/CozyIcon';
 
 export default function SafeInternetGuardianScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { settings, setAndroidSelection } = useNinja();
   const { showToast } = useNinjaAlert();
@@ -327,9 +331,12 @@ export default function SafeInternetGuardianScreen() {
         >
           <Ionicons name="arrow-back" size={20} color="#F8FAFC" />
         </TouchableOpacity>
-        <View style={{ flex: 1, marginLeft: 12 }}>
-          <Text style={styles.headerBadge}>SYSTEM-WIDE DNS FIREWALL</Text>
-          <Text style={styles.headerTitle}>Safe Internet Guardian</Text>
+        <View style={{ flex: 1, marginLeft: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <CozyIcon name="safe_internet" size={32} bare />
+          <View>
+            <Text style={styles.headerBadge}>SYSTEM-WIDE DNS FIREWALL</Text>
+            <Text style={styles.headerTitle}>Safe Internet Guardian</Text>
+          </View>
         </View>
         <TouchableOpacity
           style={styles.listBtn}
@@ -733,10 +740,10 @@ export default function SafeInternetGuardianScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   header: {
     flexDirection: 'row',
@@ -744,33 +751,33 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+    borderBottomColor: theme.cardBorder,
   },
   backBtn: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerBadge: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 0.8,
   },
   headerTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 2,
   },
   listBtn: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -785,12 +792,12 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   heroCardActive: {
-    backgroundColor: 'rgba(0, 230, 153, 0.08)',
+    backgroundColor: theme.primarySoft,
     borderColor: 'rgba(0, 230, 153, 0.3)',
   },
   heroCardInactive: {
-    backgroundColor: '#0F1829',
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: theme.surface,
+    borderColor: theme.cardBorder,
   },
   heroTopRow: {
     flexDirection: 'row',
@@ -804,26 +811,26 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   shieldIconBoxActive: {
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
+    backgroundColor: theme.primarySoft,
   },
   shieldIconBoxInactive: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
   },
   heroSub: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#64748B',
+    color: theme.textMuted,
     letterSpacing: 0.8,
   },
   heroTitle: {
     fontSize: 19,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 2,
   },
   heroDesc: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 4,
     lineHeight: 16,
   },
@@ -837,10 +844,10 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   toggleBtnActive: {
-    backgroundColor: '#EF4444',
+    backgroundColor: theme.danger,
   },
   toggleBtnInactive: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
   },
   toggleBtnText: {
     fontSize: 13,
@@ -854,39 +861,39 @@ const styles = StyleSheet.create({
   },
   counterCard: {
     flex: 1,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 12,
     padding: 12,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   counterNum: {
     fontSize: 18,
     fontWeight: '900',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   counterLabel: {
     fontSize: 10,
     fontWeight: '600',
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 4,
     textAlign: 'center',
   },
   sectionHeader: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#64748B',
+    color: theme.textMuted,
     letterSpacing: 0.8,
     marginBottom: 8,
     marginTop: 6,
   },
   categoryCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
     marginBottom: 20,
   },
   categoryRow: {
@@ -904,24 +911,24 @@ const styles = StyleSheet.create({
   catTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   catDesc: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 2,
   },
   divider: {
     height: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: theme.surfaceElevated,
     marginVertical: 10,
   },
   safeSearchCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
     gap: 10,
     marginBottom: 20,
   },
@@ -938,7 +945,7 @@ const styles = StyleSheet.create({
   },
   engineStatus: {
     fontSize: 11,
-    color: '#00E699',
+    color: theme.primary,
     fontWeight: '600',
   },
   testBtn: {
@@ -946,7 +953,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderWidth: 1,
     borderColor: 'rgba(0, 230, 153, 0.3)',
     borderRadius: 12,
@@ -956,7 +963,7 @@ const styles = StyleSheet.create({
   testBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#10B981',
+    color: theme.primary,
   },
   testResultBox: {
     flexDirection: 'row',
@@ -972,7 +979,7 @@ const styles = StyleSheet.create({
   testResultText: {
     flex: 1,
     fontSize: 11,
-    color: '#10B981',
+    color: theme.primary,
     fontWeight: '600',
   },
   modalOverlay: {
@@ -982,11 +989,11 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   modalBox: {
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderRadius: 16,
     padding: 18,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   modalHeader: {
     flexDirection: 'row',
@@ -997,11 +1004,11 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   listTypeTabs: {
     flexDirection: 'row',
-    backgroundColor: '#162033',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 10,
     padding: 4,
     marginBottom: 14,
@@ -1013,12 +1020,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   listTabActive: {
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
   },
   listTabText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   listTabTextActive: {
     color: '#06120E',
@@ -1030,24 +1037,24 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    backgroundColor: '#162033',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 13,
   },
   addDomainBtn: {
     width: 40,
     height: 40,
     borderRadius: 10,
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   emptyListText: {
     fontSize: 12,
-    color: '#64748B',
+    color: theme.textMuted,
     textAlign: 'center',
     marginVertical: 14,
   },
@@ -1057,7 +1064,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.05)',
+    borderBottomColor: theme.surfaceElevated,
   },
   domainText: {
     fontSize: 13,

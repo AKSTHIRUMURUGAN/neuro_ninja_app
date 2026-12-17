@@ -6,6 +6,8 @@ import {
   loadActiveMissionProgress,
   saveActiveMissionProgress,
 } from '../../services/alarms/alarm-engine';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface MemoryMissionProps {
   alarmId?: string;
@@ -53,6 +55,7 @@ export function MemoryMission({
   mode = 'sequence',
   onCompleted,
 }: MemoryMissionProps) {
+  const styles = useThemedStyles(createStyles);
   const length = Math.max(3, Math.min(7, sequenceLength));
   const [roundsDone, setRoundsDone] = useState(0);
   const [sequence, setSequence] = useState<number[]>(() =>
@@ -240,7 +243,7 @@ export function MemoryMission({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { alignItems: 'center', padding: 16, width: '100%' },
   badge: {
     flexDirection: 'row',
@@ -267,15 +270,15 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 16,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderWidth: 1.5,
     borderColor: '#334155',
     alignItems: 'center',
     justifyContent: 'center',
   },
   cellLit: { backgroundColor: '#818CF8', borderColor: '#C7D2FE' },
-  cellPicked: { backgroundColor: '#00E699', borderColor: '#6EE7B7' },
-  cellText: { fontSize: 22, fontWeight: '900', color: '#070A11' },
+  cellPicked: { backgroundColor: theme.primary, borderColor: '#6EE7B7' },
+  cellText: { fontSize: 22, fontWeight: '900', color: theme.bg },
   replayBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -284,7 +287,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 12,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
   },
-  replayText: { color: '#94A3B8', fontSize: 12, fontWeight: '600' },
+  replayText: { color: theme.textSecondary, fontSize: 12, fontWeight: '600' },
 });

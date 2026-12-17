@@ -13,6 +13,8 @@ import {
   MatiksProblem,
   generateMatiksProblem,
 } from '../../services/dojo/matiks-generator';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface MatiksSprintProps {
   durationSeconds?: number;
@@ -30,6 +32,7 @@ export function MatiksSprint({
   durationSeconds = 45,
   onCompleted,
 }: MatiksSprintProps) {
+  const styles = useThemedStyles(createStyles);
   const [timeLeft, setTimeLeft] = useState(durationSeconds);
   const [problem, setProblem] = useState<MatiksProblem>(() => generateMatiksProblem(1));
   const [score, setScore] = useState(0);
@@ -250,7 +253,7 @@ export function MatiksSprint({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     width: '100%',
     alignItems: 'center',
@@ -259,7 +262,7 @@ const styles = StyleSheet.create({
   timerTrack: {
     width: '100%',
     height: 6,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 3,
     overflow: 'hidden',
   },
@@ -271,12 +274,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     width: '100%',
   },
   duelFighter: {
@@ -285,12 +288,12 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   fighterName: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     fontWeight: '700',
   },
   leadBadge: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
@@ -310,13 +313,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   statLabel: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1,
   },
   statVal: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 20,
     fontWeight: '900',
   },
@@ -327,17 +330,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 14,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
   },
   multiplierActive: {
     backgroundColor: 'rgba(245, 158, 11, 0.15)',
     borderWidth: 1,
-    borderColor: '#F59E0B',
+    borderColor: theme.warning,
   },
   multiplierFire: {
     backgroundColor: 'rgba(239, 68, 68, 0.2)',
     borderWidth: 1,
-    borderColor: '#EF4444',
+    borderColor: theme.danger,
   },
   multiplierText: {
     fontSize: 13,
@@ -347,34 +350,34 @@ const styles = StyleSheet.create({
     backgroundColor: '#0B132B',
     borderRadius: 20,
     borderWidth: 2,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     paddingVertical: 28,
     paddingHorizontal: 20,
     alignItems: 'center',
     width: '100%',
-    shadowColor: '#00E699',
+    shadowColor: theme.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 10,
     elevation: 4,
   },
   cardCorrect: {
-    borderColor: '#00E699',
+    borderColor: theme.primary,
     backgroundColor: 'rgba(0, 230, 153, 0.1)',
   },
   cardWrong: {
-    borderColor: '#EF4444',
+    borderColor: theme.danger,
     backgroundColor: 'rgba(239, 68, 68, 0.1)',
   },
   problemPrompt: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 1.5,
     marginBottom: 8,
   },
   problemText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 28,
     fontWeight: '900',
     letterSpacing: 1,
@@ -388,13 +391,13 @@ const styles = StyleSheet.create({
   },
   optionBtn: {
     width: (SCREEN_WIDTH - 56) / 2,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingVertical: 20,
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
@@ -402,7 +405,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   optionText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 24,
     fontWeight: '900',
   },

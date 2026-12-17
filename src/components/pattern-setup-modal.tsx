@@ -10,6 +10,8 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { PatternLock } from './pattern-lock';
+import type { NinjaThemeTokens } from '../constants/theme';
+import { useThemedStyles } from '../context/theme-context';
 
 interface PatternSetupModalProps {
   visible: boolean;
@@ -22,6 +24,7 @@ export function PatternSetupModal({
   onClose,
   onSave,
 }: PatternSetupModalProps) {
+  const styles = useThemedStyles(createStyles);
   const [step, setStep] = useState<1 | 2>(1);
   const [firstPattern, setFirstPattern] = useState<number[] | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
@@ -138,10 +141,10 @@ export function PatternSetupModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   container: {
     flex: 1,
@@ -168,7 +171,7 @@ const styles = StyleSheet.create({
   topBarTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   stepIndicator: {
     flexDirection: 'row',
@@ -184,10 +187,10 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(51, 65, 85, 0.6)',
   },
   stepBarActive: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
   },
   errorBanner: {
-    color: '#EF4444',
+    color: theme.danger,
     fontSize: 13,
     fontWeight: '700',
     textAlign: 'center',
@@ -213,7 +216,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(30, 41, 59, 0.7)',
   },
   retryBtnText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 13,
     fontWeight: '600',
   },

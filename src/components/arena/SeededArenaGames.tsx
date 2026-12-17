@@ -19,6 +19,8 @@ import {
   generatePatternBuilder,
   generateSequenceMaster,
 } from '../../services/games/engines/arcade-generators';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface SharedGameProps {
   slug: string;
@@ -101,6 +103,7 @@ function useGameFinish(
 
 /* 1. CROSS MATH */
 export function CrossMathArenaGame({ onBack, seed, level = 15, playerLabel, onMatchFinish }: Omit<SharedGameProps, 'slug'>) {
+  const styles = useThemedStyles(createStyles);
   const [localSeed, setLocalSeed] = useState(() => seed ?? Math.floor(100000 + Math.random() * 899999));
   const activeSeed = seed ?? localSeed;
   const puzzle = useMemo(() => generateCrossMathPuzzle(activeSeed, level), [activeSeed, level]);
@@ -173,6 +176,7 @@ export function CrossMathArenaGame({ onBack, seed, level = 15, playerLabel, onMa
 
 /* 2. ZIP HAMILTONIAN PATH */
 export function ZipArenaGame({ onBack, seed, level = 15, playerLabel, onMatchFinish }: Omit<SharedGameProps, 'slug'>) {
+  const styles = useThemedStyles(createStyles);
   const [localSeed, setLocalSeed] = useState(() => seed ?? Math.floor(100000 + Math.random() * 899999));
   const activeSeed = seed ?? localSeed;
   const puzzle = useMemo(() => generateZipPuzzle(activeSeed, level), [activeSeed, level]);
@@ -242,6 +246,7 @@ export function ZipArenaGame({ onBack, seed, level = 15, playerLabel, onMatchFin
 
 /* 3. WEND & CROSSCLIMB WORD LADDER */
 export function WendArenaGame({ slug, onBack, seed, level = 15, playerLabel, onMatchFinish }: SharedGameProps) {
+  const styles = useThemedStyles(createStyles);
   const [localSeed, setLocalSeed] = useState(() => seed ?? Math.floor(100000 + Math.random() * 899999));
   const activeSeed = seed ?? localSeed;
   const puzzle = useMemo(() => generateWendPuzzle(activeSeed, level), [activeSeed, level]);
@@ -286,6 +291,7 @@ export function WendArenaGame({ slug, onBack, seed, level = 15, playerLabel, onM
 
 /* 4. SCHULTE GRID */
 export function SchulteArenaGame({ onBack, seed, level = 15, playerLabel, onMatchFinish }: Omit<SharedGameProps, 'slug'>) {
+  const styles = useThemedStyles(createStyles);
   const size = level >= 40 ? 5 : 4;
   const [localSeed, setLocalSeed] = useState(() => seed ?? Math.floor(100000 + Math.random() * 899999));
   const activeSeed = seed ?? localSeed;
@@ -325,6 +331,7 @@ export function SchulteArenaGame({ onBack, seed, level = 15, playerLabel, onMatc
 
 /* 5. UNIVERSAL COGNITIVE DRILL (Sequences, Number Matrix, Speed Sprint, Fastest Finger, Puzzle Rush, Odd One Out, Flash Anzan, Logic Grid, Patches, Pattern Builder, KenKen, Mental Rotation, Word Recall, Focus Challenge, Quick Count) */
 export function UniversalArenaDrill({ slug, onBack, seed, level = 15, playerLabel, onMatchFinish }: SharedGameProps) {
+  const styles = useThemedStyles(createStyles);
   const [localSeed, setLocalSeed] = useState(() => seed ?? Math.floor(100000 + Math.random() * 899999));
   const activeSeed = seed ?? localSeed;
   const [round, setRound] = useState(1);
@@ -412,19 +419,19 @@ export function UniversalArenaDrill({ slug, onBack, seed, level = 15, playerLabe
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0A0D18', padding: 14, alignItems: 'center' },
-  sub: { color: '#94A3B8', fontSize: 13, fontWeight: '700', marginVertical: 10, textAlign: 'center' },
+  sub: { color: theme.textSecondary, fontSize: 13, fontWeight: '700', marginVertical: 10, textAlign: 'center' },
   card: { backgroundColor: '#111827', padding: 14, borderRadius: 16, gap: 8, marginVertical: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  numInput: { width: 48, height: 48, borderRadius: 10, backgroundColor: '#1E293B', color: '#FFFFFF', textAlign: 'center', fontWeight: '900', fontSize: 18 },
-  givenInput: { backgroundColor: '#0F172A', color: '#38BDF8' },
-  op: { width: 14, color: '#94A3B8', fontWeight: '900', fontSize: 16, textAlign: 'center' },
+  numInput: { width: 48, height: 48, borderRadius: 10, backgroundColor: theme.cardBorder, color: '#FFFFFF', textAlign: 'center', fontWeight: '900', fontSize: 18 },
+  givenInput: { backgroundColor: '#0F172A', color: theme.info },
+  op: { width: 14, color: theme.textSecondary, fontWeight: '900', fontSize: 16, textAlign: 'center' },
   rowTarget: { width: 48, color: '#E2E8F0', fontWeight: '900', fontSize: 16, textAlign: 'left', paddingLeft: 4 },
-  colTarget: { width: 48, color: '#10B981', fontWeight: '800', textAlign: 'center' },
-  primaryBtn: { backgroundColor: '#10B981', paddingHorizontal: 24, paddingVertical: 14, borderRadius: 14, marginTop: 12 },
+  colTarget: { width: 48, color: theme.primary, fontWeight: '800', textAlign: 'center' },
+  primaryBtn: { backgroundColor: theme.primary, paddingHorizontal: 24, paddingVertical: 14, borderRadius: 14, marginTop: 12 },
   primaryBtnText: { color: '#052E16', fontWeight: '900', fontSize: 15 },
-  gridBtn: { width: 52, height: 52, borderRadius: 12, backgroundColor: '#1E293B', alignItems: 'center', justifyContent: 'center' },
+  gridBtn: { width: 52, height: 52, borderRadius: 12, backgroundColor: theme.cardBorder, alignItems: 'center', justifyContent: 'center' },
   gridBtnActive: { backgroundColor: '#0EA5E9' },
   gridBtnDone: { backgroundColor: '#065F46', opacity: 0.6 },
   gridBtnText: { color: '#FFFFFF', fontWeight: '900', fontSize: 16 },
@@ -432,10 +439,10 @@ const styles = StyleSheet.create({
   chainRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginVertical: 8 },
   chip: { backgroundColor: '#312E81', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
   chipText: { color: '#FFFFFF', fontWeight: '900' },
-  optBtn: { backgroundColor: '#1E293B', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10 },
+  optBtn: { backgroundColor: theme.cardBorder, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10 },
   optText: { color: '#FFFFFF', fontWeight: '800', fontSize: 15 },
-  promptBox: { width: '100%', backgroundColor: '#111827', padding: 20, borderRadius: 18, marginVertical: 14, borderWidth: 1, borderColor: '#1E293B' },
+  promptBox: { width: '100%', backgroundColor: '#111827', padding: 20, borderRadius: 18, marginVertical: 14, borderWidth: 1, borderColor: theme.cardBorder },
   promptText: { color: '#FFFFFF', fontSize: 18, fontWeight: '800', textAlign: 'center', lineHeight: 26 },
   optGrid: { width: '100%', gap: 10 },
-  drillOpt: { backgroundColor: '#1E293B', padding: 16, borderRadius: 14, alignItems: 'center' },
+  drillOpt: { backgroundColor: theme.cardBorder, padding: 16, borderRadius: 14, alignItems: 'center' },
 });

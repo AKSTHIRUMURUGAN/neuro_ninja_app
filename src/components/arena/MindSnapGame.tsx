@@ -4,6 +4,8 @@ import * as Haptics from 'expo-haptics';
 import { GameHUD } from './GameHUD';
 import { GameResultsModal } from './GameResultsModal';
 import { arenaEngine } from '../../services/games/arena-engine';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 const COLORS = [
   { name: 'RED', hex: '#EF4444' },
@@ -18,6 +20,7 @@ interface MindSnapGameProps {
 }
 
 export function MindSnapGame({ onBack }: MindSnapGameProps) {
+  const styles = useThemedStyles(createStyles);
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(1);
   const [timeLeft, setTimeLeft] = useState(45);
@@ -167,7 +170,7 @@ export function MindSnapGame({ onBack }: MindSnapGameProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     flex: 1,
   },
@@ -177,16 +180,16 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   instructionsText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 14,
     lineHeight: 20,
     textAlign: 'center',
   },
   targetCard: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 24,
     height: 160,
     alignItems: 'center',
@@ -207,16 +210,16 @@ const styles = StyleSheet.create({
   },
   optionBtn: {
     width: '48%',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     paddingVertical: 18,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   optionText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 16,
     fontWeight: '800',
     letterSpacing: 1,

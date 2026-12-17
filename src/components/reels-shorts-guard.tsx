@@ -5,6 +5,8 @@ import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { NinjaPalette } from '../constants/theme';
 import { addFocusCoins } from '../services/storage';
+import type { NinjaThemeTokens } from '../constants/theme';
+import { useThemedStyles } from '../context/theme-context';
 
 interface ReelsShortsGuardProps {
   appName: string;
@@ -17,6 +19,7 @@ export function ReelsShortsGuard({
   onGrantPass,
   onExit,
 }: ReelsShortsGuardProps) {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
 
   const handleStudyModeRedirect = async () => {
@@ -106,7 +109,7 @@ export function ReelsShortsGuard({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     width: '100%',
     paddingVertical: 12,
@@ -134,7 +137,7 @@ const styles = StyleSheet.create({
   },
   alertSub: {
     fontSize: 12,
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     textAlign: 'center',
     lineHeight: 18,
     marginTop: 6,
@@ -149,14 +152,14 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
     marginBottom: 16,
     gap: 10,
   },
   sectionLabel: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#94A3B8',
+    color: theme.textSecondary,
     letterSpacing: 1,
     marginBottom: 4,
     textAlign: 'center',
@@ -164,11 +167,11 @@ const styles = StyleSheet.create({
   actionCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
     gap: 12,
   },
   iconCircle: {
@@ -184,11 +187,11 @@ const styles = StyleSheet.create({
   actionTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
   },
   actionDesc: {
     fontSize: 11,
-    color: NinjaPalette.textMuted,
+    color: theme.textMuted,
     marginTop: 2,
     lineHeight: 15,
   },
@@ -202,14 +205,14 @@ const styles = StyleSheet.create({
     gap: 8,
     backgroundColor: 'rgba(245, 158, 11, 0.12)',
     borderWidth: 1,
-    borderColor: '#F59E0B',
+    borderColor: theme.warning,
     borderRadius: 12,
     paddingVertical: 12,
   },
   microSprintText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#F59E0B',
+    color: theme.warning,
   },
   cancelBtn: {
     paddingVertical: 10,
@@ -217,7 +220,7 @@ const styles = StyleSheet.create({
   },
   cancelText: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontWeight: '600',
   },
 });

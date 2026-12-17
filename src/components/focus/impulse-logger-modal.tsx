@@ -10,6 +10,8 @@ import {
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import type { DistractionImpulse } from '../../services/focus/deep-work-types';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface Props {
   visible: boolean;
@@ -25,6 +27,7 @@ const IMPULSE_TAGS: { tag: DistractionImpulse['tag']; label: string; icon: strin
 ];
 
 export function ImpulseLoggerModal({ visible, onDismiss, onRecordImpulse }: Props) {
+  const styles = useThemedStyles(createStyles);
   const [selectedTag, setSelectedTag] = useState<DistractionImpulse['tag']>('social_media');
   const [note, setNote] = useState('');
 
@@ -99,7 +102,7 @@ export function ImpulseLoggerModal({ visible, onDismiss, onRecordImpulse }: Prop
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.8)',
@@ -107,7 +110,7 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   dialog: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 24,
     borderWidth: 1,
     borderColor: '#F59E0B44',
@@ -132,12 +135,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 12,
     fontWeight: '900',
-    color: '#F59E0B',
+    color: theme.warning,
     letterSpacing: 1.2,
   },
   subtitle: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 2,
     lineHeight: 16,
   },
@@ -151,39 +154,39 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     paddingVertical: 12,
     paddingHorizontal: 10,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   tagCardActive: {
     backgroundColor: '#F59E0B15',
-    borderColor: '#F59E0B',
+    borderColor: theme.warning,
   },
   tagText: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontWeight: '600',
     flex: 1,
   },
   tagTextActive: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontWeight: '700',
   },
   input: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 13,
   },
   confirmBtn: {
-    backgroundColor: '#F59E0B',
+    backgroundColor: theme.warning,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -194,6 +197,6 @@ const styles = StyleSheet.create({
   confirmBtnText: {
     fontSize: 14,
     fontWeight: '900',
-    color: '#070A11',
+    color: theme.bg,
   },
 });

@@ -15,6 +15,8 @@ import {
   generateDailyMoneyBriefing,
   type BuddyLanguage,
 } from '../../services/finance/finance-ai-buddy';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export interface FinanceAiBuddyViewProps {
   currencySymbol: string;
@@ -28,6 +30,7 @@ const SAMPLE_QUESTIONS = [
 ];
 
 export function FinanceAiBuddyView({ currencySymbol }: FinanceAiBuddyViewProps) {
+  const styles = useThemedStyles(createStyles);
   const [lang, setLang] = useState<BuddyLanguage>('en');
   const [briefing, setBriefing] = useState('');
   const [question, setQuestion] = useState('');
@@ -252,102 +255,102 @@ export function FinanceAiBuddyView({ currencySymbol }: FinanceAiBuddyViewProps) 
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { padding: 16, paddingBottom: 40 },
   briefCard: {
     backgroundColor: '#0F172A',
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.35)',
+    borderColor: theme.primaryGlow,
     marginBottom: 14,
   },
   briefHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  briefTitle: { color: '#F8FAFC', fontSize: 16, fontWeight: '800' },
+  briefTitle: { color: theme.textPrimary, fontSize: 16, fontWeight: '800' },
   langRow: { flexDirection: 'row', gap: 6 },
   langChip: {
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 8,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  langChipActive: { backgroundColor: '#10B981', borderColor: '#10B981' },
-  langText: { color: '#CBD5E1', fontSize: 11, fontWeight: '800' },
+  langChipActive: { backgroundColor: theme.primary, borderColor: theme.primary },
+  langText: { color: theme.textSecondary, fontSize: 11, fontWeight: '800' },
   briefBody: { color: '#E2E8F0', fontSize: 13, lineHeight: 20 },
   card: {
     backgroundColor: '#0F172A',
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     marginBottom: 14,
   },
-  cardTitle: { color: '#94A3B8', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6, marginBottom: 8 },
-  sub: { color: '#64748B', fontSize: 12 },
+  cardTitle: { color: theme.textSecondary, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6, marginBottom: 8 },
+  sub: { color: theme.textMuted, fontSize: 12 },
   promptChip: {
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 9,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     marginRight: 8,
   },
-  promptText: { color: '#38BDF8', fontSize: 11.5, fontWeight: '700' },
+  promptText: { color: theme.info, fontSize: 11.5, fontWeight: '700' },
   inputRow: { flexDirection: 'row', gap: 8 },
   input: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     borderRadius: 11,
     paddingHorizontal: 12,
     paddingVertical: 9,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 13,
   },
   askBtn: {
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     borderRadius: 11,
     paddingHorizontal: 16,
     justifyContent: 'center',
   },
-  askBtnText: { color: '#070A11', fontWeight: '900', fontSize: 13 },
+  askBtnText: { color: theme.bg, fontWeight: '900', fontSize: 13 },
   answerBox: {
     marginTop: 12,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   answerText: { color: '#E2E8F0', fontSize: 13, lineHeight: 19 },
   checkBtn: {
-    backgroundColor: '#38BDF8',
+    backgroundColor: theme.info,
     borderRadius: 11,
     paddingHorizontal: 14,
     justifyContent: 'center',
   },
-  checkBtnText: { color: '#070A11', fontWeight: '900', fontSize: 12 },
+  checkBtnText: { color: theme.bg, fontWeight: '900', fontSize: 12 },
   verdictBox: {
     marginTop: 12,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
   },
-  verdictBadge: { color: '#F8FAFC', fontSize: 11, fontWeight: '900', marginBottom: 4 },
-  verdictText: { color: '#CBD5E1', fontSize: 12.5, lineHeight: 18 },
+  verdictBadge: { color: theme.textPrimary, fontSize: 11, fontWeight: '900', marginBottom: 4 },
+  verdictText: { color: theme.textSecondary, fontSize: 12.5, lineHeight: 18 },
   cmpBox: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 12,
     padding: 10,
     borderWidth: 1,
   },
-  cmpTag: { color: '#94A3B8', fontSize: 10, fontWeight: '800', letterSpacing: 0.6 },
+  cmpTag: { color: theme.textSecondary, fontSize: 10, fontWeight: '800', letterSpacing: 0.6 },
   cmpVal: { fontSize: 15, fontWeight: '900', marginTop: 4 },
-  cmpNote: { color: '#64748B', fontSize: 10.5, marginTop: 3 },
+  cmpNote: { color: theme.textMuted, fontSize: 10.5, marginTop: 3 },
 });

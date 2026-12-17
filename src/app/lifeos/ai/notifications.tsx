@@ -20,8 +20,11 @@ import {
   type ClassifiedNotification,
   type NotificationIntelligenceSettings,
 } from '../../../services/notifications/notification-intelligence';
+import type { NinjaThemeTokens } from '../../../constants/theme';
+import { useThemedStyles } from '../../../context/theme-context';
 
 export default function NotificationIntelligenceScreen() {
+  const styles = useThemedStyles(createStyles);
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/lifeos/ai' });
   const [settings, setSettings] = useState<NotificationIntelligenceSettings | null>(null);
   const [items, setItems] = useState<ClassifiedNotification[]>([]);
@@ -167,8 +170,8 @@ export default function NotificationIntelligenceScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#070A11' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: theme.bg },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -176,7 +179,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.06)',
+    borderBottomColor: theme.cardBorder,
   },
   iconBtn: {
     width: 38,
@@ -186,8 +189,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { color: '#F8FAFC', fontSize: 16, fontWeight: '800' },
-  sub: { color: '#94A3B8', fontSize: 11, marginTop: 2 },
+  title: { color: theme.textPrimary, fontSize: 16, fontWeight: '800' },
+  sub: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
   body: { padding: 16, gap: 12 },
   safetyBanner: {
     flexDirection: 'row',
@@ -197,7 +200,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#10B981',
+    borderColor: theme.primary,
   },
   safetyText: { color: '#ECFDF5', fontSize: 12, flex: 1, lineHeight: 18 },
   card: {
@@ -208,11 +211,11 @@ const styles = StyleSheet.create({
     borderColor: '#1F2937',
     gap: 10,
   },
-  cardTitle: { color: '#F8FAFC', fontSize: 14, fontWeight: '800' },
-  cardBody: { color: '#CBD5E1', fontSize: 13, lineHeight: 19 },
+  cardTitle: { color: theme.textPrimary, fontSize: 14, fontWeight: '800' },
+  cardBody: { color: theme.textSecondary, fontSize: 13, lineHeight: 19 },
   switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   switchLabel: { color: '#E2E8F0', fontSize: 13, flex: 1 },
-  sectionLabel: { color: '#94A3B8', fontSize: 11, fontWeight: '800', letterSpacing: 0.8, marginTop: 4 },
+  sectionLabel: { color: theme.textSecondary, fontSize: 11, fontWeight: '800', letterSpacing: 0.8, marginTop: 4 },
   itemCard: {
     backgroundColor: '#111827',
     borderRadius: 12,
@@ -222,9 +225,9 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   itemHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  itemApp: { color: '#94A3B8', fontSize: 11, fontWeight: '700' },
+  itemApp: { color: theme.textSecondary, fontSize: 11, fontWeight: '700' },
   catBadge: {
-    color: '#38BDF8',
+    color: theme.info,
     fontSize: 10,
     fontWeight: '800',
     backgroundColor: '#0F172A',
@@ -232,16 +235,16 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: 6,
   },
-  criticalBadge: { color: '#10B981', backgroundColor: '#064E3B' },
-  itemTitle: { color: '#F8FAFC', fontSize: 13, fontWeight: '700' },
-  itemBody: { color: '#CBD5E1', fontSize: 12 },
+  criticalBadge: { color: theme.primary, backgroundColor: '#064E3B' },
+  itemTitle: { color: theme.textPrimary, fontSize: 13, fontWeight: '700' },
+  itemBody: { color: theme.textSecondary, fontSize: 12 },
   restoreBtn: {
     marginTop: 6,
     alignSelf: 'flex-start',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
   },
-  restoreText: { color: '#38BDF8', fontSize: 11, fontWeight: '700' },
+  restoreText: { color: theme.info, fontSize: 11, fontWeight: '700' },
 });

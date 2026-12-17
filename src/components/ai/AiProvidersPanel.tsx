@@ -15,6 +15,8 @@ import {
   type AiProviderConfig,
   type AiProviderMode,
 } from '../../services/ai/neuro-ai-router';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface AiProvidersPanelProps {
   config: AiProviderConfig;
@@ -45,6 +47,7 @@ const OPENAI_PRESETS = [
 ];
 
 export function AiProvidersPanel({ config, onChangeConfig }: AiProvidersPanelProps) {
+  const styles = useThemedStyles(createStyles);
   const [draft, setDraft] = useState<AiProviderConfig>(config);
   const [testingMode, setTestingMode] = useState<AiProviderMode | null>(null);
   const [testBanner, setTestBanner] = useState<{
@@ -318,19 +321,19 @@ export function AiProvidersPanel({ config, onChangeConfig }: AiProvidersPanelPro
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   scroll: {
     padding: 16,
     paddingBottom: 36,
   },
   sectionHeader: {
-    color: '#10B981',
+    color: theme.primary,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 1.2,
   },
   sectionSub: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12.5,
     marginTop: 4,
     marginBottom: 14,
@@ -345,17 +348,17 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   testBannerText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 12,
     flex: 1,
   },
   card: {
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderRadius: 16,
     padding: 14,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.cardBorder,
   },
   cardActive: {
     borderColor: 'rgba(16,185,129,0.55)',
@@ -374,12 +377,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   cardTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14.5,
     fontWeight: '800',
   },
   cardDesc: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 11.5,
     marginTop: 2,
   },
@@ -402,8 +405,8 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   input: {
-    backgroundColor: '#070A11',
-    color: '#F8FAFC',
+    backgroundColor: theme.bg,
+    color: theme.textPrimary,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -422,31 +425,31 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.surfaceElevated,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)',
   },
   presetChipActive: {
     backgroundColor: 'rgba(16,185,129,0.16)',
-    borderColor: '#10B981',
+    borderColor: theme.primary,
   },
   presetText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 11,
     fontWeight: '700',
   },
   presetTextActive: {
-    color: '#10B981',
+    color: theme.primary,
   },
   testBtn: {
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     borderRadius: 10,
     paddingVertical: 10,
     alignItems: 'center',
     marginTop: 12,
   },
   testBtnText: {
-    color: '#070A11',
+    color: theme.bg,
     fontSize: 12.5,
     fontWeight: '900',
   },

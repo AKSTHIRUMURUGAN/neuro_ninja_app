@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { CozyIconName } from '../../constants/cozy-icons';
 
 export type ModuleCategory = 'focus' | 'productivity' | 'health' | 'finance' | 'shinobi';
 
@@ -7,6 +8,7 @@ export interface NinjaModuleItem {
   title: string;
   subtitle: string;
   icon: string;
+  clayIcon: CozyIconName;
   color: string;
   route: string;
   category: ModuleCategory;
@@ -25,8 +27,9 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
   {
     id: 'deep_focus',
     title: 'Deep Focus',
-    subtitle: 'Pomodoro & Detox',
+    subtitle: 'Timer & Detox',
     icon: 'timer-outline',
+    clayIcon: 'focus',
     color: '#EC4899',
     route: '/focus/pomodoro',
     category: 'focus',
@@ -34,8 +37,9 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
   {
     id: 'ghost_mode',
     title: 'Ghost Mode',
-    subtitle: 'Zero-Distraction UI',
+    subtitle: 'Minimal Home',
     icon: 'ghost-outline',
+    clayIcon: 'ghost',
     color: '#94A3B8',
     route: '/focus/ghost-launcher',
     category: 'focus',
@@ -43,8 +47,9 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
   {
     id: 'notif_filter',
     title: 'Notif Filter',
-    subtitle: 'Staged Quiet Inbox',
+    subtitle: 'Quiet Inbox',
     icon: 'bell-cancel-outline',
+    clayIcon: 'notification',
     color: '#06B6D4',
     route: '/notifications',
     category: 'focus',
@@ -52,8 +57,9 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
   {
     id: 'study_rooms',
     title: 'Study Lounges',
-    subtitle: 'JEE, NEET, UPSC Rooms',
+    subtitle: 'Live Rooms',
     icon: 'account-group-outline',
+    clayIcon: 'room',
     color: '#A78BFA',
     route: '/focus/study-rooms',
     category: 'focus',
@@ -61,8 +67,9 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
   {
     id: 'safe_internet',
     title: 'Safe Internet',
-    subtitle: 'DNS Threat Firewall',
+    subtitle: 'DNS Shield',
     icon: 'shield-check',
+    clayIcon: 'safe_internet',
     color: '#00E699',
     route: '/guardian',
     category: 'focus',
@@ -70,8 +77,9 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
   {
     id: 'family_safety',
     title: 'Family Safety',
-    subtitle: 'Curfews & Supervision',
+    subtitle: 'Curfews',
     icon: 'shield-account-outline',
+    clayIcon: 'family',
     color: '#10B981',
     route: '/family',
     category: 'focus',
@@ -79,8 +87,9 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
   {
     id: 'app_armory',
     title: 'App Armory',
-    subtitle: 'Blocklist & App Shield',
+    subtitle: 'App Limits',
     icon: 'apps',
+    clayIcon: 'blocks',
     color: '#10B981',
     route: '/(tabs)/blocklist',
     category: 'focus',
@@ -90,8 +99,9 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
   {
     id: 'ai',
     title: 'Neuro AI',
-    subtitle: 'Dojo Companion & Voice',
+    subtitle: 'Voice Buddy',
     icon: 'robot-outline',
+    clayIcon: 'ai',
     color: '#10B981',
     route: '/lifeos/ai',
     category: 'productivity',
@@ -99,17 +109,19 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
   {
     id: 'alarms',
     title: 'Smart Alarms',
-    subtitle: 'Math & Shake Missions',
+    subtitle: 'Missions',
     icon: 'alarm',
+    clayIcon: 'alarm',
     color: '#EF4444',
     route: '/alarms',
     category: 'productivity',
   },
   {
     id: 'reminders',
-    title: 'Smart Reminders',
-    subtitle: 'Hydration, Mascot & Nag',
+    title: 'Reminders',
+    subtitle: 'Mascot Pings',
     icon: 'bell-ring-outline',
+    clayIcon: 'reminders',
     color: '#A855F7',
     route: '/reminders',
     category: 'productivity',
@@ -117,8 +129,9 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
   {
     id: 'tasks',
     title: 'Tasks & Inbox',
-    subtitle: 'Kanban, Matrix & NLP',
+    subtitle: 'Quick To-Dos',
     icon: 'checkbox-marked-circle-outline',
+    clayIcon: 'task',
     color: '#10B981',
     route: '/lifeos/tasks',
     category: 'productivity',
@@ -126,8 +139,9 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
   {
     id: 'calendar',
     title: 'Time Blocking',
-    subtitle: 'Day Timeline & Plan Day',
+    subtitle: 'Day Plan',
     icon: 'calendar-clock',
+    clayIcon: 'calendar',
     color: '#60A5FA',
     route: '/lifeos/calendar',
     category: 'productivity',
@@ -135,8 +149,9 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
   {
     id: 'routines',
     title: 'Routines',
-    subtitle: 'Morning & Night Flows',
+    subtitle: 'Daily Flows',
     icon: 'playlist-play',
+    clayIcon: 'routine',
     color: '#A855F7',
     route: '/lifeos/routines',
     category: 'productivity',
@@ -144,8 +159,9 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
   {
     id: 'goals',
     title: 'Goals & OKRs',
-    subtitle: 'Milestones & Bounties',
+    subtitle: 'Milestones',
     icon: 'target',
+    clayIcon: 'goal',
     color: '#10B981',
     route: '/lifeos/goals',
     category: 'productivity',
@@ -155,8 +171,9 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
   {
     id: 'vitals',
     title: 'NeuroVitals',
-    subtitle: 'Steps, Water & Meds',
+    subtitle: 'Steps & Water',
     icon: 'heart-pulse',
+    clayIcon: 'vitals',
     color: '#10B981',
     route: '/lifeos/vitals',
     category: 'health',
@@ -164,8 +181,9 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
   {
     id: 'health',
     title: 'Mental Health',
-    subtitle: 'Mood & Breathwork',
+    subtitle: 'Mood & Calm',
     icon: 'meditation',
+    clayIcon: 'health',
     color: '#38BDF8',
     route: '/lifeos/health',
     category: 'health',
@@ -173,8 +191,9 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
   {
     id: 'habits',
     title: 'Habit Matrix',
-    subtitle: 'Streaks & Recovery',
+    subtitle: 'Streaks',
     icon: 'fire',
+    clayIcon: 'habit',
     color: '#F59E0B',
     route: '/habits',
     category: 'health',
@@ -182,8 +201,9 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
   {
     id: 'sleep',
     title: 'Sleep & Sounds',
-    subtitle: 'Diary & Bedtime Guard',
+    subtitle: 'Rest Guard',
     icon: 'weather-night',
+    clayIcon: 'sleep',
     color: '#06B6D4',
     route: '/lifeos/sleep',
     category: 'health',
@@ -191,8 +211,9 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
   {
     id: 'journal',
     title: 'Neuro Journal',
-    subtitle: 'Gratitude & Vent',
+    subtitle: 'Daily Notes',
     icon: 'book-open-page-variant',
+    clayIcon: 'journal',
     color: '#818CF8',
     route: '/lifeos/journal',
     category: 'health',
@@ -200,8 +221,9 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
   {
     id: 'notes',
     title: 'Neuro Notes',
-    subtitle: 'Offline Markdown Hub',
+    subtitle: 'Quick Memos',
     icon: 'note-text-outline',
+    clayIcon: 'notes',
     color: '#10B981',
     route: '/lifeos/notes',
     category: 'health',
@@ -211,8 +233,9 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
   {
     id: 'finance',
     title: 'NeuroFinance',
-    subtitle: 'Budgets, UPI & Net Worth',
+    subtitle: 'Budgets & UPI',
     icon: 'wallet-outline',
+    clayIcon: 'finance',
     color: '#10B981',
     route: '/lifeos/finance',
     category: 'finance',
@@ -220,8 +243,9 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
   {
     id: 'wallet',
     title: 'Focus Wallet',
-    subtitle: 'Coins, Rewards & Ledger',
+    subtitle: 'Coins & Perks',
     icon: 'cash-multiple',
+    clayIcon: 'wallet',
     color: '#F59E0B',
     route: '/lifeos/wallet',
     category: 'finance',
@@ -229,8 +253,9 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
   {
     id: 'shopping',
     title: 'Smart Lists',
-    subtitle: 'Groceries & Packing',
+    subtitle: 'Groceries',
     icon: 'cart-outline',
+    clayIcon: 'shopping',
     color: '#38BDF8',
     route: '/lifeos/shopping',
     category: 'finance',
@@ -240,8 +265,9 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
   {
     id: 'arena',
     title: 'Neuro Arena',
-    subtitle: '2P & Online Brain Duels',
+    subtitle: 'Brain Duels',
     icon: 'gamepad-variant-outline',
+    clayIcon: 'arena',
     color: '#10B981',
     route: '/lifeos/arena',
     category: 'shinobi',
@@ -249,8 +275,9 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
   {
     id: 'brain_arcade',
     title: 'Brain Arcade',
-    subtitle: 'Stroop & Dual N-Back',
+    subtitle: 'Mini Games',
     icon: 'controller-classic-outline',
+    clayIcon: 'brain_arcade',
     color: '#60A5FA',
     route: '/dojo-games',
     category: 'shinobi',
@@ -258,8 +285,9 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
   {
     id: 'battle_arenas',
     title: 'Battle Arenas',
-    subtitle: 'Stakes & Challenges',
+    subtitle: 'Challenges',
     icon: 'sword-cross',
+    clayIcon: 'battle_arena',
     color: '#F97316',
     route: '/(tabs)/challenges',
     category: 'shinobi',
@@ -267,8 +295,9 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
   {
     id: 'villains',
     title: 'Boss Battles',
-    subtitle: 'Daily Habit Villains',
+    subtitle: 'Habit Bosses',
     icon: 'skull-crossbones-outline',
+    clayIcon: 'boss',
     color: '#EF4444',
     route: '/lifeos/villains',
     category: 'shinobi',
@@ -276,8 +305,9 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
   {
     id: 'castle',
     title: 'Ninja Citadel',
-    subtitle: 'Isometric Realm Base',
+    subtitle: 'Realm Base',
     icon: 'castle',
+    clayIcon: 'citadel',
     color: '#F59E0B',
     route: '/lifeos/castle',
     category: 'shinobi',
@@ -285,8 +315,9 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
   {
     id: 'forge',
     title: 'Dojo Forge',
-    subtitle: 'Weapons & Gear',
+    subtitle: 'Gear & Craft',
     icon: 'anvil',
+    clayIcon: 'forge',
     color: '#A78BFA',
     route: '/lifeos/forge',
     category: 'shinobi',
@@ -294,8 +325,9 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
   {
     id: 'friends',
     title: 'Shadow Clan',
-    subtitle: 'Friends & Duels',
+    subtitle: 'Friends',
     icon: 'account-group',
+    clayIcon: 'clan',
     color: '#38BDF8',
     route: '/lifeos/friends',
     category: 'shinobi',
@@ -303,8 +335,9 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
   {
     id: 'profile',
     title: 'Shinobi Profile',
-    subtitle: 'Belt, Stats & Badges',
+    subtitle: 'Belt & Badges',
     icon: 'ninja',
+    clayIcon: 'belt',
     color: '#10B981',
     route: '/lifeos/profile',
     category: 'shinobi',

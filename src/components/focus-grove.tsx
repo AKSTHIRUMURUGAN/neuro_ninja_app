@@ -5,6 +5,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NinjaPalette } from '../constants/theme';
 import { loadNinjaSettings, addFocusCoins } from '../services/storage';
 import { useNinjaAlert } from '../context/ninja-alert-context';
+import type { NinjaThemeTokens } from '../constants/theme';
+import { useThemedStyles } from '../context/theme-context';
 
 export interface PlantRecord {
   id: string;
@@ -18,6 +20,7 @@ export interface PlantRecord {
 const GROVE_STORAGE_KEY = '@neuro_ninja_focus_grove_v1';
 
 export function FocusGrove() {
+  const styles = useThemedStyles(createStyles);
   const { showAlert, showToast } = useNinjaAlert();
   const [plants, setPlants] = useState<PlantRecord[]>([]);
   const [focusCoins, setFocusCoins] = useState(0);
@@ -279,10 +282,10 @@ export async function addWitheredPlantToGrove(
   }
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   card: {
     width: '100%',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 24,
     borderWidth: 1,
     borderColor: 'rgba(0, 230, 153, 0.2)',
@@ -303,12 +306,12 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
+    backgroundColor: theme.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   badge: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1.2,
@@ -316,7 +319,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
   },
   coinPill: {
     flexDirection: 'row',
@@ -330,13 +333,13 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(245, 158, 11, 0.3)',
   },
   coinText: {
-    color: '#F59E0B',
+    color: theme.warning,
     fontSize: 12,
     fontWeight: '800',
   },
   subtext: {
     fontSize: 12,
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     marginBottom: 16,
     lineHeight: 16,
   },
@@ -349,7 +352,7 @@ const styles = StyleSheet.create({
   gardenHeading: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#94A3B8',
+    color: theme.textSecondary,
     letterSpacing: 1,
     marginBottom: 12,
   },
@@ -364,7 +367,7 @@ const styles = StyleSheet.create({
     padding: 12,
     minWidth: 90,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   plantItemEmpty: {
     borderStyle: 'dashed',
@@ -391,21 +394,21 @@ const styles = StyleSheet.create({
   plantName: {
     fontSize: 11,
     fontWeight: '700',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
   },
   plantDuration: {
     fontSize: 9,
-    color: NinjaPalette.textMuted,
+    color: theme.textMuted,
     marginTop: 2,
   },
   plantNameEmpty: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#64748B',
+    color: theme.textMuted,
   },
   plantDurationEmpty: {
     fontSize: 9,
-    color: '#475569',
+    color: theme.textMuted,
     marginTop: 2,
   },
   infoRow: {
@@ -415,7 +418,7 @@ const styles = StyleSheet.create({
   },
   infoText: {
     fontSize: 11,
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     flex: 1,
     lineHeight: 15,
   },
@@ -430,7 +433,7 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   modalCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 24,
     padding: 20,
     borderWidth: 1,
@@ -445,11 +448,11 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
   },
   modalSub: {
     fontSize: 12,
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     marginBottom: 18,
     lineHeight: 16,
   },
@@ -464,7 +467,7 @@ const styles = StyleSheet.create({
     padding: 12,
     gap: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   seedIconBox: {
     width: 44,
@@ -476,16 +479,16 @@ const styles = StyleSheet.create({
   seedName: {
     fontSize: 13,
     fontWeight: '700',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
   },
   seedCost: {
     fontSize: 11,
-    color: '#F59E0B',
+    color: theme.warning,
     fontWeight: '600',
     marginTop: 2,
   },
   buyBtn: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderRadius: 12,
@@ -496,6 +499,6 @@ const styles = StyleSheet.create({
   buyBtnText: {
     fontSize: 12,
     fontWeight: 'bold',
-    color: '#070A11',
+    color: theme.bg,
   },
 });

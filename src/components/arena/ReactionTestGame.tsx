@@ -4,6 +4,8 @@ import * as Haptics from 'expo-haptics';
 import { GameHUD } from './GameHUD';
 import { GameResultsModal } from './GameResultsModal';
 import { arenaEngine } from '../../services/games/arena-engine';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface ReactionTestGameProps {
   onBack: () => void;
@@ -12,6 +14,7 @@ interface ReactionTestGameProps {
 }
 
 export function ReactionTestGame({ onBack, playerLabel, onMatchFinish }: ReactionTestGameProps) {
+  const styles = useThemedStyles(createStyles);
   const [phase, setPhase] = useState<'wait' | 'ready' | 'early' | 'round_done'>('wait');
   const [round, setRound] = useState(1);
   const [times, setTimes] = useState<number[]>([]);
@@ -134,13 +137,13 @@ export function ReactionTestGame({ onBack, playerLabel, onMatchFinish }: Reactio
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0A0D18', padding: 14 },
-  roundText: { color: '#94A3B8', textAlign: 'center', fontWeight: '800', marginVertical: 12 },
+  roundText: { color: theme.textSecondary, textAlign: 'center', fontWeight: '800', marginVertical: 12 },
   pad: { flex: 1, borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginBottom: 20, padding: 20 },
   padWait: { backgroundColor: '#991B1B' },
-  padReady: { backgroundColor: '#10B981' },
+  padReady: { backgroundColor: theme.primary },
   padEarly: { backgroundColor: '#D97706' },
-  padDone: { backgroundColor: '#1E293B' },
+  padDone: { backgroundColor: theme.cardBorder },
   padTitle: { color: '#FFFFFF', fontSize: 26, fontWeight: '900', textAlign: 'center' },
 });

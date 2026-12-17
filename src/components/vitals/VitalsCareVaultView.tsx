@@ -33,6 +33,8 @@ import type {
   MedicationItem,
   PreventiveReminder,
 } from '../../services/health/vitals-types';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 const RECORD_KINDS: { id: HealthRecordKind; label: string }[] = [
   { id: 'lab_report', label: 'Lab Report' },
@@ -44,6 +46,7 @@ const RECORD_KINDS: { id: HealthRecordKind; label: string }[] = [
 ];
 
 export function VitalsCareVaultView() {
+  const styles = useThemedStyles(createStyles);
   const [meds, setMeds] = useState<MedicationItem[]>([]);
   const [records, setRecords] = useState<HealthRecordVaultItem[]>([]);
   const [preventive, setPreventive] = useState<PreventiveReminder[]>([]);
@@ -415,39 +418,39 @@ export function VitalsCareVaultView() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { padding: 16, paddingBottom: 40, gap: 12 },
-  card: { backgroundColor: '#0F172A', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: '#1E293B' },
+  card: { backgroundColor: '#0F172A', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: theme.cardBorder },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  cardTitle: { color: '#94A3B8', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6 },
-  linkText: { color: '#38BDF8', fontSize: 12, fontWeight: '800' },
-  disclaimer: { color: '#64748B', fontSize: 11, marginBottom: 8, lineHeight: 15 },
-  emptyText: { color: '#64748B', fontSize: 12, lineHeight: 17 },
-  itemBox: { backgroundColor: '#070A11', borderRadius: 12, padding: 10, marginTop: 8, borderWidth: 1, borderColor: '#1E293B' },
-  itemTitle: { color: '#F8FAFC', fontSize: 13, fontWeight: '700' },
-  itemSub: { color: '#94A3B8', fontSize: 11, marginTop: 2 },
-  statusBtn: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, backgroundColor: '#0F172A', borderWidth: 1, borderColor: '#1E293B' },
-  statusBtnActive: { borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.16)' },
-  statusText: { color: '#64748B', fontSize: 10, fontWeight: '800' },
+  cardTitle: { color: theme.textSecondary, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6 },
+  linkText: { color: theme.info, fontSize: 12, fontWeight: '800' },
+  disclaimer: { color: theme.textMuted, fontSize: 11, marginBottom: 8, lineHeight: 15 },
+  emptyText: { color: theme.textMuted, fontSize: 12, lineHeight: 17 },
+  itemBox: { backgroundColor: theme.bg, borderRadius: 12, padding: 10, marginTop: 8, borderWidth: 1, borderColor: theme.cardBorder },
+  itemTitle: { color: theme.textPrimary, fontSize: 13, fontWeight: '700' },
+  itemSub: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
+  statusBtn: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, backgroundColor: '#0F172A', borderWidth: 1, borderColor: theme.cardBorder },
+  statusBtnActive: { borderColor: theme.primary, backgroundColor: 'rgba(16,185,129,0.16)' },
+  statusText: { color: theme.textMuted, fontSize: 10, fontWeight: '800' },
   backdrop: { flex: 1, backgroundColor: 'rgba(2,6,23,0.8)', justifyContent: 'flex-end' },
   sheet: { backgroundColor: '#0F172A', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20 },
-  modalTitle: { color: '#F8FAFC', fontSize: 16, fontWeight: '800', marginBottom: 10 },
-  chip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: '#070A11', borderWidth: 1, borderColor: '#1E293B' },
-  chipActive: { borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.16)' },
-  chipText: { color: '#CBD5E1', fontSize: 11, fontWeight: '700' },
+  modalTitle: { color: theme.textPrimary, fontSize: 16, fontWeight: '800', marginBottom: 10 },
+  chip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: theme.bg, borderWidth: 1, borderColor: theme.cardBorder },
+  chipActive: { borderColor: theme.primary, backgroundColor: 'rgba(16,185,129,0.16)' },
+  chipText: { color: theme.textSecondary, fontSize: 11, fontWeight: '700' },
   input: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     marginTop: 8,
   },
-  cancelBtn: { flex: 1, borderRadius: 12, paddingVertical: 12, alignItems: 'center', backgroundColor: '#1E293B' },
-  cancelText: { color: '#CBD5E1', fontWeight: '700' },
-  saveBtn: { flex: 1, borderRadius: 12, paddingVertical: 12, alignItems: 'center', backgroundColor: '#10B981' },
-  saveText: { color: '#070A11', fontWeight: '800' },
+  cancelBtn: { flex: 1, borderRadius: 12, paddingVertical: 12, alignItems: 'center', backgroundColor: theme.cardBorder },
+  cancelText: { color: theme.textSecondary, fontWeight: '700' },
+  saveBtn: { flex: 1, borderRadius: 12, paddingVertical: 12, alignItems: 'center', backgroundColor: theme.primary },
+  saveText: { color: theme.bg, fontWeight: '800' },
 });

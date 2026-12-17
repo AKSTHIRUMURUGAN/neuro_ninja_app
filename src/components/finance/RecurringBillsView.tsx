@@ -20,6 +20,8 @@ import {
 } from '../../services/finance/finance-service';
 import { syncBillReminderNotifications } from '../../services/finance/bill-reminder-service';
 import type { BillReminder, RecurringBill } from '../../services/finance/finance-types';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 const BILL_CATEGORIES: { id: BillReminder['category']; label: string }[] = [
   { id: 'rent', label: 'House Rent' },
@@ -37,6 +39,7 @@ export interface RecurringBillsViewProps {
 }
 
 export function RecurringBillsView({ currencySymbol }: RecurringBillsViewProps) {
+  const styles = useThemedStyles(createStyles);
   const [bills, setBills] = useState<RecurringBill[]>([]);
   const [reminders, setReminders] = useState<BillReminder[]>([]);
   const [anomalies, setAnomalies] = useState<
@@ -325,31 +328,31 @@ export function RecurringBillsView({ currencySymbol }: RecurringBillsViewProps) 
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { padding: 16, paddingBottom: 40 },
   hero: {
     backgroundColor: '#0F172A',
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     marginBottom: 14,
   },
-  heroLabel: { fontSize: 10, fontWeight: '800', color: '#64748B', letterSpacing: 0.6 },
-  heroValue: { fontSize: 24, fontWeight: '900', color: '#38BDF8', marginTop: 4 },
-  heroSub: { fontSize: 11, color: '#94A3B8', marginTop: 6 },
+  heroLabel: { fontSize: 10, fontWeight: '800', color: theme.textMuted, letterSpacing: 0.6 },
+  heroValue: { fontSize: 24, fontWeight: '900', color: theme.info, marginTop: 4 },
+  heroSub: { fontSize: 11, color: theme.textSecondary, marginTop: 6 },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
-  addBtnText: { color: '#070A11', fontWeight: '800', fontSize: 12 },
+  addBtnText: { color: theme.bg, fontWeight: '800', fontSize: 12 },
   section: { marginBottom: 14 },
-  sectionTitle: { fontSize: 11, fontWeight: '800', color: '#64748B', marginBottom: 8, letterSpacing: 0.6 },
+  sectionTitle: { fontSize: 11, fontWeight: '800', color: theme.textMuted, marginBottom: 8, letterSpacing: 0.6 },
   anomalyCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -361,18 +364,18 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 8,
   },
-  anomalyTitle: { color: '#F8FAFC', fontWeight: '800', fontSize: 13 },
-  anomalySub: { color: '#CBD5E1', fontSize: 11, marginTop: 2 },
+  anomalyTitle: { color: theme.textPrimary, fontWeight: '800', fontSize: 13 },
+  anomalySub: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
   emptyCard: {
     backgroundColor: '#0F172A',
     borderRadius: 16,
     padding: 20,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  emptyTitle: { color: '#F8FAFC', fontWeight: '800', fontSize: 14, marginTop: 8 },
-  emptySub: { color: '#64748B', fontSize: 12, textAlign: 'center', marginTop: 5, lineHeight: 17 },
+  emptyTitle: { color: theme.textPrimary, fontWeight: '800', fontSize: 14, marginTop: 8 },
+  emptySub: { color: theme.textMuted, fontSize: 12, textAlign: 'center', marginTop: 5, lineHeight: 17 },
   billCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -380,21 +383,21 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 13,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     marginBottom: 8,
   },
-  billMerchant: { color: '#F8FAFC', fontWeight: '800', fontSize: 14 },
-  billMeta: { color: '#64748B', fontSize: 11, marginTop: 2 },
-  billAmount: { color: '#F59E0B', fontWeight: '900', fontSize: 14, marginRight: 8 },
+  billMerchant: { color: theme.textPrimary, fontWeight: '800', fontSize: 14 },
+  billMeta: { color: theme.textMuted, fontSize: 11, marginTop: 2 },
+  billAmount: { color: theme.warning, fontWeight: '900', fontSize: 14, marginRight: 8 },
   paidBtn: {
     backgroundColor: 'rgba(16,185,129,0.16)',
     borderWidth: 1,
-    borderColor: '#10B981',
+    borderColor: theme.primary,
     borderRadius: 8,
     paddingHorizontal: 9,
     paddingVertical: 5,
   },
-  paidBtnText: { color: '#10B981', fontWeight: '800', fontSize: 11 },
+  paidBtnText: { color: theme.primary, fontWeight: '800', fontSize: 11 },
   backdrop: { flex: 1, backgroundColor: 'rgba(2,6,23,0.8)', justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: '#0F172A',
@@ -402,28 +405,28 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 22,
     padding: 20,
     borderTopWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  modalTitle: { color: '#F8FAFC', fontSize: 16, fontWeight: '800', marginBottom: 10 },
+  modalTitle: { color: theme.textPrimary, fontSize: 16, fontWeight: '800', marginBottom: 10 },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
   catChip: {
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 9,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  catChipActive: { borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.14)' },
+  catChipActive: { borderColor: theme.primary, backgroundColor: 'rgba(16,185,129,0.14)' },
   catChipText: { color: '#E2E8F0', fontSize: 11, fontWeight: '700' },
   input: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     marginTop: 8,
   },
@@ -432,15 +435,15 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 12,
     alignItems: 'center',
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
   },
-  cancelText: { color: '#CBD5E1', fontWeight: '700' },
+  cancelText: { color: theme.textSecondary, fontWeight: '700' },
   saveBtn: {
     flex: 1,
     borderRadius: 12,
     paddingVertical: 12,
     alignItems: 'center',
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
   },
-  saveText: { color: '#070A11', fontWeight: '800' },
+  saveText: { color: theme.bg, fontWeight: '800' },
 });

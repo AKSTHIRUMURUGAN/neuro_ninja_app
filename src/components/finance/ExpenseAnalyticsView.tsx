@@ -17,12 +17,15 @@ import {
 } from '../../services/finance/finance-service';
 import { FamilyMember, MajorCategoryGroup } from '../../services/finance/finance-types';
 import { MemberAvatar } from './MemberAvatar';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export interface ExpenseAnalyticsViewProps {
   currencySymbol: string;
 }
 
 export function ExpenseAnalyticsView({ currencySymbol }: ExpenseAnalyticsViewProps) {
+  const styles = useThemedStyles(createStyles);
   const [timeRange, setTimeRange] = useState<'7d' | '30d' | '90d' | '1y'>('30d');
   const [personas, setPersonas] = useState<{ persona: FamilyMember; amount: number; percentage: number; count: number }[]>([]);
   const [groups, setGroups] = useState<{ group: MajorCategoryGroup; label: string; icon: string; color: string; amount: number; percentage: number }[]>([]);
@@ -349,18 +352,18 @@ export function ExpenseAnalyticsView({ currencySymbol }: ExpenseAnalyticsViewPro
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     flex: 1,
   },
   rangeRow: {
     flexDirection: 'row',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 14,
     padding: 4,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   rangePill: {
     flex: 1,
@@ -369,15 +372,15 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   rangePillActive: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
   },
   rangePillText: {
     fontSize: 12,
-    color: '#64748B',
+    color: theme.textMuted,
     fontWeight: '600',
   },
   rangePillTextActive: {
-    color: '#00E699',
+    color: theme.primary,
     fontWeight: '800',
   },
   kpiGrid: {
@@ -388,16 +391,16 @@ const styles = StyleSheet.create({
   },
   kpiCard: {
     width: '48.5%',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   kpiLabel: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#64748B',
+    color: theme.textMuted,
     letterSpacing: 0.8,
   },
   kpiValue: {
@@ -407,16 +410,16 @@ const styles = StyleSheet.create({
   },
   kpiSub: {
     fontSize: 10,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 2,
   },
   sectionCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 16,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   sectionHeaderRow: {
     flexDirection: 'row',
@@ -426,18 +429,18 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     letterSpacing: 0.8,
   },
   sectionSub: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 2,
     marginBottom: 14,
   },
   emptyText: {
     fontSize: 12,
-    color: '#64748B',
+    color: theme.textMuted,
     fontStyle: 'italic',
     paddingVertical: 8,
   },
@@ -455,16 +458,16 @@ const styles = StyleSheet.create({
   personaName: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   personaAmount: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   progressBarBg: {
     height: 6,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 3,
     overflow: 'hidden',
   },
@@ -474,7 +477,7 @@ const styles = StyleSheet.create({
   },
   personaCount: {
     fontSize: 10,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 3,
   },
   groupRow: {
@@ -504,7 +507,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     alignItems: 'center',
     width: 14,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 7,
     overflow: 'hidden',
   },
@@ -514,7 +517,7 @@ const styles = StyleSheet.create({
   },
   barDate: {
     fontSize: 9,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 6,
     fontWeight: '600',
   },

@@ -7,6 +7,8 @@ import { PauseOverlay } from './PauseOverlay';
 import { useGameTimer } from '../../hooks/use-game-timer';
 import { arenaEngine } from '../../services/games/arena-engine';
 import { generateQueensPuzzle } from '../../services/games/engines/puzzle-generators';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 const REGION_COLORS = [
   '#3B5998', // Muted Cobalt
@@ -36,6 +38,7 @@ export function QueensGame({
   playerLabel,
   onMatchFinish,
 }: QueensGameProps) {
+  const styles = useThemedStyles(createStyles);
   const [localSeed, setLocalSeed] = useState(() => seed ?? Math.floor(100000 + Math.random() * 899999));
   const activeSeed = seed ?? localSeed;
   const puzzle = useMemo(() => generateQueensPuzzle(activeSeed, level), [activeSeed, level]);
@@ -336,7 +339,7 @@ export function QueensGame({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     flex: 1,
   },
@@ -346,16 +349,16 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   instructionsText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 13,
     lineHeight: 18,
     textAlign: 'center',
   },
   boardCard: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 20,
     padding: 12,
     alignItems: 'center',
@@ -380,7 +383,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 0.5,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   queenIcon: {
     fontSize: 26,
@@ -394,12 +397,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   footerText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 15,
     fontWeight: '700',
   },
   footerHint: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 12,
     marginTop: 4,
   },
@@ -419,16 +422,16 @@ const styles = StyleSheet.create({
     backgroundColor: '#0F172A',
   },
   autoXBtnActive: {
-    borderColor: '#00E699',
-    backgroundColor: 'rgba(0, 230, 153, 0.14)',
+    borderColor: theme.primary,
+    backgroundColor: theme.primarySoft,
   },
   autoXText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 11,
     fontWeight: '700',
   },
   autoXTextActive: {
-    color: '#00E699',
+    color: theme.primary,
   },
   conflictBadge: {
     color: '#FCA5A5',

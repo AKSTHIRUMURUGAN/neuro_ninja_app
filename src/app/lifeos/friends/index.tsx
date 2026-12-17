@@ -34,8 +34,11 @@ import type {
   PlayerRpgState,
 } from '../../../services/gamification/gamification-types';
 import type { WeeklyVillain } from '../../../services/villains/villain-types';
+import type { NinjaThemeTokens } from '../../../constants/theme';
+import { useThemedStyles } from '../../../context/theme-context';
 
 export default function FriendsClanScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/lifeos/profile' });
   const { showToast } = useNinjaAlert();
@@ -676,10 +679,10 @@ export default function FriendsClanScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   header: {
     flexDirection: 'row',
@@ -687,7 +690,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
+    borderBottomColor: theme.cardBorder,
   },
   backBtn: {
     width: 40,
@@ -700,13 +703,13 @@ const styles = StyleSheet.create({
   badge: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 1.5,
   },
   title: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   profileBtn: {
     width: 40,
@@ -716,7 +719,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   tabsRow: {
     flexDirection: 'row',
@@ -724,7 +727,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     gap: 8,
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
+    borderBottomColor: theme.cardBorder,
   },
   tabBtn: {
     flex: 1,
@@ -734,17 +737,17 @@ const styles = StyleSheet.create({
     backgroundColor: '#0F172A',
   },
   tabBtnActive: {
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
+    backgroundColor: theme.primarySoft,
     borderWidth: 1,
-    borderColor: '#00E699',
+    borderColor: theme.primary,
   },
   tabText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#64748B',
+    color: theme.textMuted,
   },
   tabTextActive: {
-    color: '#00E699',
+    color: theme.primary,
   },
   scrollContent: {
     padding: 16,
@@ -754,7 +757,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(239, 68, 68, 0.08)',
     borderRadius: 20,
     borderWidth: 1.5,
-    borderColor: '#EF4444',
+    borderColor: theme.danger,
     padding: 18,
     marginBottom: 20,
   },
@@ -773,18 +776,18 @@ const styles = StyleSheet.create({
   raidBadge: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#EF4444',
+    color: theme.danger,
     letterSpacing: 1.5,
   },
   raidTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 2,
   },
   raidSub: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 2,
   },
   titanHpContainer: {
@@ -798,28 +801,28 @@ const styles = StyleSheet.create({
   titanLabel: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#64748B',
+    color: theme.textMuted,
     letterSpacing: 1,
   },
   titanHpVal: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#EF4444',
+    color: theme.danger,
   },
   titanHpBg: {
     height: 7,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 4,
     overflow: 'hidden',
   },
   titanHpFill: {
     height: '100%',
-    backgroundColor: '#EF4444',
+    backgroundColor: theme.danger,
     borderRadius: 4,
   },
   raidDesc: {
     fontSize: 12,
-    color: '#CBD5E1',
+    color: theme.textSecondary,
     lineHeight: 17,
     marginTop: 12,
   },
@@ -829,11 +832,11 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   sectionSubtitle: {
     fontSize: 12,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 2,
   },
   friendCard: {
@@ -842,7 +845,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#0F172A',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     padding: 14,
     marginBottom: 10,
   },
@@ -862,35 +865,35 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 10,
     gap: 4,
   },
   duelBtnText: {
-    color: '#070A11',
+    color: theme.bg,
     fontSize: 10,
     fontWeight: '800',
   },
   friendName: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   friendTag: {
     fontSize: 11,
-    color: '#00E699',
+    color: theme.primary,
     fontWeight: '700',
   },
   friendWeapon: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 2,
   },
   friendStats: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 3,
   },
   smokeBtn: {
@@ -899,7 +902,7 @@ const styles = StyleSheet.create({
     gap: 4,
     backgroundColor: 'rgba(245, 158, 11, 0.15)',
     borderWidth: 1,
-    borderColor: '#F59E0B',
+    borderColor: theme.warning,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
@@ -907,7 +910,7 @@ const styles = StyleSheet.create({
   smokeBtnText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#F59E0B',
+    color: theme.warning,
   },
   contribCard: {
     flexDirection: 'row',
@@ -915,22 +918,22 @@ const styles = StyleSheet.create({
     backgroundColor: '#0F172A',
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     padding: 12,
     marginBottom: 8,
   },
   contribTitle: {
     fontSize: 13,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   contribSub: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 2,
   },
   contribTime: {
     fontSize: 11,
-    color: '#475569',
+    color: theme.textMuted,
   },
   emptyTicker: {
     backgroundColor: '#0F172A',
@@ -939,7 +942,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   emptyTickerText: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 13,
     textAlign: 'center',
   },
@@ -947,19 +950,19 @@ const styles = StyleSheet.create({
     backgroundColor: '#0F172A',
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     padding: 24,
     alignItems: 'center',
   },
   addTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 10,
   },
   addSub: {
     fontSize: 13,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     textAlign: 'center',
     lineHeight: 18,
     marginTop: 6,
@@ -967,20 +970,20 @@ const styles = StyleSheet.create({
   },
   tagInput: {
     width: '100%',
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 12,
     paddingHorizontal: 16,
     paddingVertical: 14,
     fontSize: 16,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     textAlign: 'center',
     letterSpacing: 2,
     marginBottom: 16,
   },
   sendInviteBtn: {
     width: '100%',
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
@@ -988,7 +991,7 @@ const styles = StyleSheet.create({
   sendInviteText: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
     letterSpacing: 1,
   },
 });

@@ -20,6 +20,8 @@ import type {
 import { VillageRenderer } from './VillageRenderer';
 import { BuildingRenderer } from './BuildingRenderer';
 import { NinjaAndEffectsRenderer } from './BattleEffects';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export interface GameCanvasProps {
   gridCols: number;
@@ -95,6 +97,7 @@ export function GameCanvas({
   effects = [],
   isBattleMode = false,
 }: GameCanvasProps) {
+  const styles = useThemedStyles(createStyles);
   const translateX = useSharedValue(-335);
   const translateY = useSharedValue(65);
   const scale = useSharedValue(0.88);
@@ -321,7 +324,7 @@ export function GameCanvas({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   root: { flex: 1, backgroundColor: '#173823' },
   canvasWrap: { flex: 1 },
   canvas: { flex: 1 },
@@ -343,7 +346,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   zoomBtnText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 20,
     fontWeight: '800',
   },

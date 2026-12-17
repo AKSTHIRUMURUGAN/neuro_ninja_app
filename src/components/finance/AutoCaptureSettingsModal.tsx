@@ -20,6 +20,8 @@ import {
   requestSmsReadPermission,
   scanRecentSmsToEngine,
 } from '../../services/finance/native-finance-bridge';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export interface AutoCaptureSettingsModalProps {
   visible: boolean;
@@ -32,6 +34,7 @@ export function AutoCaptureSettingsModal({
   onClose,
   onSynced,
 }: AutoCaptureSettingsModalProps) {
+  const styles = useThemedStyles(createStyles);
   const [notifEnabled, setNotifEnabled] = useState(false);
   const [gmailConnected, setGmailConnected] = useState(false);
   const [googleClientId, setGoogleClientId] = useState(
@@ -288,14 +291,14 @@ export function AutoCaptureSettingsModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(2, 6, 23, 0.8)',
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#0B1220',
+    backgroundColor: theme.tabBarBg,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 18,
@@ -318,7 +321,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   closeBtn: {
     width: 34,
@@ -351,7 +354,7 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -359,12 +362,12 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   cardTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     fontWeight: '800',
   },
   cardSub: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 11.5,
     marginTop: 2,
     lineHeight: 16,
@@ -382,7 +385,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(148, 163, 184, 0.16)',
   },
   pillText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 10,
     fontWeight: '800',
   },
@@ -392,39 +395,39 @@ const styles = StyleSheet.create({
   },
   primaryBtn: {
     flex: 1,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 10,
     paddingVertical: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
   primaryBtnText: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: '800',
     fontSize: 13,
   },
   secondaryBtn: {
     flex: 1,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 10,
     paddingVertical: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
   secondaryBtnText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontWeight: '700',
     fontSize: 13,
   },
   clientInput: {
-    backgroundColor: '#070A11',
-    color: '#F8FAFC',
+    backgroundColor: theme.bg,
+    color: theme.textPrimary,
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 8,
     fontSize: 12,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
 });

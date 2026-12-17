@@ -5,8 +5,11 @@ import { Redirect } from 'expo-router';
 import { useNinja } from '../context/ninja-context';
 import { NinjaPalette } from '../constants/theme';
 import { checkLauncherStatus } from '../services/launcher/launcher-service';
+import type { NinjaThemeTokens } from '../constants/theme';
+import { useThemedStyles } from '../context/theme-context';
 
 export default function IndexRoute() {
+  const styles = useThemedStyles(createStyles);
   const { settings, isLoading } = useNinja();
   const [checkingLauncher, setCheckingLauncher] = useState(true);
   const [isDefaultHome, setIsDefaultHome] = useState(false);
@@ -43,10 +46,10 @@ export default function IndexRoute() {
   return <Redirect href={'/(tabs)' as any} />;
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   loadingContainer: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     alignItems: 'center',
     justifyContent: 'center',
   },

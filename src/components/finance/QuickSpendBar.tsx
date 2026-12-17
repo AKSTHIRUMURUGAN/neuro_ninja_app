@@ -10,6 +10,8 @@ import {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import type { FinanceTransaction } from '../../services/finance/finance-types';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 const QUICK_PRESETS = [
   { label: '☕ ₹20', amount: 20, category: 'Food & Dining', desc: 'Tea / Coffee' },
@@ -32,6 +34,7 @@ export interface QuickSpendBarProps {
 }
 
 export function QuickSpendBar({ currencySymbol, onQuickLog }: QuickSpendBarProps) {
+  const styles = useThemedStyles(createStyles);
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('Food & Dining');
   const [saving, setSaving] = useState(false);
@@ -114,37 +117,37 @@ export function QuickSpendBar({ currencySymbol, onQuickLog }: QuickSpendBarProps
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   card: {
     backgroundColor: '#0F172A',
     borderRadius: 14,
     padding: 10,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     marginBottom: 10,
   },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 6 },
-  heading: { color: '#10B981', fontSize: 10, fontWeight: '800', letterSpacing: 0.6 },
+  heading: { color: theme.primary, fontSize: 10, fontWeight: '800', letterSpacing: 0.6 },
   presets: { gap: 8, paddingBottom: 8 },
   presetChip: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
-  presetText: { color: '#F8FAFC', fontSize: 12, fontWeight: '800' },
+  presetText: { color: theme.textPrimary, fontSize: 12, fontWeight: '800' },
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   amtInput: {
     width: 82,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 7,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 13,
     fontWeight: '700',
   },
@@ -152,18 +155,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 7,
     borderRadius: 9,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     marginRight: 5,
   },
-  catChipActive: { borderColor: '#38BDF8', backgroundColor: 'rgba(56,189,248,0.14)' },
-  catText: { color: '#94A3B8', fontSize: 11, fontWeight: '700' },
+  catChipActive: { borderColor: theme.info, backgroundColor: 'rgba(56,189,248,0.14)' },
+  catText: { color: theme.textSecondary, fontSize: 11, fontWeight: '700' },
   goBtn: {
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     borderRadius: 10,
     paddingHorizontal: 13,
     paddingVertical: 8,
   },
-  goBtnText: { color: '#070A11', fontSize: 12, fontWeight: '900' },
+  goBtnText: { color: theme.bg, fontSize: 12, fontWeight: '900' },
 });

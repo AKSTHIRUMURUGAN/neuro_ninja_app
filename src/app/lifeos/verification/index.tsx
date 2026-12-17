@@ -11,14 +11,18 @@ import {
   TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { CozyIcon } from '../../../components/ui/CozyIcon';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { verificationEngine } from '../../../services/verification/verification-engine';
 import { useNinjaAlert } from '../../../context/ninja-alert-context';
 import type { VerificationProof, VerificationProofStatus } from '../../../services/verification/verification-types';
+import type { NinjaThemeTokens } from '../../../constants/theme';
+import { useThemedStyles } from '../../../context/theme-context';
 
 export default function VerificationPortalScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { showToast } = useNinjaAlert();
 
@@ -99,9 +103,12 @@ export default function VerificationPortalScreen() {
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
           <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
         </TouchableOpacity>
-        <View style={{ flex: 1, marginLeft: 12 }}>
-          <Text style={styles.badge}>GUARDIAN & BUDDY PORTAL</Text>
-          <Text style={styles.title}>Proof Verification</Text>
+        <View style={{ flex: 1, marginLeft: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <CozyIcon name="verification" size={30} bare />
+          <View>
+            <Text style={styles.badge}>GUARDIAN &amp; BUDDY PORTAL</Text>
+            <Text style={styles.title}>Proof Verification</Text>
+          </View>
         </View>
         <TouchableOpacity
           style={styles.submitNewBtn}
@@ -254,10 +261,10 @@ export default function VerificationPortalScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   header: {
     flexDirection: 'row',
@@ -265,35 +272,35 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.05)',
+    borderBottomColor: theme.surfaceElevated,
   },
   backBtn: {
     padding: 6,
     borderRadius: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: theme.surfaceElevated,
   },
   badge: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 1,
   },
   title: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   submitNewBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
   },
   submitNewText: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: '800',
     fontSize: 11,
   },
@@ -305,36 +312,36 @@ const styles = StyleSheet.create({
   },
   tabBtn: {
     flex: 1,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     paddingVertical: 8,
     borderRadius: 8,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
+    borderColor: theme.surfaceElevated,
   },
   tabBtnActive: {
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
-    borderColor: '#00E699',
+    backgroundColor: theme.primarySoft,
+    borderColor: theme.primary,
   },
   tabBtnText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#64748B',
+    color: theme.textMuted,
   },
   tabBtnTextActive: {
-    color: '#00E699',
+    color: theme.primary,
   },
   scroll: {
     padding: 16,
     paddingBottom: 40,
   },
   proofCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 16,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -344,11 +351,11 @@ const styles = StyleSheet.create({
   entityTitle: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   submitDate: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 2,
   },
   statusPill: {
@@ -367,7 +374,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     overflow: 'hidden',
     marginTop: 12,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   proofImg: {
     width: '100%',
@@ -385,7 +392,7 @@ const styles = StyleSheet.create({
   },
   notesText: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     flex: 1,
   },
   actionRow: {
@@ -399,14 +406,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingVertical: 10,
     borderRadius: 10,
   },
   approveBtnText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
   },
   rejectBtn: {
     flex: 1,
@@ -423,38 +430,38 @@ const styles = StyleSheet.create({
   rejectBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#EF4444',
+    color: theme.danger,
   },
   emptyCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 30,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
+    borderColor: theme.surfaceElevated,
   },
   emptyTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 12,
   },
   emptySub: {
     fontSize: 12,
-    color: '#64748B',
+    color: theme.textMuted,
     textAlign: 'center',
     marginTop: 4,
     lineHeight: 18,
   },
   actionBtn: {
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
+    backgroundColor: theme.primarySoft,
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 10,
     marginTop: 16,
   },
   actionBtnText: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 12,
     fontWeight: '800',
   },
@@ -467,7 +474,7 @@ const styles = StyleSheet.create({
   },
   modalCard: {
     width: '100%',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 18,
     padding: 20,
     borderWidth: 1,
@@ -476,23 +483,23 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   modalSub: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 6,
     lineHeight: 18,
   },
   modalInput: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 10,
     padding: 12,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 13,
     marginTop: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   modalBtnRow: {
     flexDirection: 'row',
@@ -505,18 +512,18 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   modalCancelText: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontWeight: '700',
     fontSize: 12,
   },
   modalConfirmBtn: {
-    backgroundColor: '#EF4444',
+    backgroundColor: theme.danger,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 8,
   },
   modalConfirmText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontWeight: '800',
     fontSize: 12,
   },

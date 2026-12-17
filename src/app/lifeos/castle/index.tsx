@@ -27,6 +27,8 @@ import type {
   PlayerChest,
 } from '../../../services/gamification/gamification-types';
 import type { WalletBalance } from '../../../services/wallet/wallet-types';
+import type { NinjaThemeTokens } from '../../../constants/theme';
+import { useThemedStyles } from '../../../context/theme-context';
 
 const CHEST_SPRITES: Record<string, any> = {
   bamboo: getChestSpriteForTier('bamboo'),
@@ -36,6 +38,7 @@ const CHEST_SPRITES: Record<string, any> = {
 };
 
 export default function NinjaCastleScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/lifeos/villains' });
   const { showToast } = useNinjaAlert();
@@ -308,10 +311,10 @@ export default function NinjaCastleScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   header: {
     flexDirection: 'row',
@@ -319,7 +322,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
+    borderBottomColor: theme.cardBorder,
   },
   backBtn: {
     width: 40,
@@ -332,13 +335,13 @@ const styles = StyleSheet.create({
   badge: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 1.5,
   },
   title: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   headerCurrencies: {
     flexDirection: 'row',
@@ -354,12 +357,12 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   currencyText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   scrollContent: {
     padding: 16,
@@ -369,7 +372,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#0F172A',
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     padding: 18,
     marginBottom: 16,
   },
@@ -380,25 +383,25 @@ const styles = StyleSheet.create({
   heroTierLabel: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 1.5,
   },
   heroCastleName: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 2,
   },
   heroSub: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 2,
   },
   defenseBox: {
     marginTop: 16,
     paddingTop: 14,
     borderTopWidth: 1,
-    borderTopColor: '#1E293B',
+    borderTopColor: theme.cardBorder,
   },
   defenseHeader: {
     flexDirection: 'row',
@@ -409,28 +412,28 @@ const styles = StyleSheet.create({
   defenseTitle: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#CBD5E1',
+    color: theme.textSecondary,
   },
   defenseVal: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#00E699',
+    color: theme.primary,
   },
   progressBarBg: {
     height: 6,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 3,
     overflow: 'hidden',
     marginBottom: 8,
   },
   progressBarFill: {
     height: '100%',
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 3,
   },
   defenseHint: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
     lineHeight: 15,
   },
   chestsSection: {
@@ -442,11 +445,11 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   sectionSubtitle: {
     fontSize: 12,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 2,
   },
   emptyChestBox: {
@@ -455,11 +458,11 @@ const styles = StyleSheet.create({
     padding: 20,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   emptyChestText: {
     fontSize: 12,
-    color: '#64748B',
+    color: theme.textMuted,
     textAlign: 'center',
     marginTop: 8,
     lineHeight: 17,
@@ -477,24 +480,24 @@ const styles = StyleSheet.create({
     backgroundColor: '#0F172A',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     padding: 14,
     alignItems: 'center',
   },
   chestTierName: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 8,
   },
   chestSource: {
     fontSize: 10,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 2,
     textAlign: 'center',
   },
   openPill: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 8,
@@ -503,7 +506,7 @@ const styles = StyleSheet.create({
   openPillText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
   },
   quickTilesRow: {
     flexDirection: 'row',
@@ -515,18 +518,18 @@ const styles = StyleSheet.create({
     backgroundColor: '#0F172A',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     padding: 16,
   },
   quickTileTitle: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 8,
   },
   quickTileSub: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 2,
   },
   sectionHeader: {
@@ -536,7 +539,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#0F172A',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     padding: 16,
     marginBottom: 12,
   },
@@ -555,15 +558,15 @@ const styles = StyleSheet.create({
   districtName: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   districtLevel: {
     fontSize: 12,
-    color: '#00E699',
+    color: theme.primary,
     marginTop: 2,
   },
   upgradeBtn: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 8,
@@ -574,11 +577,11 @@ const styles = StyleSheet.create({
   upgradeBtnText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
   },
   districtDesc: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     lineHeight: 17,
     marginVertical: 10,
   },
@@ -587,7 +590,7 @@ const styles = StyleSheet.create({
     gap: 16,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: '#1E293B',
+    borderTopColor: theme.cardBorder,
   },
   costItem: {
     flexDirection: 'row',
@@ -597,9 +600,9 @@ const styles = StyleSheet.create({
   costText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#CBD5E1',
+    color: theme.textSecondary,
   },
   costUnmet: {
-    color: '#EF4444',
+    color: theme.danger,
   },
 });

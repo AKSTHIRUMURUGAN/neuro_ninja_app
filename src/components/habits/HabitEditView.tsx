@@ -13,6 +13,8 @@ import * as Haptics from 'expo-haptics';
 import { HabitItemV3, VerifierType } from '../../services/habits/habit-types';
 import { DAY_NAMES } from '../../services/habits/streak-calculator';
 import { dareService, type EntityStakeInfo } from '../../services/wallet/dare-service';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface HabitEditViewProps {
   habit: HabitItemV3;
@@ -21,6 +23,7 @@ interface HabitEditViewProps {
 }
 
 export default function HabitEditView({ habit, onSave, onDelete }: HabitEditViewProps) {
+  const styles = useThemedStyles(createStyles);
   const [title, setTitle] = useState(habit.title);
   const [description, setDescription] = useState(habit.description || '');
   const [frequency, setFrequency] = useState<'daily' | 'specific_days'>(
@@ -341,7 +344,7 @@ export default function HabitEditView({ habit, onSave, onDelete }: HabitEditView
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     flex: 1,
   },
@@ -353,25 +356,25 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     padding: 18,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     marginBottom: 16,
   },
   sectionTitle: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 1,
     marginBottom: 14,
   },
   inputLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginBottom: 6,
   },
   subLabel: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginBottom: 8,
   },
   textInput: {
@@ -379,7 +382,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.1)',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     paddingHorizontal: 14,
     paddingVertical: 10,
@@ -402,15 +405,15 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   freqBtnActive: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
   },
   freqBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   freqBtnTextActive: {
-    color: '#070A11',
+    color: theme.bg,
   },
   daysPickerContainer: {
     marginBottom: 14,
@@ -433,23 +436,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dayChipActive: {
-    backgroundColor: '#00E699',
-    borderColor: '#00E699',
+    backgroundColor: theme.primary,
+    borderColor: theme.primary,
   },
   dayChipText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   dayChipTextActive: {
-    color: '#070A11',
+    color: theme.bg,
   },
   restChipActive: {
-    backgroundColor: '#F59E0B',
-    borderColor: '#F59E0B',
+    backgroundColor: theme.warning,
+    borderColor: theme.warning,
   },
   restChipTextActive: {
-    color: '#070A11',
+    color: theme.bg,
   },
   rewardsRow: {
     flexDirection: 'row',
@@ -479,7 +482,7 @@ const styles = StyleSheet.create({
   verifierOptionText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   verifierOptionTextActive: {
     color: '#FFFFFF',
@@ -489,7 +492,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 16,
     paddingVertical: 14,
     marginBottom: 12,
@@ -497,7 +500,7 @@ const styles = StyleSheet.create({
   saveBtnText: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
   },
   deleteBtn: {
     flexDirection: 'row',
@@ -513,7 +516,7 @@ const styles = StyleSheet.create({
   deleteBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#EF4444',
+    color: theme.danger,
   },
   btnDisabled: {
     opacity: 0.6,
@@ -529,16 +532,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   stakeChipSelected: {
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
-    borderColor: '#00E699',
+    backgroundColor: theme.primarySoft,
+    borderColor: theme.primary,
   },
   stakeChipText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     fontWeight: '700',
   },
   stakeChipTextSelected: {
-    color: '#00E699',
+    color: theme.primary,
     fontWeight: '900',
   },
 });

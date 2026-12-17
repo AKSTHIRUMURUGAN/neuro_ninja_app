@@ -20,6 +20,8 @@ import {
 import { randomSeed } from '../../../services/games/seeded-rng';
 import type { GameCategory, GameMetadata } from '../../../services/games/game-types';
 import { MatchModeSheet } from '../../../components/arena/MatchModeSheet';
+import type { NinjaThemeTokens } from '../../../constants/theme';
+import { useThemedStyles } from '../../../context/theme-context';
 
 const DUAL_SUPPORTED_SLUGS = new Set([
   'sudoku',
@@ -40,6 +42,7 @@ const CATEGORIES: { label: string; value: GameCategory | 'all' }[] = [
 ];
 
 export default function ArenaIndexScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/(tabs)/lifeos' });
   const [selectedCat, setSelectedCat] = useState<GameCategory | 'all'>('all');
@@ -342,10 +345,10 @@ export default function ArenaIndexScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   header: {
     paddingTop: 52,
@@ -354,25 +357,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+    borderBottomColor: theme.cardBorder,
   },
   backBtn: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 18,
     fontWeight: '800',
   },
   headerBadge: {
-    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+    backgroundColor: theme.primarySoft,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
@@ -380,7 +383,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(16, 185, 129, 0.25)',
   },
   headerBadgeText: {
-    color: '#10B981',
+    color: theme.primary,
     fontSize: 10,
     fontWeight: '700',
   },
@@ -389,21 +392,21 @@ const styles = StyleSheet.create({
     paddingBottom: 60,
   },
   heroCard: {
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderRadius: 16,
     padding: 18,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     marginBottom: 18,
   },
   heroHeadline: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 19,
     fontWeight: '800',
     marginBottom: 6,
   },
   heroDesc: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 13,
     lineHeight: 19,
   },
@@ -416,17 +419,17 @@ const styles = StyleSheet.create({
   heroPrimaryBtn: {
     flex: 1,
     justifyContent: 'center',
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
   },
   heroSecondaryBtn: {
     flex: 1,
     justifyContent: 'center',
-    backgroundColor: '#162033',
+    backgroundColor: theme.surfaceElevated,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.1)',
   },
   heroSecondaryBtnText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 12.5,
     fontWeight: '700',
   },
@@ -438,32 +441,32 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 10,
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.07)',
+    borderColor: theme.cardBorder,
   },
   filterChipActive: {
     backgroundColor: 'rgba(16, 185, 129, 0.14)',
-    borderColor: '#10B981',
+    borderColor: theme.primary,
   },
   filterText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 13,
     fontWeight: '600',
   },
   filterTextActive: {
-    color: '#10B981',
+    color: theme.primary,
     fontWeight: '700',
   },
   gamesGrid: {
     gap: 12,
   },
   gameCard: {
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.07)',
+    borderColor: theme.cardBorder,
   },
   gameTopRow: {
     flexDirection: 'row',
@@ -478,19 +481,19 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   badgeText: {
-    color: '#F59E0B',
+    color: theme.warning,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 0.5,
   },
   categoryPill: {
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: theme.cardBorder,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
   },
   categoryText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 10,
     fontWeight: '700',
   },
@@ -499,13 +502,13 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   gameName: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 17,
     fontWeight: '800',
     marginBottom: 4,
   },
   gameDesc: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 13,
     lineHeight: 18,
     marginBottom: 14,
@@ -524,12 +527,12 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   metaText: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 12,
     fontVariant: ['tabular-nums'],
   },
   highScoreText: {
-    color: '#F59E0B',
+    color: theme.warning,
     fontSize: 12,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
@@ -537,7 +540,7 @@ const styles = StyleSheet.create({
   playBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 10,
@@ -553,7 +556,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalSheet: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
     padding: 20,

@@ -10,6 +10,8 @@ import Svg, { Circle } from 'react-native-svg';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { NinjaMascotStage } from '../voice/NinjaMascotStage';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export type ClockFace = 'ring' | 'flip' | 'zen';
 
@@ -46,6 +48,7 @@ export function FluidRadialTimer({
   onChangeClockFace,
   onAdjustMinutes,
 }: Props) {
+  const styles = useThemedStyles(createStyles);
   const [pulseAnim] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
@@ -239,7 +242,7 @@ export function FluidRadialTimer({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -253,7 +256,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 4,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     gap: 4,
   },
   clockModeBtn: {
@@ -265,15 +268,15 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   clockModeBtnActive: {
-    backgroundColor: 'rgba(0, 230, 153, 0.14)',
+    backgroundColor: theme.primarySoft,
   },
   clockModeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#64748B',
+    color: theme.textMuted,
   },
   clockModeTextActive: {
-    color: '#00E699',
+    color: theme.primary,
   },
   arcWrap: {
     width: RING_SIZE,
@@ -304,7 +307,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   timerKicker: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     fontWeight: '600',
   },
@@ -323,12 +326,12 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   breakPillText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 12.5,
     fontWeight: '700',
   },
   phaseBadge: {
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: theme.cardBorder,
     paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: 10,
@@ -336,7 +339,7 @@ const styles = StyleSheet.create({
   phaseText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   adjustRow: {
     flexDirection: 'row',
@@ -344,7 +347,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   adjustBtn: {
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: theme.cardBorder,
     paddingHorizontal: 12,
     paddingVertical: 5,
     borderRadius: 8,
@@ -354,7 +357,7 @@ const styles = StyleSheet.create({
   adjustBtnText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#CBD5E1',
+    color: theme.textSecondary,
   },
   flipWrap: {
     alignItems: 'center',
@@ -369,7 +372,7 @@ const styles = StyleSheet.create({
   flipCard: {
     width: 106,
     height: 124,
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: 'rgba(0, 230, 153, 0.28)',
@@ -384,43 +387,43 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 3,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
   },
   flipDigit: {
     fontSize: 52,
     fontWeight: '900',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontVariant: ['tabular-nums'],
   },
   flipDivider: {
     position: 'absolute',
     width: '100%',
     height: 2,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     top: '50%',
   },
   flipLabel: {
     fontSize: 9.5,
     fontWeight: '800',
-    color: '#64748B',
+    color: theme.textMuted,
     letterSpacing: 1.5,
     marginTop: 2,
   },
   flipColon: {
     fontSize: 40,
     fontWeight: '900',
-    color: '#00E699',
+    color: theme.primary,
   },
   flipProgressTrack: {
     width: 220,
     height: 5,
     borderRadius: 999,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     overflow: 'hidden',
   },
   flipProgressFill: {
     height: '100%',
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
   },
   flipMetaRow: {
     flexDirection: 'row',
@@ -428,7 +431,7 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   flipPctText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -441,21 +444,21 @@ const styles = StyleSheet.create({
   zenAuraRing: {
     padding: 8,
     borderRadius: 999,
-    backgroundColor: 'rgba(0, 230, 153, 0.08)',
+    backgroundColor: theme.primarySoft,
     borderWidth: 1,
     borderColor: 'rgba(0, 230, 153, 0.25)',
   },
   zenTime: {
     fontSize: 58,
     fontWeight: '200',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     letterSpacing: 4,
     fontVariant: ['tabular-nums'],
   },
   zenSubtitle: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 2.2,
   },
 });

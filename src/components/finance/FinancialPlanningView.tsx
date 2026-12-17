@@ -22,6 +22,8 @@ import {
   getNetWorthSummaryV2,
 } from '../../services/finance/finance-service';
 import { FinancialGoal, FinancialGoalCategory } from '../../services/finance/finance-types';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export interface FinancialPlanningViewProps {
   currencySymbol: string;
@@ -41,6 +43,7 @@ const GOAL_CATEGORIES: { id: FinancialGoalCategory; label: string; icon: string 
 ];
 
 export function FinancialPlanningView({ currencySymbol }: FinancialPlanningViewProps) {
+  const styles = useThemedStyles(createStyles);
   const [rule5020, setRule5020] = useState<{
     needs: number;
     wants: number;
@@ -608,17 +611,17 @@ export function FinancialPlanningView({ currencySymbol }: FinancialPlanningViewP
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     flex: 1,
   },
   sectionCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 18,
     padding: 16,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -628,12 +631,12 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     letterSpacing: 0.8,
   },
   sectionSub: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 2,
     marginBottom: 14,
   },
@@ -643,17 +646,17 @@ const styles = StyleSheet.create({
   },
   pillarCard: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 12,
     padding: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
     alignItems: 'center',
   },
   pillarTag: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#64748B',
+    color: theme.textMuted,
   },
   pillarActual: {
     fontSize: 20,
@@ -663,17 +666,17 @@ const styles = StyleSheet.create({
   pillarAmount: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 2,
   },
   pillarSub: {
     fontSize: 9,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 2,
     textAlign: 'center',
   },
   fortressBox: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 14,
     padding: 14,
   },
@@ -685,13 +688,13 @@ const styles = StyleSheet.create({
   },
   fortressLiquidLabel: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontWeight: '600',
   },
   fortressLiquidVal: {
     fontSize: 16,
     fontWeight: '900',
-    color: '#38BDF8',
+    color: theme.info,
   },
   tierGrid: {
     flexDirection: 'row',
@@ -699,41 +702,41 @@ const styles = StyleSheet.create({
   },
   tierCard: {
     flex: 1,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 10,
     padding: 8,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
     alignItems: 'center',
   },
   tierCardActive: {
-    borderColor: '#00E699',
+    borderColor: theme.primary,
     backgroundColor: '#00E69910',
   },
   tierTitle: {
     fontSize: 9,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   tierMonths: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 2,
   },
   tierAmt: {
     fontSize: 10,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 2,
   },
   tierStatus: {
     fontSize: 9,
     fontWeight: '700',
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 4,
   },
   fireCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 18,
     padding: 18,
     alignItems: 'center',
@@ -760,7 +763,7 @@ const styles = StyleSheet.create({
   },
   fireSub: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 4,
     textAlign: 'center',
   },
@@ -768,7 +771,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 14,
     paddingVertical: 14,
     marginBottom: 16,
@@ -777,44 +780,44 @@ const styles = StyleSheet.create({
   addGoalBtnText: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
   },
   sectionHeaderLabel: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#64748B',
+    color: theme.textMuted,
     letterSpacing: 0.8,
     marginBottom: 10,
   },
   emptyCard: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     paddingVertical: 36,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   emptyTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 10,
   },
   emptySub: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 4,
     textAlign: 'center',
     paddingHorizontal: 24,
   },
   goalCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 14,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
     position: 'relative',
   },
   goalTop: {
@@ -834,34 +837,34 @@ const styles = StyleSheet.create({
   goalName: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   goalMeta: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 2,
   },
   goalSaved: {
     fontSize: 15,
     fontWeight: '900',
-    color: '#00E699',
+    color: theme.primary,
   },
   goalTarget: {
     fontSize: 10,
-    color: '#64748B',
+    color: theme.textMuted,
   },
   goalProgressWrap: {
     marginTop: 12,
   },
   goalProgressBarBg: {
     height: 6,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 3,
     overflow: 'hidden',
   },
   goalProgressBarFill: {
     height: '100%',
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 3,
   },
   goalProgressFooter: {
@@ -872,11 +875,11 @@ const styles = StyleSheet.create({
   goalProgressPct: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#00E699',
+    color: theme.primary,
   },
   goalRemaining: {
     fontSize: 10,
-    color: '#64748B',
+    color: theme.textMuted,
   },
   delBtn: {
     position: 'absolute',
@@ -890,7 +893,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalSheet: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderWidth: 1,
@@ -906,12 +909,12 @@ const styles = StyleSheet.create({
     paddingTop: 18,
     paddingBottom: 14,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+    borderBottomColor: theme.cardBorder,
   },
   modalTitle: {
     fontSize: 17,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   modalScroll: {
     paddingHorizontal: 18,
@@ -919,16 +922,16 @@ const styles = StyleSheet.create({
   },
   inputLabel: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginBottom: 6,
     fontWeight: '600',
   },
   input: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    color: '#F8FAFC',
+    borderColor: theme.cardBorder,
+    color: theme.textPrimary,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14,
@@ -944,30 +947,30 @@ const styles = StyleSheet.create({
   typeChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     paddingHorizontal: 12,
     paddingVertical: 6,
     marginRight: 8,
     gap: 6,
   },
   typeChipActive: {
-    borderColor: '#00E699',
+    borderColor: theme.primary,
     backgroundColor: '#00E69920',
   },
   typeChipText: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontWeight: '600',
   },
   typeChipTextActive: {
-    color: '#00E699',
+    color: theme.primary,
     fontWeight: '700',
   },
   submitBtn: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
@@ -977,21 +980,21 @@ const styles = StyleSheet.create({
   submitBtnText: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
   },
   riskRow: { flexDirection: 'row', gap: 10, marginBottom: 12 },
   riskGroup: { flex: 1, gap: 6 },
-  riskLabel: { fontSize: 10, fontWeight: '800', color: '#64748B', letterSpacing: 0.6 },
+  riskLabel: { fontSize: 10, fontWeight: '800', color: theme.textMuted, letterSpacing: 0.6 },
   riskChips: { flexDirection: 'row', gap: 6 },
   riskChip: {
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.cardBorder,
   },
-  riskChipActive: { borderColor: '#38BDF8', backgroundColor: 'rgba(56,189,248,0.16)' },
-  riskChipText: { fontSize: 11, fontWeight: '700', color: '#94A3B8' },
-  riskChipTextActive: { color: '#38BDF8' },
+  riskChipActive: { borderColor: theme.info, backgroundColor: 'rgba(56,189,248,0.16)' },
+  riskChipText: { fontSize: 11, fontWeight: '700', color: theme.textSecondary },
+  riskChipTextActive: { color: theme.info },
 });

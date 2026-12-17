@@ -24,8 +24,11 @@ import {
 } from '../../../services/routines/routine-engine';
 import { previewSound, stopPreviewSound } from '../../../services/alarms/alarm-engine';
 import { useNinja } from '../../../context/ninja-context';
+import type { NinjaThemeTokens } from '../../../constants/theme';
+import { useThemedStyles } from '../../../context/theme-context';
 
 export default function RoutinePlayerScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { routineId } = useLocalSearchParams<{ routineId?: string }>();
   const { notifyLifeOSChanged, isArmed, toggleShield } = useNinja();
@@ -259,8 +262,8 @@ export default function RoutinePlayerScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#070A11' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: theme.bg },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   header: {
     flexDirection: 'row',
@@ -271,7 +274,7 @@ const styles = StyleSheet.create({
   },
   iconBtn: { padding: 6 },
   routineKicker: { color: '#A855F7', fontSize: 10, fontWeight: '800', letterSpacing: 1.5 },
-  stepProgressText: { color: '#F8FAFC', fontSize: 15, fontWeight: '800' },
+  stepProgressText: { color: theme.textPrimary, fontSize: 15, fontWeight: '800' },
   body: {
     flex: 1,
     alignItems: 'center',
@@ -283,20 +286,20 @@ const styles = StyleSheet.create({
     width: 210,
     height: 210,
     borderRadius: 105,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderWidth: 4,
     borderColor: '#A855F7',
     alignItems: 'center',
     justifyContent: 'center',
   },
   timerMain: { fontSize: 44, fontWeight: '900', color: '#FFFFFF' },
-  timerTarget: { fontSize: 12, color: '#94A3B8', marginTop: 4 },
-  stepTitle: { fontSize: 22, fontWeight: '900', color: '#F8FAFC', textAlign: 'center' },
+  timerTarget: { fontSize: 12, color: theme.textSecondary, marginTop: 4 },
+  stepTitle: { fontSize: 22, fontWeight: '900', color: theme.textPrimary, textAlign: 'center' },
   linkedBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 12,
@@ -307,7 +310,7 @@ const styles = StyleSheet.create({
   progressBarTrack: {
     width: '100%',
     height: 8,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 4,
     overflow: 'hidden',
   },
@@ -318,17 +321,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  autoLabel: { color: '#94A3B8', fontSize: 12, fontWeight: '600' },
+  autoLabel: { color: theme.textSecondary, fontSize: 12, fontWeight: '600' },
   nextCard: {
     width: '100%',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  nextLabel: { color: '#64748B', fontSize: 10, fontWeight: '800' },
-  nextTitle: { color: '#CBD5E1', fontSize: 14, fontWeight: '700', marginTop: 2 },
+  nextLabel: { color: theme.textMuted, fontSize: 10, fontWeight: '800' },
+  nextTitle: { color: theme.textSecondary, fontSize: 14, fontWeight: '700', marginTop: 2 },
   controls: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -341,20 +344,20 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 14,
     borderRadius: 14,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     gap: 2,
   },
-  secondaryCtrlText: { color: '#CBD5E1', fontSize: 11, fontWeight: '700' },
+  secondaryCtrlText: { color: theme.textSecondary, fontSize: 11, fontWeight: '700' },
   primaryCtrl: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     paddingVertical: 16,
     borderRadius: 16,
   },
-  primaryCtrlText: { color: '#070A11', fontSize: 15, fontWeight: '900' },
+  primaryCtrlText: { color: theme.bg, fontSize: 15, fontWeight: '900' },
 });
 

@@ -30,8 +30,11 @@ import type {
   PlayerRpgProfile,
   BestiaryEntry,
 } from '../../../services/villains/villain-types';
+import type { NinjaThemeTokens } from '../../../constants/theme';
+import { useThemedStyles } from '../../../context/theme-context';
 
 export default function VillainsScreen() {
+  const styles = useThemedStyles(createStyles);
   const { handleSmartBack } = useNinjaBack({
     fallbackRoute: '/focus/ghost-launcher',
   });
@@ -788,10 +791,10 @@ export default function VillainsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   header: {
     flexDirection: 'row',
@@ -799,24 +802,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+    borderBottomColor: theme.cardBorder,
   },
   backBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
   badge: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1,
   },
   title: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 18,
     fontWeight: '900',
   },
@@ -831,11 +834,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   hudCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+    borderBottomColor: theme.cardBorder,
   },
   hudTopRow: {
     flexDirection: 'row',
@@ -853,7 +856,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   weaponText: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -867,7 +870,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   shardText: {
-    color: '#38BDF8',
+    color: theme.info,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -875,19 +878,19 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   shieldTitle: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 0.8,
   },
   shieldNumbers: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 11,
     fontWeight: '700',
   },
   shieldTrack: {
     height: 6,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 3,
     overflow: 'hidden',
   },
@@ -897,11 +900,11 @@ const styles = StyleSheet.create({
   },
   tabBar: {
     flexDirection: 'row',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+    borderBottomColor: theme.cardBorder,
     gap: 8,
   },
   tabItem: {
@@ -910,15 +913,15 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   tabItemActive: {
-    backgroundColor: 'rgba(0, 230, 153, 0.12)',
+    backgroundColor: theme.primarySoft,
   },
   tabText: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 13,
     fontWeight: '700',
   },
   tabTextActive: {
-    color: '#00E699',
+    color: theme.primary,
     fontWeight: '800',
   },
   scroll: {
@@ -930,13 +933,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: 'rgba(239, 68, 68, 0.15)',
     borderWidth: 1,
-    borderColor: '#EF4444',
+    borderColor: theme.danger,
     padding: 12,
     borderRadius: 14,
     marginBottom: 16,
   },
   enrageTitle: {
-    color: '#EF4444',
+    color: theme.danger,
     fontSize: 12,
     fontWeight: '900',
     letterSpacing: 0.5,
@@ -948,7 +951,7 @@ const styles = StyleSheet.create({
     lineHeight: 15,
   },
   bossCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 24,
     padding: 20,
     borderWidth: 1.5,
@@ -976,18 +979,18 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
   bossName: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 22,
     fontWeight: '900',
   },
   bossTitle: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 13,
     fontWeight: '600',
     marginTop: 2,
   },
   bossDesc: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 13,
     textAlign: 'center',
     lineHeight: 18,
@@ -1014,19 +1017,19 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   hpTitle: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.5,
   },
   hpNumbers: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 12,
     fontWeight: '700',
   },
   hpTrack: {
     height: 10,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 5,
     overflow: 'hidden',
   },
@@ -1042,7 +1045,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   bountyHeading: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 0.5,
@@ -1059,26 +1062,26 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   bountyVal: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 12,
     fontWeight: '700',
   },
   actionCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 20,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
     marginBottom: 20,
   },
   actionCardTitle: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 12,
     fontWeight: '800',
     letterSpacing: 0.8,
   },
   actionCardSub: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 13,
     marginTop: 4,
     marginBottom: 14,
@@ -1087,20 +1090,20 @@ const styles = StyleSheet.create({
   focusActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
     marginBottom: 10,
   },
   focusActionTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     fontWeight: '700',
   },
   focusActionSub: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 12,
     marginTop: 2,
   },
@@ -1123,13 +1126,13 @@ const styles = StyleSheet.create({
     width: 24,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
   },
   phaseDotActive: {
     backgroundColor: '#818CF8',
   },
   trophyHeroCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 24,
     padding: 24,
     alignItems: 'center',
@@ -1138,13 +1141,13 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   trophyHeroTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 22,
     fontWeight: '900',
     marginTop: 10,
   },
   trophyHeroSub: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 13,
     textAlign: 'center',
     marginTop: 4,
@@ -1157,34 +1160,34 @@ const styles = StyleSheet.create({
   },
   trophyStatBox: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 14,
     padding: 12,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   trophyStatNum: {
-    color: '#F59E0B',
+    color: theme.warning,
     fontSize: 20,
     fontWeight: '900',
   },
   trophyStatLabel: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 10,
     fontWeight: '700',
     textAlign: 'center',
     marginTop: 4,
   },
   armoryCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 20,
     padding: 18,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   armoryTitle: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 1,
@@ -1193,7 +1196,7 @@ const styles = StyleSheet.create({
   weaponRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
@@ -1209,12 +1212,12 @@ const styles = StyleSheet.create({
     marginRight: 14,
   },
   weaponMainName: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 16,
     fontWeight: '800',
   },
   weaponMainDesc: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     marginTop: 2,
     lineHeight: 16,
@@ -1223,7 +1226,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   inboxTitle: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 12,
     fontWeight: '800',
     letterSpacing: 1,
@@ -1231,49 +1234,49 @@ const styles = StyleSheet.create({
   logCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
+    borderColor: theme.surfaceElevated,
     marginBottom: 8,
   },
   logIcon: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
   },
   logText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 13,
     fontWeight: '600',
     lineHeight: 18,
   },
   logDate: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 11,
     marginTop: 3,
   },
   emptyCard: {
     alignItems: 'center',
     padding: 32,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
+    borderColor: theme.surfaceElevated,
   },
   emptyTitle: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 15,
     fontWeight: '700',
     marginTop: 10,
   },
   emptySub: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 13,
     textAlign: 'center',
     marginTop: 4,
@@ -1291,14 +1294,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     paddingVertical: 10,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   realmShortcutText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 12,
     fontWeight: '700',
   },

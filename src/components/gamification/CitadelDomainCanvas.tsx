@@ -21,6 +21,8 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { gameAudio } from '../../services/audio/game-audio-engine';
 import { CASTLE_ASSETS, UI_GAME_ICONS } from '../../assets/game-asset-registry';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface CitadelDomainCanvasProps {
   tenshuLevel: number;
@@ -49,6 +51,7 @@ export function CitadelDomainCanvas({
   onSelectBuilding,
   onRestAtSprings,
 }: CitadelDomainCanvasProps) {
+  const styles = useThemedStyles(createStyles);
   const isGateDamaged = sentryGateDurability < sentryGateMax * 0.5;
   const [isMuted, setIsMuted] = useState(gameAudio.getMuted());
   const [reduceMotion, setReduceMotion] = useState(false);
@@ -277,13 +280,13 @@ export function CitadelDomainCanvas({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   canvasContainer: {
     height: 290,
     backgroundColor: '#070C15',
     borderRadius: 22,
     borderWidth: 1.5,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     marginBottom: 16,
     overflow: 'hidden',
     position: 'relative',
@@ -350,7 +353,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   domainBadgeText: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 9,
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
     fontWeight: '800',
@@ -368,7 +371,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   stoneText: {
-    color: '#F59E0B',
+    color: theme.warning,
     fontSize: 10,
     fontWeight: '700',
   },
@@ -377,7 +380,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: 'rgba(15, 23, 42, 0.75)',
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   buildingsStage: {
     flex: 1,
@@ -436,20 +439,20 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     marginTop: -2,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   buildingTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 9,
     fontWeight: '700',
   },
   buildingSub: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 8,
     fontWeight: '600',
   },
   springsRecoverSub: {
-    color: '#38BDF8',
+    color: theme.info,
     fontSize: 8,
     fontWeight: '700',
   },
@@ -464,7 +467,7 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   gatesIntactBox: {
-    backgroundColor: 'rgba(0, 230, 153, 0.12)',
+    backgroundColor: theme.primarySoft,
     borderColor: 'rgba(0, 230, 153, 0.3)',
   },
   gatesDamagedBox: {

@@ -23,12 +23,15 @@ import {
   getBillReminders,
 } from '../../services/finance/finance-service';
 import { SalaryProfile, FreelanceInvoice } from '../../services/finance/finance-types';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export interface SalaryManagerViewProps {
   currencySymbol: string;
 }
 
 export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
+  const styles = useThemedStyles(createStyles);
   const [profiles, setProfiles] = useState<SalaryProfile[]>([]);
   const [household, setHousehold] = useState<{
     totalGross: number;
@@ -652,23 +655,23 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     flex: 1,
   },
   heroCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 20,
     padding: 20,
     alignItems: 'center',
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   heroTag: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 1,
   },
   heroTotal: {
@@ -678,13 +681,13 @@ const styles = StyleSheet.create({
   },
   heroSub: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 2,
   },
   metricsRow: {
     flexDirection: 'row',
     width: '100%',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 14,
     paddingVertical: 12,
     marginTop: 16,
@@ -695,25 +698,25 @@ const styles = StyleSheet.create({
   },
   metricDivider: {
     width: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: theme.cardBorder,
   },
   metricLabel: {
     fontSize: 8.5,
     fontWeight: '800',
-    color: '#64748B',
+    color: theme.textMuted,
     letterSpacing: 0.8,
   },
   metricValue: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 4,
   },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 14,
     paddingVertical: 14,
     marginBottom: 18,
@@ -722,43 +725,43 @@ const styles = StyleSheet.create({
   addBtnText: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
   },
   sectionHeader: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#64748B',
+    color: theme.textMuted,
     letterSpacing: 0.8,
     marginBottom: 10,
   },
   emptyCard: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     paddingVertical: 36,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   emptyTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 10,
   },
   emptySub: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 4,
     textAlign: 'center',
     paddingHorizontal: 24,
   },
   salaryCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
     overflow: 'hidden',
   },
   cardHeader: {
@@ -779,18 +782,18 @@ const styles = StyleSheet.create({
   earnerName: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   payDayText: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 2,
   },
   slipBody: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     padding: 14,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.06)',
+    borderTopColor: theme.cardBorder,
   },
   slipHeader: {
     flexDirection: 'row',
@@ -801,7 +804,7 @@ const styles = StyleSheet.create({
   slipTitle: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#38BDF8',
+    color: theme.info,
     letterSpacing: 0.8,
   },
   slipRow: {
@@ -812,16 +815,16 @@ const styles = StyleSheet.create({
   },
   slipLabel: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   slipVal: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   slipDivider: {
     height: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: theme.cardBorder,
     marginVertical: 8,
   },
   slipRowTotal: {
@@ -833,12 +836,12 @@ const styles = StyleSheet.create({
   totalLabel: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
   },
   totalVal: {
     fontSize: 15,
     fontWeight: '900',
-    color: '#00E699',
+    color: theme.primary,
   },
   modalOverlay: {
     flex: 1,
@@ -846,7 +849,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalSheet: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderWidth: 1,
@@ -862,12 +865,12 @@ const styles = StyleSheet.create({
     paddingTop: 18,
     paddingBottom: 14,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+    borderBottomColor: theme.cardBorder,
   },
   modalTitle: {
     fontSize: 17,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   modalScroll: {
     paddingHorizontal: 18,
@@ -875,16 +878,16 @@ const styles = StyleSheet.create({
   },
   inputLabel: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginBottom: 6,
     fontWeight: '600',
   },
   input: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    color: '#F8FAFC',
+    borderColor: theme.cardBorder,
+    color: theme.textPrimary,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14,
@@ -903,12 +906,12 @@ const styles = StyleSheet.create({
   },
   dedLabel: {
     fontSize: 10,
-    color: '#64748B',
+    color: theme.textMuted,
     marginBottom: 4,
     fontWeight: '600',
   },
   submitBtn: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
@@ -918,15 +921,15 @@ const styles = StyleSheet.create({
   submitBtnText: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
   },
   premiumCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 16,
     marginTop: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   premiumHeader: {
     flexDirection: 'row',
@@ -937,13 +940,13 @@ const styles = StyleSheet.create({
   premiumTag: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 0.8,
   },
   premiumTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 2,
   },
   presetRow: {
@@ -954,21 +957,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.cardBorder,
   },
   presetPillActive: {
     backgroundColor: 'rgba(0, 230, 153, 0.16)',
-    borderColor: '#00E699',
+    borderColor: theme.primary,
   },
   presetText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   presetTextActive: {
-    color: '#00E699',
+    color: theme.primary,
   },
   allocRow: {
     flexDirection: 'row',
@@ -977,16 +980,16 @@ const styles = StyleSheet.create({
   },
   allocLabel: {
     fontSize: 13,
-    color: '#CBD5E1',
+    color: theme.textSecondary,
     fontWeight: '600',
   },
   allocVal: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   allocHighlight: {
-    backgroundColor: 'rgba(0, 230, 153, 0.08)',
+    backgroundColor: theme.primarySoft,
     borderRadius: 10,
     padding: 10,
     marginTop: 4,
@@ -995,14 +998,14 @@ const styles = StyleSheet.create({
   },
   allocHighlightText: {
     fontSize: 12,
-    color: '#CBD5E1',
+    color: theme.textSecondary,
     lineHeight: 17,
   },
   addInvBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#38BDF8',
+    backgroundColor: theme.info,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 10,
@@ -1010,37 +1013,37 @@ const styles = StyleSheet.create({
   addInvText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
   },
   emptyInvText: {
     fontSize: 12,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 10,
     lineHeight: 17,
   },
   invRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: theme.cardBorder,
   },
   invClient: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   invMeta: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 2,
   },
   invAmt: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   markPaidBtn: {
     backgroundColor: 'rgba(16, 185, 129, 0.18)',
@@ -1053,11 +1056,11 @@ const styles = StyleSheet.create({
   markPaidText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#10B981',
+    color: theme.primary,
   },
   paidBadge: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#10B981',
+    color: theme.primary,
   },
 });

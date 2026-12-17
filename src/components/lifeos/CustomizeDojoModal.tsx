@@ -16,6 +16,9 @@ import {
   MODULE_CATEGORY_LABELS,
   type ModuleCategory,
 } from '../../services/lifeos/module-registry';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
+import { CozyIcon } from '../ui/CozyIcon';
 
 interface CustomizeDojoModalProps {
   visible: boolean;
@@ -30,6 +33,7 @@ export function CustomizeDojoModal({
   onChangeFavorites,
   onClose,
 }: CustomizeDojoModalProps) {
+  const styles = useThemedStyles(createStyles);
   const [search, setSearch] = useState('');
 
   const favModules = useMemo(
@@ -127,7 +131,7 @@ export function CustomizeDojoModal({
                 <Text style={styles.sectionLabel}>PINNED ON DOJO (TAP ARROWS TO REORDER)</Text>
                 {favModules.map((m, idx) => (
                   <View key={m.id} style={styles.rowCard}>
-                    <MaterialCommunityIcons name={m.icon as any} size={20} color={m.color} />
+                    <CozyIcon name={m.clayIcon} size={28} bare />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.rowTitle}>{m.title}</Text>
                       <Text style={styles.rowSub}>{m.subtitle}</Text>
@@ -174,7 +178,7 @@ export function CustomizeDojoModal({
                           onPress={() => toggleId(m.id)}
                           activeOpacity={0.75}
                         >
-                          <MaterialCommunityIcons name={m.icon as any} size={20} color={m.color} />
+                          <CozyIcon name={m.clayIcon} size={28} bare />
                           <View style={{ flex: 1 }}>
                             <Text style={styles.rowTitle}>{m.title}</Text>
                             <Text style={styles.rowSub}>{m.subtitle}</Text>
@@ -207,7 +211,7 @@ export function CustomizeDojoModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(2, 6, 23, 0.85)',
@@ -220,12 +224,12 @@ const styles = StyleSheet.create({
     padding: 18,
     maxHeight: '88%',
     borderTopWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     gap: 10,
   },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  kicker: { fontSize: 10, fontWeight: '800', color: '#10B981', letterSpacing: 1.2 },
-  title: { fontSize: 19, fontWeight: '900', color: '#F8FAFC' },
+  kicker: { fontSize: 10, fontWeight: '800', color: theme.primary, letterSpacing: 1.2 },
+  title: { fontSize: 19, fontWeight: '900', color: theme.textPrimary },
   closeBtn: { padding: 4 },
   presetWrap: { flexShrink: 0, flexGrow: 0 },
   presetScroll: { flexGrow: 0, flexShrink: 0 },
@@ -235,7 +239,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     minHeight: 36,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 12,
@@ -247,19 +251,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#0B1220',
+    backgroundColor: theme.tabBarBg,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  searchInput: { flex: 1, color: '#F8FAFC', fontSize: 13 },
+  searchInput: { flex: 1, color: theme.textPrimary, fontSize: 13 },
   listBody: { paddingBottom: 14 },
   sectionLabel: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#64748B',
+    color: theme.textMuted,
     letterSpacing: 1,
     marginTop: 4,
   },
@@ -267,20 +271,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: '#0B1220',
+    backgroundColor: theme.tabBarBg,
     borderRadius: 12,
     padding: 10,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  rowTitle: { fontSize: 13.5, fontWeight: '800', color: '#F8FAFC' },
-  rowSub: { fontSize: 11, color: '#64748B' },
+  rowTitle: { fontSize: 13.5, fontWeight: '800', color: theme.textPrimary },
+  rowSub: { fontSize: 11, color: theme.textMuted },
   orderBtn: { padding: 4 },
   pinBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingHorizontal: 9,
     paddingVertical: 5,
     borderRadius: 8,
@@ -289,18 +293,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     paddingHorizontal: 9,
     paddingVertical: 5,
     borderRadius: 8,
   },
-  pinText: { fontSize: 11, fontWeight: '700', color: '#94A3B8' },
-  pinTextActive: { fontSize: 11, fontWeight: '900', color: '#070A11' },
+  pinText: { fontSize: 11, fontWeight: '700', color: theme.textSecondary },
+  pinTextActive: { fontSize: 11, fontWeight: '900', color: theme.bg },
   doneBtn: {
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     borderRadius: 14,
     paddingVertical: 13,
     alignItems: 'center',
   },
-  doneBtnText: { fontSize: 15, fontWeight: '900', color: '#070A11' },
+  doneBtnText: { fontSize: 15, fontWeight: '900', color: theme.bg },
 });

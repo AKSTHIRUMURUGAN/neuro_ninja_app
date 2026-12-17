@@ -14,6 +14,8 @@ import { AppQuotaPolicy, AppCurfewSchedule } from '../../services/storage';
 import { formatHoursMinutes, CATEGORY_COLORS } from '../../services/wellbeing/quota-service';
 import { NinjaPalette } from '../../constants/theme';
 import { AppIcon } from '../ui/app-icon';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface AppQuotaModalProps {
   visible: boolean;
@@ -62,6 +64,7 @@ export function AppQuotaModal({
   onClose,
   onSave,
 }: AppQuotaModalProps) {
+  const styles = useThemedStyles(createStyles);
   // Convert minutes into hours + minutes
   const initialTotalMinutes = currentPolicy?.dailyLimitMinutes ?? 30;
   const [hours, setHours] = useState(Math.floor(initialTotalMinutes / 60));
@@ -668,7 +671,7 @@ export function AppQuotaModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.75)',
@@ -679,7 +682,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     maxHeight: '90%',
     paddingBottom: 20,
   },
@@ -691,7 +694,7 @@ const styles = StyleSheet.create({
     paddingTop: 20,
     paddingBottom: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
+    borderBottomColor: theme.cardBorder,
   },
   titleRow: {
     flexDirection: 'row',
@@ -699,7 +702,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   modalTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 20,
     fontWeight: '800',
   },
@@ -714,21 +717,21 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   pkgText: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 12,
     marginTop: 2,
   },
   closeBtn: {
     padding: 8,
     borderRadius: 20,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
   },
   scrollArea: {
     paddingHorizontal: 20,
     paddingTop: 16,
   },
   sectionCard: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 18,
     padding: 16,
     marginBottom: 14,
@@ -741,20 +744,20 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   sectionTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 16,
     fontWeight: '700',
     flex: 1,
   },
   sectionSub: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     marginTop: 4,
     marginBottom: 14,
     lineHeight: 17,
   },
   timeDisplayBox: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 14,
     paddingVertical: 14,
     alignItems: 'center',
@@ -763,13 +766,13 @@ const styles = StyleSheet.create({
     borderColor: '#10B98133',
   },
   timeBigValue: {
-    color: NinjaPalette.emerald,
+    color: theme.primary,
     fontSize: 32,
     fontWeight: '900',
     letterSpacing: 0.5,
   },
   timeSubtext: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     marginTop: 4,
   },
@@ -788,7 +791,7 @@ const styles = StyleSheet.create({
     borderColor: '#334155',
   },
   stepperUnitLabel: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1,
@@ -804,7 +807,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -812,17 +815,17 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
   stepperDigit: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 20,
     fontWeight: '800',
   },
   presetLabel: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1,
@@ -842,16 +845,16 @@ const styles = StyleSheet.create({
     borderColor: '#334155',
   },
   presetChipActive: {
-    backgroundColor: NinjaPalette.emerald + '22',
-    borderColor: NinjaPalette.emerald,
+    backgroundColor: theme.primary + '22',
+    borderColor: theme.primary,
   },
   presetChipText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 13,
     fontWeight: '600',
   },
   presetChipTextActive: {
-    color: NinjaPalette.emerald,
+    color: theme.primary,
     fontWeight: '800',
   },
   toggleBtn: {
@@ -864,7 +867,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#8B5CF6',
   },
   toggleBtnText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 10,
     fontWeight: '800',
   },
@@ -890,19 +893,19 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   curfewTimeLabel: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 9,
     fontWeight: '800',
     marginBottom: 6,
   },
   curfewTimeValue: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     fontWeight: '700',
     paddingHorizontal: 6,
   },
   daysHeading: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 0.5,
@@ -916,7 +919,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
@@ -927,7 +930,7 @@ const styles = StyleSheet.create({
     borderColor: '#8B5CF6',
   },
   dayChipText: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 11,
     fontWeight: '700',
   },
@@ -948,18 +951,18 @@ const styles = StyleSheet.create({
     borderColor: '#334155',
   },
   lockModeCardActive: {
-    borderColor: NinjaPalette.emerald,
-    backgroundColor: NinjaPalette.emerald + '11',
+    borderColor: theme.primary,
+    backgroundColor: theme.primary + '11',
   },
   lockModeTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     fontWeight: '800',
     marginTop: 6,
     marginBottom: 2,
   },
   lockModeDesc: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 11,
     lineHeight: 15,
   },
@@ -969,24 +972,24 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     gap: 12,
     borderTopWidth: 1,
-    borderTopColor: '#1E293B',
+    borderTopColor: theme.cardBorder,
   },
   cancelBtn: {
     flex: 1,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingVertical: 14,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
   cancelBtnText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 15,
     fontWeight: '700',
   },
   saveBtn: {
     flex: 2,
-    backgroundColor: NinjaPalette.emerald,
+    backgroundColor: theme.primary,
     paddingVertical: 14,
     borderRadius: 14,
     flexDirection: 'row',
@@ -995,7 +998,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   saveBtnText: {
-    color: '#070A11',
+    color: theme.bg,
     fontSize: 15,
     fontWeight: '800',
   },

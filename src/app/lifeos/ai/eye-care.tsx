@@ -17,8 +17,11 @@ import {
   saveEyeProtectionConfig,
   type EyeProtectionConfig,
 } from '../../../services/health/eye-protection-service';
+import type { NinjaThemeTokens } from '../../../constants/theme';
+import { useThemedStyles } from '../../../context/theme-context';
 
 export default function EyeProtectionScreen() {
+  const styles = useThemedStyles(createStyles);
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/lifeos/ai' });
   const [config, setConfig] = useState<EyeProtectionConfig | null>(null);
 
@@ -167,8 +170,8 @@ export default function EyeProtectionScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#070A11' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: theme.bg },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -176,7 +179,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.06)',
+    borderBottomColor: theme.cardBorder,
   },
   iconBtn: {
     width: 38,
@@ -186,8 +189,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { color: '#F8FAFC', fontSize: 16, fontWeight: '800' },
-  sub: { color: '#94A3B8', fontSize: 11, marginTop: 2 },
+  title: { color: theme.textPrimary, fontSize: 16, fontWeight: '800' },
+  sub: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
   body: { padding: 16, gap: 12 },
   card: {
     backgroundColor: '#111827',
@@ -198,30 +201,30 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  cardTitle: { color: '#F8FAFC', fontSize: 14, fontWeight: '800' },
-  cardSub: { color: '#94A3B8', fontSize: 12, marginTop: 2 },
-  label: { color: '#94A3B8', fontSize: 11, fontWeight: '800', letterSpacing: 0.7 },
+  cardTitle: { color: theme.textPrimary, fontSize: 14, fontWeight: '800' },
+  cardSub: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
+  label: { color: theme.textSecondary, fontSize: 11, fontWeight: '800', letterSpacing: 0.7 },
   intensityRow: { flexDirection: 'row', gap: 8 },
   pctChip: {
     flex: 1,
     paddingVertical: 8,
     borderRadius: 10,
-    backgroundColor: '#0B1220',
+    backgroundColor: theme.tabBarBg,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     alignItems: 'center',
   },
-  pctChipActive: { borderColor: '#F59E0B', backgroundColor: '#451A03' },
-  pctText: { color: '#F8FAFC', fontSize: 12, fontWeight: '700' },
+  pctChipActive: { borderColor: theme.warning, backgroundColor: '#451A03' },
+  pctText: { color: theme.textPrimary, fontSize: 12, fontWeight: '700' },
   breakBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     borderRadius: 12,
     paddingVertical: 14,
   },
-  breakBtnText: { color: '#070A11', fontSize: 14, fontWeight: '800' },
-  lastBreak: { color: '#94A3B8', fontSize: 12, textAlign: 'center' },
+  breakBtnText: { color: theme.bg, fontSize: 14, fontWeight: '800' },
+  lastBreak: { color: theme.textSecondary, fontSize: 12, textAlign: 'center' },
 });

@@ -48,8 +48,11 @@ import { resolveMobileSlug } from '../../../services/games/arena-engine';
 import { arenaMultiplayerService, type ArenaRoomState } from '../../../services/games/arena-multiplayer-service';
 import { useBotOpponent, type BotTier } from '../../../services/games/bot-opponent-engine';
 import { lanMultiplayerService } from '../../../services/games/lan-multiplayer-service';
+import type { NinjaThemeTokens } from '../../../constants/theme';
+import { useThemedStyles } from '../../../context/theme-context';
 
 export default function GamePlayerScreen() {
+  const styles = useThemedStyles(createStyles);
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/lifeos/arena' });
   const { slug, seed: seedParam, mode: modeParam, roomId, roomCode, botTier, p1Name: p1Param, p2Name: p2Param } =
     useLocalSearchParams<{
@@ -596,8 +599,8 @@ export default function GamePlayerScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#070A11' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.bg },
   header: {
     paddingTop: 52,
     paddingHorizontal: 20,
@@ -605,42 +608,42 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   backBtn: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  titleText: { color: '#F8FAFC', fontSize: 16, fontWeight: '800' },
+  titleText: { color: theme.textPrimary, fontSize: 16, fontWeight: '800' },
   content: { flex: 1 },
   centerCard: {
     margin: 24,
     padding: 24,
     borderRadius: 16,
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderWidth: 1,
     borderColor: 'rgba(16, 185, 129, 0.25)',
     alignItems: 'center',
     gap: 10,
   },
   bigEmoji: { fontSize: 44 },
-  cardTitle: { color: '#F8FAFC', fontSize: 22, fontWeight: '800' },
+  cardTitle: { color: theme.textPrimary, fontSize: 22, fontWeight: '800' },
   cardSub: {
-    color: '#10B981',
+    color: theme.primary,
     fontSize: 15,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
     textAlign: 'center',
     lineHeight: 22,
   },
-  cardDesc: { color: '#94A3B8', fontSize: 13, textAlign: 'center', lineHeight: 19 },
+  cardDesc: { color: theme.textSecondary, fontSize: 13, textAlign: 'center', lineHeight: 19 },
   primaryBtn: {
     marginTop: 10,
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     paddingHorizontal: 24,
     paddingVertical: 13,
     borderRadius: 12,

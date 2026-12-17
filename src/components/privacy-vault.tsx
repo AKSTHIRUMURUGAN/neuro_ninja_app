@@ -11,6 +11,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useNinjaAlert } from '../context/ninja-alert-context';
+import type { NinjaThemeTokens } from '../constants/theme';
+import { useThemedStyles } from '../context/theme-context';
 
 interface VaultItem {
   id: string;
@@ -22,6 +24,7 @@ interface VaultItem {
 const VAULT_STORAGE_KEY = '@neuroninja_privacy_vault_v1';
 
 export function PrivacyVault({ onClose }: { onClose: () => void }) {
+  const styles = useThemedStyles(createStyles);
   const { showToast } = useNinjaAlert();
   const [items, setItems] = useState<VaultItem[]>([]);
   const [newTitle, setNewTitle] = useState('');
@@ -145,10 +148,10 @@ export function PrivacyVault({ onClose }: { onClose: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     padding: 20,
   },
   header: {
@@ -165,14 +168,14 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 20,
     fontWeight: '900',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   closeBtn: {
     padding: 6,
   },
   headerSub: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginBottom: 20,
   },
   newBtn: {
@@ -180,7 +183,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingVertical: 14,
     borderRadius: 16,
     marginBottom: 20,
@@ -188,10 +191,10 @@ const styles = StyleSheet.create({
   newBtnText: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
   },
   addBox: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 20,
     padding: 16,
     gap: 12,
@@ -201,7 +204,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#0F172A',
     borderRadius: 12,
     padding: 14,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     borderWidth: 1,
     borderColor: '#334155',
@@ -216,7 +219,7 @@ const styles = StyleSheet.create({
   },
   saveBtn: {
     flex: 1,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingVertical: 12,
     borderRadius: 12,
     alignItems: 'center',
@@ -224,7 +227,7 @@ const styles = StyleSheet.create({
   saveBtnText: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
   },
   cancelBtn: {
     paddingVertical: 12,
@@ -234,7 +237,7 @@ const styles = StyleSheet.create({
   cancelBtnText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   list: {
     gap: 12,
@@ -248,26 +251,26 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 14,
-    color: '#64748B',
+    color: theme.textMuted,
   },
   itemCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   itemTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   itemSecret: {
     fontSize: 13,
-    color: '#00E699',
+    color: theme.primary,
     marginTop: 4,
     fontFamily: 'monospace',
   },

@@ -3,6 +3,8 @@ import { Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 import QRCode from 'qrcode';
 import { Ionicons } from '@expo/vector-icons';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface OfflineQrCardProps {
   value: string;
@@ -10,6 +12,7 @@ interface OfflineQrCardProps {
 }
 
 export function OfflineQrCard({ value, label }: OfflineQrCardProps) {
+  const styles = useThemedStyles(createStyles);
   const matrix = useMemo(() => {
     try {
       const qr = QRCode.create(value, { errorCorrectionLevel: 'M' });
@@ -69,14 +72,14 @@ export function OfflineQrCard({ value, label }: OfflineQrCardProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   card: {
     alignItems: 'center',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     gap: 8,
   },
   qrFrame: {
@@ -84,8 +87,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 12,
   },
-  codeLabel: { color: '#F8FAFC', fontSize: 12, fontWeight: '800' },
-  hint: { color: '#94A3B8', fontSize: 11, textAlign: 'center' },
+  codeLabel: { color: theme.textPrimary, fontSize: 12, fontWeight: '800' },
+  hint: { color: theme.textSecondary, fontSize: 11, textAlign: 'center' },
   shareBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -95,7 +98,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: '#0F172A',
     borderWidth: 1,
-    borderColor: '#38BDF8',
+    borderColor: theme.info,
   },
-  shareText: { color: '#38BDF8', fontSize: 11.5, fontWeight: '700' },
+  shareText: { color: theme.info, fontSize: 11.5, fontWeight: '700' },
 });

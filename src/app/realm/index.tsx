@@ -15,6 +15,8 @@ import { NinjaPalette } from '@/constants/theme';
 import { unifiedGamificationEngine } from '@/services/gamification/unified-gamification-engine';
 import { walletService } from '@/services/wallet/wallet-service';
 import { realmSyncService, type RealmBootstrapResponse } from '@/services/shinobi-realm/realm-sync-service';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 const REALM_PORTALS = [
   {
@@ -69,6 +71,7 @@ const REALM_PORTALS = [
 ];
 
 export default function ShinobiRealmHomeScreen() {
+  const styles = useThemedStyles(createStyles);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [bootstrap, setBootstrap] = useState<RealmBootstrapResponse | null>(null);
@@ -209,8 +212,8 @@ export default function ShinobiRealmHomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#090D16' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: theme.bgAlt },
   container: { padding: 16, gap: 16 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   backBtn: {
@@ -221,13 +224,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  eyebrow: { color: '#38BDF8', fontSize: 11, fontWeight: '700', letterSpacing: 1.4 },
-  title: { color: '#F8FAFC', fontSize: 22, fontWeight: '800' },
+  eyebrow: { color: theme.info, fontSize: 11, fontWeight: '700', letterSpacing: 1.4 },
+  title: { color: theme.textPrimary, fontSize: 22, fontWeight: '800' },
   lifeosBtn: {
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 10,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
   },
   lifeosBtnText: { color: '#E2E8F0', fontWeight: '700', fontSize: 12 },
   heroCard: {
@@ -247,8 +250,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  heroName: { color: '#F8FAFC', fontSize: 17, fontWeight: '800' },
-  heroSub: { color: '#94A3B8', fontSize: 13, marginTop: 2 },
+  heroName: { color: theme.textPrimary, fontSize: 17, fontWeight: '800' },
+  heroSub: { color: theme.textSecondary, fontSize: 13, marginTop: 2 },
   syncPill: {
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -257,7 +260,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#334155',
   },
-  syncText: { color: '#38BDF8', fontSize: 11, fontWeight: '700' },
+  syncText: { color: theme.info, fontSize: 11, fontWeight: '700' },
   resourceRow: { flexDirection: 'row', gap: 8 },
   resChip: {
     flex: 1,
@@ -266,8 +269,8 @@ const styles = StyleSheet.create({
     padding: 10,
     alignItems: 'center',
   },
-  resLabel: { color: '#64748B', fontSize: 11, fontWeight: '600' },
-  resVal: { color: '#F8FAFC', fontSize: 15, fontWeight: '800', marginTop: 2 },
+  resLabel: { color: theme.textMuted, fontSize: 11, fontWeight: '600' },
+  resVal: { color: theme.textPrimary, fontSize: 15, fontWeight: '800', marginTop: 2 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   portalCard: {
     width: '48%',
@@ -285,6 +288,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  portalTitle: { color: '#F8FAFC', fontSize: 15, fontWeight: '800' },
-  portalSub: { color: '#94A3B8', fontSize: 12, lineHeight: 16 },
+  portalTitle: { color: theme.textPrimary, fontSize: 15, fontWeight: '800' },
+  portalSub: { color: theme.textSecondary, fontSize: 12, lineHeight: 16 },
 });

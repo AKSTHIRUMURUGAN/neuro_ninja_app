@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 const EMOJIS = ['🔥', '😂', '👏', '😱', '⚡', '🥷'];
 
@@ -16,6 +18,7 @@ interface EmojiReactionBarProps {
 }
 
 function FloatingBubble({ item }: { item: FloatingEmojiItem }) {
+  const styles = useThemedStyles(createStyles);
   const [anim] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
@@ -38,6 +41,7 @@ function FloatingBubble({ item }: { item: FloatingEmojiItem }) {
 }
 
 export function EmojiReactionBar({ incomingReactions = [], onSendEmoji }: EmojiReactionBarProps) {
+  const styles = useThemedStyles(createStyles);
   const [localBubbles, setLocalBubbles] = useState<FloatingEmojiItem[]>([]);
   const nextIdRef = useRef(0);
 
@@ -78,13 +82,13 @@ export function EmojiReactionBar({ incomingReactions = [], onSendEmoji }: EmojiR
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   wrapper: {
     alignItems: 'center',
     paddingVertical: 6,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderTopWidth: 1,
-    borderTopColor: '#1E293B',
+    borderTopColor: theme.cardBorder,
   },
   bubbleStage: {
     position: 'absolute',
@@ -99,7 +103,7 @@ const styles = StyleSheet.create({
     gap: 5,
     backgroundColor: 'rgba(15, 23, 42, 0.92)',
     borderWidth: 1,
-    borderColor: '#38BDF8',
+    borderColor: theme.info,
     borderRadius: 16,
     paddingHorizontal: 10,
     paddingVertical: 5,
@@ -111,9 +115,9 @@ const styles = StyleSheet.create({
     width: 38,
     height: 36,
     borderRadius: 12,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },

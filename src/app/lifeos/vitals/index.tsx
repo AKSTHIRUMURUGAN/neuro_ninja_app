@@ -11,6 +11,8 @@ import { VitalsNutritionView } from '../../../components/vitals/VitalsNutritionV
 import { VitalsRecoveryView } from '../../../components/vitals/VitalsRecoveryView';
 import { VitalsCareVaultView } from '../../../components/vitals/VitalsCareVaultView';
 import { VitalsAiBuddyView } from '../../../components/vitals/VitalsAiBuddyView';
+import type { NinjaThemeTokens } from '../../../constants/theme';
+import { useThemedStyles } from '../../../context/theme-context';
 
 type VitalsTab = 'overview' | 'activity' | 'nutrition' | 'recovery' | 'ai_buddy' | 'care';
 
@@ -24,6 +26,7 @@ const TABS: { id: VitalsTab; label: string; icon: string }[] = [
 ];
 
 export default function NeuroVitalsMasterScreen() {
+  const styles = useThemedStyles(createStyles);
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/(tabs)/lifeos' });
   const [activeTab, setActiveTab] = useState<VitalsTab>('overview');
 
@@ -91,8 +94,8 @@ export default function NeuroVitalsMasterScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#070A11' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: theme.bg },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, gap: 12 },
   backBtn: {
     width: 38,
@@ -100,12 +103,12 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: '#0F172A',
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { color: '#F8FAFC', fontSize: 17, fontWeight: '800' },
-  sub: { color: '#64748B', fontSize: 11, fontWeight: '600', marginTop: 1 },
+  title: { color: theme.textPrimary, fontSize: 17, fontWeight: '800' },
+  sub: { color: theme.textMuted, fontSize: 11, fontWeight: '600', marginTop: 1 },
   tabBar: { maxHeight: 46, marginBottom: 4 },
   tabPill: {
     flexDirection: 'row',
@@ -116,9 +119,9 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: '#0F172A',
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  tabPillActive: { backgroundColor: '#10B981', borderColor: '#10B981' },
-  tabText: { color: '#94A3B8', fontSize: 12, fontWeight: '700' },
-  tabTextActive: { color: '#070A11', fontWeight: '800' },
+  tabPillActive: { backgroundColor: theme.primary, borderColor: theme.primary },
+  tabText: { color: theme.textSecondary, fontSize: 12, fontWeight: '700' },
+  tabTextActive: { color: theme.bg, fontWeight: '800' },
 });

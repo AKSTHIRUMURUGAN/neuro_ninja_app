@@ -3,6 +3,8 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { mulberry32, seededInt, seededShuffle } from '../../services/games/seeded-rng';
 import { arenaEngine } from '../../services/games/arena-engine';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface SplitMathDuelGameProps {
   onBack: () => void;
@@ -43,6 +45,7 @@ function makeQuestion(seed: number, round: number): Question {
 }
 
 export function SplitMathDuelGame({ onBack, seed = 551199 }: SplitMathDuelGameProps) {
+  const styles = useThemedStyles(createStyles);
   const [round, setRound] = useState(0);
   const [p1Score, setP1Score] = useState(0);
   const [p2Score, setP2Score] = useState(0);
@@ -150,36 +153,36 @@ export function SplitMathDuelGame({ onBack, seed = 551199 }: SplitMathDuelGamePr
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#070A11' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.bg },
   half: { flex: 1, padding: 16, justifyContent: 'space-between' },
   p2Half: { backgroundColor: '#0B1324' },
   p1Half: { backgroundColor: '#09141C' },
   topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  playerTag: { color: '#38BDF8', fontSize: 12, fontWeight: '900', letterSpacing: 0.8 },
-  scoreText: { color: '#00E699', fontSize: 20, fontWeight: '900' },
-  question: { color: '#F8FAFC', fontSize: 40, fontWeight: '900', textAlign: 'center' },
+  playerTag: { color: theme.info, fontSize: 12, fontWeight: '900', letterSpacing: 0.8 },
+  scoreText: { color: theme.primary, fontSize: 20, fontWeight: '900' },
+  question: { color: theme.textPrimary, fontSize: 40, fontWeight: '900', textAlign: 'center' },
   optsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
   optBtn: {
     width: '46%',
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingVertical: 16,
     borderRadius: 14,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.cardBorder,
   },
-  optText: { color: '#F8FAFC', fontSize: 22, fontWeight: '900' },
+  optText: { color: theme.textPrimary, fontSize: 22, fontWeight: '900' },
   divider: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingVertical: 6,
     alignItems: 'center',
   },
-  vsText: { color: '#070A11', fontSize: 11, fontWeight: '900', letterSpacing: 1 },
+  vsText: { color: theme.bg, fontSize: 11, fontWeight: '900', letterSpacing: 1 },
   winBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   winText: { color: '#FACC15', fontSize: 26, fontWeight: '900' },
-  rematchBtn: { backgroundColor: '#00E699', paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10 },
-  rematchText: { color: '#070A11', fontWeight: '900' },
-  exitBtn: { backgroundColor: '#1E293B', paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10 },
-  exitText: { color: '#F8FAFC', fontWeight: '800' },
+  rematchBtn: { backgroundColor: theme.primary, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10 },
+  rematchText: { color: theme.bg, fontWeight: '900' },
+  exitBtn: { backgroundColor: theme.cardBorder, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10 },
+  exitText: { color: theme.textPrimary, fontWeight: '800' },
 });

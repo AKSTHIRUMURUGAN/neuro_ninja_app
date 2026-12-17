@@ -24,6 +24,8 @@ import {
   type ScopedPreferenceMemory,
 } from '../../services/ai/ai-memory';
 import { CHARACTER_MODE_META, saveMascotPersonaConfig } from '../../services/ai/neuro-ai-persona';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface AiPlaygroundPanelProps {
   config: AiProviderConfig;
@@ -36,6 +38,7 @@ const LANGS = [
 ];
 
 export function AiPlaygroundPanel({ config }: AiPlaygroundPanelProps) {
+  const styles = useThemedStyles(createStyles);
   const [testMode, setTestMode] = useState<AiProviderMode>(config.mode);
   const [prompt, setPrompt] = useState('Give me a 1-sentence focus tip for today.');
   const [testingLlm, setTestingLlm] = useState(false);
@@ -296,13 +299,13 @@ export function AiPlaygroundPanel({ config }: AiPlaygroundPanelProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   scroll: {
     padding: 16,
     paddingBottom: 36,
   },
   sectionHeader: {
-    color: '#10B981',
+    color: theme.primary,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 1.2,
@@ -310,12 +313,12 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   card: {
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderRadius: 16,
     padding: 14,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.cardBorder,
   },
   modeRow: {
     flexDirection: 'row',
@@ -326,25 +329,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.surfaceElevated,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)',
   },
   chipActive: {
     backgroundColor: 'rgba(16,185,129,0.18)',
-    borderColor: '#10B981',
+    borderColor: theme.primary,
   },
   chipText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 11.5,
     fontWeight: '700',
   },
   chipTextActive: {
-    color: '#10B981',
+    color: theme.primary,
   },
   input: {
-    backgroundColor: '#070A11',
-    color: '#F8FAFC',
+    backgroundColor: theme.bg,
+    color: theme.textPrimary,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -358,23 +361,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     borderRadius: 10,
     paddingVertical: 11,
     marginTop: 10,
   },
   verifyBtnText: {
-    color: '#070A11',
+    color: theme.bg,
     fontSize: 12.5,
     fontWeight: '900',
   },
   resultBox: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 10,
     padding: 10,
     marginTop: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.cardBorder,
   },
   resultText: {
     color: '#E2E8F0',
@@ -392,21 +395,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.surfaceElevated,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.12)',
     borderRadius: 10,
     paddingVertical: 10,
   },
   voiceBtnText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 12,
     fontWeight: '800',
   },
   addRuleBtn: {
     width: 40,
     borderRadius: 10,
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -417,10 +420,10 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     marginTop: 6,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.06)',
+    borderTopColor: theme.cardBorder,
   },
   ruleText: {
-    color: '#CBD5E1',
+    color: theme.textSecondary,
     fontSize: 12,
     flex: 1,
     paddingRight: 8,

@@ -11,6 +11,8 @@ import {
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import type { AndroidBlockableApp } from 'expo-app-blocker';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface Props {
   visible: boolean;
@@ -33,6 +35,7 @@ export function AppBlockPickerModal({
   onChangePackages,
   onClose,
 }: Props) {
+  const styles = useThemedStyles(createStyles);
   const [query, setQuery] = useState('');
   const [ytMode, setYtMode] = useState<'block' | 'allow' | 'study'>(
     selectedPackages.includes('com.google.android.youtube') ? 'block' : 'study'
@@ -251,44 +254,44 @@ export function AppBlockPickerModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(2, 6, 23, 0.85)',
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 18,
     height: '86%',
     borderTopWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     gap: 10,
   },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  kicker: { fontSize: 10, fontWeight: '800', color: '#00E699', letterSpacing: 1.2 },
-  title: { fontSize: 19, fontWeight: '900', color: '#F8FAFC', marginTop: 2 },
+  kicker: { fontSize: 10, fontWeight: '800', color: theme.primary, letterSpacing: 1.2 },
+  title: { fontSize: 19, fontWeight: '900', color: theme.textPrimary, marginTop: 2 },
   closeBtn: { padding: 4 },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 9,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  searchInput: { flex: 1, color: '#F8FAFC', fontSize: 13.5 },
+  searchInput: { flex: 1, color: theme.textPrimary, fontSize: 13.5 },
   presetRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   presetChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: '#162238',
+    backgroundColor: theme.surfaceElevated,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 999,
@@ -301,54 +304,54 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   appRowActive: {
     borderColor: 'rgba(0, 230, 153, 0.45)',
-    backgroundColor: 'rgba(0, 230, 153, 0.08)',
+    backgroundColor: theme.primarySoft,
   },
   appIconBadge: {
     width: 32,
     height: 32,
     borderRadius: 9,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  appName: { color: '#F8FAFC', fontSize: 13.5, fontWeight: '800' },
-  appPkg: { color: '#64748B', fontSize: 10.5, marginTop: 1 },
-  emptyText: { color: '#64748B', textAlign: 'center', marginTop: 32, fontSize: 13 },
+  appName: { color: theme.textPrimary, fontSize: 13.5, fontWeight: '800' },
+  appPkg: { color: theme.textMuted, fontSize: 10.5, marginTop: 1 },
+  emptyText: { color: theme.textMuted, textAlign: 'center', marginTop: 32, fontSize: 13 },
   doneBtn: {
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     borderRadius: 14,
     paddingVertical: 13,
     alignItems: 'center',
   },
   doneBtnText: { color: '#06120E', fontSize: 15, fontWeight: '900' },
   specialCard: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     gap: 8,
     marginBottom: 4,
   },
-  specialHeader: { fontSize: 10, fontWeight: '900', color: '#00E699', letterSpacing: 1 },
+  specialHeader: { fontSize: 10, fontWeight: '900', color: theme.primary, letterSpacing: 1 },
   specialRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  specialLabel: { color: '#F8FAFC', fontSize: 13, fontWeight: '800', width: 62 },
+  specialLabel: { color: theme.textPrimary, fontSize: 13, fontWeight: '800', width: 62 },
   specialPills: { flexDirection: 'row', gap: 5, flex: 1, justifyContent: 'flex-end' },
   specialPill: {
-    backgroundColor: '#162238',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 999,
     paddingHorizontal: 9,
     paddingVertical: 5,
   },
-  specialPillActive: { backgroundColor: '#00E699' },
-  specialPillText: { color: '#CBD5E1', fontSize: 10.5, fontWeight: '800' },
+  specialPillActive: { backgroundColor: theme.primary },
+  specialPillText: { color: theme.textSecondary, fontSize: 10.5, fontWeight: '800' },
 });

@@ -17,6 +17,8 @@ import { formatDigitalWellbeingDuration } from '../../components/analytics/Wellb
 import { AppIcon } from '../../components/ui/app-icon';
 import { useNinja } from '../../context/ninja-context';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 type MetricType = 'time' | 'notifications' | 'opens';
 
@@ -27,6 +29,7 @@ const METRIC_LABELS: Record<MetricType, string> = {
 };
 
 export default function AppActivityDetailsScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { settings } = useNinja();
   const [metric, setMetric] = useState<MetricType>('time');
@@ -274,8 +277,8 @@ export default function AppActivityDetailsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#090D16' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: theme.bgAlt },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -283,30 +286,30 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.06)',
+    borderBottomColor: theme.cardBorder,
   },
   backBtn: { padding: 4 },
-  headerTitle: { color: '#F8FAFC', fontSize: 18, fontWeight: '800' },
+  headerTitle: { color: theme.textPrimary, fontSize: 18, fontWeight: '800' },
   scroll: { padding: 18, paddingBottom: 48 },
   dropdownPill: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#162033',
+    backgroundColor: theme.surfaceElevated,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(16,185,129,0.3)',
+    borderColor: theme.primaryGlow,
   },
-  dropdownText: { color: '#F8FAFC', fontSize: 13.5, fontWeight: '700' },
+  dropdownText: { color: theme.textPrimary, fontSize: 13.5, fontWeight: '700' },
   dropdownMenu: {
     position: 'absolute',
     top: 44,
     left: 0,
     width: 190,
-    backgroundColor: '#162033',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)',
@@ -315,7 +318,7 @@ const styles = StyleSheet.create({
   },
   dropdownItem: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 8 },
   dropdownItemActive: { backgroundColor: 'rgba(16,185,129,0.16)' },
-  dropdownItemText: { color: '#F8FAFC', fontSize: 13.5, fontWeight: '600' },
+  dropdownItemText: { color: theme.textPrimary, fontSize: 13.5, fontWeight: '600' },
   usageHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -327,27 +330,27 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
+    borderColor: theme.cardBorder,
   },
   usageCenter: { alignItems: 'center' },
-  usageSub: { color: '#94A3B8', fontSize: 12.5, fontWeight: '600' },
+  usageSub: { color: theme.textSecondary, fontSize: 12.5, fontWeight: '600' },
   usageBig: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 30,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
     marginTop: 2,
   },
   chartCard: {
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
+    borderColor: theme.cardBorder,
     marginBottom: 18,
   },
   appsList: { gap: 10 },
@@ -355,15 +358,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
+    borderColor: theme.cardBorder,
   },
-  appName: { color: '#F8FAFC', fontSize: 15, fontWeight: '700' },
+  appName: { color: theme.textPrimary, fontSize: 15, fontWeight: '700' },
   appMeta: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12.5,
     fontVariant: ['tabular-nums'],
     marginTop: 2,
@@ -378,7 +381,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   timerBadgeText: {
-    color: '#10B981',
+    color: theme.primary,
     fontSize: 11,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],

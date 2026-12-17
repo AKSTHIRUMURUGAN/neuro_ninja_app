@@ -5,6 +5,8 @@ import { GameHUD } from './GameHUD';
 import { GameResultsModal } from './GameResultsModal';
 import { arenaEngine } from '../../services/games/arena-engine';
 import { generateDualNBackSequence } from '../../services/games/engines/arcade-generators';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface DualNBackGameProps {
   onBack: () => void;
@@ -21,6 +23,7 @@ export function DualNBackGame({
   playerLabel,
   onMatchFinish,
 }: DualNBackGameProps) {
+  const styles = useThemedStyles(createStyles);
   const [localSeed, setLocalSeed] = useState(() => seed ?? Math.floor(100000 + Math.random() * 899999));
   const activeSeed = seed ?? localSeed;
   const nBack = level >= 60 ? 3 : level >= 25 ? 2 : 1;
@@ -150,11 +153,11 @@ export function DualNBackGame({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0A0D18', padding: 14, alignItems: 'center' },
-  sub: { color: '#94A3B8', fontSize: 13, fontWeight: '700', marginVertical: 12 },
+  sub: { color: theme.textSecondary, fontSize: 13, fontWeight: '700', marginVertical: 12 },
   grid: { width: 264, flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 14 },
-  cell: { width: 82, height: 82, borderRadius: 14, backgroundColor: '#1E293B', alignItems: 'center', justifyContent: 'center' },
+  cell: { width: 82, height: 82, borderRadius: 14, backgroundColor: theme.cardBorder, alignItems: 'center', justifyContent: 'center' },
   activeCell: { backgroundColor: '#7C3AED' },
   letter: { color: '#FFFFFF', fontSize: 30, fontWeight: '900' },
   btnRow: { flexDirection: 'row', gap: 12, marginTop: 18 },

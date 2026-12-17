@@ -30,8 +30,11 @@ import { PostAlarmMorningCard } from '../../components/alarms/PostAlarmMorningCa
 import { getAlarmWallpaper } from '../../components/alarms/alarm-wallpapers';
 import { getHabits, toggleHabitToday } from '../../services/habits/habit-service';
 import { getTodayKey } from '../../services/storage';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export default function AlarmRingScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { showAlert } = useNinjaAlert();
   const params = useLocalSearchParams<{
@@ -310,8 +313,8 @@ export default function AlarmRingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#070A11' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: theme.bg },
   container: { flex: 1, paddingHorizontal: 18, justifyContent: 'space-between', paddingBottom: 12 },
   header: { alignItems: 'center', marginTop: 10 },
   alarmIconBox: {
@@ -320,14 +323,14 @@ const styles = StyleSheet.create({
     borderRadius: 30,
     backgroundColor: 'rgba(239, 68, 68, 0.15)',
     borderWidth: 2,
-    borderColor: '#EF4444',
+    borderColor: theme.danger,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 8,
   },
-  alarmTime: { fontSize: 36, fontWeight: '900', color: '#F8FAFC', letterSpacing: 0.5, fontVariant: ['tabular-nums'] },
-  alarmTitle: { fontSize: 17, fontWeight: '800', color: '#EF4444', marginTop: 2 },
-  alarmSub: { fontSize: 12, color: '#94A3B8', textAlign: 'center', marginTop: 2 },
+  alarmTime: { fontSize: 36, fontWeight: '900', color: theme.textPrimary, letterSpacing: 0.5, fontVariant: ['tabular-nums'] },
+  alarmTitle: { fontSize: 17, fontWeight: '800', color: theme.danger, marginTop: 2 },
+  alarmSub: { fontSize: 12, color: theme.textSecondary, textAlign: 'center', marginTop: 2 },
   missionArea: { flex: 1, justifyContent: 'center' },
   bottomControls: { gap: 8 },
   snoozeBtn: {
@@ -335,11 +338,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingVertical: 12,
     borderRadius: 12,
   },
-  snoozeText: { color: '#CBD5E1', fontSize: 13, fontWeight: '700' },
+  snoozeText: { color: theme.textSecondary, fontSize: 13, fontWeight: '700' },
   escalationBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -350,7 +353,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: 'rgba(239, 68, 68, 0.22)',
     borderWidth: 1,
-    borderColor: '#EF4444',
+    borderColor: theme.danger,
   },
   escalationText: { color: '#FCA5A5', fontSize: 11.5, fontWeight: '800' },
 });

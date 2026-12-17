@@ -1,6 +1,8 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface ArenaVersusBarProps {
   leftName: string;
@@ -27,6 +29,7 @@ export function ArenaVersusBar({
   syncTimeLeftSec,
   statusLabel,
 }: ArenaVersusBarProps) {
+  const styles = useThemedStyles(createStyles);
   const total = Math.max(1, leftScore + rightScore);
   const leftPct = Math.round((leftScore / total) * 100);
   const isNeutral = leftScore === 0 && rightScore === 0;
@@ -85,14 +88,14 @@ export function ArenaVersusBar({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   wrap: {
-    backgroundColor: '#0B1220',
+    backgroundColor: theme.tabBarBg,
     paddingHorizontal: 14,
     paddingTop: 8,
     paddingBottom: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
+    borderBottomColor: theme.cardBorder,
     gap: 8,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -101,12 +104,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 11,
     paddingHorizontal: 9,
     paddingVertical: 6,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   playerBoxRight: { justifyContent: 'flex-end' },
   dot: { width: 9, height: 9, borderRadius: 4.5 },
@@ -116,20 +119,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 10,
   },
-  centerPillDanger: { backgroundColor: 'rgba(239, 68, 68, 0.25)', borderWidth: 1, borderColor: '#EF4444' },
-  centerTime: { fontSize: 12.5, fontWeight: '900', color: '#F8FAFC', fontVariant: ['tabular-nums'] },
-  vsTxt: { fontSize: 11, fontWeight: '900', color: '#F59E0B' },
+  centerPillDanger: { backgroundColor: 'rgba(239, 68, 68, 0.25)', borderWidth: 1, borderColor: theme.danger },
+  centerTime: { fontSize: 12.5, fontWeight: '900', color: theme.textPrimary, fontVariant: ['tabular-nums'] },
+  vsTxt: { fontSize: 11, fontWeight: '900', color: theme.warning },
   tugTrack: {
     height: 4,
     borderRadius: 99,
     overflow: 'hidden',
     flexDirection: 'row',
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
   },
   tugLeft: { height: '100%' },
   tugRight: { height: '100%' },

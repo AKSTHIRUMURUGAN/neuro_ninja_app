@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface PatternMatrixProps {
   initialLength?: number;
@@ -22,6 +24,7 @@ export function PatternMatrix({
   maxLevel = 5,
   onCompleted,
 }: PatternMatrixProps) {
+  const styles = useThemedStyles(createStyles);
   const [level, setLevel] = useState(1);
   const [sequence, setSequence] = useState<number[]>(() => generateSequence(initialLength));
   const [userStep, setUserStep] = useState(0);
@@ -167,7 +170,7 @@ export function PatternMatrix({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     width: '100%',
     alignItems: 'center',
@@ -188,10 +191,10 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#00E699',
+    borderColor: theme.primary,
   },
   badgeText: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 11,
     fontWeight: '800',
   },
@@ -209,25 +212,25 @@ const styles = StyleSheet.create({
   promptShowing: {
     backgroundColor: '#0B132B',
     borderWidth: 1,
-    borderColor: '#38BDF8',
+    borderColor: theme.info,
   },
   promptInput: {
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
+    backgroundColor: theme.primarySoft,
     borderWidth: 1,
-    borderColor: '#00E699',
+    borderColor: theme.primary,
   },
   promptSuccess: {
     backgroundColor: 'rgba(0, 230, 153, 0.3)',
     borderWidth: 1,
-    borderColor: '#00E699',
+    borderColor: theme.primary,
   },
   promptFailed: {
     backgroundColor: 'rgba(239, 68, 68, 0.2)',
     borderWidth: 1,
-    borderColor: '#EF4444',
+    borderColor: theme.danger,
   },
   promptText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 13,
     fontWeight: '700',
   },
@@ -237,26 +240,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 10,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     padding: 10,
     borderRadius: 20,
     borderWidth: 2,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   cell: {
     width: 76,
     height: 76,
     borderRadius: 16,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   cellLit: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderColor: '#FFFFFF',
-    shadowColor: '#00E699',
+    shadowColor: theme.primary,
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.9,
     shadowRadius: 12,
@@ -270,7 +273,7 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
   subtext: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 11,
     textAlign: 'center',
   },

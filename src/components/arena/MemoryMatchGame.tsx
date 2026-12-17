@@ -5,6 +5,8 @@ import { GameHUD } from './GameHUD';
 import { GameResultsModal } from './GameResultsModal';
 import { arenaEngine } from '../../services/games/arena-engine';
 import { mulberry32, seededShuffle } from '../../services/games/engines/seeded-rng';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface MemoryMatchGameProps {
   onBack: () => void;
@@ -16,6 +18,7 @@ interface MemoryMatchGameProps {
 const EMOJIS = ['🥷', '⚔️', '🧠', '🔥', '⚡', '👑', '🛡️', '💎'];
 
 export function MemoryMatchGame({ onBack, seed, playerLabel, onMatchFinish }: MemoryMatchGameProps) {
+  const styles = useThemedStyles(createStyles);
   const [localSeed, setLocalSeed] = useState(() => seed ?? Math.floor(100000 + Math.random() * 899999));
   const activeSeed = seed ?? localSeed;
 
@@ -145,12 +148,12 @@ export function MemoryMatchGame({ onBack, seed, playerLabel, onMatchFinish }: Me
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0A0D18', padding: 14, alignItems: 'center' },
-  sub: { color: '#94A3B8', fontWeight: '700', marginVertical: 12 },
+  sub: { color: theme.textSecondary, fontWeight: '700', marginVertical: 12 },
   grid: { width: 300, flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
-  card: { width: 66, height: 80, borderRadius: 12, backgroundColor: '#1E293B', alignItems: 'center', justifyContent: 'center' },
+  card: { width: 66, height: 80, borderRadius: 12, backgroundColor: theme.cardBorder, alignItems: 'center', justifyContent: 'center' },
   cardOpen: { backgroundColor: '#312E81' },
-  cardMatched: { backgroundColor: '#065F46', borderWidth: 1, borderColor: '#10B981' },
+  cardMatched: { backgroundColor: '#065F46', borderWidth: 1, borderColor: theme.primary },
   cardText: { color: '#FFFFFF', fontSize: 28, fontWeight: '900' },
 });

@@ -18,6 +18,8 @@ import {
   DAY_NAMES,
   MONTH_NAMES,
 } from '../../services/habits/streak-calculator';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface HabitCalendarMatrixProps {
   completions: Record<string, HabitStatus>;
@@ -42,6 +44,7 @@ export default function HabitCalendarMatrix({
   title,
   currentStreak = 0,
 }: HabitCalendarMatrixProps) {
+  const styles = useThemedStyles(createStyles);
   // Current date anchor at noon local
   const today = useMemo(() => new Date(), []);
   const todayStr = useMemo(() => formatLocalDateString(today), [today]);
@@ -473,13 +476,13 @@ export default function HabitCalendarMatrix({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     marginTop: 6,
     marginBottom: 16,
   },
@@ -499,11 +502,11 @@ const styles = StyleSheet.create({
   monthTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     letterSpacing: 0.3,
   },
   todayShortcutBtn: {
-    backgroundColor: 'rgba(0, 230, 153, 0.12)',
+    backgroundColor: theme.primarySoft,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
@@ -513,7 +516,7 @@ const styles = StyleSheet.create({
   todayShortcutText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#00E699',
+    color: theme.primary,
   },
   navControls: {
     flexDirection: 'row',
@@ -524,7 +527,7 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 8,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -538,7 +541,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
+    borderColor: theme.surfaceElevated,
   },
   statBox: {
     alignItems: 'center',
@@ -547,19 +550,19 @@ const styles = StyleSheet.create({
   statNumber: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   statLabel: {
     fontSize: 9,
     fontWeight: '600',
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 2,
     textTransform: 'uppercase',
   },
   statDivider: {
     width: 1,
     height: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: theme.cardBorder,
   },
   weekdaysRow: {
     flexDirection: 'row',
@@ -572,7 +575,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 12,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   grid: {
     flexDirection: 'row',
@@ -607,50 +610,50 @@ const styles = StyleSheet.create({
     width: 4,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#38BDF8',
+    backgroundColor: theme.info,
   },
   cellNormal: {
     backgroundColor: '#1A2438',
   },
   textNormal: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   cellOtherMonth: {
     backgroundColor: 'transparent',
     opacity: 0.25,
   },
   textDim: {
-    color: '#64748B',
+    color: theme.textMuted,
   },
   cellFuture: {
     backgroundColor: 'rgba(30, 41, 59, 0.35)',
     opacity: 0.45,
   },
   textFuture: {
-    color: '#475569',
+    color: theme.textMuted,
   },
   cellCompleted: {
-    backgroundColor: '#00E699',
-    shadowColor: '#00E699',
+    backgroundColor: theme.primary,
+    shadowColor: theme.primary,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.3,
     shadowRadius: 4,
     elevation: 3,
   },
   textCompleted: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: '900',
   },
   cellRecovered: {
-    backgroundColor: '#38BDF8',
+    backgroundColor: theme.info,
     borderColor: '#7DD3FC',
   },
   textRecovered: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: '900',
   },
   cellFailed: {
-    backgroundColor: '#EF4444',
+    backgroundColor: theme.danger,
   },
   textFailed: {
     color: '#FFFFFF',
@@ -662,7 +665,7 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
   },
   textRestDay: {
-    color: '#F59E0B',
+    color: theme.warning,
   },
   cellMissedPast: {
     backgroundColor: 'rgba(239, 68, 68, 0.12)',
@@ -672,11 +675,11 @@ const styles = StyleSheet.create({
     color: '#FCA5A5',
   },
   cellToday: {
-    borderColor: '#38BDF8',
+    borderColor: theme.info,
     borderWidth: 1.5,
   },
   cellSelected: {
-    borderColor: '#00E699',
+    borderColor: theme.primary,
     borderWidth: 2,
     transform: [{ scale: 1.05 }],
   },
@@ -684,7 +687,7 @@ const styles = StyleSheet.create({
     marginTop: 18,
     paddingTop: 14,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.06)',
+    borderTopColor: theme.cardBorder,
   },
   heatmapHeader: {
     flexDirection: 'row',
@@ -695,13 +698,13 @@ const styles = StyleSheet.create({
   heatmapTitle: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 0.5,
   },
   heatmapSub: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#64748B',
+    color: theme.textMuted,
   },
   heatmapScroll: {
     paddingVertical: 4,
@@ -719,20 +722,20 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
   heatDone: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
   },
   heatScheduled: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
   },
   heatOff: {
     backgroundColor: 'rgba(245, 158, 11, 0.2)',
   },
   heatTodayBorder: {
-    borderColor: '#38BDF8',
+    borderColor: theme.info,
     borderWidth: 1,
   },
   heatSelectedBorder: {
-    borderColor: '#F8FAFC',
+    borderColor: theme.textPrimary,
     borderWidth: 1.2,
   },
   legend: {
@@ -742,7 +745,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.06)',
+    borderTopColor: theme.cardBorder,
   },
   legendItem: {
     flexDirection: 'row',
@@ -757,6 +760,6 @@ const styles = StyleSheet.create({
   legendLabel: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
 });

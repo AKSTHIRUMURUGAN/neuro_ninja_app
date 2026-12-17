@@ -5,6 +5,8 @@ import { GameHUD } from './GameHUD';
 import { GameResultsModal } from './GameResultsModal';
 import { arenaEngine } from '../../services/games/arena-engine';
 import { mulberry32, seededShuffle } from '../../services/games/seeded-rng';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface CodebreakerGameProps {
   onBack: () => void;
@@ -25,6 +27,7 @@ export function CodebreakerGame({
   playerLabel,
   onMatchFinish,
 }: CodebreakerGameProps) {
+  const styles = useThemedStyles(createStyles);
   const secret = useMemo(() => {
     const rng = mulberry32(seed);
     return seededShuffle([1, 2, 3, 4, 5, 6, 7, 8], rng).slice(0, 4);
@@ -167,44 +170,44 @@ export function CodebreakerGame({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { flex: 1, paddingHorizontal: 16, alignItems: 'center' },
-  sub: { color: '#94A3B8', fontSize: 12.5, marginVertical: 10 },
+  sub: { color: theme.textSecondary, fontSize: 12.5, marginVertical: 10 },
   slotsRow: { flexDirection: 'row', gap: 10, marginBottom: 12 },
   slot: {
     width: 54,
     height: 54,
     borderRadius: 12,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderWidth: 2,
-    borderColor: '#38BDF8',
+    borderColor: theme.info,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  slotText: { color: '#F8FAFC', fontSize: 22, fontWeight: '900' },
+  slotText: { color: theme.textPrimary, fontSize: 22, fontWeight: '900' },
   pad: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center', maxWidth: 260 },
   digitBtn: {
     width: 56,
     height: 44,
     borderRadius: 10,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  digitText: { color: '#F8FAFC', fontSize: 18, fontWeight: '900' },
+  digitText: { color: theme.textPrimary, fontSize: 18, fontWeight: '900' },
   actions: { flexDirection: 'row', gap: 10, marginTop: 12, width: '100%', maxWidth: 260 },
-  clearBtn: { flex: 1, backgroundColor: '#1E293B', paddingVertical: 11, borderRadius: 10, alignItems: 'center' },
-  clearText: { color: '#94A3B8', fontWeight: '800' },
-  submitBtn: { flex: 2, backgroundColor: '#00E699', paddingVertical: 11, borderRadius: 10, alignItems: 'center' },
-  submitText: { color: '#070A11', fontWeight: '900' },
+  clearBtn: { flex: 1, backgroundColor: theme.cardBorder, paddingVertical: 11, borderRadius: 10, alignItems: 'center' },
+  clearText: { color: theme.textSecondary, fontWeight: '800' },
+  submitBtn: { flex: 2, backgroundColor: theme.primary, paddingVertical: 11, borderRadius: 10, alignItems: 'center' },
+  submitText: { color: theme.bg, fontWeight: '900' },
   histRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     padding: 12,
     borderRadius: 10,
     marginBottom: 6,
   },
-  histDigits: { color: '#F8FAFC', fontSize: 15, fontWeight: '900', letterSpacing: 2 },
-  histClue: { color: '#CBD5E1', fontSize: 12.5, fontWeight: '700' },
+  histDigits: { color: theme.textPrimary, fontSize: 15, fontWeight: '900', letterSpacing: 2 },
+  histClue: { color: theme.textSecondary, fontSize: 12.5, fontWeight: '700' },
 });

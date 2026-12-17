@@ -11,6 +11,8 @@ import {
   generateLogicGridPuzzle,
   generatePatchesPuzzle,
 } from '../../services/games/engines/puzzle-generators';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface InteractiveGameProps {
   onBack: () => void;
@@ -40,6 +42,7 @@ export function PatchesArenaGame({
   playerLabel,
   onMatchFinish,
 }: InteractiveGameProps) {
+  const styles = useThemedStyles(createStyles);
   const [localSeed, setLocalSeed] = useState(() => seed ?? Math.floor(100000 + Math.random() * 899999));
   const activeSeed = seed ?? localSeed;
   const puzzle = useMemo(() => generatePatchesPuzzle(activeSeed, level), [activeSeed, level]);
@@ -276,6 +279,7 @@ export function LogicGridArenaGame({
   playerLabel,
   onMatchFinish,
 }: InteractiveGameProps) {
+  const styles = useThemedStyles(createStyles);
   const [localSeed, setLocalSeed] = useState(() => seed ?? Math.floor(100000 + Math.random() * 899999));
   const activeSeed = seed ?? localSeed;
   const puzzle = useMemo(() => generateLogicGridPuzzle(activeSeed, level), [activeSeed, level]);
@@ -516,6 +520,7 @@ export function KenKenArenaGame({
   playerLabel,
   onMatchFinish,
 }: InteractiveGameProps) {
+  const styles = useThemedStyles(createStyles);
   const [localSeed, setLocalSeed] = useState(() => seed ?? Math.floor(100000 + Math.random() * 899999));
   const activeSeed = seed ?? localSeed;
   const puzzle = useMemo(() => buildSeededKenKen(activeSeed), [activeSeed]);
@@ -696,9 +701,9 @@ export function KenKenArenaGame({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { flexGrow: 1, backgroundColor: '#0A0D18', padding: 14, alignItems: 'center' },
-  sub: { color: '#94A3B8', fontSize: 12, fontWeight: '700', marginVertical: 8, textAlign: 'center' },
+  sub: { color: theme.textSecondary, fontSize: 12, fontWeight: '700', marginVertical: 8, textAlign: 'center' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center', marginBottom: 10 },
   clueChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1.5 },
   clueChipText: { color: '#E2E8F0', fontSize: 11, fontWeight: '800' },
@@ -707,23 +712,23 @@ const styles = StyleSheet.create({
   patchCell: { borderRadius: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#334155' },
   patchCellActiveClue: { borderWidth: 2.5, borderColor: '#FFFFFF' },
   patchClueNum: { color: '#FFFFFF', fontSize: 20, fontWeight: '900' },
-  cluesCard: { width: '100%', backgroundColor: '#111827', borderRadius: 14, padding: 12, gap: 4, marginBottom: 10, borderWidth: 1, borderColor: '#1E293B' },
+  cluesCard: { width: '100%', backgroundColor: '#111827', borderRadius: 14, padding: 12, gap: 4, marginBottom: 10, borderWidth: 1, borderColor: theme.cardBorder },
   clueLine: { color: '#E2E8F0', fontSize: 12, fontWeight: '700' },
-  matrixCard: { width: '100%', backgroundColor: '#111827', borderRadius: 14, padding: 10, marginBottom: 10, borderWidth: 1, borderColor: '#1E293B' },
-  matrixTitle: { color: '#38BDF8', fontSize: 12, fontWeight: '900', marginBottom: 6 },
+  matrixCard: { width: '100%', backgroundColor: '#111827', borderRadius: 14, padding: 10, marginBottom: 10, borderWidth: 1, borderColor: theme.cardBorder },
+  matrixTitle: { color: theme.info, fontSize: 12, fontWeight: '900', marginBottom: 6 },
   matrixRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
   matrixCorner: { width: 64 },
-  matrixColHead: { flex: 1, color: '#94A3B8', fontSize: 11, fontWeight: '800', textAlign: 'center' },
+  matrixColHead: { flex: 1, color: theme.textSecondary, fontSize: 11, fontWeight: '800', textAlign: 'center' },
   matrixRowHead: { width: 64, color: '#E2E8F0', fontSize: 11, fontWeight: '800' },
-  matrixCell: { flex: 1, height: 36, borderRadius: 8, backgroundColor: '#1E293B', alignItems: 'center', justifyContent: 'center' },
-  matrixYes: { backgroundColor: '#065F46', borderWidth: 1.5, borderColor: '#10B981' },
-  matrixNo: { backgroundColor: '#450A0A', borderWidth: 1, borderColor: '#EF4444' },
+  matrixCell: { flex: 1, height: 36, borderRadius: 8, backgroundColor: theme.cardBorder, alignItems: 'center', justifyContent: 'center' },
+  matrixYes: { backgroundColor: '#065F46', borderWidth: 1.5, borderColor: theme.primary },
+  matrixNo: { backgroundColor: '#450A0A', borderWidth: 1, borderColor: theme.danger },
   matrixMark: { color: '#FFFFFF', fontSize: 16, fontWeight: '900' },
-  kenCell: { width: 68, height: 68, borderRadius: 10, borderWidth: 1.5, borderColor: '#475569', alignItems: 'center', justifyContent: 'center', position: 'relative' },
-  kenCellSelected: { borderColor: '#00E699', borderWidth: 2.5 },
+  kenCell: { width: 68, height: 68, borderRadius: 10, borderWidth: 1.5, borderColor: theme.textMuted, alignItems: 'center', justifyContent: 'center', position: 'relative' },
+  kenCellSelected: { borderColor: theme.primary, borderWidth: 2.5 },
   cageLabel: { position: 'absolute', top: 4, left: 6, color: '#93C5FD', fontSize: 11, fontWeight: '900' },
   kenVal: { color: '#FFFFFF', fontSize: 22, fontWeight: '900' },
   numRow: { flexDirection: 'row', gap: 10, marginTop: 12 },
-  numBtn: { width: 52, height: 50, borderRadius: 12, backgroundColor: '#1E293B', alignItems: 'center', justifyContent: 'center' },
+  numBtn: { width: 52, height: 50, borderRadius: 12, backgroundColor: theme.cardBorder, alignItems: 'center', justifyContent: 'center' },
   numBtnText: { color: '#FFFFFF', fontSize: 20, fontWeight: '900' },
 });

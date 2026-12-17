@@ -12,6 +12,8 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { VerifierType, VerifierRecord } from '../../services/habits/habit-types';
 import { getVerifiers, addVerifier } from '../../services/verification/verification-service';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface VerifierSelectModalProps {
   visible: boolean;
@@ -28,6 +30,7 @@ export default function VerifierSelectModal({
   onClose,
   onSelect,
 }: VerifierSelectModalProps) {
+  const styles = useThemedStyles(createStyles);
   const [selectedType, setSelectedType] = useState<VerifierType>(currentType);
   const [selectedId, setSelectedId] = useState<string | null>(currentVerifierId || null);
   const [selectedEmail, setSelectedEmail] = useState<string | null>(null);
@@ -222,20 +225,20 @@ export default function VerifierSelectModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.75)',
     justifyContent: 'flex-end',
   },
   modalBox: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,
     maxHeight: '85%',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   header: {
     flexDirection: 'row',
@@ -246,11 +249,11 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   subtitle: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 2,
   },
   closeBtn: {
@@ -268,9 +271,9 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 10,
     borderRadius: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: theme.surfaceElevated,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     alignItems: 'center',
   },
   typePillActive: {
@@ -280,10 +283,10 @@ const styles = StyleSheet.create({
   typeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   typeTextActive: {
-    color: '#070A11',
+    color: theme.bg,
   },
   selfBox: {
     backgroundColor: 'rgba(0, 230, 153, 0.05)',
@@ -298,11 +301,11 @@ const styles = StyleSheet.create({
   selfTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#00E699',
+    color: theme.primary,
   },
   selfDesc: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     textAlign: 'center',
     lineHeight: 18,
   },
@@ -312,7 +315,7 @@ const styles = StyleSheet.create({
   sectionHeader: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#64748B',
+    color: theme.textMuted,
     marginBottom: 8,
     letterSpacing: 0.5,
   },
@@ -322,13 +325,13 @@ const styles = StyleSheet.create({
     gap: 12,
     backgroundColor: 'rgba(255, 255, 255, 0.03)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
     borderRadius: 12,
     padding: 12,
     marginBottom: 8,
   },
   verifierCardChosen: {
-    borderColor: '#00E699',
+    borderColor: theme.primary,
     backgroundColor: 'rgba(0, 230, 153, 0.06)',
   },
   avatarCircle: {
@@ -342,11 +345,11 @@ const styles = StyleSheet.create({
   verifierName: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   verifierEmail: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   addVerifierBtn: {
     flexDirection: 'row',
@@ -371,12 +374,12 @@ const styles = StyleSheet.create({
     padding: 14,
     marginTop: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   formTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginBottom: 10,
   },
   input: {
@@ -385,7 +388,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.1)',
     borderRadius: 8,
     padding: 10,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 13,
     marginBottom: 8,
   },
@@ -402,7 +405,7 @@ const styles = StyleSheet.create({
   },
   cancelText: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontWeight: '600',
   },
   confirmAddBtn: {
@@ -413,15 +416,15 @@ const styles = StyleSheet.create({
   },
   confirmAddText: {
     fontSize: 12,
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: '700',
   },
   saveBtn: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
-    shadowColor: '#00E699',
+    shadowColor: theme.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
@@ -430,6 +433,6 @@ const styles = StyleSheet.create({
   saveBtnText: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
   },
 });

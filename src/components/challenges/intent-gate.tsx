@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
 import { NinjaPalette } from '../../constants/theme';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface Props {
   strictMode?: boolean;
@@ -16,6 +18,7 @@ const REASONS = [
 ];
 
 export function IntentGate({ strictMode = false, onSuccess, onCancel }: Props) {
+  const styles = useThemedStyles(createStyles);
   const [selectedReason, setSelectedReason] = useState<string | null>(null);
   const [customIntent, setCustomIntent] = useState('');
   const [countdown, setCountdown] = useState(strictMode ? 8 : 4);
@@ -94,7 +97,7 @@ export function IntentGate({ strictMode = false, onSuccess, onCancel }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     alignItems: 'center',
     paddingVertical: 24,
@@ -102,7 +105,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   badge: {
-    color: NinjaPalette.amber,
+    color: theme.warning,
     fontSize: 12,
     fontWeight: '800',
     letterSpacing: 2,
@@ -111,13 +114,13 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 26,
     fontWeight: 'bold',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
     marginBottom: 6,
     textAlign: 'center',
   },
   subtitle: {
     fontSize: 14,
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     textAlign: 'center',
     marginBottom: 24,
   },
@@ -131,13 +134,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 14,
     borderRadius: 14,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     gap: 12,
   },
   reasonItemSelected: {
-    borderColor: NinjaPalette.emerald,
+    borderColor: theme.primary,
     backgroundColor: 'rgba(16, 185, 129, 0.08)',
   },
   radioCircle: {
@@ -145,35 +148,35 @@ const styles = StyleSheet.create({
     height: 18,
     borderRadius: 9,
     borderWidth: 2,
-    borderColor: NinjaPalette.textMuted,
+    borderColor: theme.textMuted,
   },
   radioCircleSelected: {
-    borderColor: NinjaPalette.emerald,
-    backgroundColor: NinjaPalette.emerald,
+    borderColor: theme.primary,
+    backgroundColor: theme.primary,
   },
   reasonText: {
     fontSize: 14,
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     flex: 1,
   },
   reasonTextSelected: {
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
     fontWeight: '600',
   },
   input: {
     width: '100%',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
     fontSize: 14,
     marginBottom: 24,
   },
   primaryButton: {
-    backgroundColor: NinjaPalette.emerald,
+    backgroundColor: theme.primary,
     paddingVertical: 16,
     paddingHorizontal: 36,
     borderRadius: 14,
@@ -185,7 +188,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
   },
   primaryButtonText: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: 'bold',
     fontSize: 16,
   },
@@ -194,7 +197,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   cancelButtonText: {
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     fontSize: 14,
     fontWeight: '600',
   },

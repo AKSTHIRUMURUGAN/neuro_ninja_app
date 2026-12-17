@@ -13,8 +13,11 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { realmEngine, type TrainingResponse } from '@/services/shinobi-realm/realm-engine';
 import { FIGHTING_STYLES, REALM_ATTRIBUTE_META } from '@/services/shinobi-realm/realm-config';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export default function RealmTrainingScreen() {
+  const styles = useThemedStyles(createStyles);
   const [loading, setLoading] = useState(true);
   const [state, setState] = useState<TrainingResponse | null>(null);
 
@@ -168,8 +171,8 @@ export default function RealmTrainingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#090D16' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: theme.bgAlt },
   container: { padding: 16, gap: 14 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   backBtn: {
@@ -181,7 +184,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   eyebrow: { color: '#3B82F6', fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
-  title: { color: '#F8FAFC', fontSize: 20, fontWeight: '800' },
+  title: { color: theme.textPrimary, fontSize: 20, fontWeight: '800' },
   sectionTitle: { color: '#E2E8F0', fontSize: 15, fontWeight: '800', marginTop: 4 },
   attrGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   attrCard: {
@@ -195,9 +198,9 @@ const styles = StyleSheet.create({
   },
   attrTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   attrLabel: { fontSize: 14, fontWeight: '800' },
-  attrLvl: { color: '#F8FAFC', fontSize: 13, fontWeight: '800' },
-  attrSource: { color: '#94A3B8', fontSize: 11 },
-  barBg: { height: 6, backgroundColor: '#1E293B', borderRadius: 999, overflow: 'hidden' },
+  attrLvl: { color: theme.textPrimary, fontSize: 13, fontWeight: '800' },
+  attrSource: { color: theme.textSecondary, fontSize: 11 },
+  barBg: { height: 6, backgroundColor: theme.cardBorder, borderRadius: 999, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 999 },
   styleRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   styleChip: {
@@ -208,8 +211,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   styleName: { fontSize: 13, fontWeight: '800' },
-  styleFocus: { color: '#94A3B8', fontSize: 11, marginTop: 2 },
-  emptyText: { color: '#94A3B8', fontSize: 13 },
+  styleFocus: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
+  emptyText: { color: theme.textSecondary, fontSize: 13 },
   skillCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -220,10 +223,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#1F2937',
   },
-  skillName: { color: '#F8FAFC', fontSize: 14, fontWeight: '800' },
-  skillTier: { color: '#38BDF8', fontSize: 11 },
-  skillDesc: { color: '#94A3B8', fontSize: 12, marginTop: 2 },
-  skillMeta: { color: '#64748B', fontSize: 11, marginTop: 4 },
+  skillName: { color: theme.textPrimary, fontSize: 14, fontWeight: '800' },
+  skillTier: { color: theme.info, fontSize: 11 },
+  skillDesc: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
+  skillMeta: { color: theme.textMuted, fontSize: 11, marginTop: 4 },
   unlockBtn: {
     backgroundColor: '#2563EB',
     paddingHorizontal: 12,

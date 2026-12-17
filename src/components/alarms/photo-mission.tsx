@@ -3,6 +3,8 @@ import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface PhotoMissionProps {
   mode?: 'setup' | 'verify';
@@ -25,6 +27,7 @@ export function PhotoMission({
   onPhotoRegistered,
   onFallbackRequested,
 }: PhotoMissionProps) {
+  const styles = useThemedStyles(createStyles);
   const [permission, requestPermission] = useCameraPermissions();
   const [capturing, setCapturing] = useState(false);
   const [consentGiven, setConsentGiven] = useState(mode === 'verify');
@@ -161,7 +164,7 @@ export function PhotoMission({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { alignItems: 'center', padding: 14, width: '100%' },
   centerBox: { alignItems: 'center', padding: 24, gap: 12 },
   badge: {
@@ -177,10 +180,10 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   badgeText: { fontSize: 12, color: '#06B6D4', fontWeight: '700' },
-  title: { fontSize: 19, fontWeight: '800', color: '#F8FAFC' },
+  title: { fontSize: 19, fontWeight: '800', color: theme.textPrimary },
   subtitle: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     textAlign: 'center',
     maxWidth: 290,
     marginBottom: 14,
@@ -208,7 +211,7 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     borderRadius: 14,
   },
-  primaryBtnText: { color: '#070A11', fontWeight: '900', fontSize: 13 },
+  primaryBtnText: { color: theme.bg, fontWeight: '900', fontSize: 13 },
   secondaryBtn: { paddingVertical: 6 },
-  secondaryBtnText: { color: '#F59E0B', fontWeight: '700', fontSize: 12 },
+  secondaryBtnText: { color: theme.warning, fontWeight: '700', fontSize: 12 },
 });

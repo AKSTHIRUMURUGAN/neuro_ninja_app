@@ -1,5 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export interface WellbeingBarPoint {
   key: string;
@@ -31,6 +33,7 @@ export function WellbeingBarChart({
   unit = 'minutes',
   hourly = false,
 }: WellbeingBarChartProps) {
+  const styles = useThemedStyles(createStyles);
   const rawMax = Math.max(1, ...data.map((d) => d.value));
   const yMax =
     unit === 'minutes'
@@ -94,7 +97,7 @@ export function WellbeingBarChart({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     width: '100%',
     paddingVertical: 6,
@@ -135,14 +138,14 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 3,
   },
   barLabel: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 10.5,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
     marginTop: 6,
   },
   barLabelActive: {
-    color: '#10B981',
+    color: theme.primary,
     fontWeight: '800',
   },
   yAxis: {
@@ -153,7 +156,7 @@ const styles = StyleSheet.create({
     paddingBottom: 18,
   },
   yTick: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 10,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],

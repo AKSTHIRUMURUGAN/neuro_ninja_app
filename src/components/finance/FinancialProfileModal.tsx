@@ -14,6 +14,8 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { deleteAllLocalFinanceData } from '../../services/finance/finance-service';
 import type { FinancialProfile } from '../../services/finance/finance-types';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 const CURRENCIES = ['₹', '$', '€', '£', '¥'];
 
@@ -30,6 +32,7 @@ export function FinancialProfileModal({
   profile,
   onSave,
 }: FinancialProfileModalProps) {
+  const styles = useThemedStyles(createStyles);
   const [currency, setCurrency] = useState(profile.currency || '₹');
   const [monthlyBudget, setMonthlyBudget] = useState(String(profile.monthlyBudget || 25000));
   const [dailyLimit, setDailyLimit] = useState(String(profile.dailyLimit || 330));
@@ -219,7 +222,7 @@ export function FinancialProfileModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(2, 6, 23, 0.78)',
@@ -232,7 +235,7 @@ const styles = StyleSheet.create({
     padding: 20,
     maxHeight: '88%',
     borderTopWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   header: {
     flexDirection: 'row',
@@ -243,31 +246,31 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 17,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   closeBtn: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
   label: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 12,
     marginBottom: 6,
   },
   input: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 15,
     fontWeight: '600',
   },
@@ -279,21 +282,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 10,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   currencyChipActive: {
     backgroundColor: 'rgba(16, 185, 129, 0.16)',
-    borderColor: '#10B981',
+    borderColor: theme.primary,
   },
   currencyText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontWeight: '700',
     fontSize: 15,
   },
   currencyTextActive: {
-    color: '#10B981',
+    color: theme.primary,
   },
   switchRow: {
     flexDirection: 'row',
@@ -301,30 +304,30 @@ const styles = StyleSheet.create({
     gap: 12,
     marginTop: 16,
     padding: 12,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   switchTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontWeight: '700',
     fontSize: 14,
   },
   switchSub: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 11,
     marginTop: 2,
   },
   saveBtn: {
     marginTop: 12,
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     borderRadius: 14,
     paddingVertical: 14,
     alignItems: 'center',
   },
   saveBtnText: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: '800',
     fontSize: 15,
   },

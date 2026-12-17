@@ -17,6 +17,8 @@ import type {
   ReminderDelivery,
   SmartReminder,
 } from '../../services/reminders/reminder-service';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface CreateReminderModalProps {
   visible: boolean;
@@ -52,6 +54,7 @@ export function CreateReminderModal({
   onSave,
   onDelete,
 }: CreateReminderModalProps) {
+  const styles = useThemedStyles(createStyles);
   const [title, setTitle] = useState(editingReminder?.title ?? '');
   const [description, setDescription] = useState(editingReminder?.description ?? '');
   const [category, setCategory] = useState<ReminderCategory>(editingReminder?.category ?? 'custom');
@@ -278,7 +281,7 @@ export function CreateReminderModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(2, 6, 23, 0.8)',
@@ -293,7 +296,7 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
     maxHeight: '88%',
     borderTopWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   sheetHeader: {
     flexDirection: 'row',
@@ -301,15 +304,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 12,
   },
-  sheetTitle: { fontSize: 18, fontWeight: '900', color: '#F8FAFC' },
+  sheetTitle: { fontSize: 18, fontWeight: '900', color: theme.textPrimary },
   closeBtn: { padding: 4 },
   body: { gap: 12, paddingBottom: 14 },
   input: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 11,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     borderWidth: 1,
     borderColor: '#334155',
@@ -317,7 +320,7 @@ const styles = StyleSheet.create({
   sectionLabel: {
     fontSize: 10.5,
     fontWeight: '800',
-    color: '#94A3B8',
+    color: theme.textSecondary,
     letterSpacing: 1.1,
     marginTop: 4,
   },
@@ -330,42 +333,42 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 7,
     borderRadius: 10,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderWidth: 1,
     borderColor: '#334155',
   },
-  chipActive: { backgroundColor: '#00E699', borderColor: '#00E699' },
-  chipActiveAmber: { backgroundColor: '#F59E0B', borderColor: '#F59E0B' },
-  chipText: { fontSize: 12, fontWeight: '700', color: '#CBD5E1' },
-  chipTextActive: { color: '#070A11', fontWeight: '800' },
+  chipActive: { backgroundColor: theme.primary, borderColor: theme.primary },
+  chipActiveAmber: { backgroundColor: theme.warning, borderColor: theme.warning },
+  chipText: { fontSize: 12, fontWeight: '700', color: theme.textSecondary },
+  chipTextActive: { color: theme.bg, fontWeight: '800' },
   segment: {
     flexDirection: 'row',
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 12,
     padding: 4,
     gap: 4,
   },
   segBtn: { flex: 1, paddingVertical: 8, borderRadius: 9, alignItems: 'center' },
   segBtnActive: { backgroundColor: '#0F172A' },
-  segText: { fontSize: 12.5, fontWeight: '700', color: '#94A3B8' },
-  segTextActive: { color: '#00E699', fontWeight: '800' },
+  segText: { fontSize: 12.5, fontWeight: '700', color: theme.textSecondary },
+  segTextActive: { color: theme.primary, fontWeight: '800' },
   pickerBox: {
-    backgroundColor: '#0B1220',
+    backgroundColor: theme.tabBarBg,
     borderRadius: 14,
     paddingVertical: 6,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 12,
     padding: 12,
     marginTop: 4,
   },
-  switchTitle: { fontSize: 13.5, fontWeight: '700', color: '#F8FAFC' },
-  switchSub: { fontSize: 11, color: '#94A3B8', marginTop: 2 },
+  switchTitle: { fontSize: 13.5, fontWeight: '700', color: theme.textPrimary },
+  switchSub: { fontSize: 11, color: theme.textSecondary, marginTop: 2 },
   footerBtns: { flexDirection: 'row', gap: 10, marginTop: 8, alignItems: 'center' },
   deleteBtn: {
     width: 48,
@@ -378,10 +381,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   saveBtn: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 14,
     paddingVertical: 14,
     alignItems: 'center',
   },
-  saveBtnText: { fontSize: 15, fontWeight: '900', color: '#070A11' },
+  saveBtnText: { fontSize: 15, fontWeight: '900', color: theme.bg },
 });

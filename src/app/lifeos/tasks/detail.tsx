@@ -35,8 +35,11 @@ import { useNinja } from '../../../context/ninja-context';
 import VerifierSelectModal from '../../../components/verification/VerifierSelectModal';
 import type { VerifierType } from '../../../services/habits/habit-types';
 import { dareService, type EntityStakeInfo } from '../../../services/wallet/dare-service';
+import type { NinjaThemeTokens } from '../../../constants/theme';
+import { useThemedStyles } from '../../../context/theme-context';
 
 export default function TaskDetailScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { notifyLifeOSChanged } = useNinja();
@@ -522,8 +525,8 @@ export default function TaskDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#070A11' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: theme.bg },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -531,50 +534,50 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
+    borderBottomColor: theme.cardBorder,
   },
   iconBtn: { padding: 6 },
-  headerTitle: { fontSize: 18, fontWeight: '800', color: '#F8FAFC' },
+  headerTitle: { fontSize: 18, fontWeight: '800', color: theme.textPrimary },
   saveBtn: {
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 12,
   },
-  saveBtnText: { color: '#070A11', fontWeight: '900' },
+  saveBtnText: { color: theme.bg, fontWeight: '900' },
   scroll: { padding: 16, gap: 14, paddingBottom: 40 },
   card: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 18,
     padding: 15,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     gap: 10,
   },
-  label: { color: '#10B981', fontSize: 10, fontWeight: '800', letterSpacing: 1.4 },
-  subLabel: { color: '#94A3B8', fontSize: 12 },
+  label: { color: theme.primary, fontSize: 10, fontWeight: '800', letterSpacing: 1.4 },
+  subLabel: { color: theme.textSecondary, fontSize: 12 },
   input: {
-    backgroundColor: '#162033',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     borderWidth: 1,
     borderColor: '#334155',
   },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingHorizontal: 11, paddingVertical: 7, borderRadius: 10, backgroundColor: '#162033' },
-  chipActive: { backgroundColor: '#10B981' },
-  chipText: { color: '#CBD5E1', fontSize: 12, fontWeight: '700' },
-  chipTextActive: { color: '#070A11' },
+  chip: { paddingHorizontal: 11, paddingVertical: 7, borderRadius: 10, backgroundColor: theme.surfaceElevated },
+  chipActive: { backgroundColor: theme.primary },
+  chipText: { color: theme.textSecondary, fontSize: 12, fontWeight: '700' },
+  chipTextActive: { color: theme.bg },
   switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  rowText: { color: '#F8FAFC', fontSize: 13, fontWeight: '600' },
+  rowText: { color: theme.textPrimary, fontSize: 13, fontWeight: '600' },
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 },
   smallAddBtn: {
     width: 42,
     borderRadius: 12,
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -588,7 +591,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   actionBtnText: { fontWeight: '900', fontSize: 14 },
-  cardLabel: { color: '#00E699', fontSize: 11, fontWeight: '800', letterSpacing: 1.2 },
+  cardLabel: { color: theme.primary, fontSize: 11, fontWeight: '800', letterSpacing: 1.2 },
   stakeChip: {
     flex: 1,
     paddingVertical: 10,
@@ -600,16 +603,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   stakeChipSelected: {
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
-    borderColor: '#00E699',
+    backgroundColor: theme.primarySoft,
+    borderColor: theme.primary,
   },
   stakeChipText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     fontWeight: '700',
   },
   stakeChipTextSelected: {
-    color: '#00E699',
+    color: theme.primary,
     fontWeight: '900',
   },
 });

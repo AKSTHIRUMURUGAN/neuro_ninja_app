@@ -17,8 +17,12 @@ import type {
   DailyBonusStatus,
 } from '../../../services/wallet/wallet-types';
 import { ShinobiRealmNav } from '../../../components/gamification/ShinobiRealmNav';
+import { CozyIcon } from '../../../components/ui/CozyIcon';
+import type { NinjaThemeTokens } from '../../../constants/theme';
+import { useThemedStyles } from '../../../context/theme-context';
 
 export default function WalletScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const [balance, setBalance] = useState<WalletBalance | null>(null);
   const [transactions, setTransactions] = useState<WalletTransaction[]>([]);
@@ -86,7 +90,10 @@ export default function WalletScreen() {
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
           <Ionicons name="arrow-back" size={20} color="#F8FAFC" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Focus Wallet</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <CozyIcon name="wallet" size={28} bare />
+          <Text style={styles.headerTitle}>Focus Wallet</Text>
+        </View>
         <TouchableOpacity
           style={styles.storeShortcut}
           onPress={() => router.push('/lifeos/store' as any)}
@@ -266,10 +273,10 @@ export default function WalletScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   header: {
     paddingTop: 52,
@@ -278,20 +285,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+    borderBottomColor: theme.cardBorder,
   },
   backBtn: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 18,
     fontWeight: '800',
   },
@@ -299,7 +306,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: 'rgba(0, 230, 153, 0.12)',
+    backgroundColor: theme.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
@@ -310,7 +317,7 @@ const styles = StyleSheet.create({
     paddingBottom: 60,
   },
   card: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 24,
     padding: 22,
     borderWidth: 1,
@@ -323,19 +330,19 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   cardLabel: {
-    color: '#F59E0B',
+    color: theme.warning,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 1,
     marginBottom: 4,
   },
   cardBalance: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 32,
     fontWeight: '900',
   },
   rankPill: {
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
+    backgroundColor: theme.primarySoft,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 12,
@@ -343,13 +350,13 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(0, 230, 153, 0.3)',
   },
   rankText: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 11,
     fontWeight: '800',
   },
   cardStatsDivider: {
     height: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: theme.cardBorder,
     marginVertical: 18,
   },
   cardFooter: {
@@ -360,18 +367,18 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   footerLabel: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 10,
     fontWeight: '700',
     marginBottom: 4,
   },
   footerVal: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     fontWeight: '800',
   },
   bonusCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 20,
     padding: 18,
     flexDirection: 'row',
@@ -385,56 +392,56 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   bonusBadge: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1,
     marginBottom: 2,
   },
   bonusTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 16,
     fontWeight: '800',
     marginBottom: 2,
   },
   bonusSub: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
   },
   claimBtn: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingHorizontal: 18,
     paddingVertical: 10,
     borderRadius: 12,
   },
   claimBtnDisabled: {
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: theme.cardBorder,
   },
   claimText: {
-    color: '#070A11',
+    color: theme.bg,
     fontSize: 13,
     fontWeight: '800',
   },
   claimTextDisabled: {
-    color: '#64748B',
+    color: theme.textMuted,
   },
   earnGuideBox: {
     backgroundColor: 'rgba(255, 255, 255, 0.03)',
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
     marginBottom: 24,
   },
   earnGuideTitle: {
-    color: '#F59E0B',
+    color: theme.warning,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.5,
     marginBottom: 6,
   },
   earnGuideLine: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     lineHeight: 18,
   },
@@ -445,7 +452,7 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   sectionTitle: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 11,
     fontWeight: '700',
   },
@@ -457,30 +464,30 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.07)',
+    borderColor: theme.cardBorder,
   },
   txFilterPillActive: {
     backgroundColor: 'rgba(16, 185, 129, 0.14)',
-    borderColor: '#10B981',
+    borderColor: theme.primary,
   },
   txFilterText: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 11,
     fontWeight: '700',
   },
   txFilterTextActive: {
-    color: '#10B981',
+    color: theme.primary,
   },
   txRow: {
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderRadius: 14,
     padding: 14,
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.07)',
+    borderColor: theme.cardBorder,
     marginBottom: 8,
   },
   txIconBox: {
@@ -495,12 +502,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   txDesc: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     fontWeight: '700',
   },
   txDate: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 11,
     marginTop: 2,
   },
@@ -515,7 +522,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   emptyTitle: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 14,
     marginTop: 8,
   },

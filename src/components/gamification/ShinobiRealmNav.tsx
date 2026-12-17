@@ -5,6 +5,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { NinjaPalette } from '../../constants/theme';
 import { NinjaPressable } from '../ui/ninja-pressable';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export type ShinobiRealmKey =
   | 'villains'
@@ -29,6 +31,7 @@ const REALM_ITEMS: {
 ];
 
 export function ShinobiRealmNav({ active }: { active: ShinobiRealmKey }) {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
 
   return (
@@ -64,11 +67,11 @@ export function ShinobiRealmNav({ active }: { active: ShinobiRealmKey }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   wrapper: {
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
-    backgroundColor: '#090D16',
+    borderBottomColor: theme.cardBorder,
+    backgroundColor: theme.bgAlt,
   },
   row: {
     paddingHorizontal: 16,
@@ -79,19 +82,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderRadius: 10,
     paddingHorizontal: 11,
     paddingVertical: 6,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.07)',
+    borderColor: theme.cardBorder,
   },
   pillActive: {
-    backgroundColor: NinjaPalette.emerald,
-    borderColor: NinjaPalette.emerald,
+    backgroundColor: theme.primary,
+    borderColor: theme.primary,
   },
   label: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     fontWeight: '700',
   },

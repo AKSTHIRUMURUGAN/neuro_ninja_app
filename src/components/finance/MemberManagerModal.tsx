@@ -12,6 +12,8 @@ import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { FamilyMember, FamilyRelationship } from '../../services/finance/finance-types';
 import { MemberAvatar } from './MemberAvatar';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export interface MemberManagerModalProps {
   visible: boolean;
@@ -44,6 +46,7 @@ export function MemberManagerModal({
   onSaveMember,
   onDeleteMember,
 }: MemberManagerModalProps) {
+  const styles = useThemedStyles(createStyles);
   const [isAdding, setIsAdding] = useState(false);
   const [name, setName] = useState('');
   const [relationship, setRelationship] = useState<FamilyRelationship>('self');
@@ -209,14 +212,14 @@ export function MemberManagerModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.75)',
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderWidth: 1,
@@ -232,25 +235,25 @@ const styles = StyleSheet.create({
     paddingTop: 18,
     paddingBottom: 14,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+    borderBottomColor: theme.cardBorder,
   },
   tag: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#38BDF8',
+    color: theme.info,
     letterSpacing: 1,
   },
   title: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 2,
   },
   closeBtn: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: theme.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -272,7 +275,7 @@ const styles = StyleSheet.create({
   addTriggerText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#38BDF8',
+    color: theme.info,
   },
   formCard: {
     backgroundColor: '#121D33',
@@ -280,27 +283,27 @@ const styles = StyleSheet.create({
     padding: 16,
     marginTop: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   formTitle: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#38BDF8',
+    color: theme.info,
     letterSpacing: 0.8,
     marginBottom: 12,
   },
   inputLabel: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginBottom: 6,
     fontWeight: '600',
   },
   input: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.1)',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14,
@@ -313,17 +316,17 @@ const styles = StyleSheet.create({
   relChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     paddingHorizontal: 12,
     paddingVertical: 6,
     marginRight: 8,
     gap: 6,
   },
   relChipActive: {
-    borderColor: '#38BDF8',
+    borderColor: theme.info,
     backgroundColor: '#38BDF820',
   },
   relChipIcon: {
@@ -331,11 +334,11 @@ const styles = StyleSheet.create({
   },
   relChipText: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontWeight: '600',
   },
   relChipTextActive: {
-    color: '#38BDF8',
+    color: theme.info,
     fontWeight: '700',
   },
   emojiGrid: {
@@ -348,14 +351,14 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 8,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
   emojiCellActive: {
-    borderColor: '#38BDF8',
+    borderColor: theme.info,
     backgroundColor: '#38BDF820',
   },
   emojiChar: {
@@ -383,32 +386,32 @@ const styles = StyleSheet.create({
   },
   cancelBtn: {
     flex: 1,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 10,
     paddingVertical: 12,
     alignItems: 'center',
   },
   cancelBtnText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontWeight: '600',
     fontSize: 13,
   },
   saveBtn: {
     flex: 2,
-    backgroundColor: '#38BDF8',
+    backgroundColor: theme.info,
     borderRadius: 10,
     paddingVertical: 12,
     alignItems: 'center',
   },
   saveBtnText: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: '800',
     fontSize: 13,
   },
   sectionHeader: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#64748B',
+    color: theme.textMuted,
     letterSpacing: 0.8,
     marginTop: 20,
     marginBottom: 10,
@@ -419,18 +422,18 @@ const styles = StyleSheet.create({
     backgroundColor: '#121D33',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
     padding: 12,
     marginBottom: 8,
   },
   memberName: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   memberRel: {
     fontSize: 11,
-    color: '#38BDF8',
+    color: theme.info,
     marginTop: 2,
     fontWeight: '600',
   },

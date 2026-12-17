@@ -1,12 +1,23 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useNinjaTheme } from '../../context/theme-context';
 
-const QUICK_ACCENTS = ['#00E699', '#22C55E', '#38BDF8', '#EF4444', '#F472B6', '#F59E0B', '#A78BFA'];
+const QUICK_ACCENTS = [
+  '#00E699',
+  '#FF5DA2',
+  '#FF9E7A',
+  '#D8E6A3',
+  '#FF7A45',
+  '#38BDF8',
+  '#F59E0B',
+  '#A78BFA',
+];
 
 export function NinjaThemePickerCard() {
+  const router = useRouter();
   const { theme, themeId, customAccent, presets, setThemeId, setCustomAccent } = useNinjaTheme();
 
   return (
@@ -19,14 +30,22 @@ export function NinjaThemePickerCard() {
             Active: {theme.name} · {theme.tagline}
           </Text>
         </View>
-        {customAccent ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          {customAccent ? (
+            <TouchableOpacity
+              onPress={() => void setCustomAccent(null)}
+              style={[styles.resetPill, { borderColor: theme.cardBorder }]}
+            >
+              <Text style={[styles.resetText, { color: theme.textSecondary }]}>Reset</Text>
+            </TouchableOpacity>
+          ) : null}
           <TouchableOpacity
-            onPress={() => void setCustomAccent(null)}
-            style={[styles.resetPill, { borderColor: theme.cardBorder }]}
+            onPress={() => router.push('/settings/themes' as any)}
+            style={[styles.studioPill, { backgroundColor: theme.primarySoft, borderColor: theme.primary }]}
           >
-            <Text style={[styles.resetText, { color: theme.textSecondary }]}>Reset Accent</Text>
+            <Text style={[styles.studioText, { color: theme.primary }]}>All ({presets.length}) →</Text>
           </TouchableOpacity>
-        ) : null}
+        </View>
       </View>
 
       <ScrollView
@@ -123,6 +142,13 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   resetText: { fontSize: 11, fontWeight: '700' },
+  studioPill: {
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  studioText: { fontSize: 11, fontWeight: '800' },
   swatchRow: { gap: 10, paddingRight: 8 },
   swatchCard: {
     width: 112,

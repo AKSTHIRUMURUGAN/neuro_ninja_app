@@ -24,6 +24,7 @@ import { PermissionHealthBanner } from '../../components/ui/PermissionHealthBann
 import { NinjaPalette } from '../../constants/theme';
 import { useNinjaTheme } from '../../context/theme-context';
 import { NinjaThemePickerCard } from '../../components/common/NinjaThemePickerCard';
+import { CozyIcon } from '../../components/ui/CozyIcon';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
 import { getIntruderLogs, clearIntruderLogs, type IntruderLogEntry } from '../../services/intruder-audit';
 import { PrivacyVault } from '../../components/privacy-vault';
@@ -40,8 +41,11 @@ import {
   type VaultConfig,
 } from '../../services/vault/vault-service';
 import type { LockType } from '../../services/storage';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export default function SettingsScreen() {
+  const styles = useThemedStyles(createStyles);
   const { theme } = useNinjaTheme();
   const router = useRouter();
   const { showAlert, showToast } = useNinjaAlert();
@@ -98,16 +102,20 @@ export default function SettingsScreen() {
       scrollLimit: number;
       limitScope: 'session' | 'daily';
     }>) => {
-      blockerEngine.setEyeShieldConfig({
-        enabled: overrides.enabled ?? eyeShieldEnabled,
-        mode: overrides.mode ?? eyeShieldMode,
-        intensity: overrides.intensity ?? eyeShieldIntensity,
-        colorHex: overrides.colorHex ?? eyeShieldColorHex,
-        allAppChildMode: overrides.allAppChildMode ?? allAppChildShield,
-        autoOnScrollLimit: overrides.autoOnScrollLimit ?? autoShieldOnScroll,
-        scrollLimit: overrides.scrollLimit ?? autoShieldLimit,
-        limitScope: overrides.limitScope ?? autoShieldLimitScope,
-      });
+      try {
+        blockerEngine.setEyeShieldConfig({
+          enabled: overrides.enabled ?? eyeShieldEnabled,
+          mode: overrides.mode ?? eyeShieldMode,
+          intensity: overrides.intensity ?? eyeShieldIntensity,
+          colorHex: overrides.colorHex ?? eyeShieldColorHex,
+          allAppChildMode: overrides.allAppChildMode ?? allAppChildShield,
+          autoOnScrollLimit: overrides.autoOnScrollLimit ?? autoShieldOnScroll,
+          scrollLimit: overrides.scrollLimit ?? autoShieldLimit,
+          limitScope: overrides.limitScope ?? autoShieldLimitScope,
+        });
+      } catch (e) {
+        console.warn('[Settings] setEyeShieldConfig failed:', e);
+      }
     },
     [
       eyeShieldEnabled,
@@ -905,7 +913,7 @@ export default function SettingsScreen() {
         <View style={styles.card}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <MaterialCommunityIcons name="shield-sun-outline" size={20} color="#10B981" />
+              <CozyIcon name="focus" size={24} bare />
               <Text style={[styles.cardHeading, { marginBottom: 0 }]}>DOPAMINE, HUD &amp; REELS GUARDIAN</Text>
             </View>
             <Switch
@@ -937,7 +945,7 @@ export default function SettingsScreen() {
         <View style={styles.card}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <MaterialCommunityIcons name="eye-check-outline" size={20} color="#F59E0B" />
+              <CozyIcon name="eye_care" size={24} bare />
               <Text style={styles.cardHeading}>EYE PROTECTION &amp; LOW-DOPAMINE SHIELD</Text>
             </View>
             <Switch
@@ -1456,11 +1464,11 @@ export default function SettingsScreen() {
             style={styles.actionRow}
             onPress={() => router.push('/lifeos/ai?tab=journey' as any)}
           >
-            <MaterialCommunityIcons name="robot-outline" size={22} color={NinjaPalette.emerald} />
+            <CozyIcon name="ai" size={30} bare />
             <View style={{ flex: 1 }}>
-              <Text style={styles.actionRowTitle}>Neuro AI, Voice &amp; Offline Models Hub</Text>
-              <Text style={styles.actionRowSub}>
-                Gemini, OpenRouter, OpenAI-compatible APIs, Hi Ninja wake &amp; Playground
+              <Text style={styles.actionRowTitle}>Neuro AI &amp; Voice Hub</Text>
+              <Text style={styles.actionRowSub} numberOfLines={1}>
+                Voice chat, local brain &amp; playground
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color="#64748B" />
@@ -1470,11 +1478,11 @@ export default function SettingsScreen() {
             style={styles.actionRow}
             onPress={() => router.push('/lifeos/ai/notifications' as any)}
           >
-            <MaterialCommunityIcons name="bell-check-outline" size={22} color={NinjaPalette.emerald} />
+            <CozyIcon name="notification" size={30} bare />
             <View style={{ flex: 1 }}>
-              <Text style={styles.actionRowTitle}>Notification Intelligence &amp; Safety Lock</Text>
-              <Text style={styles.actionRowSub}>
-                10-category triage, study filter &amp; OTP/emergency protection
+              <Text style={styles.actionRowTitle}>Notification Intelligence</Text>
+              <Text style={styles.actionRowSub} numberOfLines={1}>
+                Smart triage &amp; OTP guard
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color="#64748B" />
@@ -1484,11 +1492,11 @@ export default function SettingsScreen() {
             style={styles.actionRow}
             onPress={() => router.push('/notifications' as any)}
           >
-            <MaterialCommunityIcons name="bell-ring-outline" size={22} color="#38BDF8" />
+            <CozyIcon name="notification" size={30} bare />
             <View style={{ flex: 1 }}>
-              <Text style={styles.actionRowTitle}>Notification Center &amp; Vault</Text>
-              <Text style={styles.actionRowSub}>
-                View held alerts, VIP app whitelist &amp; calm digest
+              <Text style={styles.actionRowTitle}>Notification Vault</Text>
+              <Text style={styles.actionRowSub} numberOfLines={1}>
+                Held alerts &amp; VIP inbox
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color="#64748B" />
@@ -1498,11 +1506,11 @@ export default function SettingsScreen() {
             style={styles.actionRow}
             onPress={() => router.push('/lifeos/ai/eye-care' as any)}
           >
-            <MaterialCommunityIcons name="eye-outline" size={22} color={NinjaPalette.amber} />
+            <CozyIcon name="eye_care" size={30} bare />
             <View style={{ flex: 1 }}>
-              <Text style={styles.actionRowTitle}>Eye Protection &amp; Screen Comfort</Text>
-              <Text style={styles.actionRowSub}>
-                Warm blue-light filter, night schedule &amp; 20-20-20 breaks
+              <Text style={styles.actionRowTitle}>Eye Protection &amp; Comfort</Text>
+              <Text style={styles.actionRowSub} numberOfLines={1}>
+                Warm tint &amp; 20-20-20 breaks
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color="#64748B" />
@@ -1512,11 +1520,11 @@ export default function SettingsScreen() {
             style={styles.actionRow}
             onPress={() => router.push('/lifeos/ai/safe-search' as any)}
           >
-            <MaterialCommunityIcons name="web-check" size={22} color="#38BDF8" />
+            <CozyIcon name="safe_internet" size={30} bare />
             <View style={{ flex: 1 }}>
               <Text style={styles.actionRowTitle}>Safe Search &amp; Research</Text>
-              <Text style={styles.actionRowSub}>
-                Strict/Moderate web filtering, phishing guard &amp; Save to Notes
+              <Text style={styles.actionRowSub} numberOfLines={1}>
+                Filtered search &amp; quick notes
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color="#64748B" />
@@ -1526,11 +1534,11 @@ export default function SettingsScreen() {
             style={styles.actionRow}
             onPress={() => router.push('/social/settings' as any)}
           >
-            <MaterialCommunityIcons name="account-cog-outline" size={22} color="#A78BFA" />
+            <CozyIcon name="room" size={30} bare />
             <View style={{ flex: 1 }}>
-              <Text style={styles.actionRowTitle}>Social Privacy &amp; Study Rooms</Text>
-              <Text style={styles.actionRowSub}>
-                Friend visibility, room invites &amp; leaderboard privacy
+              <Text style={styles.actionRowTitle}>Social Privacy &amp; Rooms</Text>
+              <Text style={styles.actionRowSub} numberOfLines={1}>
+                Room invites &amp; leaderboard privacy
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color="#64748B" />
@@ -1540,11 +1548,11 @@ export default function SettingsScreen() {
             style={[styles.actionRow, { borderBottomWidth: 0 }]}
             onPress={() => router.push('/lifeos/guardian/parental-controls' as any)}
           >
-            <MaterialCommunityIcons name="shield-account-outline" size={22} color={NinjaPalette.amber} />
+            <CozyIcon name="curfew" size={30} bare />
             <View style={{ flex: 1 }}>
               <Text style={styles.actionRowTitle}>Guardian Parental Controls</Text>
-              <Text style={styles.actionRowSub}>
-                Manage child device rules, safe browsing &amp; screen quotas
+              <Text style={styles.actionRowSub} numberOfLines={1}>
+                Bedtime curfews &amp; app quotas
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color="#64748B" />
@@ -1559,11 +1567,11 @@ export default function SettingsScreen() {
             style={styles.actionRow}
             onPress={() => router.push('/guardian' as any)}
           >
-            <MaterialCommunityIcons name="shield-check" size={22} color={NinjaPalette.emerald} />
+            <CozyIcon name="safe_internet" size={30} bare />
             <View style={{ flex: 1 }}>
               <Text style={styles.actionRowTitle}>Safe Internet Guardian</Text>
-              <Text style={styles.actionRowSub}>
-                System-wide DNS firewall, CleanBrowsing adult filter &amp; malware defense
+              <Text style={styles.actionRowSub} numberOfLines={1}>
+                System DNS shield &amp; threat filter
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color="#64748B" />
@@ -1573,11 +1581,11 @@ export default function SettingsScreen() {
             style={styles.actionRow}
             onPress={() => router.push('/family' as any)}
           >
-            <MaterialCommunityIcons name="account-child-outline" size={22} color={NinjaPalette.emerald} />
+            <CozyIcon name="family" size={30} bare />
             <View style={{ flex: 1 }}>
               <Text style={styles.actionRowTitle}>Family &amp; Study Control</Text>
-              <Text style={styles.actionRowSub}>
-                QR parent-child pairing, usage limits &amp; study lock
+              <Text style={styles.actionRowSub} numberOfLines={1}>
+                QR pairing &amp; study lock
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color="#64748B" />
@@ -1587,11 +1595,11 @@ export default function SettingsScreen() {
             style={styles.actionRow}
             onPress={() => router.push('/lifeos/ai?tab=offline' as any)}
           >
-            <MaterialCommunityIcons name="microphone-settings" size={22} color={NinjaPalette.emerald} />
+            <CozyIcon name="voice_packs" size={30} bare />
             <View style={{ flex: 1 }}>
-              <Text style={styles.actionRowTitle}>Offline Voice, Local LLM &amp; Hi Ninja</Text>
-              <Text style={styles.actionRowSub}>
-                1-tap install for Local AI Brain, STT/TTS language packs &amp; wake word
+              <Text style={styles.actionRowTitle}>Offline Voice &amp; Hi Ninja</Text>
+              <Text style={styles.actionRowSub} numberOfLines={1}>
+                1-tap local brain &amp; voice packs
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color="#64748B" />
@@ -1601,11 +1609,11 @@ export default function SettingsScreen() {
             style={styles.actionRow}
             onPress={() => router.push('/settings/cloud-sync' as any)}
           >
-            <MaterialCommunityIcons name="cloud-sync" size={22} color={NinjaPalette.emerald} />
+            <CozyIcon name="cloud_sync" size={30} bare />
             <View style={{ flex: 1 }}>
               <Text style={styles.actionRowTitle}>Cloud Sync &amp; Web Connect</Text>
-              <Text style={styles.actionRowSub}>
-                Configure production REST API URL &amp; manage web account
+              <Text style={styles.actionRowSub} numberOfLines={1}>
+                Encrypted sync with web dashboard
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color="#64748B" />
@@ -1615,11 +1623,11 @@ export default function SettingsScreen() {
             style={[styles.actionRow, { borderBottomWidth: 0 }]}
             onPress={() => router.push('/lifeos/billing' as any)}
           >
-            <MaterialCommunityIcons name="crown-outline" size={22} color={NinjaPalette.amber} />
+            <CozyIcon name="membership" size={30} bare />
             <View style={{ flex: 1 }}>
               <Text style={styles.actionRowTitle}>Pro &amp; Family Membership</Text>
-              <Text style={styles.actionRowSub}>
-                Manage subscription tier, promo coupons &amp; receipts
+              <Text style={styles.actionRowSub} numberOfLines={1}>
+                Plans, coupons &amp; receipts
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color="#64748B" />
@@ -1706,10 +1714,10 @@ export default function SettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   scroll: {
     padding: 20,
@@ -1719,7 +1727,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   badge: {
-    color: NinjaPalette.emerald,
+    color: theme.primary,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 1.5,
@@ -1727,27 +1735,27 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: '900',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
   },
   card: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     padding: 20,
     marginBottom: 20,
   },
   cardHeading: {
     fontSize: 11,
     fontWeight: '800',
-    color: NinjaPalette.emerald,
+    color: theme.primary,
     letterSpacing: 1.5,
     marginBottom: 14,
   },
   subHeading: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#94A3B8',
+    color: theme.textSecondary,
     letterSpacing: 1.2,
     marginBottom: 10,
     marginTop: 4,
@@ -1763,27 +1771,27 @@ const styles = StyleSheet.create({
     backgroundColor: '#070D19',
     borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
     padding: 12,
     alignItems: 'flex-start',
     position: 'relative',
   },
   lockTypeCardActive: {
-    borderColor: NinjaPalette.emerald,
+    borderColor: theme.primary,
     backgroundColor: 'rgba(16, 185, 129, 0.08)',
   },
   lockTypeLabel: {
     fontSize: 14,
     fontWeight: '700',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
     marginTop: 8,
   },
   lockTypeLabelActive: {
-    color: NinjaPalette.emerald,
+    color: theme.primary,
   },
   lockTypeDesc: {
     fontSize: 11,
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     marginTop: 2,
   },
   lockTypeCheck: {
@@ -1793,7 +1801,7 @@ const styles = StyleSheet.create({
     width: 18,
     height: 18,
     borderRadius: 9,
-    backgroundColor: NinjaPalette.emerald,
+    backgroundColor: theme.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1801,7 +1809,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#070D19',
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     padding: 14,
     marginBottom: 14,
   },
@@ -1812,28 +1820,28 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     paddingBottom: 10,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+    borderBottomColor: theme.cardBorder,
   },
   configSubCardTitle: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
   },
   configSubCardSub: {
     fontSize: 11,
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     marginTop: 2,
   },
   configActionBtn: {
-    backgroundColor: 'rgba(16, 185, 129, 0.15)',
+    backgroundColor: theme.primarySoft,
     borderWidth: 1,
-    borderColor: NinjaPalette.emerald,
+    borderColor: theme.primary,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
   },
   configActionBtnText: {
-    color: NinjaPalette.emerald,
+    color: theme.primary,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -1848,11 +1856,11 @@ const styles = StyleSheet.create({
   subRowTitle: {
     fontSize: 13,
     fontWeight: '600',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
   },
   subRowSub: {
     fontSize: 11,
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     marginTop: 2,
   },
   row: {
@@ -1866,23 +1874,23 @@ const styles = StyleSheet.create({
   rowTitle: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
   },
   rowSub: {
     fontSize: 12,
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     marginTop: 2,
   },
   actionBtn: {
-    backgroundColor: 'rgba(16, 185, 129, 0.15)',
+    backgroundColor: theme.primarySoft,
     borderWidth: 1,
-    borderColor: NinjaPalette.emerald,
+    borderColor: theme.primary,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
   },
   actionBtnText: {
-    color: NinjaPalette.emerald,
+    color: theme.primary,
     fontSize: 12,
     fontWeight: 'bold',
   },
@@ -1895,7 +1903,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   recheckBtnText: {
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     fontSize: 12,
     fontWeight: '600',
   },
@@ -1907,11 +1915,11 @@ const styles = StyleSheet.create({
   delayTitle: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
   },
   delaySub: {
     fontSize: 12,
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     marginBottom: 10,
     lineHeight: 16,
   },
@@ -1921,7 +1929,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 3,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     gap: 4,
   },
   delayTab: {
@@ -1931,15 +1939,15 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   delayTabActive: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
   },
   delayTabText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#64748B',
+    color: theme.textMuted,
   },
   delayTabTextActive: {
-    color: '#10B981',
+    color: theme.primary,
     fontWeight: '700',
   },
   actionRow: {
@@ -1953,11 +1961,11 @@ const styles = StyleSheet.create({
   actionRowTitle: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
   },
   actionRowSub: {
     fontSize: 12,
-    color: NinjaPalette.textMuted,
+    color: theme.textMuted,
     marginTop: 2,
   },
   aboutBox: {
@@ -1965,13 +1973,13 @@ const styles = StyleSheet.create({
     paddingVertical: 20,
   },
   aboutTitle: {
-    color: NinjaPalette.textMuted,
+    color: theme.textMuted,
     fontSize: 13,
     fontWeight: 'bold',
     marginBottom: 4,
   },
   aboutText: {
-    color: NinjaPalette.textMuted,
+    color: theme.textMuted,
     fontSize: 11,
     textAlign: 'center',
     maxWidth: 260,
@@ -1982,7 +1990,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#162033',
+    backgroundColor: theme.surfaceElevated,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.1)',
     borderRadius: 12,
@@ -1991,7 +1999,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   oemGuideBtnText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 12,
     fontWeight: '700',
   },

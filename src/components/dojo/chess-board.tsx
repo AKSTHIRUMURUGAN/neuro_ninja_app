@@ -2,6 +2,8 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Dimensions } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Square, PieceSymbol, Color } from 'chess.js';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface ChessBoardProps {
   fen: string;
@@ -39,6 +41,7 @@ export function ChessBoard({
   onSquarePress,
   disabled = false,
 }: ChessBoardProps) {
+  const styles = useThemedStyles(createStyles);
   // Parse FEN into 8x8 matrix
   const piecePlacement = fen.split(' ')[0];
   const rows = piecePlacement.split('/');
@@ -156,7 +159,7 @@ export function ChessBoard({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   boardContainer: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -164,8 +167,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#0A0F1D',
     borderRadius: 16,
     borderWidth: 2,
-    borderColor: '#1E293B',
-    shadowColor: '#00E699',
+    borderColor: theme.cardBorder,
+    shadowColor: theme.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 12,
@@ -195,7 +198,7 @@ const styles = StyleSheet.create({
   selectedSquare: {
     backgroundColor: 'rgba(0, 230, 153, 0.45)',
     borderWidth: 2,
-    borderColor: '#00E699',
+    borderColor: theme.primary,
   },
   inCheckSquare: {
     backgroundColor: 'rgba(239, 68, 68, 0.6)',
@@ -215,10 +218,10 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   coordLight: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   coordDark: {
-    color: '#64748B',
+    color: theme.textMuted,
   },
   pieceWrapper: {
     zIndex: 2,
@@ -233,7 +236,7 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   blackPieceOutline: {
-    shadowColor: '#38BDF8',
+    shadowColor: theme.info,
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.9,
     shadowRadius: 2,
@@ -249,7 +252,7 @@ const styles = StyleSheet.create({
     width: 14,
     height: 14,
     borderRadius: 7,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     opacity: 0.85,
   },
   captureTargetRing: {
@@ -257,7 +260,7 @@ const styles = StyleSheet.create({
     height: SQUARE_SIZE - 4,
     borderRadius: (SQUARE_SIZE - 4) / 2,
     borderWidth: 3,
-    borderColor: '#EF4444',
+    borderColor: theme.danger,
     opacity: 0.8,
   },
 });

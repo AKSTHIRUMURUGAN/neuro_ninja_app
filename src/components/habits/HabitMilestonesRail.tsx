@@ -1,6 +1,8 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface HabitMilestonesRailProps {
   currentStreak: number;
@@ -27,6 +29,7 @@ export default function HabitMilestonesRail({
   currentStreak,
   bestStreak,
 }: HabitMilestonesRailProps) {
+  const styles = useThemedStyles(createStyles);
   const effectiveStreak = Math.max(currentStreak, bestStreak);
   const unlockedCount = MILESTONES.filter((m) => effectiveStreak >= m.days).length;
   const nextMilestone = MILESTONES.find((m) => effectiveStreak < m.days);
@@ -151,13 +154,13 @@ export default function HabitMilestonesRail({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   card: {
     backgroundColor: '#0F172A',
     borderRadius: 20,
     padding: 18,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     marginBottom: 16,
   },
   headerRow: {
@@ -183,11 +186,11 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   subtitle: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 2,
     maxWidth: 200,
   },
@@ -202,7 +205,7 @@ const styles = StyleSheet.create({
   unlockedText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#F59E0B',
+    color: theme.warning,
   },
   roadmapContainer: {
     position: 'relative',
@@ -214,12 +217,12 @@ const styles = StyleSheet.create({
     left: 20,
     right: 20,
     height: 3,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: theme.cardBorder,
     borderRadius: 2,
   },
   railFill: {
     height: '100%',
-    backgroundColor: '#F59E0B',
+    backgroundColor: theme.warning,
     borderRadius: 2,
   },
   badgesRow: {
@@ -239,10 +242,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 2,
     position: 'relative',
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
   },
   badgeCircleLocked: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderColor: 'rgba(255, 255, 255, 0.1)',
   },
   statusCheck: {
@@ -252,7 +255,7 @@ const styles = StyleSheet.create({
     width: 14,
     height: 14,
     borderRadius: 7,
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
@@ -274,18 +277,18 @@ const styles = StyleSheet.create({
   badgeDays: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 6,
   },
   badgeTier: {
     fontSize: 9,
     fontWeight: '700',
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 1,
   },
   badgeStatus: {
     fontSize: 8,
-    color: '#475569',
+    color: theme.textMuted,
     marginTop: 1,
   },
   nextTargetCard: {
@@ -312,13 +315,13 @@ const styles = StyleSheet.create({
   },
   daysRemainingText: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontWeight: '600',
   },
   targetProgressTrack: {
     width: '100%',
     height: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: theme.cardBorder,
     borderRadius: 3,
     overflow: 'hidden',
   },

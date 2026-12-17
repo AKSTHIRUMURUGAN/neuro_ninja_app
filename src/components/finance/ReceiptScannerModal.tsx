@@ -16,6 +16,8 @@ import * as Haptics from 'expo-haptics';
 import { CustomCategory, FinanceTransaction } from '../../services/finance/finance-types';
 import { parseReceiptOcrText } from '../../services/finance/parsers/receipt-ocr-parser';
 import { receiptOcrBridge } from '../../services/finance/native-finance-bridge';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export interface ReceiptScannerModalProps {
   visible: boolean;
@@ -32,6 +34,7 @@ export function ReceiptScannerModal({
   currencySymbol,
   onSaveTransaction,
 }: ReceiptScannerModalProps) {
+  const styles = useThemedStyles(createStyles);
   const cameraRef = useRef<CameraView | null>(null);
   const [permission, requestPermission] = useCameraPermissions();
   const [capturedUri, setCapturedUri] = useState<string | null>(null);
@@ -254,14 +257,14 @@ export function ReceiptScannerModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(2, 6, 23, 0.8)',
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#0B1220',
+    backgroundColor: theme.tabBarBg,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 18,
@@ -284,7 +287,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   closeBtn: {
     width: 34,
@@ -300,7 +303,7 @@ const styles = StyleSheet.create({
   cameraContainer: {
     borderRadius: 16,
     overflow: 'hidden',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     marginBottom: 12,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.1)',
@@ -310,7 +313,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   shutterBtn: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingVertical: 12,
     flexDirection: 'row',
     alignItems: 'center',
@@ -318,7 +321,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   shutterText: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: '800',
     fontSize: 14,
   },
@@ -330,19 +333,19 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   permText: {
-    color: '#CBD5E1',
+    color: theme.textSecondary,
     fontSize: 13,
     textAlign: 'center',
     marginVertical: 10,
   },
   permBtn: {
-    backgroundColor: '#38BDF8',
+    backgroundColor: theme.info,
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 9,
   },
   permBtnText: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: '800',
     fontSize: 13,
   },
@@ -355,7 +358,7 @@ const styles = StyleSheet.create({
   previewImage: {
     width: '100%',
     height: 170,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   retakeBtn: {
     position: 'absolute',
@@ -370,7 +373,7 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   retakeText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -393,28 +396,28 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   fieldLabel: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 10,
     fontWeight: '700',
     letterSpacing: 0.7,
     marginBottom: 5,
   },
   textInput: {
-    backgroundColor: '#070A11',
-    color: '#F8FAFC',
+    backgroundColor: theme.bg,
+    color: theme.textPrimary,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 9,
     fontSize: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   amountInput: {
-    backgroundColor: '#070A11',
-    color: '#00E699',
+    backgroundColor: theme.bg,
+    color: theme.primary,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 9,
@@ -427,36 +430,36 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   catChip: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 6,
     marginRight: 8,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   catChipActive: {
-    backgroundColor: '#00E699',
-    borderColor: '#00E699',
+    backgroundColor: theme.primary,
+    borderColor: theme.primary,
   },
   catChipText: {
-    color: '#CBD5E1',
+    color: theme.textSecondary,
     fontSize: 12,
     fontWeight: '600',
   },
   catChipTextActive: {
-    color: '#070A11',
+    color: theme.bg,
   },
   rawText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 11,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 8,
     padding: 8,
   },
   saveBtn: {
     marginTop: 10,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 14,
     paddingVertical: 14,
     flexDirection: 'row',
@@ -468,7 +471,7 @@ const styles = StyleSheet.create({
     opacity: 0.45,
   },
   saveBtnText: {
-    color: '#070A11',
+    color: theme.bg,
     fontSize: 15,
     fontWeight: '800',
   },

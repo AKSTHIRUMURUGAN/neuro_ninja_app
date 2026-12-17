@@ -40,12 +40,15 @@ import type {
   UpperCircuitProfile,
   DistractionImpulse,
 } from '../../services/focus/deep-work-types';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 const AURORA_BG = require('../../../assets/focus/aurora_bg.png');
 const SESSION_TAGS = ['Untagged', 'Study', 'Coding', 'Exam Prep', 'Reading'] as const;
 const FOCUS_THEMES = ['Aurora', 'Obsidian Void', 'Dojo Ember'] as const;
 
 export default function PomodoroFocusScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { showAlert, showToast } = useNinjaAlert();
   const { theme } = useNinjaTheme();
@@ -990,10 +993,10 @@ export default function PomodoroFocusScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   header: {
     flexDirection: 'row',
@@ -1002,7 +1005,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
+    borderBottomColor: theme.cardBorder,
   },
   backBtn: {
     padding: 6,
@@ -1013,13 +1016,13 @@ const styles = StyleSheet.create({
   badge: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 1.5,
   },
   title: {
     fontSize: 20,
     fontWeight: '900',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   headerActionBtn: {
     padding: 6,
@@ -1038,31 +1041,31 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     paddingVertical: 9,
     paddingHorizontal: 14,
     borderRadius: 12,
     marginRight: 8,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.07)',
+    borderColor: theme.cardBorder,
   },
   presetChipActive: {
     backgroundColor: 'rgba(16, 185, 129, 0.14)',
-    borderColor: '#10B981',
+    borderColor: theme.primary,
   },
   presetChipText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#64748B',
+    color: theme.textMuted,
   },
   presetChipTextActive: {
-    color: '#10B981',
+    color: theme.primary,
   },
   activeSprintCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
@@ -1073,12 +1076,12 @@ const styles = StyleSheet.create({
   activeSprintLabel: {
     fontSize: 10.5,
     fontWeight: '700',
-    color: '#10B981',
+    color: theme.primary,
   },
   activeSprintIntent: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 2,
   },
   impulseCatchBtn: {
@@ -1090,12 +1093,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#F59E0B',
+    borderColor: theme.warning,
   },
   impulseCatchText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#F59E0B',
+    color: theme.warning,
   },
   controlsRow: {
     flexDirection: 'row',
@@ -1109,12 +1112,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     paddingVertical: 16,
     borderRadius: 14,
   },
   mainBtnPause: {
-    backgroundColor: '#F59E0B',
+    backgroundColor: theme.warning,
   },
   mainBtnText: {
     fontSize: 16,
@@ -1125,7 +1128,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 14,
-    backgroundColor: '#162033',
+    backgroundColor: theme.surfaceElevated,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.1)',
     alignItems: 'center',
@@ -1135,7 +1138,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 12,
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
@@ -1145,21 +1148,21 @@ const styles = StyleSheet.create({
   statusBoxTitle: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#10B981',
+    color: theme.primary,
   },
   statusBoxDesc: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     lineHeight: 16,
     marginTop: 2,
   },
   regainDeck: {
     width: '100%',
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderRadius: 18,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     gap: 10,
   },
   regainSectionHeader: {
@@ -1170,19 +1173,19 @@ const styles = StyleSheet.create({
   regainKicker: {
     fontSize: 10,
     fontWeight: '900',
-    color: '#94A3B8',
+    color: theme.textSecondary,
     letterSpacing: 1.1,
   },
   strictPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: 'rgba(0, 230, 153, 0.12)',
+    backgroundColor: theme.primarySoft,
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderWidth: 1,
-    borderColor: 'rgba(0, 230, 153, 0.35)',
+    borderColor: theme.primaryGlow,
   },
   strictPillActive: {
     backgroundColor: 'rgba(239, 68, 68, 0.14)',
@@ -1191,39 +1194,39 @@ const styles = StyleSheet.create({
   strictPillText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
   },
   modeChipRow: {
     gap: 8,
     paddingVertical: 2,
   },
   modeChip: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   modeChipActive: {
     backgroundColor: 'rgba(56, 189, 248, 0.14)',
-    borderColor: '#38BDF8',
+    borderColor: theme.info,
   },
   modeChipText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   modeChipTextActive: {
     color: '#7DD3FC',
     fontWeight: '800',
   },
   blockCard: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     gap: 8,
   },
   blockCardHeader: {
@@ -1234,13 +1237,13 @@ const styles = StyleSheet.create({
   blockCardTitle: {
     fontSize: 12.5,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   editAppsBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: '#38BDF8',
+    backgroundColor: theme.info,
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 5,
@@ -1248,7 +1251,7 @@ const styles = StyleSheet.create({
   editAppsText: {
     fontSize: 11,
     fontWeight: '900',
-    color: '#070A11',
+    color: theme.bg,
   },
   blockedChipRow: {
     gap: 6,
@@ -1258,7 +1261,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: '#162238',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 5,
@@ -1272,7 +1275,7 @@ const styles = StyleSheet.create({
   },
   blockEmptyHint: {
     fontSize: 11.5,
-    color: '#64748B',
+    color: theme.textMuted,
     lineHeight: 16,
   },
   liveImmersiveCard: {
@@ -1280,9 +1283,9 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(0, 230, 153, 0.35)',
+    borderColor: theme.primaryGlow,
     position: 'relative',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   liveAuroraBg: {
     position: 'absolute',
@@ -1311,10 +1314,10 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
   },
   liveGroupText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 12.5,
     fontWeight: '700',
   },
@@ -1358,7 +1361,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.16)',
   },
   livePauseText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 15,
     fontWeight: '800',
   },
@@ -1368,13 +1371,13 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   liveMenuSheet: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,
     gap: 10,
     borderTopWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   sheetHandle: {
     width: 36,
@@ -1385,7 +1388,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   sheetTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 17,
     fontWeight: '900',
     marginBottom: 4,
@@ -1394,33 +1397,33 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 13,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   menuSheetLabel: {
     flex: 1,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     fontWeight: '700',
   },
   menuSheetVal: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 13,
     fontWeight: '700',
   },
   ultraDoneBtn: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: theme.textPrimary,
     borderRadius: 999,
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 4,
   },
   ultraDoneText: {
-    color: '#070A11',
+    color: theme.bg,
     fontSize: 14.5,
     fontWeight: '900',
   },
@@ -1428,21 +1431,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 11,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   cleanDeckLabel: {
     flex: 1,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 13.5,
     fontWeight: '700',
   },
   cleanDeckVal: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12.5,
     fontWeight: '700',
   },

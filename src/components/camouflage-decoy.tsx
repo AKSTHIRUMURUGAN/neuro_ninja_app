@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import type { NinjaThemeTokens } from '../constants/theme';
+import { useThemedStyles } from '../context/theme-context';
 
 interface CamouflageDecoyProps {
   appName: string;
@@ -14,6 +16,7 @@ export function CamouflageDecoy({
   onBypassSecret,
   onExit,
 }: CamouflageDecoyProps) {
+  const styles = useThemedStyles(createStyles);
   const [tapCount, setTapCount] = useState(0);
 
   const handleSecretHold = async () => {
@@ -72,7 +75,7 @@ export function CamouflageDecoy({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: '#0F172A',
@@ -83,7 +86,7 @@ const styles = StyleSheet.create({
   dialog: {
     width: '100%',
     maxWidth: 340,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 24,
     padding: 24,
     borderWidth: 1,
@@ -110,12 +113,12 @@ const styles = StyleSheet.create({
   dialogTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     textAlign: 'center',
   },
   dialogBody: {
     fontSize: 13,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     lineHeight: 19,
     textAlign: 'center',
     marginBottom: 20,
@@ -142,7 +145,7 @@ const styles = StyleSheet.create({
   decoyHint: {
     marginTop: 24,
     fontSize: 11,
-    color: '#475569',
+    color: theme.textMuted,
     letterSpacing: 0.5,
   },
 });

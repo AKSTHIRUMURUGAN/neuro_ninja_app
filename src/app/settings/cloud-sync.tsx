@@ -20,8 +20,11 @@ import {
   DEFAULT_PRODUCTION_API_URL,
 } from '../../services/sync/sync-engine';
 import { SyncAuthModal } from '../../components/sync/SyncAuthModal';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export default function CloudSyncSettingsScreen() {
+  const styles = useThemedStyles(createStyles);
   const { showToast, showAlert } = useNinjaAlert();
   const { handleSmartBack } = useNinjaBack({
     fallbackRoute: '/(tabs)/settings',
@@ -406,10 +409,10 @@ export default function CloudSyncSettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   header: {
     flexDirection: 'row',
@@ -417,26 +420,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+    borderBottomColor: theme.cardBorder,
   },
   backBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
   badge: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 1.2,
   },
   title: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   syncTopBtn: {
     width: 40,
@@ -454,7 +457,7 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   statusCard: {
-    backgroundColor: '#0B1220',
+    backgroundColor: theme.tabBarBg,
     borderRadius: 20,
     borderWidth: 1,
     borderColor: 'rgba(0, 230, 153, 0.2)',
@@ -474,17 +477,17 @@ const styles = StyleSheet.create({
   statusLabel: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#94A3B8',
+    color: theme.textSecondary,
     letterSpacing: 1,
   },
   statusTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   statusDesc: {
     fontSize: 13,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     lineHeight: 18,
   },
   profileBadgeRow: {
@@ -496,13 +499,13 @@ const styles = StyleSheet.create({
   profilePill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 12,
     paddingHorizontal: 10,
     paddingVertical: 5,
     gap: 6,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   profilePillText: {
     fontSize: 12,
@@ -515,12 +518,12 @@ const styles = StyleSheet.create({
   providerPillText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 0.8,
   },
   statsRow: {
     flexDirection: 'row',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 14,
     padding: 12,
     gap: 10,
@@ -533,11 +536,11 @@ const styles = StyleSheet.create({
   statNum: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
   },
   statTag: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
     fontWeight: '600',
   },
   actionRow: {
@@ -549,7 +552,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 14,
     height: 46,
     gap: 6,
@@ -557,13 +560,13 @@ const styles = StyleSheet.create({
   syncBtnText: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
   },
   logoutBtn: {
     paddingHorizontal: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: 'rgba(239, 68, 68, 0.3)',
@@ -572,14 +575,14 @@ const styles = StyleSheet.create({
   logoutBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#EF4444',
+    color: theme.danger,
   },
   connectBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 14,
     height: 48,
     gap: 8,
@@ -587,13 +590,13 @@ const styles = StyleSheet.create({
   connectBtnText: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
   },
   card: {
-    backgroundColor: '#0B1220',
+    backgroundColor: theme.tabBarBg,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
     padding: 16,
     gap: 10,
   },
@@ -605,19 +608,19 @@ const styles = StyleSheet.create({
   cardHeading: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#94A3B8',
+    color: theme.textSecondary,
     letterSpacing: 1.1,
   },
   webDesc: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     lineHeight: 18,
   },
   openWebBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -627,7 +630,7 @@ const styles = StyleSheet.create({
   openWebBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#00E699',
+    color: theme.primary,
   },
   urlDisplayRow: {
     flexDirection: 'row',
@@ -636,18 +639,18 @@ const styles = StyleSheet.create({
   },
   urlLabel: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
     fontWeight: '600',
   },
   urlValue: {
     fontSize: 13,
-    color: '#38BDF8',
+    color: theme.info,
     fontWeight: '700',
   },
   editUrlBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 6,
@@ -656,17 +659,17 @@ const styles = StyleSheet.create({
   editUrlText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#00E699',
+    color: theme.primary,
   },
   urlEditBox: {
     gap: 10,
   },
   urlInput: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 13,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.1)',
@@ -680,36 +683,36 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 10,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
   },
   cancelBtnText: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontWeight: '600',
   },
   saveBtn: {
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 10,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
   },
   saveBtnText: {
     fontSize: 12,
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: '800',
   },
   guaranteeCard: {
-    backgroundColor: '#0B1220',
+    backgroundColor: theme.tabBarBg,
     borderRadius: 18,
     padding: 16,
     gap: 10,
     borderWidth: 1,
-    borderColor: 'rgba(0, 230, 153, 0.15)',
+    borderColor: theme.primarySoft,
   },
   guaranteeTitle: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     textTransform: 'uppercase',
     letterSpacing: 1,
   },
@@ -720,7 +723,7 @@ const styles = StyleSheet.create({
   },
   guaranteeText: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     flex: 1,
     lineHeight: 16,
   },

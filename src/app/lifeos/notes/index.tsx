@@ -23,10 +23,13 @@ import {
   togglePinNote,
   type NoteItem,
 } from '../../../services/notes/notes-service';
+import type { NinjaThemeTokens } from '../../../constants/theme';
+import { useThemedStyles } from '../../../context/theme-context';
 
 const CATEGORIES = ['All', 'Ideas', 'Meeting', 'Research', 'Personal', 'Project'];
 
 export default function NeuroNotesScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { showToast, showAlert } = useNinjaAlert();
 
@@ -459,10 +462,10 @@ export default function NeuroNotesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   header: {
     flexDirection: 'row',
@@ -470,7 +473,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
+    borderBottomColor: theme.cardBorder,
   },
   iconBtn: {
     width: 38,
@@ -480,22 +483,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   headerSub: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 1,
   },
   createBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 8,
@@ -504,7 +507,7 @@ const styles = StyleSheet.create({
   createBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#070A11',
+    color: theme.bg,
   },
   searchContainer: {
     flexDirection: 'row',
@@ -516,14 +519,14 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   searchIcon: {
     marginRight: 8,
   },
   searchInput: {
     flex: 1,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     padding: 0,
   },
@@ -541,19 +544,19 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: '#0F172A',
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   categoryPillActive: {
-    backgroundColor: '#00E699',
-    borderColor: '#00E699',
+    backgroundColor: theme.primary,
+    borderColor: theme.primary,
   },
   categoryPillText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   categoryPillTextActive: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: '700',
   },
   scrollView: {
@@ -577,7 +580,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.8,
-    color: '#64748B',
+    color: theme.textMuted,
   },
   notesGrid: {
     gap: 12,
@@ -587,7 +590,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   noteCardPinned: {
     borderColor: '#F59E0B44',
@@ -602,19 +605,19 @@ const styles = StyleSheet.create({
   categoryBadge: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#00E699',
+    color: theme.primary,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
   noteTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginBottom: 4,
   },
   noteSnippet: {
     fontSize: 13,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     lineHeight: 18,
     marginBottom: 10,
   },
@@ -628,13 +631,13 @@ const styles = StyleSheet.create({
   },
   noteDate: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
   },
   pendingDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#F59E0B',
+    backgroundColor: theme.warning,
   },
   emptyContainer: {
     alignItems: 'center',
@@ -645,19 +648,19 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 12,
   },
   emptySub: {
     fontSize: 13,
-    color: '#64748B',
+    color: theme.textMuted,
     textAlign: 'center',
     marginTop: 6,
     marginBottom: 20,
     lineHeight: 18,
   },
   emptyBtn: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 8,
@@ -665,11 +668,11 @@ const styles = StyleSheet.create({
   emptyBtnText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#00E699',
+    color: theme.primary,
   },
   modalSafe: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   modalHeader: {
     flexDirection: 'row',
@@ -678,7 +681,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
+    borderBottomColor: theme.cardBorder,
   },
   modalCloseBtn: {
     padding: 4,
@@ -686,10 +689,10 @@ const styles = StyleSheet.create({
   modalHeading: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   modalSaveBtn: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 6,
@@ -697,7 +700,7 @@ const styles = StyleSheet.create({
   modalSaveText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#070A11',
+    color: theme.bg,
   },
   modalBody: {
     flex: 1,
@@ -712,7 +715,7 @@ const styles = StyleSheet.create({
   modalFieldLabel: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginRight: 8,
   },
   modalCatChip: {
@@ -721,28 +724,28 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: '#0F172A',
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     marginRight: 8,
   },
   modalCatChipActive: {
     backgroundColor: '#00E69922',
-    borderColor: '#00E699',
+    borderColor: theme.primary,
   },
   modalCatChipText: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontWeight: '600',
   },
   modalCatChipTextActive: {
-    color: '#00E699',
+    color: theme.primary,
     fontWeight: '700',
   },
   modalTitleInput: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
+    borderBottomColor: theme.cardBorder,
     paddingVertical: 8,
     marginBottom: 12,
   },
@@ -750,13 +753,13 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#818CF8',
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
+    borderBottomColor: theme.cardBorder,
     paddingVertical: 8,
     marginBottom: 16,
   },
   modalContentInput: {
     fontSize: 15,
-    color: '#CBD5E1',
+    color: theme.textSecondary,
     lineHeight: 22,
     minHeight: 220,
   },
@@ -767,7 +770,7 @@ const styles = StyleSheet.create({
     marginTop: 24,
     paddingTop: 16,
     borderTopWidth: 1,
-    borderTopColor: '#1E293B',
+    borderTopColor: theme.cardBorder,
   },
   modalPinBtn: {
     flexDirection: 'row',
@@ -777,7 +780,7 @@ const styles = StyleSheet.create({
   },
   modalPinBtnText: {
     fontSize: 13,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontWeight: '600',
   },
   modalDeleteBtn: {
@@ -788,7 +791,7 @@ const styles = StyleSheet.create({
   },
   modalDeleteBtnText: {
     fontSize: 13,
-    color: '#EF4444',
+    color: theme.danger,
     fontWeight: '600',
   },
 });

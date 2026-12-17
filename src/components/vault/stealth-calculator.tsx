@@ -9,6 +9,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface StealthCalculatorProps {
   secretPin?: string;
@@ -24,6 +26,7 @@ export function StealthCalculator({
   onUnlockVault,
   onExit,
 }: StealthCalculatorProps) {
+  const styles = useThemedStyles(createStyles);
   const [display, setDisplay] = useState('0');
   const [equation, setEquation] = useState('');
   const [history, setHistory] = useState('');
@@ -173,7 +176,7 @@ export function StealthCalculator({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: '#000000',
@@ -196,7 +199,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   topTitle: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 13,
     fontWeight: '600',
   },
@@ -210,12 +213,12 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
   historyText: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 18,
     marginBottom: 4,
   },
   equationText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 24,
     marginBottom: 6,
   },
@@ -249,7 +252,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#3E3E3E',
   },
   btnOp: {
-    backgroundColor: '#F59E0B',
+    backgroundColor: theme.warning,
   },
   btnText: {
     color: '#FFFFFF',

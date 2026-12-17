@@ -35,11 +35,14 @@ import {
   VILLAGE_BUILDING_MAP,
   type VillageBuildingMeta,
 } from '../../components/realm/village-catalog';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 const COLLECT_STORAGE_KEY = '@neuroninja_village_collect_v1';
 const MIN_COLLECT_MS = 15 * 60 * 1000; // 15 minutes minimum
 
 export default function PersonalLandScreen() {
+  const styles = useThemedStyles(createStyles);
   const params = useLocalSearchParams<{ landId?: string }>();
   const targetLandId = params.landId || 'land_me';
 
@@ -647,7 +650,7 @@ export default function PersonalLandScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   root: { flex: 1, backgroundColor: '#0A1914', position: 'relative' },
   loadingWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   topOverlay: {
@@ -675,13 +678,13 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: 'rgba(15, 23, 42, 0.86)',
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     borderRadius: 12,
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
-  eyebrow: { color: '#10B981', fontSize: 9, fontWeight: '900', letterSpacing: 1 },
-  title: { color: '#F8FAFC', fontSize: 13, fontWeight: '800' },
+  eyebrow: { color: theme.primary, fontSize: 9, fontWeight: '900', letterSpacing: 1 },
+  title: { color: theme.textPrimary, fontSize: 13, fontWeight: '800' },
   resCluster: { flexDirection: 'row', gap: 5 },
   resPill: {
     flexDirection: 'row',
@@ -695,12 +698,12 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   resIcon: { width: 14, height: 14 },
-  resText: { color: '#F8FAFC', fontSize: 11, fontWeight: '800' },
+  resText: { color: theme.textPrimary, fontSize: 11, fontWeight: '800' },
   statusBanner: {
     alignSelf: 'center',
     backgroundColor: 'rgba(15, 23, 42, 0.92)',
     borderWidth: 1,
-    borderColor: '#38BDF8',
+    borderColor: theme.info,
     borderRadius: 999,
     paddingHorizontal: 14,
     paddingVertical: 5,
@@ -725,25 +728,25 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   dockHeader: {},
-  dockTitle: { color: '#F8FAFC', fontSize: 13, fontWeight: '800' },
-  dockSub: { color: '#94A3B8', fontSize: 11, marginTop: 1 },
+  dockTitle: { color: theme.textPrimary, fontSize: 13, fontWeight: '800' },
+  dockSub: { color: theme.textSecondary, fontSize: 11, marginTop: 1 },
   dockButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   dockBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 8,
   },
-  dockBtnActive: { borderWidth: 1, borderColor: '#38BDF8' },
-  dockBtnText: { color: '#F8FAFC', fontSize: 12, fontWeight: '700' },
+  dockBtnActive: { borderWidth: 1, borderColor: theme.info },
+  dockBtnText: { color: theme.textPrimary, fontSize: 12, fontWeight: '700' },
   upgradeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 8,
@@ -752,7 +755,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#F59E0B',
+    backgroundColor: theme.warning,
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 8,
@@ -783,7 +786,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     borderRadius: 14,
     paddingVertical: 13,
   },

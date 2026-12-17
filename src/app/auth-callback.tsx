@@ -7,6 +7,8 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { authService } from '../services/auth/auth-service';
 import { syncEngine } from '../services/sync/sync-engine';
 import { useNinjaAlert } from '../context/ninja-alert-context';
+import type { NinjaThemeTokens } from '../constants/theme';
+import { useThemedStyles } from '../context/theme-context';
 
 function parseUserParam(rawUser: string): any | null {
   if (!rawUser) return null;
@@ -22,6 +24,7 @@ function parseUserParam(rawUser: string): any | null {
 }
 
 export default function AuthCallbackScreen() {
+  const styles = useThemedStyles(createStyles);
   const params = useLocalSearchParams<{ token?: string | string[]; user?: string | string[] }>();
   const router = useRouter();
   const { showToast } = useNinjaAlert();
@@ -126,28 +129,28 @@ export default function AuthCallbackScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 28,
     gap: 14,
   },
   text: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 16,
     fontWeight: '700',
   },
   errorTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 18,
     fontWeight: '800',
     textAlign: 'center',
   },
   errorText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 13,
     textAlign: 'center',
     lineHeight: 20,
@@ -158,18 +161,18 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   primaryBtn: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingHorizontal: 18,
     paddingVertical: 12,
     borderRadius: 12,
   },
   primaryBtnText: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: '800',
     fontSize: 13,
   },
   secondaryBtn: {
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.cardBorder,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.14)',
     paddingHorizontal: 18,

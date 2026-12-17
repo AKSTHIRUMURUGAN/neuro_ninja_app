@@ -17,6 +17,8 @@ import {
 } from '../../services/audio/audio-vault-engine';
 import { walletService } from '../../services/wallet/wallet-service';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface Props {
   visible: boolean;
@@ -31,6 +33,7 @@ export function AudioVaultModal({
   onDismiss,
   onSelectTrack,
 }: Props) {
+  const styles = useThemedStyles(createStyles);
   const { showAlert, showToast } = useNinjaAlert();
   const [tracks, setTracks] = useState<AudioVaultTrack[]>([]);
   const [coins, setCoins] = useState<number>(0);
@@ -338,18 +341,18 @@ export function AudioVaultModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.8)',
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     maxHeight: '90%',
     paddingBottom: 24,
   },
@@ -361,18 +364,18 @@ const styles = StyleSheet.create({
     paddingTop: 20,
     paddingBottom: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
+    borderBottomColor: theme.cardBorder,
   },
   preTitle: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 1.5,
   },
   title: {
     fontSize: 20,
     fontWeight: '900',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 2,
   },
   headerRight: {
@@ -383,7 +386,7 @@ const styles = StyleSheet.create({
   coinBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 14,
@@ -394,12 +397,12 @@ const styles = StyleSheet.create({
   coinBadgeText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#F59E0B',
+    color: theme.warning,
   },
   closeBtn: {
     padding: 6,
     borderRadius: 12,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
   },
   tabScroll: {
     flexDirection: 'row',
@@ -412,25 +415,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 14,
     marginRight: 8,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   tabChipActive: {
-    backgroundColor: '#1E293B',
-    borderColor: '#00E699',
+    backgroundColor: theme.cardBorder,
+    borderColor: theme.primary,
   },
   tabChipText: {
     fontSize: 12,
-    color: '#64748B',
+    color: theme.textMuted,
     fontWeight: '700',
   },
   tabChipTextActive: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   trackList: {
     padding: 20,
@@ -439,15 +442,15 @@ const styles = StyleSheet.create({
   trackCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 18,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     gap: 12,
   },
   trackCardActive: {
-    borderColor: '#00E699',
+    borderColor: theme.primary,
     backgroundColor: '#00E69908',
   },
   trackCardLocked: {
@@ -473,7 +476,7 @@ const styles = StyleSheet.create({
   trackTitle: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     flex: 1,
   },
   freqBadge: {
@@ -488,7 +491,7 @@ const styles = StyleSheet.create({
   },
   trackDesc: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     lineHeight: 15,
   },
   trackActions: {
@@ -496,7 +499,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   selectBtn: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 12,
@@ -504,16 +507,16 @@ const styles = StyleSheet.create({
     borderColor: '#334155',
   },
   selectBtnActive: {
-    backgroundColor: '#00E699',
-    borderColor: '#00E699',
+    backgroundColor: theme.primary,
+    borderColor: theme.primary,
   },
   selectBtnText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   selectBtnTextActive: {
-    color: '#070A11',
+    color: theme.bg,
   },
   lockedContainer: {
     flexDirection: 'row',
@@ -521,7 +524,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   unlockBtn: {
-    backgroundColor: '#F59E0B',
+    backgroundColor: theme.warning,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
@@ -532,13 +535,13 @@ const styles = StyleSheet.create({
   unlockBtnText: {
     fontSize: 11,
     fontWeight: '900',
-    color: '#070A11',
+    color: theme.bg,
   },
   milestoneBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingHorizontal: 8,
     paddingVertical: 6,
     borderRadius: 10,
@@ -547,12 +550,12 @@ const styles = StyleSheet.create({
   milestoneText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   previewBtn: {
     padding: 6,
     borderRadius: 10,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
   },
   previewBtnActive: {
     backgroundColor: '#00E69922',

@@ -23,6 +23,8 @@ import { gameAudio } from '../../services/audio/game-audio-engine';
 import type { PlayerChest } from '../../services/gamification/gamification-types';
 import { SpriteSheetAnimator } from './SpriteSheetAnimator';
 import { NINJA_ANIMATIONS, UI_GAME_ICONS } from '../../assets/game-asset-registry';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface LevelUpCelebrationModalProps {
   visible: boolean;
@@ -42,6 +44,7 @@ export function LevelUpCelebrationModal({
   chestAwarded,
   onClose,
 }: LevelUpCelebrationModalProps) {
+  const styles = useThemedStyles(createStyles);
   const rayRotate = useSharedValue(0);
   const badgeScale = useSharedValue(0.5);
 
@@ -143,7 +146,7 @@ export function LevelUpCelebrationModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(7, 10, 17, 0.95)',
@@ -156,7 +159,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#0F172A',
     borderRadius: 24,
     borderWidth: 2,
-    borderColor: '#F59E0B',
+    borderColor: theme.warning,
     padding: 24,
     alignItems: 'center',
     overflow: 'hidden',
@@ -175,11 +178,11 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 280,
     height: 10,
-    backgroundColor: '#F59E0B',
+    backgroundColor: theme.warning,
     borderRadius: 5,
   },
   kicker: {
-    color: '#F59E0B',
+    color: theme.warning,
     fontSize: 11,
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
     fontWeight: '800',
@@ -187,7 +190,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   headline: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 32,
     fontWeight: '900',
     letterSpacing: 1,
@@ -198,8 +201,8 @@ const styles = StyleSheet.create({
     height: 120,
     borderRadius: 60,
     borderWidth: 3,
-    borderColor: '#00E699',
-    backgroundColor: '#070A11',
+    borderColor: theme.primary,
+    backgroundColor: theme.bg,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
@@ -212,7 +215,7 @@ const styles = StyleSheet.create({
   levelBadge: {
     position: 'absolute',
     bottom: -10,
-    backgroundColor: '#F59E0B',
+    backgroundColor: theme.warning,
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 12,
@@ -220,7 +223,7 @@ const styles = StyleSheet.create({
     borderColor: '#0F172A',
   },
   levelNum: {
-    color: '#070A11',
+    color: theme.bg,
     fontSize: 13,
     fontWeight: '900',
   },
@@ -238,13 +241,13 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   beltText: {
-    color: '#F59E0B',
+    color: theme.warning,
     fontSize: 12,
     fontWeight: '800',
     letterSpacing: 1,
   },
   subText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 13,
     textAlign: 'center',
     lineHeight: 19,
@@ -253,33 +256,33 @@ const styles = StyleSheet.create({
   chestRewardCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 230, 153, 0.12)',
+    backgroundColor: theme.primarySoft,
     borderWidth: 1,
-    borderColor: 'rgba(0, 230, 153, 0.35)',
+    borderColor: theme.primaryGlow,
     borderRadius: 14,
     padding: 12,
     width: '100%',
     marginBottom: 18,
   },
   chestTitle: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 12,
     fontWeight: '800',
   },
   chestSub: {
-    color: '#CBD5E1',
+    color: theme.textSecondary,
     fontSize: 11,
     marginTop: 2,
   },
   continueBtn: {
     width: '100%',
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingVertical: 14,
     borderRadius: 14,
     alignItems: 'center',
   },
   continueBtnText: {
-    color: '#070A11',
+    color: theme.bg,
     fontSize: 13,
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
     fontWeight: '800',

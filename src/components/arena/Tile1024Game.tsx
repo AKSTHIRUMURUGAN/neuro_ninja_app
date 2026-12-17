@@ -8,6 +8,8 @@ import { PauseOverlay } from './PauseOverlay';
 import { useGameTimer } from '../../hooks/use-game-timer';
 import { arenaEngine } from '../../services/games/arena-engine';
 import { mulberry32 } from '../../services/games/seeded-rng';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface Tile1024GameProps {
   onBack: () => void;
@@ -112,6 +114,7 @@ export function Tile1024Game({
   playerLabel,
   onMatchFinish,
 }: Tile1024GameProps) {
+  const styles = useThemedStyles(createStyles);
   const [grid, setGrid] = useState<number[][]>(() => buildInitialGrid(seed));
   const [moveStep, setMoveStep] = useState(1);
   const [prevState, setPrevState] = useState<{ grid: number[][]; score: number } | null>(null);
@@ -309,14 +312,14 @@ export function Tile1024Game({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { flex: 1, paddingHorizontal: 16, alignItems: 'center' },
   board: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     padding: 8,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.cardBorder,
     marginVertical: 14,
     gap: 8,
   },
@@ -336,7 +339,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     paddingVertical: 10,
     borderRadius: 10,
   },
@@ -346,7 +349,7 @@ const styles = StyleSheet.create({
     width: 54,
     height: 44,
     borderRadius: 12,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },

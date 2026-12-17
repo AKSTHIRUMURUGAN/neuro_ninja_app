@@ -24,6 +24,8 @@ import { WellbeingDonutChart } from '../../components/analytics/WellbeingDonutCh
 import { FocusProgressPanel } from '../../components/focus/FocusProgressPanel';
 import { upsertWellbeingDays } from '../../services/database/wellbeing-store';
 import { syncEngine } from '../../services/sync/sync-engine';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 function getNinjaRank(intercepts: number): { title: string; color: string; desc: string; tier: number } {
   if (intercepts >= 300) {
@@ -56,6 +58,7 @@ interface CognitivePillar {
 }
 
 export default function StatsScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { theme } = useNinjaTheme();
   const { settings, isArmed, syncIntercepts, updateQuotaPolicy } = useNinja();
@@ -835,10 +838,10 @@ export default function StatsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   scroll: {
     padding: 20,
@@ -853,7 +856,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   badge: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 1.5,
@@ -861,7 +864,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: '900',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 2,
   },
   syncIconButton: {
@@ -870,7 +873,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: '#0D111D',
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -878,7 +881,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#0D111D',
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     padding: 22,
     marginBottom: 20,
     overflow: 'hidden',
@@ -891,7 +894,7 @@ const styles = StyleSheet.create({
     width: 140,
     height: 140,
     borderRadius: 70,
-    backgroundColor: 'rgba(0, 230, 153, 0.08)',
+    backgroundColor: theme.primarySoft,
   },
   heroTopRow: {
     flexDirection: 'row',
@@ -905,7 +908,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   heroBadgeText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 1,
@@ -914,7 +917,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(0, 230, 153, 0.12)',
+    backgroundColor: theme.primarySoft,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
@@ -922,7 +925,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(0, 230, 153, 0.3)',
   },
   percentileText: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 11,
     fontWeight: '800',
   },
@@ -935,21 +938,21 @@ const styles = StyleSheet.create({
     width: 84,
     height: 84,
     borderRadius: 42,
-    backgroundColor: 'rgba(0, 230, 153, 0.08)',
+    backgroundColor: theme.primarySoft,
     borderWidth: 3,
-    borderColor: '#00E699',
+    borderColor: theme.primary,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 18,
   },
   scoreNumber: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 32,
     fontWeight: '900',
     lineHeight: 34,
   },
   scoreMax: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 11,
     fontWeight: '700',
   },
@@ -962,14 +965,14 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   starRatingLabel: {
-    color: '#F59E0B',
+    color: theme.warning,
     fontSize: 11,
     fontWeight: '900',
     marginLeft: 4,
     letterSpacing: 0.5,
   },
   heroInsightQuote: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     lineHeight: 17,
   },
@@ -978,7 +981,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingTop: 16,
     borderTopWidth: 1,
-    borderTopColor: '#1E293B',
+    borderTopColor: theme.cardBorder,
   },
   miniPillarCol: {
     alignItems: 'center',
@@ -988,7 +991,7 @@ const styles = StyleSheet.create({
     width: 10,
     height: 48,
     borderRadius: 5,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     justifyContent: 'flex-end',
     overflow: 'hidden',
     marginBottom: 6,
@@ -998,7 +1001,7 @@ const styles = StyleSheet.create({
     borderRadius: 5,
   },
   miniPillarLabel: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 9,
     fontWeight: '700',
   },
@@ -1008,7 +1011,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 4,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     marginBottom: 20,
     gap: 4,
   },
@@ -1022,22 +1025,22 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   filterTabActive: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
   },
   filterTabText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     fontWeight: '700',
   },
   filterTabTextActive: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: '800',
   },
   pillarsContainer: {
     marginBottom: 20,
   },
   sectionHeaderTitle: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 1.2,
@@ -1047,7 +1050,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#0D111D',
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     padding: 16,
     marginBottom: 12,
   },
@@ -1071,7 +1074,7 @@ const styles = StyleSheet.create({
     marginBottom: 3,
   },
   pillarName: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 15,
     fontWeight: '800',
   },
@@ -1080,14 +1083,14 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   pillarDescription: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     lineHeight: 16,
   },
   pillarProgressBarTrack: {
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     overflow: 'hidden',
     marginBottom: 10,
   },
@@ -1101,7 +1104,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   pillarMetricLabel: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 11,
     fontWeight: '600',
   },
@@ -1113,7 +1116,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#0D111D',
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     padding: 20,
     marginBottom: 20,
   },
@@ -1124,12 +1127,12 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   chartTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 16,
     fontWeight: '800',
   },
   chartSub: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 11,
     marginTop: 2,
   },
@@ -1148,7 +1151,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   legendLabel: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 11,
     fontWeight: '600',
   },
@@ -1177,7 +1180,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   barDayLabel: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 11,
     fontWeight: '700',
   },
@@ -1193,15 +1196,15 @@ const styles = StyleSheet.create({
   },
   chartInsightText: {
     flex: 1,
-    color: '#CBD5E1',
+    color: theme.textSecondary,
     fontSize: 12,
     lineHeight: 17,
   },
   benchmarkCard: {
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.07)',
+    borderColor: theme.cardBorder,
     padding: 18,
     marginBottom: 18,
   },
@@ -1211,12 +1214,12 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   benchmarkTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 16,
     fontWeight: '800',
   },
   benchmarkSub: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 11,
     marginTop: 2,
   },
@@ -1227,21 +1230,21 @@ const styles = StyleSheet.create({
   },
   benchmarkMetricBox: {
     flex: 1,
-    backgroundColor: '#162033',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.07)',
+    borderColor: theme.cardBorder,
     padding: 14,
   },
   benchmarkBigVal: {
-    color: '#10B981',
+    color: theme.primary,
     fontSize: 22,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
     marginBottom: 4,
   },
   benchmarkLabel: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 11,
     lineHeight: 15,
   },
@@ -1250,10 +1253,10 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   percentileCardTitle: {
-    color: '#CBD5E1',
+    color: theme.textSecondary,
     fontSize: 12,
     fontWeight: '700',
     marginBottom: 10,
@@ -1269,14 +1272,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   cohortMarkerSub: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 10,
   },
   rankCard: {
     backgroundColor: '#0D111D',
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     padding: 20,
     alignItems: 'center',
     marginBottom: 20,
@@ -1298,7 +1301,7 @@ const styles = StyleSheet.create({
   },
   rankDesc: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     textAlign: 'center',
     lineHeight: 16,
     marginBottom: 16,
@@ -1308,7 +1311,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     overflow: 'hidden',
     marginBottom: 8,
   },
@@ -1318,6 +1321,6 @@ const styles = StyleSheet.create({
   },
   rankProgressLabel: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
   },
 });

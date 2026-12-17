@@ -3,6 +3,8 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { NinjaPalette } from '../constants/theme';
+import type { NinjaThemeTokens } from '../constants/theme';
+import { useThemedStyles } from '../context/theme-context';
 
 interface CompanionProps {
   interceptsCount: number;
@@ -29,6 +31,7 @@ export function NinjaCompanion({
   stamina,
   maxStamina,
 }: CompanionProps) {
+  const styles = useThemedStyles(createStyles);
   const [quoteIndex, setQuoteIndex] = useState(0);
 
   const getCompanionRank = (lv?: number, belt?: string, count: number = 0) => {
@@ -109,12 +112,12 @@ export function NinjaCompanion({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   card: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     padding: 16,
     marginBottom: 20,
   },
@@ -142,7 +145,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   levelText: {
-    color: '#070A11',
+    color: theme.bg,
     fontSize: 9,
     fontWeight: '900',
   },
@@ -159,14 +162,14 @@ const styles = StyleSheet.create({
   name: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
     flexShrink: 1,
   },
   rankBadge: {
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: theme.surfaceElevated,
     borderWidth: 1,
   },
   rankTag: {
@@ -180,11 +183,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
+    borderColor: theme.surfaceElevated,
   },
   speechText: {
     fontSize: 11,
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     fontStyle: 'italic',
     lineHeight: 15,
   },
@@ -208,11 +211,11 @@ const styles = StyleSheet.create({
   statPillText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   tapPrompt: {
     fontSize: 9,
-    color: '#64748B',
+    color: theme.textMuted,
   },
 });
 

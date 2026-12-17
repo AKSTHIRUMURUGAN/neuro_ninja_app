@@ -23,6 +23,8 @@ import {
   recordDojoResult,
   DojoStats,
 } from '../../services/dojo/dojo-stats';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 type GameId =
   | 'matiks_sprint'
@@ -128,6 +130,7 @@ const ARCADE_GAMES: GameMetadata[] = [
 ];
 
 export default function DojoGamesScreen() {
+  const styles = useThemedStyles(createStyles);
   const [activeGame, setActiveGame] = useState<GameId | null>(null);
   const [gameRunKey, setGameRunKey] = useState(0);
   const [filter, setFilter] = useState<CategoryFilter>('all');
@@ -434,10 +437,10 @@ export default function DojoGamesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   header: {
     flexDirection: 'row',
@@ -446,7 +449,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
+    borderBottomColor: theme.cardBorder,
   },
   backBtn: {
     padding: 6,
@@ -454,13 +457,13 @@ const styles = StyleSheet.create({
   badge: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 1.5,
   },
   title: {
     fontSize: 18,
     fontWeight: '900',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   scroll: {
     padding: 20,
@@ -477,7 +480,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#0B132B',
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     paddingVertical: 16,
     paddingHorizontal: 12,
     alignItems: 'center',
@@ -494,20 +497,20 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   heroStatLabel: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 9,
     fontWeight: '800',
     letterSpacing: 0.5,
   },
   heroStatVal: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 18,
     fontWeight: '900',
   },
   heroStatDivider: {
     width: 1,
     height: 32,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
   },
   filterRow: {
     flexDirection: 'row',
@@ -518,16 +521,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 10,
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.07)',
+    borderColor: theme.cardBorder,
   },
   filterPillActive: {
-    backgroundColor: '#10B981',
-    borderColor: '#10B981',
+    backgroundColor: theme.primary,
+    borderColor: theme.primary,
   },
   filterPillText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -539,7 +542,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   gameCard: {
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderRadius: 16,
     borderWidth: 1,
     padding: 16,
@@ -557,7 +560,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   cardTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 16,
     fontWeight: '800',
   },
@@ -572,7 +575,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   cardTagline: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     lineHeight: 16,
     marginTop: 2,
@@ -583,7 +586,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.06)',
+    borderTopColor: theme.cardBorder,
   },
   scoreRow: {
     flexDirection: 'row',
@@ -591,12 +594,12 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   scoreLabel: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 11,
     fontWeight: '700',
   },
   scoreVal: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 13,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],

@@ -8,6 +8,8 @@ import {
 } from 'react-native';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface Props {
   visible: boolean;
@@ -28,6 +30,7 @@ export function SessionDebriefModal({
   onDismiss,
   onComplete,
 }: Props) {
+  const styles = useThemedStyles(createStyles);
   const [focusDepth, setFocusDepth] = useState(4); // default 4 stars
   const [intentCompleted, setIntentCompleted] = useState(true);
 
@@ -177,14 +180,14 @@ export function SessionDebriefModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.8)',
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     borderWidth: 1,
@@ -204,17 +207,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#00E699',
+    borderColor: theme.primary,
   },
   title: {
     fontSize: 20,
     fontWeight: '900',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     letterSpacing: 1,
   },
   intentSubtitle: {
     fontSize: 13,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontWeight: '600',
     textAlign: 'center',
   },
@@ -224,7 +227,7 @@ const styles = StyleSheet.create({
   sectionLabel: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#64748B',
+    color: theme.textMuted,
     letterSpacing: 1.2,
   },
   starLabelRow: {
@@ -235,7 +238,7 @@ const styles = StyleSheet.create({
   depthLabelText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#00E699',
+    color: theme.primary,
   },
   binaryRow: {
     flexDirection: 'row',
@@ -247,51 +250,51 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     paddingVertical: 14,
     paddingHorizontal: 8,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   binaryBtnActive: {
     backgroundColor: '#00E69915',
-    borderColor: '#00E699',
+    borderColor: theme.primary,
   },
   binaryBtnPartial: {
     backgroundColor: '#F59E0B15',
-    borderColor: '#F59E0B',
+    borderColor: theme.warning,
   },
   binaryText: {
     fontSize: 12,
-    color: '#64748B',
+    color: theme.textMuted,
     fontWeight: '700',
   },
   binaryTextActive: {
-    color: '#00E699',
+    color: theme.primary,
   },
   binaryTextPartial: {
-    color: '#F59E0B',
+    color: theme.warning,
   },
   starsRow: {
     flexDirection: 'row',
     justifyContent: 'center',
     gap: 14,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     paddingVertical: 12,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   starBtn: {
     padding: 4,
   },
   rewardsBox: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 10,
@@ -309,12 +312,12 @@ const styles = StyleSheet.create({
   },
   distractionsNote: {
     fontSize: 12,
-    color: '#F59E0B',
+    color: theme.warning,
     fontWeight: '600',
     textAlign: 'center',
   },
   claimBtn: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingVertical: 16,
     borderRadius: 18,
     alignItems: 'center',
@@ -323,6 +326,6 @@ const styles = StyleSheet.create({
   claimBtnText: {
     fontSize: 16,
     fontWeight: '900',
-    color: '#070A11',
+    color: theme.bg,
   },
 });

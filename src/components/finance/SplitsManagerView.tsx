@@ -34,6 +34,8 @@ import type {
   P2PLoanRecord,
   StudentAllowance,
 } from '../../services/finance/finance-types';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export interface SplitsManagerViewProps {
   transactions: FinanceTransaction[];
@@ -46,6 +48,7 @@ export function SplitsManagerView({
   members,
   currencySymbol,
 }: SplitsManagerViewProps) {
+  const styles = useThemedStyles(createStyles);
   const [splits, setSplits] = useState<FinanceSplit[]>([]);
   const [p2pLoans, setP2pLoans] = useState<P2PLoanRecord[]>([]);
   const [settlements, setSettlements] = useState<{ from: string; to: string; amount: number }[]>([]);
@@ -492,30 +495,30 @@ export function SplitsManagerView({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { padding: 16, paddingBottom: 40 },
   hero: {
     backgroundColor: '#0F172A',
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     marginBottom: 14,
   },
-  heroLabel: { fontSize: 10, fontWeight: '800', color: '#64748B', letterSpacing: 0.6 },
-  heroValue: { fontSize: 24, fontWeight: '900', color: '#10B981', marginTop: 4 },
-  heroSub: { fontSize: 11, color: '#94A3B8', marginTop: 4 },
-  sectionTitle: { fontSize: 11, fontWeight: '800', color: '#64748B', marginBottom: 8, letterSpacing: 0.6 },
+  heroLabel: { fontSize: 10, fontWeight: '800', color: theme.textMuted, letterSpacing: 0.6 },
+  heroValue: { fontSize: 24, fontWeight: '900', color: theme.primary, marginTop: 4 },
+  heroSub: { fontSize: 11, color: theme.textSecondary, marginTop: 4 },
+  sectionTitle: { fontSize: 11, fontWeight: '800', color: theme.textMuted, marginBottom: 8, letterSpacing: 0.6 },
   emptyCard: {
     backgroundColor: '#0F172A',
     borderRadius: 16,
     padding: 20,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  emptyTitle: { color: '#F8FAFC', fontWeight: '800', fontSize: 14, marginTop: 8 },
-  emptySub: { color: '#64748B', fontSize: 12, textAlign: 'center', marginTop: 4 },
+  emptyTitle: { color: theme.textPrimary, fontWeight: '800', fontSize: 14, marginTop: 8 },
+  emptySub: { color: theme.textMuted, fontSize: 12, textAlign: 'center', marginTop: 4 },
   splitRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -523,21 +526,21 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     marginBottom: 8,
   },
-  splitName: { color: '#F8FAFC', fontWeight: '800', fontSize: 13 },
-  splitMeta: { color: '#64748B', fontSize: 11 },
-  splitAmt: { color: '#10B981', fontWeight: '900', fontSize: 14, marginRight: 10 },
+  splitName: { color: theme.textPrimary, fontWeight: '800', fontSize: 13 },
+  splitMeta: { color: theme.textMuted, fontSize: 11 },
+  splitAmt: { color: theme.primary, fontWeight: '900', fontSize: 14, marginRight: 10 },
   settleBtn: {
     backgroundColor: 'rgba(16,185,129,0.16)',
     borderWidth: 1,
-    borderColor: '#10B981',
+    borderColor: theme.primary,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
-  settleBtnText: { color: '#10B981', fontWeight: '800', fontSize: 11 },
+  settleBtnText: { color: theme.primary, fontWeight: '800', fontSize: 11 },
   txRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -545,12 +548,12 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     marginBottom: 8,
   },
-  txTitle: { color: '#F8FAFC', fontWeight: '700', fontSize: 13 },
-  txMeta: { color: '#64748B', fontSize: 11, marginTop: 2 },
-  txAmt: { color: '#F8FAFC', fontWeight: '800', fontSize: 13 },
+  txTitle: { color: theme.textPrimary, fontWeight: '700', fontSize: 13 },
+  txMeta: { color: theme.textMuted, fontSize: 11, marginTop: 2 },
+  txAmt: { color: theme.textPrimary, fontWeight: '800', fontSize: 13 },
   backdrop: { flex: 1, backgroundColor: 'rgba(2,6,23,0.8)', justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: '#0F172A',
@@ -558,38 +561,38 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 22,
     padding: 20,
     borderTopWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  modalTitle: { color: '#F8FAFC', fontSize: 16, fontWeight: '800', marginBottom: 6 },
-  sub: { color: '#94A3B8', fontSize: 12, marginBottom: 12 },
+  modalTitle: { color: theme.textPrimary, fontSize: 16, fontWeight: '800', marginBottom: 6 },
+  sub: { color: theme.textSecondary, fontSize: 12, marginBottom: 12 },
   memberWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   memberChip: {
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 10,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  memberChipActive: { borderColor: '#38BDF8', backgroundColor: 'rgba(56,189,248,0.15)' },
+  memberChipActive: { borderColor: theme.info, backgroundColor: 'rgba(56,189,248,0.15)' },
   memberChipText: { color: '#E2E8F0', fontSize: 12, fontWeight: '700' },
-  previewText: { color: '#10B981', fontSize: 13, fontWeight: '800', marginTop: 12 },
+  previewText: { color: theme.primary, fontSize: 13, fontWeight: '800', marginTop: 12 },
   cancelBtn: {
     flex: 1,
     borderRadius: 12,
     paddingVertical: 12,
     alignItems: 'center',
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
   },
-  cancelBtnText: { color: '#CBD5E1', fontWeight: '700' },
+  cancelBtnText: { color: theme.textSecondary, fontWeight: '700' },
   saveBtn: {
     flex: 1,
     borderRadius: 12,
     paddingVertical: 12,
     alignItems: 'center',
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
   },
-  saveBtnText: { color: '#070A11', fontWeight: '800' },
+  saveBtnText: { color: theme.bg, fontWeight: '800' },
   familyCard: {
     backgroundColor: '#0F172A',
     borderRadius: 16,
@@ -599,17 +602,17 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(56, 189, 248, 0.25)',
   },
   familyHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },
-  familyTitle: { color: '#38BDF8', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.7 },
+  familyTitle: { color: theme.info, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.7 },
   familyGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   familyChip: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 8,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     minWidth: '30%',
   },
-  familyMember: { color: '#94A3B8', fontSize: 11, fontWeight: '700' },
-  familySpent: { color: '#F8FAFC', fontSize: 13, fontWeight: '800', marginTop: 2 },
+  familyMember: { color: theme.textSecondary, fontSize: 11, fontWeight: '700' },
+  familySpent: { color: theme.textPrimary, fontSize: 13, fontWeight: '800', marginTop: 2 },
 });

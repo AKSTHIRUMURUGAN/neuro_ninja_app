@@ -17,10 +17,13 @@ import type { ChallengeType } from '../../services/storage';
 
 import RealMoneyDareSection from '../../components/RealMoneyDareSection';
 import BattleArenaSection from '../../components/challenges/BattleArenaSection';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 const PASS_OPTIONS = [5, 10, 15, 20];
 
 export default function ChallengesScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const params = useLocalSearchParams<{ tab?: string }>();
   const [userSelectedTab, setUserSelectedTab] = React.useState<'dare' | 'arenas' | 'gates' | null>(null);
@@ -499,10 +502,10 @@ export default function ChallengesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   scroll: {
     padding: 20,
@@ -513,12 +516,12 @@ const styles = StyleSheet.create({
   },
   tabBar: {
     flexDirection: 'row',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 14,
     padding: 4,
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   tabButton: {
     flex: 1,
@@ -530,19 +533,19 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   tabButtonActive: {
-    backgroundColor: NinjaPalette.emerald,
+    backgroundColor: theme.primary,
   },
   tabButtonText: {
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     fontSize: 13,
     fontWeight: '700',
   },
   tabButtonTextActive: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: '900',
   },
   badge: {
-    color: NinjaPalette.emerald,
+    color: theme.primary,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 1.5,
@@ -550,24 +553,24 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: '900',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
     marginBottom: 6,
   },
   subtitle: {
     fontSize: 13,
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     lineHeight: 18,
   },
   gateCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     padding: 18,
     marginBottom: 16,
   },
   gateCardSelected: {
-    borderColor: NinjaPalette.emerald,
+    borderColor: theme.primary,
     backgroundColor: '#0C1C2B',
   },
   cardTop: {
@@ -585,16 +588,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   iconBoxSelected: {
-    backgroundColor: 'rgba(16, 185, 129, 0.15)',
+    backgroundColor: theme.primarySoft,
   },
   gateTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
   },
   gateSub: {
     fontSize: 12,
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     marginTop: 2,
   },
   checkCircle: {
@@ -607,32 +610,32 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   checkCircleSelected: {
-    borderColor: NinjaPalette.emerald,
-    backgroundColor: NinjaPalette.emerald,
+    borderColor: theme.primary,
+    backgroundColor: theme.primary,
   },
   gateDesc: {
     fontSize: 12,
-    color: NinjaPalette.textMuted,
+    color: theme.textMuted,
     lineHeight: 17,
   },
   configSection: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     padding: 18,
     marginBottom: 16,
   },
   sectionHeading: {
     fontSize: 11,
     fontWeight: '800',
-    color: NinjaPalette.emerald,
+    color: theme.primary,
     letterSpacing: 1.5,
     marginBottom: 6,
   },
   sectionSub: {
     fontSize: 12,
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     lineHeight: 16,
     marginBottom: 16,
   },
@@ -646,39 +649,39 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: 'rgba(255, 255, 255, 0.04)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     alignItems: 'center',
   },
   passButtonSelected: {
-    borderColor: NinjaPalette.emerald,
-    backgroundColor: 'rgba(16, 185, 129, 0.15)',
+    borderColor: theme.primary,
+    backgroundColor: theme.primarySoft,
   },
   passText: {
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     fontSize: 14,
     fontWeight: 'bold',
   },
   passTextSelected: {
-    color: NinjaPalette.emerald,
+    color: theme.primary,
   },
   strictCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     padding: 18,
     marginBottom: 24,
   },
   strictTitle: {
     fontSize: 15,
     fontWeight: 'bold',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
   },
   strictSub: {
     fontSize: 12,
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     marginTop: 2,
   },
   previewButton: {
@@ -686,12 +689,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: NinjaPalette.emerald,
+    backgroundColor: theme.primary,
     paddingVertical: 16,
     borderRadius: 14,
   },
   previewButtonText: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: 'bold',
     fontSize: 15,
   },
@@ -701,7 +704,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     gap: 5,
     marginTop: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: theme.surfaceElevated,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.12)',
     paddingHorizontal: 10,
@@ -709,7 +712,7 @@ const styles = StyleSheet.create({
     borderRadius: 9,
   },
   previewGateBtnText: {
-    color: NinjaPalette.emerald,
+    color: theme.primary,
     fontSize: 11.5,
     fontWeight: '800',
   },

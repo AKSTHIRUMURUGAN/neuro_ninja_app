@@ -9,6 +9,7 @@ import {
   TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { CozyIcon } from '../../components/ui/CozyIcon';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -53,8 +54,11 @@ import {
   DAY_NAMES,
   FULL_DAY_NAMES,
 } from '../../services/habits/streak-calculator';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export default function HabitsScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { notifyLifeOSChanged } = useNinja();
   const { handleSmartBack } = useNinjaBack({
@@ -393,9 +397,12 @@ export default function HabitsScreen() {
           <Ionicons name="arrow-back" size={20} color="#F8FAFC" />
         </TouchableOpacity>
 
-        <View style={styles.headerTitleBox}>
-          <Text style={styles.badge}>ATOMIC & COMPETITOR PARITY</Text>
-          <Text style={styles.title} numberOfLines={1}>Habit Dojo</Text>
+        <View style={[styles.headerTitleBox, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
+          <CozyIcon name="habit" size={28} bare />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.badge}>STREAKS &amp; RECOVERY</Text>
+            <Text style={styles.title} numberOfLines={1}>Habit Dojo</Text>
+          </View>
         </View>
 
         <View style={styles.headerActions}>
@@ -1163,10 +1170,10 @@ export default function HabitsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   header: {
     flexDirection: 'row',
@@ -1174,13 +1181,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+    borderBottomColor: theme.cardBorder,
   },
   iconBtn: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: theme.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1196,17 +1203,17 @@ const styles = StyleSheet.create({
   badge: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 0.8,
   },
   title: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   viewModeSwitcher: {
     flexDirection: 'row',
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 8,
     padding: 2,
   },
@@ -1216,7 +1223,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   viewTabActive: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
   },
   inboxBtn: {
     width: 36,
@@ -1231,7 +1238,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 2,
     right: 2,
-    backgroundColor: '#EF4444',
+    backgroundColor: theme.danger,
     borderRadius: 8,
     minWidth: 15,
     height: 15,
@@ -1256,7 +1263,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1266,11 +1273,11 @@ const styles = StyleSheet.create({
   heroCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     marginBottom: 14,
     gap: 16,
   },
@@ -1280,19 +1287,19 @@ const styles = StyleSheet.create({
     borderRadius: 32,
     backgroundColor: 'rgba(0, 230, 153, 0.1)',
     borderWidth: 2,
-    borderColor: '#00E699',
+    borderColor: theme.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   scoreNumber: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
   },
   scoreLabel: {
     fontSize: 9,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   heroMeta: {
     flex: 1,
@@ -1300,11 +1307,11 @@ const styles = StyleSheet.create({
   heroTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   heroSub: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 2,
   },
   streakBadge: {
@@ -1316,7 +1323,7 @@ const styles = StyleSheet.create({
   streakText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#F59E0B',
+    color: theme.warning,
   },
   dateStripContainer: {
     marginBottom: 14,
@@ -1331,20 +1338,20 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     marginHorizontal: 2,
     borderRadius: 12,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
     position: 'relative',
   },
   datePillActive: {
-    backgroundColor: 'rgba(0, 230, 153, 0.12)',
-    borderColor: '#00E699',
+    backgroundColor: theme.primarySoft,
+    borderColor: theme.primary,
   },
   datePillToday: {
     borderColor: 'rgba(0, 230, 153, 0.6)',
-    backgroundColor: 'rgba(0, 230, 153, 0.08)',
+    backgroundColor: theme.primarySoft,
   },
   datePillFuture: {
     backgroundColor: 'rgba(15, 24, 41, 0.3)',
@@ -1354,32 +1361,32 @@ const styles = StyleSheet.create({
   datePillLabel: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#64748B',
+    color: theme.textMuted,
   },
   datePillLabelActive: {
-    color: '#00E699',
+    color: theme.primary,
   },
   datePillLabelToday: {
-    color: '#00E699',
+    color: theme.primary,
     fontWeight: '700',
   },
   datePillLabelFuture: {
-    color: '#475569',
+    color: theme.textMuted,
   },
   datePillNum: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 2,
   },
   datePillNumActive: {
-    color: '#00E699',
+    color: theme.primary,
   },
   datePillNumToday: {
-    color: '#00E699',
+    color: theme.primary,
   },
   datePillNumFuture: {
-    color: '#475569',
+    color: theme.textMuted,
   },
   todayIndicator: {
     position: 'absolute',
@@ -1387,7 +1394,7 @@ const styles = StyleSheet.create({
     width: 4,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
   },
   filterBarContainer: {
     marginBottom: 14,
@@ -1407,21 +1414,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 10,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   filterChipActive: {
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
-    borderColor: '#00E699',
+    backgroundColor: theme.primarySoft,
+    borderColor: theme.primary,
   },
   filterChipText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#64748B',
+    color: theme.textMuted,
   },
   filterChipTextActive: {
-    color: '#00E699',
+    color: theme.primary,
   },
   sectionHeaderRow: {
     flexDirection: 'row',
@@ -1432,23 +1439,23 @@ const styles = StyleSheet.create({
   sectionHeading: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#94A3B8',
+    color: theme.textSecondary,
     letterSpacing: 0.8,
   },
   sectionSub: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
   },
   habitCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     marginBottom: 10,
     padding: 14,
   },
   habitCardDone: {
-    borderColor: 'rgba(0, 230, 153, 0.4)',
+    borderColor: theme.primaryGlow,
     backgroundColor: 'rgba(0, 230, 153, 0.04)',
   },
   habitCardFailed: {
@@ -1472,21 +1479,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   countBadgeDone: {
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
+    backgroundColor: theme.primarySoft,
   },
   habitTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   habitTitleDone: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     textDecorationLine: 'line-through',
   },
   stackingCueText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#38BDF8',
+    color: theme.info,
     marginTop: 2,
   },
   habitMeta: {
@@ -1499,8 +1506,8 @@ const styles = StyleSheet.create({
   categoryBadge: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#64748B',
-    backgroundColor: '#1E293B',
+    color: theme.textMuted,
+    backgroundColor: theme.cardBorder,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
@@ -1517,7 +1524,7 @@ const styles = StyleSheet.create({
   recurrenceText: {
     fontSize: 10,
     fontWeight: '600',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   habitStreak: {
     flexDirection: 'row',
@@ -1527,7 +1534,7 @@ const styles = StyleSheet.create({
   streakNum: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#F59E0B',
+    color: theme.warning,
   },
   restDayBadge: {
     flexDirection: 'row',
@@ -1541,13 +1548,13 @@ const styles = StyleSheet.create({
   restDayText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#F59E0B',
+    color: theme.warning,
   },
   stepperContainer: {
     marginTop: 12,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.05)',
+    borderTopColor: theme.surfaceElevated,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -1558,22 +1565,22 @@ const styles = StyleSheet.create({
   },
   stepperProgressText: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginBottom: 4,
   },
   stepperBold: {
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
   },
   stepperProgressBar: {
     height: 6,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 3,
     overflow: 'hidden',
   },
   stepperProgressFill: {
     height: '100%',
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 3,
   },
   stepperControls: {
@@ -1585,12 +1592,12 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
   stepBtnAdd: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
   },
   habitFooterActions: {
     flexDirection: 'row',
@@ -1609,7 +1616,7 @@ const styles = StyleSheet.create({
   miniActionText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#64748B',
+    color: theme.textMuted,
   },
   modalBackdrop: {
     flex: 1,
@@ -1621,12 +1628,12 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalBox: {
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   modalHeader: {
     flexDirection: 'row',
@@ -1637,20 +1644,20 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   modalInput: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 12,
     padding: 12,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     marginBottom: 12,
   },
   fieldLabel: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#94A3B8',
+    color: theme.textSecondary,
     letterSpacing: 0.8,
     marginBottom: 8,
   },
@@ -1658,17 +1665,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 10,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderWidth: 1,
     borderColor: 'transparent',
   },
   chipActive: {
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
   },
   chipText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   weekdayPickerRow: {
     flexDirection: 'row',
@@ -1679,20 +1686,20 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#162033',
+    backgroundColor: theme.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   weekdayCircleActive: {
-    backgroundColor: '#10B981',
-    borderColor: '#10B981',
+    backgroundColor: theme.primary,
+    borderColor: theme.primary,
   },
   weekdayCircleText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   weekdayCircleTextActive: {
     color: '#06120E',
@@ -1705,16 +1712,16 @@ const styles = StyleSheet.create({
   },
   inlineConfigLabel: {
     fontSize: 13,
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   inlineInput: {
     width: 50,
-    backgroundColor: '#162033',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 8,
     paddingVertical: 6,
     paddingHorizontal: 8,
     textAlign: 'center',
-    color: '#10B981',
+    color: theme.primary,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
     fontSize: 14,
@@ -1722,7 +1729,7 @@ const styles = StyleSheet.create({
   verifierSelectBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#162033',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 12,
     padding: 12,
     marginBottom: 16,
@@ -1732,10 +1739,10 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 13,
     fontWeight: '600',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   submitBtn: {
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',

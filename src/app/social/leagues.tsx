@@ -11,8 +11,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { socialService, type SocialLeagueEntry } from '@/services/social/social-service';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export default function SocialLeaguesScreen() {
+  const styles = useThemedStyles(createStyles);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<'league' | 'habits' | 'focus' | 'tasks'>('league');
   const [seasonKey, setSeasonKey] = useState('');
@@ -115,21 +118,21 @@ export default function SocialLeaguesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#090D16' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: theme.bgAlt },
   container: { padding: 16, gap: 12 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   backBtn: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#131A2A', alignItems: 'center', justifyContent: 'center' },
-  eyebrow: { color: '#F59E0B', fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
-  title: { color: '#F8FAFC', fontSize: 20, fontWeight: '800' },
+  eyebrow: { color: theme.warning, fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
+  title: { color: theme.textPrimary, fontSize: 20, fontWeight: '800' },
   card: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#111827', padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#1F2937' },
-  selfCard: { borderColor: '#F59E0B' },
-  rank: { color: '#F59E0B', fontWeight: '900', fontSize: 16 },
-  name: { color: '#F8FAFC', fontSize: 15, fontWeight: '800' },
-  sub: { color: '#94A3B8', fontSize: 12, marginTop: 2 },
-  lp: { color: '#FBBF24', fontWeight: '800', fontSize: 15 },
+  selfCard: { borderColor: theme.warning },
+  rank: { color: theme.warning, fontWeight: '900', fontSize: 16 },
+  name: { color: theme.textPrimary, fontSize: 15, fontWeight: '800' },
+  sub: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
+  lp: { color: theme.warning, fontWeight: '800', fontSize: 15 },
   tabs: { flexDirection: 'row', gap: 6 },
   tabBtn: { flex: 1, paddingVertical: 8, borderRadius: 10, backgroundColor: '#111827', alignItems: 'center', borderWidth: 1, borderColor: '#1F2937' },
-  tabBtnActive: { borderColor: '#F59E0B', backgroundColor: '#451A03' },
-  tabText: { color: '#F8FAFC', fontSize: 12, fontWeight: '700' },
+  tabBtnActive: { borderColor: theme.warning, backgroundColor: '#451A03' },
+  tabText: { color: theme.textPrimary, fontSize: 12, fontWeight: '700' },
 });

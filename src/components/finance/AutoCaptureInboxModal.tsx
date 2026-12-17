@@ -14,6 +14,8 @@ import {
   financeIngestionEngine,
   IngestionQueueItem,
 } from '../../services/finance/finance-ingestion-engine';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export interface AutoCaptureInboxModalProps {
   visible: boolean;
@@ -30,6 +32,7 @@ export function AutoCaptureInboxModal({
   currencySymbol,
   onChanged,
 }: AutoCaptureInboxModalProps) {
+  const styles = useThemedStyles(createStyles);
   const [items, setItems] = useState<IngestionQueueItem[]>([]);
   const [selectedCategories, setSelectedCategories] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -202,14 +205,14 @@ export function AutoCaptureInboxModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(2, 6, 23, 0.8)',
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#0B1220',
+    backgroundColor: theme.tabBarBg,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 18,
@@ -232,7 +235,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   closeBtn: {
     width: 34,
@@ -243,7 +246,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   approveAllBtn: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 12,
     paddingVertical: 10,
     flexDirection: 'row',
@@ -253,7 +256,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   approveAllText: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: '800',
     fontSize: 13,
   },
@@ -266,13 +269,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
   },
   emptyTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 17,
     fontWeight: '800',
     marginTop: 10,
   },
   emptySub: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12.5,
     textAlign: 'center',
     marginTop: 6,
@@ -284,7 +287,7 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   cardTop: {
     flexDirection: 'row',
@@ -299,12 +302,12 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   sourceBadgeText: {
-    color: '#38BDF8',
+    color: theme.info,
     fontSize: 10,
     fontWeight: '800',
   },
   confidencePill: {
-    color: '#F59E0B',
+    color: theme.warning,
     fontSize: 10,
     fontWeight: '700',
   },
@@ -314,7 +317,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   merchantText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 15,
     fontWeight: '700',
     flex: 1,
@@ -325,15 +328,15 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   metaText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 11,
     marginTop: 3,
   },
   rawSnippet: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 11,
     marginTop: 6,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 8,
     padding: 8,
   },
@@ -341,25 +344,25 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   catChip: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 999,
     paddingHorizontal: 9,
     paddingVertical: 5,
     marginRight: 6,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   catChipActive: {
-    backgroundColor: '#38BDF8',
-    borderColor: '#38BDF8',
+    backgroundColor: theme.info,
+    borderColor: theme.info,
   },
   catChipText: {
-    color: '#CBD5E1',
+    color: theme.textSecondary,
     fontSize: 11,
     fontWeight: '600',
   },
   catChipTextActive: {
-    color: '#070A11',
+    color: theme.bg,
   },
   actionsRow: {
     flexDirection: 'row',
@@ -368,19 +371,19 @@ const styles = StyleSheet.create({
   },
   dismissBtn: {
     flex: 1,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 10,
     paddingVertical: 9,
     alignItems: 'center',
   },
   dismissText: {
-    color: '#CBD5E1',
+    color: theme.textSecondary,
     fontWeight: '700',
     fontSize: 13,
   },
   approveBtn: {
     flex: 2,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 10,
     paddingVertical: 9,
     flexDirection: 'row',
@@ -389,7 +392,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   approveText: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: '800',
     fontSize: 13,
   },

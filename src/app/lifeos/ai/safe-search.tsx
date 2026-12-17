@@ -22,8 +22,11 @@ import {
   type SafeSearchMode,
   type SafeSearchResponse,
 } from '../../../services/ai/safe-search-service';
+import type { NinjaThemeTokens } from '../../../constants/theme';
+import { useThemedStyles } from '../../../context/theme-context';
 
 export default function SafeSearchScreen() {
+  const styles = useThemedStyles(createStyles);
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/lifeos/ai' });
   const [mode, setMode] = useState<SafeSearchMode>('strict');
   const [query, setQuery] = useState('');
@@ -170,8 +173,8 @@ export default function SafeSearchScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#070A11' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: theme.bg },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -179,7 +182,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.06)',
+    borderBottomColor: theme.cardBorder,
   },
   iconBtn: {
     width: 38,
@@ -189,10 +192,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { color: '#F8FAFC', fontSize: 16, fontWeight: '800' },
-  sub: { color: '#94A3B8', fontSize: 11, marginTop: 2 },
+  title: { color: theme.textPrimary, fontSize: 16, fontWeight: '800' },
+  sub: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
   body: { padding: 16, gap: 12 },
-  label: { color: '#94A3B8', fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
+  label: { color: theme.textSecondary, fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
   modeRow: { flexDirection: 'row', gap: 8 },
   modeChip: {
     flex: 1,
@@ -203,8 +206,8 @@ const styles = StyleSheet.create({
     borderColor: '#1F2937',
     alignItems: 'center',
   },
-  modeChipActive: { borderColor: '#10B981', backgroundColor: '#064E3B' },
-  modeText: { color: '#CBD5E1', fontSize: 11, fontWeight: '800' },
+  modeChipActive: { borderColor: theme.primary, backgroundColor: '#064E3B' },
+  modeText: { color: theme.textSecondary, fontSize: 11, fontWeight: '800' },
   searchBar: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   searchInput: {
     flex: 1,
@@ -212,7 +215,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 11,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     borderWidth: 1,
     borderColor: '#1F2937',
   },
@@ -220,7 +223,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 12,
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -232,9 +235,9 @@ const styles = StyleSheet.create({
     borderColor: '#1F2937',
     gap: 8,
   },
-  blockedCard: { borderColor: '#EF4444', backgroundColor: '#2A0F14' },
+  blockedCard: { borderColor: theme.danger, backgroundColor: '#2A0F14' },
   resultHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  resultTitle: { color: '#F8FAFC', fontSize: 15, fontWeight: '800', flex: 1 },
+  resultTitle: { color: theme.textPrimary, fontSize: 15, fontWeight: '800', flex: 1 },
   saveBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -244,18 +247,18 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: '#064E3B',
   },
-  saveBtnText: { color: '#10B981', fontSize: 11, fontWeight: '700' },
+  saveBtnText: { color: theme.primary, fontSize: 11, fontWeight: '700' },
   summaryText: { color: '#E2E8F0', fontSize: 13, lineHeight: 20 },
   sourceCard: {
-    backgroundColor: '#0B1220',
+    backgroundColor: theme.tabBarBg,
     borderRadius: 10,
     padding: 10,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  sourceTitle: { color: '#F8FAFC', fontSize: 12, fontWeight: '700' },
-  sourceUrl: { color: '#38BDF8', fontSize: 11, marginTop: 2 },
-  riskText: { color: '#FBBF24', fontSize: 11, marginTop: 4 },
+  sourceTitle: { color: theme.textPrimary, fontSize: 12, fontWeight: '700' },
+  sourceUrl: { color: theme.info, fontSize: 11, marginTop: 2 },
+  riskText: { color: theme.warning, fontSize: 11, marginTop: 4 },
   historyRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -264,5 +267,5 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#111827',
   },
-  historyText: { color: '#CBD5E1', fontSize: 13, flex: 1 },
+  historyText: { color: theme.textSecondary, fontSize: 13, flex: 1 },
 });

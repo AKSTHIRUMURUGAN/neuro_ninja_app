@@ -9,6 +9,8 @@ import {
 import Svg, { Circle } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface DaySummaryItem {
   dateKey: string;
@@ -35,6 +37,7 @@ function fmtHoursMins(mins: number): string {
 }
 
 export function FocusProgressPanel({ todayFocusMins, weeklyData }: Props) {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const [tab, setTab] = useState<'day' | 'week' | 'month'>('day');
   const [dailyGoalHours, setDailyGoalHours] = useState(2);
@@ -289,22 +292,22 @@ export function FocusProgressPanel({ todayFocusMins, weeklyData }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   card: {
-    backgroundColor: '#0B1220',
+    backgroundColor: theme.tabBarBg,
     borderRadius: 22,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     gap: 10,
   },
   segmentWrap: {
     flexDirection: 'row',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 999,
     padding: 4,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   segmentBtn: {
     flex: 1,
@@ -312,23 +315,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: 999,
   },
-  segmentBtnActive: { backgroundColor: '#1E293B' },
-  segmentText: { color: '#64748B', fontSize: 13, fontWeight: '700' },
-  segmentTextActive: { color: '#F8FAFC', fontWeight: '900' },
+  segmentBtnActive: { backgroundColor: theme.cardBorder },
+  segmentText: { color: theme.textMuted, fontSize: 13, fontWeight: '700' },
+  segmentTextActive: { color: theme.textPrimary, fontWeight: '900' },
   tabBody: { alignItems: 'center', gap: 14 },
   weekRingStrip: { flexDirection: 'row', justifyContent: 'space-between', width: '100%' },
   dayCol: { alignItems: 'center', gap: 6, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 12 },
-  dayColActive: { backgroundColor: 'rgba(0, 230, 153, 0.14)' },
-  dayLbl: { color: '#64748B', fontSize: 11.5, fontWeight: '800' },
-  dayLblActive: { color: '#00E699' },
+  dayColActive: { backgroundColor: theme.primarySoft },
+  dayLbl: { color: theme.textMuted, fontSize: 11.5, fontWeight: '800' },
+  dayLblActive: { color: theme.primary },
   miniRing: {
     width: 24,
     height: 24,
     borderRadius: 12,
     borderWidth: 3,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  miniRingActive: { borderColor: '#00E699' },
+  miniRingActive: { borderColor: theme.primary },
   goalRingWrap: {
     width: GOAL_RING_SIZE,
     height: GOAL_RING_SIZE,
@@ -343,24 +346,24 @@ const styles = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: 13,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  goalBigVal: { color: '#F8FAFC', fontSize: 26, fontWeight: '900' },
+  goalBigVal: { color: theme.textPrimary, fontSize: 26, fontWeight: '900' },
   goalSubPill: {
-    backgroundColor: '#162238',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 4,
     marginTop: 4,
   },
-  goalSubText: { color: '#94A3B8', fontSize: 11, fontWeight: '700' },
+  goalSubText: { color: theme.textSecondary, fontSize: 11, fontWeight: '700' },
   editGoalBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#162238',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 999,
     paddingHorizontal: 14,
     paddingVertical: 7,
@@ -368,37 +371,37 @@ const styles = StyleSheet.create({
   editGoalText: { color: '#E2E8F0', fontSize: 12.5, fontWeight: '700' },
   subCard: {
     width: '100%',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     gap: 8,
   },
-  subCardTitle: { color: '#F8FAFC', fontSize: 13.5, fontWeight: '800' },
+  subCardTitle: { color: theme.textPrimary, fontSize: 13.5, fontWeight: '800' },
   timelineBar: {
     height: 10,
     borderRadius: 5,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     overflow: 'hidden',
   },
-  timelineFill: { height: '100%', backgroundColor: '#00E699', borderRadius: 5 },
+  timelineFill: { height: '100%', backgroundColor: theme.primary, borderRadius: 5 },
   timelineLabels: { flexDirection: 'row', justifyContent: 'space-between' },
-  timelineLabel: { color: '#64748B', fontSize: 10.5 },
-  rangeHeading: { color: '#F8FAFC', fontSize: 15, fontWeight: '800' },
-  dailyAvgVal: { color: '#F8FAFC', fontSize: 22, fontWeight: '900' },
-  dailyAvgSub: { color: '#64748B', fontSize: 12, marginTop: -10 },
+  timelineLabel: { color: theme.textMuted, fontSize: 10.5 },
+  rangeHeading: { color: theme.textPrimary, fontSize: 15, fontWeight: '800' },
+  dailyAvgVal: { color: theme.textPrimary, fontSize: 22, fontWeight: '900' },
+  dailyAvgSub: { color: theme.textMuted, fontSize: 12, marginTop: -10 },
   monthCard: {
     width: '100%',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     gap: 8,
   },
   monthWeekHeader: { flexDirection: 'row', justifyContent: 'space-around' },
-  monthWeekLbl: { color: '#64748B', fontSize: 11, fontWeight: '800', width: '14%', textAlign: 'center' },
+  monthWeekLbl: { color: theme.textMuted, fontSize: 11, fontWeight: '800', width: '14%', textAlign: 'center' },
   monthGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
   monthCell: { width: '14.28%', alignItems: 'center' },
   monthDayCircle: {
@@ -406,12 +409,12 @@ const styles = StyleSheet.create({
     height: 30,
     borderRadius: 15,
     borderWidth: 1.5,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  monthDayCircleToday: { backgroundColor: '#14532D', borderColor: '#00E699' },
-  monthDayText: { color: '#CBD5E1', fontSize: 11.5, fontWeight: '700' },
+  monthDayCircleToday: { backgroundColor: '#14532D', borderColor: theme.primary },
+  monthDayText: { color: theme.textSecondary, fontSize: 11.5, fontWeight: '700' },
   monthDayTextToday: { color: '#86EFAC', fontWeight: '900' },
   modalBackdrop: {
     flex: 1,
@@ -420,24 +423,24 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   goalModal: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 20,
     padding: 20,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     gap: 14,
   },
-  goalModalTitle: { color: '#F8FAFC', fontSize: 17, fontWeight: '900', textAlign: 'center' },
+  goalModalTitle: { color: theme.textPrimary, fontSize: 17, fontWeight: '900', textAlign: 'center' },
   goalOptionsRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   goalOptPill: {
     flex: 1,
     paddingVertical: 12,
     borderRadius: 12,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  goalOptPillActive: { backgroundColor: '#00E699', borderColor: '#00E699' },
-  goalOptText: { color: '#F8FAFC', fontSize: 14, fontWeight: '900' },
+  goalOptPillActive: { backgroundColor: theme.primary, borderColor: theme.primary },
+  goalOptText: { color: theme.textPrimary, fontSize: 14, fontWeight: '900' },
 });

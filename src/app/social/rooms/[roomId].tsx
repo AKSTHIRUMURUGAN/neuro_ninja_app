@@ -18,8 +18,11 @@ import {
   type SocialRoomParticipant,
 } from '@/services/social/social-service';
 import { useRoomEventsPolling } from '@/hooks/use-room-events';
+import type { NinjaThemeTokens } from '../../../constants/theme';
+import { useThemedStyles } from '../../../context/theme-context';
 
 export default function SocialRoomDetailScreen() {
+  const styles = useThemedStyles(createStyles);
   const { roomId } = useLocalSearchParams<{ roomId: string }>();
   const [loading, setLoading] = useState(true);
   const [room, setRoom] = useState<SocialRoom | null>(null);
@@ -151,22 +154,22 @@ export default function SocialRoomDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#090D16' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: theme.bgAlt },
   container: { padding: 16, gap: 14 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   backBtn: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#131A2A', alignItems: 'center', justifyContent: 'center' },
-  eyebrow: { color: '#10B981', fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
-  title: { color: '#F8FAFC', fontSize: 19, fontWeight: '800' },
+  eyebrow: { color: theme.primary, fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
+  title: { color: theme.textPrimary, fontSize: 19, fontWeight: '800' },
   controls: { flexDirection: 'row', gap: 8 },
   ctrlBtn: { flex: 1, backgroundColor: '#2563EB', paddingVertical: 10, borderRadius: 10, alignItems: 'center' },
   ctrlText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12 },
   secTitle: { color: '#E2E8F0', fontSize: 15, fontWeight: '800' },
   rowCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#111827', padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#1F2937' },
-  rank: { color: '#F59E0B', fontWeight: '900', fontSize: 16 },
-  name: { color: '#F8FAFC', fontSize: 14, fontWeight: '800' },
-  sub: { color: '#94A3B8', fontSize: 12 },
-  pts: { color: '#10B981', fontWeight: '800', fontSize: 15 },
+  rank: { color: theme.warning, fontWeight: '900', fontSize: 16 },
+  name: { color: theme.textPrimary, fontSize: 14, fontWeight: '800' },
+  sub: { color: theme.textSecondary, fontSize: 12 },
+  pts: { color: theme.primary, fontWeight: '800', fontSize: 15 },
   timelineBox: { backgroundColor: '#0F172A', padding: 12, borderRadius: 12, gap: 4 },
-  evText: { color: '#CBD5E1', fontSize: 12 },
+  evText: { color: theme.textSecondary, fontSize: 12 },
 });

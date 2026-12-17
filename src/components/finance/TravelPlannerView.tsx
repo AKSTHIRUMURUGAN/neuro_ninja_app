@@ -17,12 +17,15 @@ import {
   saveTrip,
 } from '../../services/finance/finance-service';
 import type { FinanceTrip } from '../../services/finance/finance-types';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export interface TravelPlannerViewProps {
   currencySymbol: string;
 }
 
 export function TravelPlannerView({ currencySymbol }: TravelPlannerViewProps) {
+  const styles = useThemedStyles(createStyles);
   const [trips, setTrips] = useState<FinanceTrip[]>([]);
   const [showNewTrip, setShowNewTrip] = useState(false);
   const [name, setName] = useState('');
@@ -257,21 +260,21 @@ export function TravelPlannerView({ currencySymbol }: TravelPlannerViewProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { padding: 16, paddingBottom: 40, gap: 14 },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  tag: { color: '#38BDF8', fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
-  title: { color: '#F8FAFC', fontSize: 18, fontWeight: '800', marginTop: 2 },
+  tag: { color: theme.info, fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
+  title: { color: theme.textPrimary, fontSize: 18, fontWeight: '800', marginTop: 2 },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 10,
   },
-  addBtnText: { color: '#070A11', fontSize: 12, fontWeight: '800' },
+  addBtnText: { color: theme.bg, fontSize: 12, fontWeight: '800' },
   emptyCard: {
     backgroundColor: '#0F172A',
     borderRadius: 16,
@@ -279,25 +282,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.cardBorder,
   },
-  emptyTitle: { color: '#F8FAFC', fontSize: 15, fontWeight: '800' },
-  emptySub: { color: '#94A3B8', fontSize: 12, textAlign: 'center', lineHeight: 17 },
+  emptyTitle: { color: theme.textPrimary, fontSize: 15, fontWeight: '800' },
+  emptySub: { color: theme.textSecondary, fontSize: 12, textAlign: 'center', lineHeight: 17 },
   tripCard: {
     backgroundColor: '#0F172A',
     borderRadius: 16,
     padding: 14,
     gap: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.cardBorder,
   },
   tripTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  tripName: { color: '#F8FAFC', fontSize: 16, fontWeight: '800' },
-  tripMeta: { color: '#64748B', fontSize: 11, marginTop: 2 },
+  tripName: { color: theme.textPrimary, fontSize: 16, fontWeight: '800' },
+  tripMeta: { color: theme.textMuted, fontSize: 11, marginTop: 2 },
   tripStats: { flexDirection: 'row', justifyContent: 'space-between' },
-  statLabel: { color: '#64748B', fontSize: 10, fontWeight: '800', letterSpacing: 0.6 },
-  statVal: { color: '#F8FAFC', fontSize: 15, fontWeight: '800', marginTop: 2 },
-  track: { height: 6, backgroundColor: '#1E293B', borderRadius: 3, overflow: 'hidden' },
+  statLabel: { color: theme.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 0.6 },
+  statVal: { color: theme.textPrimary, fontSize: 15, fontWeight: '800', marginTop: 2 },
+  track: { height: 6, backgroundColor: theme.cardBorder, borderRadius: 3, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 3 },
   logExpBtn: {
     flexDirection: 'row',
@@ -310,7 +313,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(0,230,153,0.28)',
   },
-  logExpText: { color: '#00E699', fontSize: 12, fontWeight: '800' },
+  logExpText: { color: theme.primary, fontSize: 12, fontWeight: '800' },
   backdrop: { flex: 1, backgroundColor: 'rgba(2,6,23,0.8)', justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: '#0F172A',
@@ -318,17 +321,17 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
     padding: 20,
     borderTopWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  modalTitle: { color: '#F8FAFC', fontSize: 16, fontWeight: '800', marginBottom: 10 },
+  modalTitle: { color: theme.textPrimary, fontSize: 16, fontWeight: '800', marginBottom: 10 },
   input: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     marginTop: 8,
   },
@@ -337,15 +340,15 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 12,
     alignItems: 'center',
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
   },
-  cancelText: { color: '#CBD5E1', fontWeight: '700' },
+  cancelText: { color: theme.textSecondary, fontWeight: '700' },
   saveBtn: {
     flex: 1,
     borderRadius: 12,
     paddingVertical: 12,
     alignItems: 'center',
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
   },
-  saveText: { color: '#070A11', fontWeight: '800' },
+  saveText: { color: theme.bg, fontWeight: '800' },
 });

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SpriteSheetAnimator } from '../gamification/SpriteSheetAnimator';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export type NinjaStageMode = 'walk' | 'idle' | 'listening' | 'thinking' | 'speaking' | 'celebrate';
 
@@ -69,6 +71,7 @@ export function NinjaMascotStage({
   transparent = false,
   onPress,
 }: NinjaMascotStageProps) {
+  const styles = useThemedStyles(createStyles);
   const [walkX] = useState(() => new Animated.Value(0));
   const [bobY] = useState(() => new Animated.Value(0));
   const [scaleAnim] = useState(() => new Animated.Value(1));
@@ -214,12 +217,12 @@ export function NinjaMascotStage({
   return content;
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   stage: { alignItems: 'center', justifyContent: 'center' },
   avatarFrame: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#0B1220',
+    backgroundColor: theme.tabBarBg,
     borderWidth: 2.5,
     padding: 2,
     overflow: 'hidden',
@@ -232,6 +235,6 @@ const styles = StyleSheet.create({
     marginTop: 5,
     fontSize: 10.5,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
 });

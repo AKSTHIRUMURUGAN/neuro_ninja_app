@@ -15,6 +15,8 @@ import { BOT_TIERS, type BotTier } from '../../services/games/bot-opponent-engin
 import { lanMultiplayerService, type LanRoomOffer } from '../../services/games/lan-multiplayer-service';
 import { arenaMultiplayerService } from '../../services/games/arena-multiplayer-service';
 import { randomSeed } from '../../services/games/seeded-rng';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 const SPLIT_REFLEX_SLUGS = new Set(['dual-math', 'math-blitz', 'math-sprint', 'mindsnap', 'stroop-clash']);
 
@@ -42,6 +44,7 @@ export function MatchModeSheet({
   onCreateOnlineRoom,
   onJoinOnlineRoom,
 }: MatchModeSheetProps) {
+  const styles = useThemedStyles(createStyles);
   const [selectedBot, setSelectedBot] = useState<BotTier>('club');
   const [lanScanning, setLanScanning] = useState(false);
   const [lanOffers, setLanOffers] = useState<LanRoomOffer[]>([]);
@@ -354,7 +357,7 @@ export function MatchModeSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'flex-end' },
   sheet: { backgroundColor: '#0E1117', borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 18, maxHeight: '85%', borderTopWidth: 1, borderColor: '#262C36' },
   header: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 14, gap: 12 },
@@ -367,19 +370,19 @@ const styles = StyleSheet.create({
   modeText: { flex: 1 },
   modeTitle: { color: '#F0F6FC', fontSize: 14, fontWeight: '800' },
   modeDesc: { color: '#8B949E', fontSize: 11, marginTop: 2 },
-  actionPill: { backgroundColor: '#10B981', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 },
+  actionPill: { backgroundColor: theme.primary, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 },
   actionPillText: { color: '#052E16', fontWeight: '900', fontSize: 12 },
   tierRow: { flexDirection: 'row', gap: 8 },
   tierChip: { flex: 1, paddingVertical: 8, borderRadius: 8, backgroundColor: '#0E1117', alignItems: 'center', borderWidth: 1, borderColor: '#262C36' },
-  tierChipActive: { borderColor: '#38BDF8', backgroundColor: '#0F172A' },
+  tierChipActive: { borderColor: theme.info, backgroundColor: '#0F172A' },
   tierText: { color: '#8B949E', fontSize: 11, fontWeight: '800' },
-  tierTextActive: { color: '#38BDF8' },
+  tierTextActive: { color: theme.info },
   lanBtn: { flex: 1, paddingVertical: 10, borderRadius: 10, backgroundColor: '#0E1117', alignItems: 'center', borderWidth: 1, borderColor: '#262C36' },
   lanBtnText: { color: '#F0F6FC', fontSize: 12, fontWeight: '800' },
   lanBox: { backgroundColor: '#0E1117', padding: 10, borderRadius: 10, gap: 8, borderWidth: 1, borderColor: '#262C36' },
   lanInfo: { color: '#E2E8F0', fontSize: 12, fontWeight: '700' },
   lanOfferRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#0E1117', padding: 10, borderRadius: 10 },
-  joinText: { color: '#10B981', fontWeight: '900', fontSize: 12 },
+  joinText: { color: theme.primary, fontWeight: '900', fontSize: 12 },
   twoPBox: { gap: 8, paddingTop: 4 },
   twoPInputs: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   twoPInput: {
@@ -402,7 +405,7 @@ const styles = StyleSheet.create({
     borderColor: '#262C36',
   },
   twoPStartBtn: {
-    backgroundColor: '#F59E0B',
+    backgroundColor: theme.warning,
     borderRadius: 10,
     paddingVertical: 10,
     alignItems: 'center',
@@ -421,7 +424,7 @@ const styles = StyleSheet.create({
     borderColor: '#262C36',
   },
   joinBtn: {
-    backgroundColor: '#38BDF8',
+    backgroundColor: theme.info,
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: 10,

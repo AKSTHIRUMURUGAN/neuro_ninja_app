@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, TextInput, TouchableOpacity } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface TypingMissionProps {
   phrase?: string;
@@ -15,6 +17,7 @@ const DEFAULT_PHRASES = [
 ];
 
 export function TypingMission({ phrase, onCompleted }: TypingMissionProps) {
+  const styles = useThemedStyles(createStyles);
   const [targetPhrase] = useState(
     () =>
       phrase && phrase.trim().length >= 6
@@ -92,7 +95,7 @@ export function TypingMission({ phrase, onCompleted }: TypingMissionProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { alignItems: 'center', padding: 16, width: '100%' },
   badge: {
     flexDirection: 'row',
@@ -107,20 +110,20 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   badgeText: { fontSize: 12, color: '#06B6D4', fontWeight: '700' },
-  instruction: { fontSize: 13, color: '#94A3B8', marginBottom: 12 },
+  instruction: { fontSize: 13, color: theme.textSecondary, marginBottom: 12 },
   phraseBox: {
     width: '100%',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     marginBottom: 14,
   },
   phraseText: { fontSize: 20, fontWeight: '800', textAlign: 'center', letterSpacing: 0.4 },
   input: {
     width: '100%',
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 14,
@@ -130,7 +133,7 @@ const styles = StyleSheet.create({
     borderColor: '#334155',
     marginBottom: 12,
   },
-  errorText: { color: '#EF4444', fontSize: 12, fontWeight: '600', marginBottom: 10 },
+  errorText: { color: theme.danger, fontSize: 12, fontWeight: '600', marginBottom: 10 },
   submitBtn: {
     width: '100%',
     backgroundColor: '#06B6D4',
@@ -138,6 +141,6 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: 'center',
   },
-  submitBtnText: { color: '#070A11', fontWeight: '900', fontSize: 15 },
+  submitBtnText: { color: theme.bg, fontWeight: '900', fontSize: 15 },
 });
 

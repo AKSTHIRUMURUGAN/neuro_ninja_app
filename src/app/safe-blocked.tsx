@@ -20,6 +20,8 @@ import { blockerEngine } from '../services/blocker/blocker-engine';
 import { parentalControlService } from '../services/guardian/parental-control-service';
 import { syncEngine } from '../services/sync/sync-engine';
 import { useNinjaAlert } from '../context/ninja-alert-context';
+import type { NinjaThemeTokens } from '../constants/theme';
+import { useThemedStyles } from '../context/theme-context';
 
 const CATEGORY_LABELS: Record<string, { title: string; color: string; hint: string }> = {
   ADULT_EXPLICIT: {
@@ -45,6 +47,7 @@ const CATEGORY_LABELS: Record<string, { title: string; color: string; hint: stri
 };
 
 export default function SafeBlockedScreen() {
+  const styles = useThemedStyles(createStyles);
   const params = useLocalSearchParams<{ domain?: string; category?: string }>();
   const router = useRouter();
   const { showToast } = useNinjaAlert();
@@ -260,10 +263,10 @@ export default function SafeBlockedScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 24,
@@ -272,7 +275,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.cardBorder,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.12)',
     paddingHorizontal: 12,
@@ -306,19 +309,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
   },
   shieldPillText: {
-    color: '#070A11',
+    color: theme.bg,
     fontSize: 10,
     fontWeight: '900',
     letterSpacing: 0.8,
   },
   title: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 24,
     fontWeight: '900',
     textAlign: 'center',
@@ -343,7 +346,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   subtitle: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 13,
     textAlign: 'center',
     lineHeight: 20,
@@ -359,12 +362,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     height: 52,
     borderRadius: 16,
   },
   primaryBtnText: {
-    color: '#070A11',
+    color: theme.bg,
     fontSize: 15,
     fontWeight: '800',
   },
@@ -380,11 +383,11 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   secondaryBtnDone: {
-    backgroundColor: 'rgba(0, 230, 153, 0.12)',
-    borderColor: 'rgba(0, 230, 153, 0.4)',
+    backgroundColor: theme.primarySoft,
+    borderColor: theme.primaryGlow,
   },
   secondaryBtnText: {
-    color: '#38BDF8',
+    color: theme.info,
     fontSize: 14,
     fontWeight: '700',
   },
@@ -396,7 +399,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   pinLinkText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     fontWeight: '600',
   },
@@ -417,17 +420,17 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   modalTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 17,
     fontWeight: '800',
   },
   modalSub: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
   },
   pinInput: {
-    backgroundColor: '#070A11',
-    color: '#F8FAFC',
+    backgroundColor: theme.bg,
+    color: theme.textPrimary,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.12)',
@@ -451,24 +454,24 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 44,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
   modalCancelText: {
-    color: '#CBD5E1',
+    color: theme.textSecondary,
     fontWeight: '700',
   },
   modalConfirm: {
     flex: 1,
     height: 44,
     borderRadius: 12,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   modalConfirmText: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: '800',
   },
 });

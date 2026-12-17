@@ -17,6 +17,7 @@ import { useNinja } from '../../context/ninja-context';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 import { BrandLogo } from '../../components/ui/brand-logo';
+import { CozyIcon } from '../../components/ui/CozyIcon';
 import { NinjaPalette, type NinjaThemeTokens } from '../../constants/theme';
 import { NinjaCompanion } from '../../components/ninja-companion';
 import { LifeOSTodayBrief } from '../../components/lifeos/today-brief';
@@ -401,8 +402,8 @@ export default function DojoScreen() {
               style={styles.arsenalCard}
               onPress={() => router.push(mod.route as any)}
             >
-              <View style={[styles.cardIconBox, { backgroundColor: `${mod.color}24` }]}>
-                <MaterialCommunityIcons name={mod.icon as any} size={24} color={mod.color} />
+              <View style={[styles.cardIconBox, { backgroundColor: `${mod.color}20` }]}>
+                <CozyIcon name={mod.clayIcon} size={34} bare />
               </View>
               <Text style={styles.cardLabel} numberOfLines={1}>{mod.title}</Text>
               <Text style={styles.cardSub} numberOfLines={1}>{mod.subtitle}</Text>

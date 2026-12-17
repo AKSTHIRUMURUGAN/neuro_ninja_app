@@ -16,10 +16,13 @@ import {
   getSleepConsistencyAndHydrationStreak,
   getWeeklyHealthTrends,
 } from '../../services/health/vitals-service';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 const WOMENS_PIN_KEY = 'neuroninja_womens_health_pin_v1';
 
 export function VitalsRecoveryView({ onOpenCareVault }: { onOpenCareVault: () => void }) {
+  const styles = useThemedStyles(createStyles);
   const [sleepEntries, setSleepEntries] = useState<SleepDiaryEntry[]>([]);
   const [sleepConsistency, setSleepConsistency] = useState(0);
   const [sleepTrend, setSleepTrend] = useState<{ date: string; label: string; sleepHrs: number }[]>([]);
@@ -246,26 +249,26 @@ export function VitalsRecoveryView({ onOpenCareVault }: { onOpenCareVault: () =>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { padding: 16, paddingBottom: 40, gap: 12 },
-  card: { backgroundColor: '#0F172A', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: '#1E293B' },
+  card: { backgroundColor: '#0F172A', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: theme.cardBorder },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
-  cardTitle: { color: '#94A3B8', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6 },
-  linkText: { color: '#38BDF8', fontSize: 12, fontWeight: '800' },
-  bigVal: { color: '#F8FAFC', fontSize: 18, fontWeight: '900', marginBottom: 4 },
-  subText: { color: '#94A3B8', fontSize: 12, lineHeight: 17 },
+  cardTitle: { color: theme.textSecondary, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6 },
+  linkText: { color: theme.info, fontSize: 12, fontWeight: '800' },
+  bigVal: { color: theme.textPrimary, fontSize: 18, fontWeight: '900', marginBottom: 4 },
+  subText: { color: theme.textSecondary, fontSize: 12, lineHeight: 17 },
   input: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 13,
   },
-  actionBtn: { backgroundColor: '#10B981', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 9, justifyContent: 'center' },
-  actionBtnText: { color: '#070A11', fontSize: 12, fontWeight: '800' },
-  secondaryBtn: { backgroundColor: '#070A11', borderRadius: 10, paddingHorizontal: 12, justifyContent: 'center', borderWidth: 1, borderColor: '#1E293B' },
-  secondaryText: { color: '#CBD5E1', fontSize: 11.5, fontWeight: '700' },
+  actionBtn: { backgroundColor: theme.primary, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 9, justifyContent: 'center' },
+  actionBtnText: { color: theme.bg, fontSize: 12, fontWeight: '800' },
+  secondaryBtn: { backgroundColor: theme.bg, borderRadius: 10, paddingHorizontal: 12, justifyContent: 'center', borderWidth: 1, borderColor: theme.cardBorder },
+  secondaryText: { color: theme.textSecondary, fontSize: 11.5, fontWeight: '700' },
 });

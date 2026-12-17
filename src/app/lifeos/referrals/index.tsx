@@ -11,6 +11,7 @@ import {
   Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { CozyIcon } from '../../../components/ui/CozyIcon';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import * as Clipboard from 'expo-clipboard';
@@ -18,8 +19,11 @@ import { referralService } from '../../../services/referral/referral-service';
 import { useNinjaBack } from '../../../hooks/use-ninja-back';
 import { useNinjaAlert } from '../../../context/ninja-alert-context';
 import type { ReferralProfile, ReferralMilestone } from '../../../services/referral/referral-types';
+import type { NinjaThemeTokens } from '../../../constants/theme';
+import { useThemedStyles } from '../../../context/theme-context';
 
 export default function ReferralsScreen() {
+  const styles = useThemedStyles(createStyles);
   const { handleSmartBack } = useNinjaBack({
     fallbackRoute: '/focus/ghost-launcher',
   });
@@ -161,7 +165,10 @@ export default function ReferralsScreen() {
         <TouchableOpacity style={styles.backBtn} onPress={handleSmartBack} activeOpacity={0.7}>
           <Ionicons name="arrow-back" size={20} color="#F8FAFC" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Refer & Grow Squad</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <CozyIcon name="refer" size={28} bare />
+          <Text style={styles.headerTitle}>Refer &amp; Grow Squad</Text>
+        </View>
         <TouchableOpacity
           style={styles.addBuddyHeaderBtn}
           onPress={() => setShowAddBuddyModal(true)}
@@ -407,10 +414,10 @@ export default function ReferralsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   header: {
     paddingTop: 12,
@@ -419,20 +426,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+    borderBottomColor: theme.cardBorder,
   },
   backBtn: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 18,
     fontWeight: '800',
     letterSpacing: 0.5,
@@ -440,7 +447,7 @@ const styles = StyleSheet.create({
   addBuddyHeaderBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 230, 153, 0.12)',
+    backgroundColor: theme.primarySoft,
     borderWidth: 1,
     borderColor: 'rgba(0, 230, 153, 0.3)',
     paddingHorizontal: 10,
@@ -448,7 +455,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   addBuddyHeaderText: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -462,7 +469,7 @@ const styles = StyleSheet.create({
     paddingBottom: 60,
   },
   codeCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 24,
     padding: 20,
     borderWidth: 1,
@@ -470,7 +477,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   codeSubtitle: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 1,
@@ -480,16 +487,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     marginBottom: 12,
   },
   codeText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 22,
     fontWeight: '900',
     letterSpacing: 2,
@@ -504,31 +511,31 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   copyText: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 13,
     fontWeight: '700',
   },
   codePerk: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 13,
     lineHeight: 18,
     marginBottom: 16,
   },
   shareBtn: {
     flexDirection: 'row',
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 14,
     paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
   shareBtnText: {
-    color: '#070A11',
+    color: theme.bg,
     fontSize: 15,
     fontWeight: '800',
   },
   claimCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 20,
     padding: 18,
     borderWidth: 1,
@@ -542,7 +549,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   claimTitle: {
-    color: '#38BDF8',
+    color: theme.info,
     fontSize: 12,
     fontWeight: '800',
     letterSpacing: 0.8,
@@ -553,25 +560,25 @@ const styles = StyleSheet.create({
   },
   claimInput: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     fontWeight: '700',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   claimActionBtn: {
-    backgroundColor: '#38BDF8',
+    backgroundColor: theme.info,
     paddingHorizontal: 14,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
   claimActionText: {
-    color: '#070A11',
+    color: theme.bg,
     fontSize: 13,
     fontWeight: '800',
   },
@@ -584,7 +591,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   claimedSuccessText: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 13,
     fontWeight: '700',
   },
@@ -595,27 +602,27 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   sectionTitle: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 12,
     fontWeight: '800',
     letterSpacing: 1,
   },
   sectionBadge: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 12,
     fontWeight: '700',
   },
   quickAddText: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 13,
     fontWeight: '700',
   },
   milestonesCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 20,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
     marginBottom: 24,
   },
   milestoneRow: {
@@ -632,7 +639,7 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderWidth: 1,
     borderColor: '#334155',
     alignItems: 'center',
@@ -643,34 +650,34 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   milestoneTitle: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 14,
     fontWeight: '700',
   },
   milestoneSub: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 12,
     marginTop: 2,
   },
   milestoneRewardBadge: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
   },
   milestoneRewardText: {
-    color: '#F59E0B',
+    color: theme.warning,
     fontSize: 12,
     fontWeight: '800',
   },
   claimMilestoneBtn: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
   },
   claimMilestoneBtnText: {
-    color: '#070A11',
+    color: theme.bg,
     fontSize: 12,
     fontWeight: '800',
   },
@@ -684,25 +691,25 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   claimedPillText: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 11,
     fontWeight: '700',
   },
   buddyCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
+    borderColor: theme.surfaceElevated,
     marginBottom: 10,
   },
   buddyAvatar: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -714,17 +721,17 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   buddyName: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 15,
     fontWeight: '700',
   },
   buddyEmail: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 12,
     marginTop: 1,
   },
   buddyDate: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 11,
     marginTop: 2,
   },
@@ -741,19 +748,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 32,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
+    borderColor: theme.surfaceElevated,
   },
   emptyTitle: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 15,
     fontWeight: '700',
     marginTop: 12,
   },
   emptySub: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 13,
     textAlign: 'center',
     marginTop: 4,
@@ -768,7 +775,7 @@ const styles = StyleSheet.create({
   },
   modalCard: {
     width: '100%',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 24,
     padding: 20,
     borderWidth: 1,
@@ -781,29 +788,29 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   modalTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 18,
     fontWeight: '800',
   },
   modalLabel: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     fontWeight: '700',
     marginBottom: 6,
     marginTop: 8,
   },
   modalInput: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   modalSubmitBtn: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
@@ -811,7 +818,7 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   modalSubmitText: {
-    color: '#070A11',
+    color: theme.bg,
     fontSize: 15,
     fontWeight: '800',
   },

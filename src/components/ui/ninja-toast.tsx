@@ -12,6 +12,8 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { NinjaPalette } from '../../constants/theme';
 import { NinjaAlertType } from './ninja-alert-modal';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export interface NinjaToastOptions {
   title: string;
@@ -63,6 +65,7 @@ const TOAST_THEMES: Record<
 };
 
 export function NinjaToast({ toast, onDismiss }: NinjaToastProps) {
+  const styles = useThemedStyles(createStyles);
   const [translateY] = useState(() => new Animated.Value(-120));
   const [opacity] = useState(() => new Animated.Value(0));
 
@@ -174,7 +177,7 @@ export function NinjaToast({ toast, onDismiss }: NinjaToastProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   modalBackdrop: {
     flex: 1,
     backgroundColor: 'transparent',
@@ -211,13 +214,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   title: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     fontWeight: '800',
     letterSpacing: 0.2,
   },
   message: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     marginTop: 2,
     lineHeight: 16,

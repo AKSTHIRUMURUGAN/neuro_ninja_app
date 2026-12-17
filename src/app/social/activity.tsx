@@ -11,6 +11,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { socialService, type SocialFeedItem } from '@/services/social/social-service';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 const REACTIONS: { type: 'cheer' | 'clap' | 'fire'; label: string }[] = [
   { type: 'cheer', label: '🙌 Cheer' },
@@ -19,6 +21,7 @@ const REACTIONS: { type: 'cheer' | 'clap' | 'fire'; label: string }[] = [
 ];
 
 export default function SocialActivityFeedScreen() {
+  const styles = useThemedStyles(createStyles);
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState<SocialFeedItem[]>([]);
 
@@ -85,18 +88,18 @@ export default function SocialActivityFeedScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#090D16' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: theme.bgAlt },
   container: { padding: 16, gap: 12 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   backBtn: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#131A2A', alignItems: 'center', justifyContent: 'center' },
-  eyebrow: { color: '#38BDF8', fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
-  title: { color: '#F8FAFC', fontSize: 20, fontWeight: '800' },
-  sub: { color: '#94A3B8', fontSize: 13 },
+  eyebrow: { color: theme.info, fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
+  title: { color: theme.textPrimary, fontSize: 20, fontWeight: '800' },
+  sub: { color: theme.textSecondary, fontSize: 13 },
   card: { backgroundColor: '#111827', padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#1F2937', gap: 6 },
-  actor: { color: '#F8FAFC', fontSize: 15, fontWeight: '800' },
-  event: { color: '#94A3B8', fontSize: 13 },
+  actor: { color: theme.textPrimary, fontSize: 15, fontWeight: '800' },
+  event: { color: theme.textSecondary, fontSize: 13 },
   reactRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
-  reactBtn: { backgroundColor: '#1E293B', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999 },
+  reactBtn: { backgroundColor: theme.cardBorder, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999 },
   reactText: { color: '#E2E8F0', fontSize: 11, fontWeight: '700' },
 });

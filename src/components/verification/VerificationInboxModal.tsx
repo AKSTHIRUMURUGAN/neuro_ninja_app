@@ -18,6 +18,8 @@ import {
   respondToVerificationRequest,
 } from '../../services/verification/verification-service';
 import { syncEngine } from '../../services/sync/sync-engine';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface VerificationInboxModalProps {
   visible: boolean;
@@ -30,6 +32,7 @@ export default function VerificationInboxModal({
   onClose,
   onUpdated,
 }: VerificationInboxModalProps) {
+  const styles = useThemedStyles(createStyles);
   const [requests, setRequests] = useState<VerificationRequestRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [direction, setDirection] = useState<'received' | 'sent'>('received');
@@ -260,20 +263,20 @@ export default function VerificationInboxModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.75)',
     justifyContent: 'flex-end',
   },
   modalBox: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,
     maxHeight: '85%',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   header: {
     flexDirection: 'row',
@@ -290,7 +293,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 2,
   },
   closeBtn: {
@@ -308,19 +311,19 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.04)',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   filterPillActive: {
-    backgroundColor: '#00E699',
-    borderColor: '#00E699',
+    backgroundColor: theme.primary,
+    borderColor: theme.primary,
   },
   filterText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   filterTextActive: {
-    color: '#070A11',
+    color: theme.bg,
   },
   scroll: {
     marginBottom: 12,
@@ -333,19 +336,19 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 8,
   },
   emptyDesc: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   card: {
     backgroundColor: 'rgba(255, 255, 255, 0.03)',
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
     marginBottom: 12,
   },
   cardTop: {
@@ -367,7 +370,7 @@ const styles = StyleSheet.create({
   },
   dateText: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
   },
   statusBadge: {
     paddingHorizontal: 8,
@@ -378,7 +381,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(245, 158, 11, 0.15)',
   },
   statusVerified: {
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
+    backgroundColor: theme.primarySoft,
   },
   statusRejected: {
     backgroundColor: 'rgba(239, 68, 68, 0.15)',
@@ -386,12 +389,12 @@ const styles = StyleSheet.create({
   statusText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   cardTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginBottom: 6,
   },
   noteBox: {
@@ -402,7 +405,7 @@ const styles = StyleSheet.create({
   },
   noteText: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontStyle: 'italic',
   },
   actionContainer: {
@@ -412,10 +415,10 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.3)',
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     padding: 8,
     fontSize: 12,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginBottom: 8,
   },
   btnRow: {
@@ -435,7 +438,7 @@ const styles = StyleSheet.create({
   rejectText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#EF4444',
+    color: theme.danger,
   },
   approveBtn: {
     flexDirection: 'row',
@@ -444,16 +447,16 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 8,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
   },
   approveText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
   },
   resolvedNote: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 4,
   },
 });

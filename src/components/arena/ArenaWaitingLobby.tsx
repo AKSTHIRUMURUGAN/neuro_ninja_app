@@ -12,6 +12,8 @@ import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { QrCodeMatrix } from '../guardian/QrCodeMatrix';
 import type { ArenaRoomState } from '../../services/games/arena-multiplayer-service';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface ArenaWaitingLobbyProps {
   room: ArenaRoomState;
@@ -28,6 +30,7 @@ export function ArenaWaitingLobby({
   onStartMatch,
   onLeave,
 }: ArenaWaitingLobbyProps) {
+  const styles = useThemedStyles(createStyles);
   const [copied, setCopied] = useState(false);
   const [showQr, setShowQr] = useState(false);
 
@@ -159,30 +162,30 @@ export function ArenaWaitingLobby({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { flex: 1, justifyContent: 'center', padding: 18 },
   card: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 22,
     padding: 20,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     gap: 14,
   },
-  kicker: { fontSize: 10.5, fontWeight: '900', color: '#10B981', letterSpacing: 1.4, textAlign: 'center' },
-  title: { fontSize: 22, fontWeight: '900', color: '#F8FAFC', textAlign: 'center' },
-  sub: { fontSize: 12, color: '#94A3B8', textAlign: 'center', marginTop: -8 },
+  kicker: { fontSize: 10.5, fontWeight: '900', color: theme.primary, letterSpacing: 1.4, textAlign: 'center' },
+  title: { fontSize: 22, fontWeight: '900', color: theme.textPrimary, textAlign: 'center' },
+  sub: { fontSize: 12, color: theme.textSecondary, textAlign: 'center', marginTop: -8 },
   codeBox: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     alignItems: 'center',
     gap: 6,
   },
-  codeLabel: { fontSize: 10, fontWeight: '800', color: '#64748B', letterSpacing: 1.2 },
-  codeValue: { fontSize: 26, fontWeight: '900', color: '#F8FAFC', letterSpacing: 3 },
+  codeLabel: { fontSize: 10, fontWeight: '800', color: theme.textMuted, letterSpacing: 1.2 },
+  codeValue: { fontSize: 26, fontWeight: '900', color: theme.textPrimary, letterSpacing: 3 },
   codeActions: { flexDirection: 'row', gap: 8, marginTop: 4 },
   codeBtn: {
     flexDirection: 'row',
@@ -193,9 +196,9 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 9,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  codeBtnText: { fontSize: 11.5, fontWeight: '800', color: '#10B981' },
+  codeBtnText: { fontSize: 11.5, fontWeight: '800', color: theme.primary },
   qrWrap: {
     alignSelf: 'center',
     backgroundColor: '#FFFFFF',
@@ -205,7 +208,7 @@ const styles = StyleSheet.create({
   vsSlotsRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   playerSlot: {
     flex: 1,
-    backgroundColor: '#0B1220',
+    backgroundColor: theme.tabBarBg,
     borderRadius: 16,
     padding: 12,
     borderWidth: 1.5,
@@ -215,46 +218,46 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   slotAvatar: { fontSize: 24 },
-  slotName: { fontSize: 13.5, fontWeight: '800', color: '#F8FAFC' },
+  slotName: { fontSize: 13.5, fontWeight: '800', color: theme.textPrimary },
   readyBadge: {
     backgroundColor: 'rgba(16, 185, 129, 0.16)',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 7,
   },
-  readyText: { fontSize: 9.5, fontWeight: '900', color: '#10B981' },
-  waitingHint: { fontSize: 10, color: '#475569' },
+  readyText: { fontSize: 9.5, fontWeight: '900', color: theme.primary },
+  waitingHint: { fontSize: 10, color: theme.textMuted },
   vsBadge: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  vsText: { fontSize: 11, fontWeight: '900', color: '#F59E0B' },
+  vsText: { fontSize: 11, fontWeight: '900', color: theme.warning },
   startBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     borderRadius: 14,
     paddingVertical: 14,
   },
-  startBtnText: { fontSize: 14.5, fontWeight: '900', color: '#070A11' },
+  startBtnText: { fontSize: 14.5, fontWeight: '900', color: theme.bg },
   waitingHostBox: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
-    backgroundColor: '#0B1220',
+    backgroundColor: theme.tabBarBg,
     borderRadius: 14,
     paddingVertical: 14,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  waitingHostText: { fontSize: 12.5, fontWeight: '700', color: '#94A3B8' },
+  waitingHostText: { fontSize: 12.5, fontWeight: '700', color: theme.textSecondary },
   leaveBtn: { alignItems: 'center', paddingVertical: 6 },
-  leaveText: { fontSize: 12.5, fontWeight: '700', color: '#64748B' },
+  leaveText: { fontSize: 12.5, fontWeight: '700', color: theme.textMuted },
 });

@@ -18,6 +18,8 @@ import {
   getGoalsV2,
 } from '../../services/finance/finance-service';
 import { FinancialGoal, InvestmentRecord, InvestmentType } from '../../services/finance/finance-types';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export interface InvestmentsViewProps {
   currencySymbol: string;
@@ -37,6 +39,7 @@ const ASSET_TYPES: { id: InvestmentType; label: string; icon: string; color: str
 ];
 
 export function InvestmentsView({ currencySymbol }: InvestmentsViewProps) {
+  const styles = useThemedStyles(createStyles);
   const [investments, setInvestments] = useState<InvestmentRecord[]>([]);
   const [summary, setSummary] = useState<{
     totalInvested: number;
@@ -468,35 +471,35 @@ export function InvestmentsView({ currencySymbol }: InvestmentsViewProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     flex: 1,
   },
   heroCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 20,
     padding: 20,
     alignItems: 'center',
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   heroTag: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 1,
   },
   heroTotal: {
     fontSize: 34,
     fontWeight: '900',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 6,
   },
   returnsPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 16,
     paddingHorizontal: 12,
     paddingVertical: 4,
@@ -510,7 +513,7 @@ const styles = StyleSheet.create({
   metricsRow: {
     flexDirection: 'row',
     width: '100%',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 14,
     paddingVertical: 12,
     marginTop: 16,
@@ -521,25 +524,25 @@ const styles = StyleSheet.create({
   },
   metricDivider: {
     width: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: theme.cardBorder,
   },
   metricLabel: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#64748B',
+    color: theme.textMuted,
     letterSpacing: 0.8,
   },
   metricVal: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 4,
   },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 14,
     paddingVertical: 14,
     marginBottom: 16,
@@ -548,20 +551,20 @@ const styles = StyleSheet.create({
   addBtnText: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
   },
   sectionCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 16,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   sectionTitle: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#64748B',
+    color: theme.textMuted,
     letterSpacing: 0.8,
     marginBottom: 12,
   },
@@ -572,11 +575,11 @@ const styles = StyleSheet.create({
   },
   distCard: {
     width: '48.5%',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 12,
     padding: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
     position: 'relative',
   },
   distIndicator: {
@@ -588,55 +591,55 @@ const styles = StyleSheet.create({
   distLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   distVal: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#38BDF8',
+    color: theme.info,
     marginTop: 2,
   },
   distPct: {
     fontSize: 9,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 2,
   },
   sectionHeader: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#64748B',
+    color: theme.textMuted,
     letterSpacing: 0.8,
     marginBottom: 10,
   },
   emptyCard: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     paddingVertical: 36,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   emptyTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 10,
   },
   emptySub: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 4,
     textAlign: 'center',
     paddingHorizontal: 24,
   },
   holdingCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 14,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   holdingTop: {
     flexDirection: 'row',
@@ -653,17 +656,17 @@ const styles = StyleSheet.create({
   holdingName: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   holdingMeta: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 2,
   },
   holdingCurVal: {
     fontSize: 15,
     fontWeight: '900',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   holdingReturns: {
     fontSize: 11,
@@ -681,7 +684,7 @@ const styles = StyleSheet.create({
   },
   holdingInvested: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
   },
   sipBadge: {
     backgroundColor: '#00E69920',
@@ -692,7 +695,7 @@ const styles = StyleSheet.create({
   sipBadgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#00E699',
+    color: theme.primary,
   },
   delBtn: {
     padding: 4,
@@ -703,7 +706,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalSheet: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderWidth: 1,
@@ -719,12 +722,12 @@ const styles = StyleSheet.create({
     paddingTop: 18,
     paddingBottom: 14,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+    borderBottomColor: theme.cardBorder,
   },
   modalTitle: {
     fontSize: 17,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   modalScroll: {
     paddingHorizontal: 18,
@@ -732,16 +735,16 @@ const styles = StyleSheet.create({
   },
   inputLabel: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginBottom: 6,
     fontWeight: '600',
   },
   input: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    color: '#F8FAFC',
+    borderColor: theme.cardBorder,
+    color: theme.textPrimary,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14,
@@ -757,10 +760,10 @@ const styles = StyleSheet.create({
   typeChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     paddingHorizontal: 12,
     paddingVertical: 6,
     marginRight: 8,
@@ -768,11 +771,11 @@ const styles = StyleSheet.create({
   },
   typeChipText: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontWeight: '600',
   },
   submitBtn: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
@@ -782,6 +785,6 @@ const styles = StyleSheet.create({
   submitBtnText: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
   },
 });

@@ -24,10 +24,13 @@ import type {
   ArenaHabit,
 } from '../../services/challenges/battle-arena-types';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 type ArenaSubTab = 'active' | 'invited' | 'pending' | 'completed' | 'lobby';
 
 export default function BattleArenaSection() {
+  const styles = useThemedStyles(createStyles);
   const { showToast } = useNinjaAlert();
   const [subTab, setSubTab] = useState<ArenaSubTab>('completed');
   const [arenas, setArenas] = useState<BattleArena[]>([]);
@@ -558,7 +561,7 @@ export default function BattleArenaSection() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     gap: 14,
   },
@@ -566,27 +569,27 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   sectionTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   sectionSub: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 2,
     lineHeight: 15,
   },
   createArenaBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 10,
@@ -596,7 +599,7 @@ const styles = StyleSheet.create({
   createArenaBtnText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
   },
   subTabsScroll: {
     flexDirection: 'row',
@@ -609,19 +612,19 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: '#0F172A',
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   subTabPillActive: {
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
-    borderColor: '#00E699',
+    backgroundColor: theme.primarySoft,
+    borderColor: theme.primary,
   },
   subTabPillText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#64748B',
+    color: theme.textMuted,
   },
   subTabPillTextActive: {
-    color: '#00E699',
+    color: theme.primary,
     fontWeight: '800',
   },
   emptyState: {
@@ -631,17 +634,17 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 13,
-    color: '#64748B',
+    color: theme.textMuted,
   },
   cardList: {
     gap: 12,
   },
   arenaCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     gap: 12,
   },
   cardTopHeader: {
@@ -657,11 +660,11 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   cardDesc: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 2,
   },
   statusBadge: {
@@ -670,7 +673,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   statusCompleted: {
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
+    backgroundColor: theme.primarySoft,
   },
   statusActive: {
     backgroundColor: 'rgba(56, 189, 248, 0.15)',
@@ -712,7 +715,7 @@ const styles = StyleSheet.create({
   },
   metaPillText: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontWeight: '600',
   },
   cardActionRow: {
@@ -731,11 +734,11 @@ const styles = StyleSheet.create({
   viewDetailsBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   joinLobbyBtn: {
     flex: 1,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 10,
     paddingVertical: 10,
     alignItems: 'center',
@@ -743,7 +746,7 @@ const styles = StyleSheet.create({
   joinLobbyBtnText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
   },
   modalOverlay: {
     flex: 1,
@@ -766,30 +769,30 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.08)',
+    borderBottomColor: theme.cardBorder,
   },
   modalTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   modalSub: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 2,
   },
   detailSection: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
     gap: 8,
   },
   detailSectionTitle: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#64748B',
+    color: theme.textMuted,
     letterSpacing: 1,
   },
   participantRow: {
@@ -802,17 +805,17 @@ const styles = StyleSheet.create({
   rankNum: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     width: 24,
   },
   pName: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   pSub: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
   },
   pBadge: {
     backgroundColor: 'rgba(129, 140, 248, 0.2)',
@@ -838,15 +841,15 @@ const styles = StyleSheet.create({
   inputLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginBottom: 4,
   },
   textInput: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.1)',
     fontSize: 13,
@@ -859,26 +862,26 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 8,
     borderRadius: 8,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     alignItems: 'center',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.1)',
   },
   smallPillActive: {
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
-    borderColor: '#00E699',
+    backgroundColor: theme.primarySoft,
+    borderColor: theme.primary,
   },
   smallPillText: {
     fontSize: 12,
-    color: '#64748B',
+    color: theme.textMuted,
     fontWeight: '600',
   },
   smallPillTextActive: {
-    color: '#00E699',
+    color: theme.primary,
     fontWeight: '800',
   },
   addMiniBtn: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingHorizontal: 14,
     borderRadius: 10,
     alignItems: 'center',
@@ -887,18 +890,18 @@ const styles = StyleSheet.create({
   addMiniBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#00E699',
+    color: theme.primary,
   },
   stagedItem: {
     fontSize: 11,
-    color: '#00E699',
+    color: theme.primary,
     marginTop: 4,
   },
   launchBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 12,
     paddingVertical: 14,
     gap: 6,
@@ -907,6 +910,6 @@ const styles = StyleSheet.create({
   launchBtnText: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
   },
 });

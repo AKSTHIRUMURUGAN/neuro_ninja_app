@@ -7,6 +7,8 @@ import { PauseOverlay } from './PauseOverlay';
 import { useGameTimer } from '../../hooks/use-game-timer';
 import { arenaEngine } from '../../services/games/arena-engine';
 import { dotsBoxesAiMove } from '../../services/games/engines/arcade-generators';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface DotsAndBoxesGameProps {
   onBack: () => void;
@@ -34,6 +36,7 @@ export function DotsAndBoxesGame({
   localPlayerSlot = 0,
   onTurnMove,
 }: DotsAndBoxesGameProps) {
+  const styles = useThemedStyles(createStyles);
   const size = remoteBoard?.size ?? 4;
   const isRemote = Boolean(remoteBoard && onTurnMove);
 
@@ -289,20 +292,20 @@ export function DotsAndBoxesGame({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0A0D18', padding: 14, alignItems: 'center' },
   scoreLine: { color: '#E2E8F0', fontSize: 14, fontWeight: '800', marginVertical: 12 },
   board: { padding: 16, borderRadius: 16, backgroundColor: '#111827' },
   hRow: { flexDirection: 'row', alignItems: 'center' },
   hCell: { flexDirection: 'row', alignItems: 'center' },
   dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: '#E2E8F0' },
-  hEdge: { width: 52, height: 10, borderRadius: 5, backgroundColor: '#1E293B', marginHorizontal: 2 },
+  hEdge: { width: 52, height: 10, borderRadius: 5, backgroundColor: theme.cardBorder, marginHorizontal: 2 },
   vRow: { flexDirection: 'row', alignItems: 'center' },
   vCell: { flexDirection: 'row', alignItems: 'center' },
-  vEdge: { width: 10, height: 52, borderRadius: 5, backgroundColor: '#1E293B', marginVertical: 2 },
+  vEdge: { width: 10, height: 52, borderRadius: 5, backgroundColor: theme.cardBorder, marginVertical: 2 },
   box: { width: 52, height: 52, marginHorizontal: 3, borderRadius: 6, backgroundColor: 'transparent' },
-  edgeP1: { backgroundColor: '#38BDF8' },
-  edgeP2: { backgroundColor: '#F59E0B' },
+  edgeP1: { backgroundColor: theme.info },
+  edgeP2: { backgroundColor: theme.warning },
   boxP1: { backgroundColor: 'rgba(56, 189, 248, 0.35)' },
   boxP2: { backgroundColor: 'rgba(245, 158, 11, 0.35)' },
 });

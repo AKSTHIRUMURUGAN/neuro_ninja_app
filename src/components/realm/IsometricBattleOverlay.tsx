@@ -10,6 +10,8 @@ import type {
 } from '../../game/engine/game-state';
 import { stepSiegeTick } from '../../game/engine/game-loop';
 import { VILLAGE_BUILDING_MAP } from './village-catalog';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface IsometricBattleOverlayProps {
   buildings: LandBuildingPlacement[];
@@ -40,6 +42,7 @@ export function IsometricBattleOverlay({
   onSettled,
   onExit,
 }: IsometricBattleOverlayProps) {
+  const styles = useThemedStyles(createStyles);
   const [selectedTroop, setSelectedTroop] = useState(TROOPS[0]);
   const [troops, setTroops] = useState<TroopEntity[]>([]);
   const [projectiles, setProjectiles] = useState<ProjectileEntity[]>([]);
@@ -216,12 +219,12 @@ export function IsometricBattleOverlay({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   bar: {
     backgroundColor: 'rgba(17, 24, 39, 0.96)',
     borderRadius: 18,
     borderWidth: 1.5,
-    borderColor: '#EF4444',
+    borderColor: theme.danger,
     padding: 12,
     gap: 10,
   },
@@ -230,10 +233,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  title: { color: '#FBBF24', fontSize: 13, fontWeight: '900', letterSpacing: 0.6 },
-  sub: { color: '#CBD5E1', fontSize: 11, fontWeight: '600', marginTop: 2 },
+  title: { color: theme.warning, fontSize: 13, fontWeight: '900', letterSpacing: 0.6 },
+  sub: { color: theme.textSecondary, fontSize: 11, fontWeight: '600', marginTop: 2 },
   endBtn: {
-    backgroundColor: '#EF4444',
+    backgroundColor: theme.danger,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -242,7 +245,7 @@ const styles = StyleSheet.create({
   troopRow: { flexDirection: 'row', gap: 8 },
   troopBtn: {
     flex: 1,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 12,
     paddingVertical: 8,
     alignItems: 'center',
@@ -250,11 +253,11 @@ const styles = StyleSheet.create({
     borderColor: '#334155',
   },
   troopBtnActive: {
-    borderColor: '#F59E0B',
+    borderColor: theme.warning,
   },
   troopIcon: { fontSize: 18 },
-  troopName: { color: '#F8FAFC', fontSize: 11, fontWeight: '800', marginTop: 2 },
-  troopDps: { color: '#94A3B8', fontSize: 10, fontWeight: '600' },
+  troopName: { color: theme.textPrimary, fontSize: 11, fontWeight: '800', marginTop: 2 },
+  troopDps: { color: theme.textSecondary, fontSize: 10, fontWeight: '600' },
   modalBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(2, 6, 23, 0.78)',
@@ -267,17 +270,17 @@ const styles = StyleSheet.create({
     backgroundColor: '#0F172A',
     borderRadius: 22,
     borderWidth: 1.5,
-    borderColor: '#F59E0B',
+    borderColor: theme.warning,
     padding: 22,
     alignItems: 'center',
     gap: 10,
   },
-  modalStars: { fontSize: 34, color: '#FBBF24', letterSpacing: 4 },
-  modalTitle: { fontSize: 22, fontWeight: '900', color: '#F8FAFC' },
-  modalSub: { fontSize: 13, fontWeight: '700', color: '#CBD5E1', textAlign: 'center' },
+  modalStars: { fontSize: 34, color: theme.warning, letterSpacing: 4 },
+  modalTitle: { fontSize: 22, fontWeight: '900', color: theme.textPrimary },
+  modalSub: { fontSize: 13, fontWeight: '700', color: theme.textSecondary, textAlign: 'center' },
   modalBtn: {
     marginTop: 8,
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     borderRadius: 12,
     paddingHorizontal: 22,
     paddingVertical: 12,

@@ -14,8 +14,11 @@ import * as Haptics from 'expo-haptics';
 import { challengeEngine } from '../../../services/challenges/challenge-engine';
 import { useNinjaAlert } from '../../../context/ninja-alert-context';
 import type { Challenge, UserChallenge } from '../../../services/challenges/challenge-types';
+import type { NinjaThemeTokens } from '../../../constants/theme';
+import { useThemedStyles } from '../../../context/theme-context';
 
 export default function ChallengesScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { showToast } = useNinjaAlert();
 
@@ -329,10 +332,10 @@ export default function ChallengesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   header: {
     flexDirection: 'row',
@@ -340,23 +343,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.05)',
+    borderBottomColor: theme.surfaceElevated,
   },
   backBtn: {
     padding: 6,
     borderRadius: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: theme.surfaceElevated,
   },
   badge: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 1,
   },
   title: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   walletBtn: {
     padding: 8,
@@ -365,13 +368,13 @@ const styles = StyleSheet.create({
   },
   tabBar: {
     flexDirection: 'row',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     marginHorizontal: 16,
     marginTop: 12,
     borderRadius: 14,
     padding: 4,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
+    borderColor: theme.surfaceElevated,
   },
   tabItem: {
     flex: 1,
@@ -383,15 +386,15 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   tabItemActive: {
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: theme.cardBorder,
   },
   tabText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#64748B',
+    color: theme.textMuted,
   },
   tabTextActive: {
-    color: '#00E699',
+    color: theme.primary,
     fontWeight: '800',
   },
   scroll: {
@@ -399,20 +402,20 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   questCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 18,
     padding: 16,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   catalogCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 18,
     padding: 16,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   questTop: {
     flexDirection: 'row',
@@ -426,16 +429,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
+    borderColor: theme.surfaceElevated,
   },
   questTitle: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   questDays: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 2,
   },
   rewardPill: {
@@ -450,11 +453,11 @@ const styles = StyleSheet.create({
   rewardPillText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
   },
   questDesc: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 10,
     lineHeight: 18,
   },
@@ -469,24 +472,24 @@ const styles = StyleSheet.create({
   progLabel: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#64748B',
+    color: theme.textMuted,
     letterSpacing: 0.5,
   },
   progVal: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   progTrack: {
     width: '100%',
     height: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 4,
     overflow: 'hidden',
   },
   progFill: {
     height: '100%',
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 4,
   },
   claimBtn: {
@@ -494,7 +497,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingVertical: 12,
     borderRadius: 12,
     marginTop: 14,
@@ -502,7 +505,7 @@ const styles = StyleSheet.create({
   claimBtnText: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
   },
   autoTrackBadge: {
     flexDirection: 'row',
@@ -513,12 +516,12 @@ const styles = StyleSheet.create({
   },
   autoTrackText: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
   },
   sectionHeading: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#64748B',
+    color: theme.textMuted,
     letterSpacing: 0.5,
     marginBottom: 10,
   },
@@ -534,7 +537,7 @@ const styles = StyleSheet.create({
   },
   metaText: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   joinBtn: {
     flexDirection: 'row',
@@ -549,7 +552,7 @@ const styles = StyleSheet.create({
   joinBtnText: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
   },
   enrolledBadge: {
     flexDirection: 'row',
@@ -564,38 +567,38 @@ const styles = StyleSheet.create({
   enrolledText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#00E699',
+    color: theme.primary,
   },
   emptyCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 18,
     padding: 30,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
+    borderColor: theme.surfaceElevated,
   },
   emptyTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 12,
   },
   emptySub: {
     fontSize: 12,
-    color: '#64748B',
+    color: theme.textMuted,
     textAlign: 'center',
     marginTop: 4,
     lineHeight: 18,
   },
   browseBtn: {
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
+    backgroundColor: theme.primarySoft,
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 10,
     marginTop: 16,
   },
   browseBtnText: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 12,
     fontWeight: '800',
   },

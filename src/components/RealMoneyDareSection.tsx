@@ -15,11 +15,14 @@ import { dareService } from '../services/wallet/dare-service';
 import { openRazorpayDeposit } from '../services/wallet/razorpay-checkout';
 import type { RealMoneyDare } from '../services/wallet/wallet-types';
 import { getTodayReelsCount } from 'expo-app-blocker';
+import type { NinjaThemeTokens } from '../constants/theme';
+import { useThemedStyles } from '../context/theme-context';
 
 const MICRO_STAKES = [1, 2, 5, 10, 25, 50, 100, 250];
 const REEL_PRESETS = [3, 5, 10, 15, 20];
 
 export default function RealMoneyDareSection() {
+  const styles = useThemedStyles(createStyles);
   const [loading, setLoading] = useState(true);
   const [activeDare, setActiveDare] = useState<RealMoneyDare | null>(null);
   const [selectedStake, setSelectedStake] = useState<number>(10);
@@ -495,7 +498,7 @@ export default function RealMoneyDareSection() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     marginBottom: 20,
   },
@@ -506,18 +509,18 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     marginTop: 8,
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     fontSize: 12,
   },
   walletBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     marginBottom: 16,
   },
   walletLeft: {
@@ -526,7 +529,7 @@ const styles = StyleSheet.create({
   walletLabel: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#94A3B8',
+    color: theme.textSecondary,
     letterSpacing: 1.2,
     marginBottom: 2,
   },
@@ -542,20 +545,20 @@ const styles = StyleSheet.create({
   },
   escrowLocked: {
     fontSize: 12,
-    color: '#F59E0B',
+    color: theme.warning,
     fontWeight: '700',
   },
   depositBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: NinjaPalette.emerald,
+    backgroundColor: theme.primary,
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 12,
   },
   depositBtnText: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: '900',
     fontSize: 13,
   },
@@ -563,7 +566,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#121D33',
     borderRadius: 20,
     borderWidth: 1.5,
-    borderColor: '#F59E0B',
+    borderColor: theme.warning,
     padding: 20,
     marginBottom: 16,
   },
@@ -586,7 +589,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   activeDareBadgeText: {
-    color: '#F59E0B',
+    color: theme.warning,
     fontSize: 10,
     fontWeight: '900',
     letterSpacing: 0.8,
@@ -615,7 +618,7 @@ const styles = StyleSheet.create({
   },
   progressLabel: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   progressCount: {
     fontSize: 13,
@@ -638,7 +641,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   hudSyncText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 11,
     flex: 1,
   },
@@ -648,14 +651,14 @@ const styles = StyleSheet.create({
   },
   settleBtn: {
     flex: 2,
-    backgroundColor: NinjaPalette.emerald,
+    backgroundColor: theme.primary,
     paddingVertical: 14,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
   settleBtnText: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: '900',
     fontSize: 14,
   },
@@ -670,7 +673,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   concedeBtnText: {
-    color: '#EF4444',
+    color: theme.danger,
     fontWeight: '700',
     fontSize: 13,
   },
@@ -687,15 +690,15 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   rolloverBtnText: {
-    color: NinjaPalette.emerald,
+    color: theme.primary,
     fontWeight: '800',
     fontSize: 12,
   },
   creatorCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     padding: 20,
     marginBottom: 16,
   },
@@ -705,7 +708,7 @@ const styles = StyleSheet.create({
   dareTag: {
     fontSize: 10,
     fontWeight: '800',
-    color: NinjaPalette.emerald,
+    color: theme.primary,
     letterSpacing: 1.2,
     marginBottom: 4,
   },
@@ -717,13 +720,13 @@ const styles = StyleSheet.create({
   },
   creatorDesc: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     lineHeight: 18,
   },
   selectorLabel: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#CBD5E1',
+    color: theme.textSecondary,
     letterSpacing: 0.8,
     marginBottom: 8,
   },
@@ -739,22 +742,22 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: 'rgba(255, 255, 255, 0.04)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
     minWidth: 64,
   },
   presetBtnSelected: {
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
-    borderColor: NinjaPalette.emerald,
+    backgroundColor: theme.primarySoft,
+    borderColor: theme.primary,
   },
   presetBtnText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 13,
     fontWeight: '700',
   },
   presetBtnTextSelected: {
-    color: NinjaPalette.emerald,
+    color: theme.primary,
     fontWeight: '900',
   },
   customInputRow: {
@@ -768,7 +771,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   customPrefix: {
-    color: NinjaPalette.emerald,
+    color: theme.primary,
     fontSize: 15,
     fontWeight: 'bold',
     marginRight: 6,
@@ -785,7 +788,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     backgroundColor: 'rgba(255, 255, 255, 0.02)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
     borderRadius: 14,
     padding: 14,
     marginTop: 18,
@@ -798,7 +801,7 @@ const styles = StyleSheet.create({
   },
   autoRenewSub: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     lineHeight: 15,
   },
   summaryBox: {
@@ -814,13 +817,13 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   summaryTitle: {
-    color: '#F59E0B',
+    color: theme.warning,
     fontWeight: '800',
     fontSize: 12,
     marginBottom: 2,
   },
   summaryText: {
-    color: '#CBD5E1',
+    color: theme.textSecondary,
     fontSize: 12,
     lineHeight: 17,
   },
@@ -829,12 +832,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: NinjaPalette.emerald,
+    backgroundColor: theme.primary,
     paddingVertical: 16,
     borderRadius: 14,
   },
   activateDareBtnText: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: '900',
     fontSize: 15,
   },
@@ -845,7 +848,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   legalText: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 11,
     lineHeight: 15,
     flex: 1,

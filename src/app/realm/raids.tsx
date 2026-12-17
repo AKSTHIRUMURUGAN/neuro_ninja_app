@@ -12,8 +12,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { realmEngine, type RaidData } from '@/services/shinobi-realm/realm-engine';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export default function RealmRaidsScreen() {
+  const styles = useThemedStyles(createStyles);
   const [loading, setLoading] = useState(true);
   const [raids, setRaids] = useState<RaidData[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -136,8 +139,8 @@ export default function RealmRaidsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#090D16' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: theme.bgAlt },
   container: { padding: 16, gap: 14 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   backBtn: {
@@ -149,7 +152,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   eyebrow: { color: '#A855F7', fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
-  title: { color: '#F8FAFC', fontSize: 20, fontWeight: '800' },
+  title: { color: theme.textPrimary, fontSize: 20, fontWeight: '800' },
   errorText: { color: '#F87171', fontSize: 14 },
   card: {
     backgroundColor: '#111827',
@@ -159,11 +162,11 @@ const styles = StyleSheet.create({
     borderColor: '#4C1D95',
     gap: 8,
   },
-  bossName: { color: '#F8FAFC', fontSize: 17, fontWeight: '800' },
+  bossName: { color: theme.textPrimary, fontSize: 17, fontWeight: '800' },
   phaseText: { color: '#C084FC', fontSize: 12, fontWeight: '700' },
-  barBg: { height: 10, backgroundColor: '#1E293B', borderRadius: 999, overflow: 'hidden' },
+  barBg: { height: 10, backgroundColor: theme.cardBorder, borderRadius: 999, overflow: 'hidden' },
   barFill: { height: '100%', backgroundColor: '#A855F7' },
-  hpText: { color: '#94A3B8', fontSize: 12, fontWeight: '600' },
+  hpText: { color: theme.textSecondary, fontSize: 12, fontWeight: '600' },
   atkBtn: {
     backgroundColor: '#9333EA',
     paddingVertical: 12,

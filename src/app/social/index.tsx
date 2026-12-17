@@ -13,8 +13,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { socialService, type SocialRoom } from '@/services/social/social-service';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export default function SocialRealmHomeScreen() {
+  const styles = useThemedStyles(createStyles);
   const [loading, setLoading] = useState(true);
   const [rooms, setRooms] = useState<SocialRoom[]>([]);
   const [invites, setInvites] = useState<{ roomId: string; title: string; template: string }[]>([]);
@@ -156,28 +159,28 @@ export default function SocialRealmHomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#090D16' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: theme.bgAlt },
   container: { padding: 16, gap: 14 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   backBtn: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#131A2A', alignItems: 'center', justifyContent: 'center' },
-  eyebrow: { color: '#10B981', fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
-  title: { color: '#F8FAFC', fontSize: 20, fontWeight: '800' },
-  createBtn: { backgroundColor: '#10B981', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
+  eyebrow: { color: theme.primary, fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
+  title: { color: theme.textPrimary, fontSize: 20, fontWeight: '800' },
+  createBtn: { backgroundColor: theme.primary, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
   createText: { color: '#052E16', fontWeight: '800', fontSize: 13 },
   navGrid: { flexDirection: 'row', gap: 8 },
   navCard: { flex: 1, backgroundColor: '#111827', borderRadius: 14, paddingVertical: 12, alignItems: 'center', gap: 4, borderWidth: 1, borderColor: '#1F2937' },
   navLabel: { color: '#E2E8F0', fontSize: 12, fontWeight: '700' },
   joinRow: { flexDirection: 'row', gap: 8 },
-  input: { flex: 1, backgroundColor: '#111827', borderWidth: 1, borderColor: '#1F2937', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, color: '#F8FAFC', fontSize: 13 },
+  input: { flex: 1, backgroundColor: '#111827', borderWidth: 1, borderColor: '#1F2937', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, color: theme.textPrimary, fontSize: 13 },
   joinBtn: { backgroundColor: '#2563EB', paddingHorizontal: 16, borderRadius: 12, justifyContent: 'center' },
   joinText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13 },
   sectionTitle: { color: '#E2E8F0', fontSize: 15, fontWeight: '800' },
   emptyCard: { backgroundColor: '#111827', padding: 18, borderRadius: 16, borderWidth: 1, borderColor: '#1F2937', gap: 6 },
-  emptyTitle: { color: '#F8FAFC', fontSize: 15, fontWeight: '800' },
-  emptySub: { color: '#94A3B8', fontSize: 12, lineHeight: 18 },
+  emptyTitle: { color: theme.textPrimary, fontSize: 15, fontWeight: '800' },
+  emptySub: { color: theme.textSecondary, fontSize: 12, lineHeight: 18 },
   roomCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#111827', padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#1F2937' },
-  roomTitle: { color: '#F8FAFC', fontSize: 15, fontWeight: '800' },
-  roomMeta: { color: '#94A3B8', fontSize: 11, marginTop: 2 },
-  roomCount: { color: '#38BDF8', fontWeight: '800', fontSize: 14 },
+  roomTitle: { color: theme.textPrimary, fontSize: 15, fontWeight: '800' },
+  roomMeta: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
+  roomCount: { color: theme.info, fontWeight: '800', fontSize: 14 },
 });

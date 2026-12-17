@@ -31,6 +31,8 @@ import { AppConfigModal } from '../../components/armory/app-config-modal';
 import { FocusSchedulesModal } from '../../components/armory/FocusSchedulesModal';
 import { AppBlockPickerModal } from '../../components/focus/AppBlockPickerModal';
 import { syncActiveFocusSchedules } from '../../services/blocker/focus-schedule-service';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 const COMMON_DISTRACTIONS = [
   { name: 'Instagram', pkg: 'com.instagram.android' },
@@ -43,6 +45,7 @@ const COMMON_DISTRACTIONS = [
 ];
 
 export default function BlocklistScreen() {
+  const styles = useThemedStyles(createStyles);
   const { theme } = useNinjaTheme();
   const {
     settings,
@@ -519,10 +522,10 @@ export default function BlocklistScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   header: {
     flexDirection: 'row',
@@ -531,10 +534,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+    borderBottomColor: theme.cardBorder,
   },
   badge: {
-    color: NinjaPalette.emerald,
+    color: theme.primary,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 1.5,
@@ -542,18 +545,18 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 26,
     fontWeight: '900',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
   },
   countBadge: {
-    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+    backgroundColor: theme.primarySoft,
     borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.3)',
+    borderColor: theme.primaryGlow,
     borderRadius: 16,
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
   countBadgeText: {
-    color: NinjaPalette.emerald,
+    color: theme.primary,
     fontWeight: 'bold',
     fontSize: 12,
   },
@@ -584,9 +587,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.cardBorder,
     borderRadius: 11,
     paddingVertical: 8,
     paddingHorizontal: 6,
@@ -599,7 +602,7 @@ const styles = StyleSheet.create({
   quotaTrack: {
     height: 4,
     borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.cardBorder,
     marginTop: 5,
     overflow: 'hidden',
   },
@@ -612,20 +615,20 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   instructionText: {
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     fontSize: 13,
     marginBottom: 16,
   },
   previewContainer: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     marginBottom: 20,
   },
   previewTitle: {
-    color: NinjaPalette.textMuted,
+    color: theme.textMuted,
     fontSize: 11,
     fontWeight: 'bold',
     letterSpacing: 1,
@@ -634,9 +637,9 @@ const styles = StyleSheet.create({
   pickerContainer: {
     borderRadius: 20,
     overflow: 'hidden',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   profilesSection: {
     marginBottom: 16,
@@ -644,7 +647,7 @@ const styles = StyleSheet.create({
   profilesTitle: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#94A3B8',
+    color: theme.textSecondary,
     letterSpacing: 1.2,
     marginBottom: 8,
   },
@@ -655,7 +658,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 14,
@@ -665,7 +668,7 @@ const styles = StyleSheet.create({
   profileBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
   },
   androidContainer: {
     flex: 1,
@@ -675,17 +678,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     paddingHorizontal: 14,
     paddingVertical: 10,
     marginBottom: 14,
   },
   searchInput: {
     flex: 1,
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
     fontSize: 14,
   },
   chipsRow: {
@@ -698,21 +701,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 10,
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.07)',
+    borderColor: theme.cardBorder,
   },
   chipActive: {
-    backgroundColor: 'rgba(16, 185, 129, 0.15)',
-    borderColor: NinjaPalette.emerald,
+    backgroundColor: theme.primarySoft,
+    borderColor: theme.primary,
   },
   chipText: {
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     fontSize: 12,
     fontWeight: '600',
   },
   chipTextActive: {
-    color: NinjaPalette.emerald,
+    color: theme.primary,
     fontWeight: 'bold',
   },
   presetChip: {
@@ -728,7 +731,7 @@ const styles = StyleSheet.create({
     marginLeft: 'auto',
   },
   presetChipText: {
-    color: NinjaPalette.amber,
+    color: theme.warning,
     fontSize: 12,
     fontWeight: 'bold',
   },
@@ -757,7 +760,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(239, 68, 68, 0.3)',
   },
   doomBadgeText: {
-    color: '#EF4444',
+    color: theme.danger,
     fontSize: 9,
     fontWeight: '900',
     letterSpacing: 0.5,
@@ -766,20 +769,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+    backgroundColor: theme.primarySoft,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.3)',
+    borderColor: theme.primaryGlow,
   },
   vaultBadgeText: {
-    color: '#10B981',
+    color: theme.primary,
     fontSize: 9.5,
     fontWeight: '700',
   },
   customBadge: {
-    backgroundColor: '#162033',
+    backgroundColor: theme.surfaceElevated,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
@@ -787,7 +790,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.1)',
   },
   customBadgeText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 9.5,
     fontWeight: '700',
   },
@@ -805,18 +808,18 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: theme.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',
   },
   appLabel: {
     fontSize: 15,
     fontWeight: 'bold',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
   },
   appPackage: {
     fontSize: 11,
-    color: NinjaPalette.textMuted,
+    color: theme.textMuted,
   },
   loadingBox: {
     flex: 1,
@@ -825,7 +828,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   loadingText: {
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     fontSize: 13,
   },
   emptyBox: {
@@ -833,7 +836,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   emptyText: {
-    color: NinjaPalette.textMuted,
+    color: theme.textMuted,
     fontSize: 13,
   },
   regainBlocksDeck: {
@@ -846,13 +849,13 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   regainSectionTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 15,
     fontWeight: '900',
     marginBottom: 2,
   },
   addAppLink: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 13,
     fontWeight: '800',
   },
@@ -860,25 +863,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     paddingHorizontal: 14,
     paddingVertical: 13,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   regainCardTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     fontWeight: '800',
   },
   regainCardSub: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 11.5,
     marginTop: 2,
   },
   regainAddPill: {
-    backgroundColor: '#162238',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 999,
     paddingHorizontal: 14,
     paddingVertical: 7,
@@ -886,8 +889,8 @@ const styles = StyleSheet.create({
     borderColor: '#26354F',
   },
   regainAddPillActive: {
-    backgroundColor: '#00E699',
-    borderColor: '#00E699',
+    backgroundColor: theme.primary,
+    borderColor: theme.primary,
   },
   regainAddPillText: {
     color: '#E2E8F0',
@@ -897,14 +900,14 @@ const styles = StyleSheet.create({
   bottomCtaBar: {
     paddingTop: 10,
     paddingBottom: 10,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   startFocusBottomBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: theme.textPrimary,
     borderRadius: 999,
     paddingVertical: 14,
     shadowColor: '#000',
@@ -913,7 +916,7 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   startFocusBottomText: {
-    color: '#070A11',
+    color: theme.bg,
     fontSize: 15,
     fontWeight: '900',
   },

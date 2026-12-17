@@ -1,5 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface HabitDonutChartProps {
   completedCount: number;
@@ -22,6 +24,7 @@ export default function HabitDonutChart({
   missedRate,
   size = 170,
 }: HabitDonutChartProps) {
+  const styles = useThemedStyles(createStyles);
   const strokeWidth = 18;
 
   return (
@@ -129,13 +132,13 @@ export default function HabitDonutChart({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   card: {
     backgroundColor: '#0F172A',
     borderRadius: 20,
     padding: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     marginBottom: 16,
     alignItems: 'center',
   },
@@ -155,7 +158,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     letterSpacing: 0.2,
   },
   chartWrapper: {
@@ -175,11 +178,11 @@ const styles = StyleSheet.create({
   totalNumber: {
     fontSize: 32,
     fontWeight: '900',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   totalLabel: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontWeight: '600',
     marginTop: -2,
   },
@@ -189,7 +192,7 @@ const styles = StyleSheet.create({
     height: 6,
     borderRadius: 3,
     overflow: 'hidden',
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     marginTop: 14,
     marginBottom: 6,
   },
@@ -224,11 +227,11 @@ const styles = StyleSheet.create({
   },
   legendValue: {
     fontSize: 14,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   legendPercent: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontWeight: '500',
   },
   summaryFooter: {
@@ -248,11 +251,11 @@ const styles = StyleSheet.create({
   },
   summaryPill: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontWeight: '600',
   },
   totalDaysNote: {
     fontSize: 10,
-    color: '#64748B',
+    color: theme.textMuted,
   },
 });

@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface CrossMathProps {
   onCompleted?: (score: number) => void;
@@ -82,6 +84,7 @@ const CROSSMATH_PUZZLES: CrossMathPuzzle[] = [
 ];
 
 export function CrossMath({ onCompleted }: CrossMathProps) {
+  const styles = useThemedStyles(createStyles);
   const [puzzleIndex, setPuzzleIndex] = useState(0);
   const currentPuzzle = CROSSMATH_PUZZLES[puzzleIndex % CROSSMATH_PUZZLES.length];
 
@@ -312,7 +315,7 @@ export function CrossMath({ onCompleted }: CrossMathProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     width: '100%',
     alignItems: 'center',
@@ -333,10 +336,10 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#00E699',
+    borderColor: theme.primary,
   },
   badgeText: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 11,
     fontWeight: '800',
   },
@@ -344,18 +347,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 10,
   },
   resetText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     fontWeight: '700',
   },
   instruction: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     textAlign: 'center',
     paddingHorizontal: 10,
@@ -365,7 +368,7 @@ const styles = StyleSheet.create({
     padding: 20,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     alignItems: 'center',
     gap: 10,
   },
@@ -378,7 +381,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 12,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderWidth: 2,
     borderColor: '#334155',
     alignItems: 'center',
@@ -386,22 +389,22 @@ const styles = StyleSheet.create({
   },
   cellFilled: {
     backgroundColor: '#0F2C3F',
-    borderColor: '#00E699',
+    borderColor: theme.primary,
   },
   cellText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 22,
     fontWeight: '900',
   },
   opText: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 20,
     fontWeight: '900',
     width: 20,
     textAlign: 'center',
   },
   equalText: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 20,
     fontWeight: '900',
     width: 20,
@@ -413,12 +416,12 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: 'rgba(245, 158, 11, 0.15)',
     borderWidth: 1,
-    borderColor: '#F59E0B',
+    borderColor: theme.warning,
     alignItems: 'center',
     justifyContent: 'center',
   },
   targetText: {
-    color: '#F59E0B',
+    color: theme.warning,
     fontSize: 20,
     fontWeight: '900',
   },
@@ -429,14 +432,14 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   vertOpText: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 18,
     fontWeight: '900',
     width: 20,
     textAlign: 'center',
   },
   vertEqualText: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 18,
     fontWeight: '900',
     width: 20,
@@ -449,17 +452,17 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   fbSuccess: {
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
+    backgroundColor: theme.primarySoft,
     borderWidth: 1,
-    borderColor: '#00E699',
+    borderColor: theme.primary,
   },
   fbError: {
     backgroundColor: 'rgba(239, 68, 68, 0.15)',
     borderWidth: 1,
-    borderColor: '#EF4444',
+    borderColor: theme.danger,
   },
   fbText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 12,
     fontWeight: '700',
     textAlign: 'center',
@@ -471,7 +474,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   trayLabel: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 1,
@@ -484,23 +487,23 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 14,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderWidth: 2,
-    borderColor: '#38BDF8',
+    borderColor: theme.info,
     alignItems: 'center',
     justifyContent: 'center',
   },
   trayTileSelected: {
-    backgroundColor: '#00E699',
-    borderColor: '#00E699',
+    backgroundColor: theme.primary,
+    borderColor: theme.primary,
   },
   trayTileUsed: {
     backgroundColor: '#0F172A',
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     opacity: 0.4,
   },
   trayTileText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 22,
     fontWeight: '900',
   },

@@ -3,6 +3,8 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Pedometer } from 'expo-sensors';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface MovementMissionProps {
   targetSteps?: number;
@@ -15,6 +17,7 @@ interface MovementMissionProps {
  * if step sensor hardware or permission is denied.
  */
 export function MovementMission({ targetSteps = 15, onCompleted }: MovementMissionProps) {
+  const styles = useThemedStyles(createStyles);
   const [steps, setSteps] = useState(0);
   const [sensorStatus, setSensorStatus] = useState<'checking' | 'ready' | 'unavailable' | 'denied'>('checking');
   const completedRef = useRef(false);
@@ -117,7 +120,7 @@ export function MovementMission({ targetSteps = 15, onCompleted }: MovementMissi
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { alignItems: 'center', padding: 20, width: '100%' },
   badge: {
     flexDirection: 'row',
@@ -128,14 +131,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#10B981',
+    borderColor: theme.primary,
     marginBottom: 14,
   },
-  badgeText: { fontSize: 12, color: '#10B981', fontWeight: '700' },
+  badgeText: { fontSize: 12, color: theme.primary, fontWeight: '700' },
   title: { fontSize: 24, fontWeight: '900', color: '#FFFFFF', marginBottom: 8 },
   subtitle: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     textAlign: 'center',
     maxWidth: 280,
     marginBottom: 20,
@@ -144,15 +147,15 @@ const styles = StyleSheet.create({
     width: 190,
     height: 190,
     borderRadius: 95,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderWidth: 2,
-    borderColor: '#10B981',
+    borderColor: theme.primary,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 20,
   },
-  counter: { fontSize: 30, fontWeight: '900', color: '#10B981', marginTop: 6 },
-  statusText: { fontSize: 11, color: '#94A3B8', marginTop: 4 },
+  counter: { fontSize: 30, fontWeight: '900', color: theme.primary, marginTop: 6 },
+  statusText: { fontSize: 11, color: theme.textSecondary, marginTop: 4 },
   progressTrack: {
     width: '100%',
     height: 10,
@@ -160,10 +163,10 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     overflow: 'hidden',
   },
-  progressFill: { height: '100%', backgroundColor: '#10B981' },
+  progressFill: { height: '100%', backgroundColor: theme.primary },
   fallbackBtn: {
     marginTop: 16,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderRadius: 12,

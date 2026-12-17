@@ -11,8 +11,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { socialService, type SocialRoom } from '@/services/social/social-service';
+import type { NinjaThemeTokens } from '../../../../constants/theme';
+import { useThemedStyles } from '../../../../context/theme-context';
 
 export default function SocialRoomResultScreen() {
+  const styles = useThemedStyles(createStyles);
   const { roomId } = useLocalSearchParams<{ roomId: string }>();
   const [loading, setLoading] = useState(true);
   const [room, setRoom] = useState<SocialRoom | null>(null);
@@ -80,19 +83,19 @@ export default function SocialRoomResultScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#090D16' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: theme.bgAlt },
   container: { padding: 16, gap: 14 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   backBtn: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#131A2A', alignItems: 'center', justifyContent: 'center' },
-  eyebrow: { color: '#F59E0B', fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
-  title: { color: '#F8FAFC', fontSize: 20, fontWeight: '800' },
+  eyebrow: { color: theme.warning, fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
+  title: { color: theme.textPrimary, fontSize: 20, fontWeight: '800' },
   card: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#111827', padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#1F2937' },
-  winnerCard: { borderColor: '#F59E0B', backgroundColor: '#451A03' },
-  rank: { color: '#F59E0B', fontWeight: '900', fontSize: 16 },
-  name: { color: '#F8FAFC', fontSize: 15, fontWeight: '800' },
-  sub: { color: '#94A3B8', fontSize: 12 },
-  pts: { color: '#10B981', fontWeight: '800', fontSize: 15 },
-  rematchBtn: { backgroundColor: '#10B981', paddingVertical: 14, borderRadius: 14, alignItems: 'center' },
+  winnerCard: { borderColor: theme.warning, backgroundColor: '#451A03' },
+  rank: { color: theme.warning, fontWeight: '900', fontSize: 16 },
+  name: { color: theme.textPrimary, fontSize: 15, fontWeight: '800' },
+  sub: { color: theme.textSecondary, fontSize: 12 },
+  pts: { color: theme.primary, fontWeight: '800', fontSize: 15 },
+  rematchBtn: { backgroundColor: theme.primary, paddingVertical: 14, borderRadius: 14, alignItems: 'center' },
   rematchText: { color: '#052E16', fontWeight: '800', fontSize: 15 },
 });

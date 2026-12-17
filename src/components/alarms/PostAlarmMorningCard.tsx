@@ -4,6 +4,8 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { neuroHealthEngine } from '../../services/health/neurohealth-engine';
 import type { MoodRating } from '../../services/health/health-types';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface PostAlarmMorningCardProps {
   visible: boolean;
@@ -38,6 +40,7 @@ export function PostAlarmMorningCard({
   onStartRoutine,
   onEnterDojo,
 }: PostAlarmMorningCardProps) {
+  const styles = useThemedStyles(createStyles);
   const [selectedFeeling, setSelectedFeeling] = useState<string | null>(null);
 
   const handleSelectFeeling = async (item: (typeof FEELINGS)[number]) => {
@@ -129,7 +132,7 @@ export function PostAlarmMorningCard({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(2,6,23,0.9)',
@@ -144,24 +147,24 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     padding: 20,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     alignItems: 'center',
     gap: 10,
   },
   topBadge: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  badgeText: { color: '#10B981', fontSize: 11, fontWeight: '900', letterSpacing: 1 },
-  title: { color: '#F8FAFC', fontSize: 20, fontWeight: '900', textAlign: 'center' },
+  badgeText: { color: theme.primary, fontSize: 11, fontWeight: '900', letterSpacing: 1 },
+  title: { color: theme.textPrimary, fontSize: 20, fontWeight: '900', textAlign: 'center' },
   streakPill: {
     backgroundColor: 'rgba(245, 158, 11, 0.14)',
     borderWidth: 1,
-    borderColor: '#F59E0B',
+    borderColor: theme.warning,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 6,
   },
-  streakText: { color: '#FBBF24', fontSize: 13, fontWeight: '800' },
+  streakText: { color: theme.warning, fontSize: 13, fontWeight: '800' },
   sectionLabel: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.7,
@@ -170,31 +173,31 @@ const styles = StyleSheet.create({
   feelingRow: { flexDirection: 'row', gap: 8, width: '100%' },
   feelingChip: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 12,
     paddingVertical: 10,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     gap: 4,
   },
-  feelingChipActive: { borderColor: '#10B981', backgroundColor: '#064E3B' },
+  feelingChipActive: { borderColor: theme.primary, backgroundColor: '#064E3B' },
   feelingEmoji: { fontSize: 22 },
-  feelingLabel: { color: '#CBD5E1', fontSize: 10.5, fontWeight: '700' },
-  savedNote: { color: '#10B981', fontSize: 11, fontWeight: '700' },
+  feelingLabel: { color: theme.textSecondary, fontSize: 10.5, fontWeight: '700' },
+  savedNote: { color: theme.primary, fontSize: 11, fontWeight: '700' },
   actions: { width: '100%', gap: 8, marginTop: 8 },
   routineBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     borderRadius: 12,
     paddingVertical: 13,
   },
-  routineBtnText: { color: '#070A11', fontSize: 14, fontWeight: '900' },
+  routineBtnText: { color: theme.bg, fontSize: 14, fontWeight: '900' },
   secondaryBtn: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 12,
     paddingVertical: 12,
     alignItems: 'center',

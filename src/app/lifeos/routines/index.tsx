@@ -25,8 +25,11 @@ import {
   type RoutineRunState,
 } from '../../../services/routines/routine-engine';
 import { useNinja } from '../../../context/ninja-context';
+import type { NinjaThemeTokens } from '../../../constants/theme';
+import { useThemedStyles } from '../../../context/theme-context';
 
 export default function RoutinesScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { notifyLifeOSChanged } = useNinja();
 
@@ -299,8 +302,8 @@ export default function RoutinesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#070A11' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: theme.bg },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -308,7 +311,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
+    borderBottomColor: theme.cardBorder,
   },
   iconBtn: { padding: 6 },
   addBtn: {
@@ -320,7 +323,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   kicker: { fontSize: 10, fontWeight: '800', color: '#A855F7', letterSpacing: 1.4 },
-  headerTitle: { fontSize: 20, fontWeight: '900', color: '#F8FAFC' },
+  headerTitle: { fontSize: 20, fontWeight: '900', color: theme.textPrimary },
   scroll: { padding: 16, gap: 12, paddingBottom: 40 },
   resumeBanner: {
     flexDirection: 'row',
@@ -332,48 +335,48 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#A855F7',
   },
-  resumeTitle: { color: '#F8FAFC', fontSize: 14, fontWeight: '800' },
+  resumeTitle: { color: theme.textPrimary, fontSize: 14, fontWeight: '800' },
   resumeSub: { color: '#D8B4FE', fontSize: 12 },
-  sectionLabel: { color: '#64748B', fontSize: 11, fontWeight: '800', letterSpacing: 1.2, marginTop: 6 },
+  sectionLabel: { color: theme.textMuted, fontSize: 11, fontWeight: '800', letterSpacing: 1.2, marginTop: 6 },
   routineCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 18,
     padding: 15,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     gap: 10,
   },
   routineHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   catTag: { color: '#A855F7', fontSize: 10, fontWeight: '800' },
-  routineTitle: { color: '#F8FAFC', fontSize: 16, fontWeight: '800' },
-  routineMeta: { color: '#94A3B8', fontSize: 12, marginTop: 2 },
+  routineTitle: { color: theme.textPrimary, fontSize: 16, fontWeight: '800' },
+  routineMeta: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
   startBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: 12,
   },
-  startText: { color: '#070A11', fontWeight: '900', fontSize: 13 },
-  stepsList: { gap: 6, backgroundColor: '#162033', borderRadius: 12, padding: 10 },
+  startText: { color: theme.bg, fontWeight: '900', fontSize: 13 },
+  stepsList: { gap: 6, backgroundColor: theme.surfaceElevated, borderRadius: 12, padding: 10 },
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  stepIndex: { color: '#64748B', fontSize: 12, fontWeight: '800', width: 18 },
+  stepIndex: { color: theme.textMuted, fontSize: 12, fontWeight: '800', width: 18 },
   stepTitle: { flex: 1, color: '#E2E8F0', fontSize: 13 },
-  stepDur: { color: '#94A3B8', fontSize: 11, fontWeight: '700' },
+  stepDur: { color: theme.textSecondary, fontSize: 11, fontWeight: '700' },
   deleteLink: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end' },
-  deleteText: { color: '#EF4444', fontSize: 11, fontWeight: '700' },
+  deleteText: { color: theme.danger, fontSize: 11, fontWeight: '700' },
   templateCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  templateTitle: { color: '#F8FAFC', fontSize: 14, fontWeight: '800' },
+  templateTitle: { color: theme.textPrimary, fontSize: 14, fontWeight: '800' },
   modalBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.72)',
@@ -381,35 +384,35 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   modalBox: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 20,
     padding: 18,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     gap: 10,
   },
-  modalTitle: { color: '#F8FAFC', fontSize: 18, fontWeight: '900' },
+  modalTitle: { color: theme.textPrimary, fontSize: 18, fontWeight: '900' },
   modalInput: {
-    backgroundColor: '#162033',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 12,
     padding: 12,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     borderWidth: 1,
     borderColor: '#334155',
   },
-  catChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: '#162033' },
+  catChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: theme.surfaceElevated },
   catChipActive: { backgroundColor: '#A855F7' },
-  catChipText: { color: '#CBD5E1', fontSize: 12, fontWeight: '700' },
+  catChipText: { color: theme.textSecondary, fontSize: 12, fontWeight: '700' },
   addStepBtn: {
     width: 44,
     borderRadius: 12,
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   confirmBtn: { backgroundColor: '#A855F7', borderRadius: 12, paddingVertical: 12, alignItems: 'center' },
-  confirmBtnText: { color: '#070A11', fontWeight: '900' },
+  confirmBtnText: { color: theme.bg, fontWeight: '900' },
   cancelLink: { alignItems: 'center', paddingVertical: 6 },
-  cancelLinkText: { color: '#94A3B8', fontWeight: '700' },
+  cancelLinkText: { color: theme.textSecondary, fontWeight: '700' },
 });
 

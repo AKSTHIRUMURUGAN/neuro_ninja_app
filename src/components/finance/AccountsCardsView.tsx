@@ -19,6 +19,8 @@ import {
   saveCreditScore,
 } from '../../services/finance/finance-service';
 import type { CreditScoreEntry, FinanceAccount, FinanceAccountType } from '../../services/finance/finance-types';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 const ACCOUNT_TYPES: { id: FinanceAccountType; label: string; icon: string }[] = [
   { id: 'bank', label: 'Bank Account', icon: 'bank-outline' },
@@ -33,6 +35,7 @@ export interface AccountsCardsViewProps {
 }
 
 export function AccountsCardsView({ currencySymbol, onDataChanged }: AccountsCardsViewProps) {
+  const styles = useThemedStyles(createStyles);
   const [accounts, setAccounts] = useState<FinanceAccount[]>([]);
   const [showAdd, setShowAdd] = useState(false);
   const [showTransfer, setShowTransfer] = useState(false);
@@ -490,7 +493,7 @@ export function AccountsCardsView({ currencySymbol, onDataChanged }: AccountsCar
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { padding: 16, paddingBottom: 40 },
   heroCard: {
     flexDirection: 'row',
@@ -498,11 +501,11 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     marginBottom: 12,
   },
-  heroLabel: { fontSize: 10, fontWeight: '800', color: '#64748B', letterSpacing: 0.6 },
-  heroValue: { fontSize: 20, fontWeight: '900', color: '#10B981', marginTop: 4 },
+  heroLabel: { fontSize: 10, fontWeight: '800', color: theme.textMuted, letterSpacing: 0.6 },
+  heroValue: { fontSize: 20, fontWeight: '900', color: theme.primary, marginTop: 4 },
   actionRow: { flexDirection: 'row', gap: 10, marginBottom: 14 },
   primaryBtn: {
     flex: 1,
@@ -510,11 +513,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     borderRadius: 12,
     paddingVertical: 11,
   },
-  primaryBtnText: { color: '#070A11', fontWeight: '800', fontSize: 13 },
+  primaryBtnText: { color: theme.bg, fontWeight: '800', fontSize: 13 },
   secondaryBtn: {
     flex: 1,
     flexDirection: 'row',
@@ -527,23 +530,23 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 11,
   },
-  secondaryBtnText: { color: '#38BDF8', fontWeight: '800', fontSize: 13 },
+  secondaryBtnText: { color: theme.info, fontWeight: '800', fontSize: 13 },
   emptyCard: {
     backgroundColor: '#0F172A',
     borderRadius: 16,
     padding: 24,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  emptyTitle: { color: '#F8FAFC', fontWeight: '800', fontSize: 15, marginTop: 10 },
-  emptySub: { color: '#64748B', fontSize: 12, textAlign: 'center', marginTop: 6, lineHeight: 18 },
+  emptyTitle: { color: theme.textPrimary, fontWeight: '800', fontSize: 15, marginTop: 10 },
+  emptySub: { color: theme.textMuted, fontSize: 12, textAlign: 'center', marginTop: 6, lineHeight: 18 },
   accCard: {
     backgroundColor: '#0F172A',
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     marginBottom: 10,
   },
   accTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -551,20 +554,20 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  accName: { color: '#F8FAFC', fontWeight: '800', fontSize: 14 },
-  accMeta: { color: '#64748B', fontSize: 11, marginTop: 2 },
+  accName: { color: theme.textPrimary, fontWeight: '800', fontSize: 14 },
+  accMeta: { color: theme.textMuted, fontSize: 11, marginTop: 2 },
   accBal: { fontWeight: '900', fontSize: 16 },
   delText: { color: '#F43F5E', fontSize: 11, fontWeight: '700', marginTop: 4 },
   utilRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 },
-  utilLabel: { color: '#94A3B8', fontSize: 11, fontWeight: '600' },
+  utilLabel: { color: theme.textSecondary, fontSize: 11, fontWeight: '600' },
   utilPct: { fontSize: 11, fontWeight: '800' },
-  utilTrack: { height: 6, borderRadius: 3, backgroundColor: '#1E293B', overflow: 'hidden' },
+  utilTrack: { height: 6, borderRadius: 3, backgroundColor: theme.cardBorder, overflow: 'hidden' },
   utilFill: { height: 6, borderRadius: 3 },
   backdrop: { flex: 1, backgroundColor: 'rgba(2,6,23,0.8)', justifyContent: 'flex-end' },
   sheet: {
@@ -573,30 +576,30 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 22,
     padding: 20,
     borderTopWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  modalTitle: { color: '#F8FAFC', fontSize: 16, fontWeight: '800', marginBottom: 10 },
-  helper: { color: '#94A3B8', fontSize: 12, marginBottom: 12 },
-  subLabel: { color: '#94A3B8', fontSize: 12, fontWeight: '700', marginBottom: 6 },
+  modalTitle: { color: theme.textPrimary, fontSize: 16, fontWeight: '800', marginBottom: 10 },
+  helper: { color: theme.textSecondary, fontSize: 12, marginBottom: 12 },
+  subLabel: { color: theme.textSecondary, fontSize: 12, fontWeight: '700', marginBottom: 6 },
   typeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
   typeChip: {
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 10,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  typeChipActive: { borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.14)' },
-  typeChipText: { color: '#CBD5E1', fontSize: 12, fontWeight: '700' },
+  typeChipActive: { borderColor: theme.primary, backgroundColor: 'rgba(16,185,129,0.14)' },
+  typeChipText: { color: theme.textSecondary, fontSize: 12, fontWeight: '700' },
   input: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     marginTop: 8,
   },

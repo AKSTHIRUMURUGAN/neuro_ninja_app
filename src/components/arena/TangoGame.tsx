@@ -7,6 +7,8 @@ import { PauseOverlay } from './PauseOverlay';
 import { useGameTimer } from '../../hooks/use-game-timer';
 import { arenaEngine } from '../../services/games/arena-engine';
 import { generateTangoPuzzle } from '../../services/games/engines/puzzle-generators';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 type TangoCell = 'empty' | 'sun' | 'moon';
 
@@ -27,6 +29,7 @@ export function TangoGame({
   playerLabel,
   onMatchFinish,
 }: TangoGameProps) {
+  const styles = useThemedStyles(createStyles);
   const [localSeed, setLocalSeed] = useState(() => seed ?? Math.floor(100000 + Math.random() * 899999));
   const activeSeed = seed ?? localSeed;
   const puzzle = useMemo(() => generateTangoPuzzle(activeSeed, level), [activeSeed, level]);
@@ -321,7 +324,7 @@ export function TangoGame({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     flex: 1,
   },
@@ -331,16 +334,16 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   instructionsText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 13,
     lineHeight: 18,
     textAlign: 'center',
   },
   boardCard: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 20,
     padding: 12,
     alignItems: 'center',
@@ -365,8 +368,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 0.5,
-    borderColor: '#1E293B',
-    backgroundColor: '#0F1829',
+    borderColor: theme.cardBorder,
+    backgroundColor: theme.surface,
   },
   symbol: {
     fontSize: 24,
@@ -376,7 +379,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   footerHint: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 12,
   },
 });

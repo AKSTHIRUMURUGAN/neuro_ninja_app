@@ -1,6 +1,8 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface PauseOverlayProps {
   visible: boolean;
@@ -17,6 +19,7 @@ export function PauseOverlay({
   onRestart,
   onQuit,
 }: PauseOverlayProps) {
+  const styles = useThemedStyles(createStyles);
   if (!visible) return null;
 
   return (
@@ -48,7 +51,7 @@ export function PauseOverlay({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   overlay: {
     position: 'absolute',
     top: 0,
@@ -87,7 +90,7 @@ const styles = StyleSheet.create({
     width: '100%',
     flexDirection: 'row',
     gap: 8,
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     paddingVertical: 14,
     borderRadius: 12,
     alignItems: 'center',
@@ -98,7 +101,7 @@ const styles = StyleSheet.create({
     width: '100%',
     flexDirection: 'row',
     gap: 8,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingVertical: 12,
     borderRadius: 12,
     alignItems: 'center',

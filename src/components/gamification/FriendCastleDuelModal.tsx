@@ -32,6 +32,8 @@ import {
   CASTLE_ASSETS,
   UI_GAME_ICONS,
 } from '../../assets/game-asset-registry';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface FriendCastleDuelModalProps {
   visible: boolean;
@@ -61,6 +63,7 @@ export function FriendCastleDuelModal({
   onClose,
   onDuelComplete,
 }: FriendCastleDuelModalProps) {
+  const styles = useThemedStyles(createStyles);
   const [phase, setPhase] = useState<'scout' | 'fighting' | 'result'>('scout');
   const [duelResult, setDuelResult] = useState<FriendCastleDuelResult | null>(null);
   const [gateBreached, setGateBreached] = useState(false);
@@ -368,7 +371,7 @@ export function FriendCastleDuelModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(7, 10, 17, 0.94)',
@@ -381,7 +384,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#0F172A',
     borderRadius: 24,
     borderWidth: 1.5,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     padding: 20,
   },
   header: {
@@ -391,36 +394,36 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   badge: {
-    color: '#F59E0B',
+    color: theme.warning,
     fontSize: 10,
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
     fontWeight: '800',
     letterSpacing: 1.2,
   },
   title: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 20,
     fontWeight: '800',
     marginTop: 2,
   },
   closeIconBtn: {
     padding: 6,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 12,
   },
   statsBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 12,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   statText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 11,
     fontWeight: '700',
   },
@@ -429,7 +432,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#070C15',
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -451,7 +454,7 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   destructionText: {
-    color: '#EF4444',
+    color: theme.danger,
     fontSize: 10,
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
     fontWeight: '800',
@@ -466,7 +469,7 @@ const styles = StyleSheet.create({
     height: 76,
   },
   unitTag: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 9,
     fontWeight: '700',
     marginTop: 4,
@@ -481,10 +484,10 @@ const styles = StyleSheet.create({
   slashBeam: {
     width: 90,
     height: 5,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 3,
     transform: [{ rotate: '-35deg' }],
-    shadowColor: '#00E699',
+    shadowColor: theme.primary,
     shadowOpacity: 0.9,
     shadowRadius: 8,
   },
@@ -519,7 +522,7 @@ const styles = StyleSheet.create({
     borderColor: '#334155',
   },
   popupText: {
-    color: '#F59E0B',
+    color: theme.warning,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.5,
@@ -528,7 +531,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   friendlyRuleHint: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     textAlign: 'center',
     lineHeight: 17,
@@ -537,13 +540,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingVertical: 14,
     borderRadius: 14,
     gap: 8,
   },
   launchBtnText: {
-    color: '#070A11',
+    color: theme.bg,
     fontSize: 13,
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
     fontWeight: '800',
@@ -554,7 +557,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   fightingText: {
-    color: '#F59E0B',
+    color: theme.warning,
     fontSize: 13,
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
     fontWeight: '800',
@@ -569,13 +572,13 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   resultHeadline: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 18,
     fontWeight: '900',
     letterSpacing: 0.5,
   },
   resultSub: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     marginTop: 2,
     marginBottom: 14,
@@ -588,7 +591,7 @@ const styles = StyleSheet.create({
   rewardChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 12,
@@ -599,7 +602,7 @@ const styles = StyleSheet.create({
     height: 18,
   },
   rewardChipText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -613,13 +616,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingVertical: 12,
     borderRadius: 12,
     gap: 6,
   },
   replayBtnText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 12,
     fontWeight: '800',
   },
@@ -627,12 +630,12 @@ const styles = StyleSheet.create({
     flex: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingVertical: 12,
     borderRadius: 12,
   },
   doneBtnText: {
-    color: '#070A11',
+    color: theme.bg,
     fontSize: 12,
     fontWeight: '800',
   },

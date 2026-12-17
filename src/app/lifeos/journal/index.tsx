@@ -22,8 +22,11 @@ import {
   type JournalEntry,
   type JournalType,
 } from '../../../services/journal/journal-service';
+import type { NinjaThemeTokens } from '../../../constants/theme';
+import { useThemedStyles } from '../../../context/theme-context';
 
 export default function NeuroJournalScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { showToast, showAlert } = useNinjaAlert();
 
@@ -737,10 +740,10 @@ export default function NeuroJournalScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   header: {
     flexDirection: 'row',
@@ -748,13 +751,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
+    borderBottomColor: theme.cardBorder,
   },
   backBtn: {
     padding: 6,
   },
   badge: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1.5,
@@ -762,7 +765,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 22,
     fontWeight: '900',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   cloudBtn: {
     padding: 8,
@@ -771,10 +774,10 @@ const styles = StyleSheet.create({
   },
   tabBar: {
     flexDirection: 'row',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     padding: 6,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.05)',
+    borderBottomColor: theme.surfaceElevated,
   },
   tabItem: {
     flex: 1,
@@ -786,27 +789,27 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   tabItemActive: {
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: theme.cardBorder,
   },
   tabText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#64748B',
+    color: theme.textMuted,
   },
   tabTextActive: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   scroll: {
     padding: 20,
     paddingBottom: 40,
   },
   metricCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 18,
     padding: 16,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   metricRow: {
     flexDirection: 'row',
@@ -815,7 +818,7 @@ const styles = StyleSheet.create({
   metricLabel: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginBottom: 8,
     letterSpacing: 0.5,
   },
@@ -827,35 +830,35 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: theme.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',
   },
   ratingText: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontWeight: '600',
   },
   formContainer: {
     gap: 16,
   },
   inputGroup: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   groupHeading: {
     fontSize: 10,
     fontWeight: '800',
-    color: NinjaPalette.emerald,
+    color: theme.primary,
     letterSpacing: 1.2,
     marginBottom: 6,
   },
   inputLabel: {
     fontSize: 12,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontWeight: '700',
     marginBottom: 10,
   },
@@ -863,19 +866,19 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.3)',
     borderRadius: 12,
     padding: 12,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 13,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   miniInput: {
     backgroundColor: 'rgba(0, 0, 0, 0.3)',
     borderRadius: 10,
     padding: 10,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
     marginBottom: 8,
   },
   submitBtn: {
@@ -883,13 +886,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingVertical: 14,
     borderRadius: 14,
     marginTop: 8,
   },
   submitBtnText: {
-    color: '#070A11',
+    color: theme.bg,
     fontSize: 14,
     fontWeight: '800',
   },
@@ -905,19 +908,19 @@ const styles = StyleSheet.create({
   rantIntroTitle: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#EF4444',
+    color: theme.danger,
   },
   rantIntroSub: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 2,
     lineHeight: 16,
   },
   rantTextArea: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 18,
     padding: 16,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     minHeight: 180,
     borderWidth: 1,
@@ -928,7 +931,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#EF4444',
+    backgroundColor: theme.danger,
     paddingVertical: 14,
     borderRadius: 14,
   },
@@ -949,11 +952,11 @@ const styles = StyleSheet.create({
   burnedNoticeTitle: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
   },
   burnedNoticeSub: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 2,
     lineHeight: 16,
   },
@@ -961,11 +964,11 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   entryCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   entryTop: {
     flexDirection: 'row',
@@ -985,17 +988,17 @@ const styles = StyleSheet.create({
   },
   entryDate: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
   },
   entryTitle: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginBottom: 4,
   },
   entryBody: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     lineHeight: 18,
   },
   entryBottom: {
@@ -1008,11 +1011,11 @@ const styles = StyleSheet.create({
   },
   entryMeta: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
     fontWeight: '600',
   },
   emptyCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 18,
     padding: 30,
     alignItems: 'center',
@@ -1020,12 +1023,12 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 10,
   },
   emptySub: {
     fontSize: 12,
-    color: '#64748B',
+    color: theme.textMuted,
     textAlign: 'center',
     marginTop: 4,
   },
@@ -1035,7 +1038,7 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,
@@ -1050,14 +1053,14 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   modalBadge: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 10,
     fontWeight: '800',
   },
   modalTitle: {
     fontSize: 20,
     fontWeight: '900',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 2,
   },
   modalCloseBtn: {
@@ -1065,17 +1068,17 @@ const styles = StyleSheet.create({
   },
   modalDate: {
     fontSize: 12,
-    color: '#64748B',
+    color: theme.textMuted,
     marginBottom: 14,
   },
   modalText: {
     fontSize: 14,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     lineHeight: 22,
     marginBottom: 20,
   },
   clarityCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
@@ -1085,26 +1088,26 @@ const styles = StyleSheet.create({
   clarityHeading: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 1,
     marginBottom: 8,
   },
   clarityVal: {
     fontSize: 13,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     lineHeight: 18,
     marginBottom: 12,
   },
   subHeading: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#38BDF8',
+    color: theme.info,
     marginTop: 8,
     marginBottom: 4,
   },
   bulletItem: {
     fontSize: 12,
-    color: '#00E699',
+    color: theme.primary,
     lineHeight: 18,
     marginLeft: 4,
   },
@@ -1121,7 +1124,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   deleteBtnText: {
-    color: '#EF4444',
+    color: theme.danger,
     fontSize: 13,
     fontWeight: '700',
   },

@@ -5,6 +5,8 @@ import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { NinjaPalette } from '../constants/theme';
 import { addFocusCoins } from '../services/storage';
+import type { NinjaThemeTokens } from '../constants/theme';
+import { useThemedStyles } from '../context/theme-context';
 
 interface SmartReplacementProps {
   appName: string;
@@ -13,6 +15,7 @@ interface SmartReplacementProps {
 }
 
 export function SmartReplacement({ appName, onGrantPass, onExit }: SmartReplacementProps) {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const [selectedReason, setSelectedReason] = useState<string | null>(null);
   const [selectedDuration, setSelectedDuration] = useState<number>(5);
@@ -179,7 +182,7 @@ export function SmartReplacement({ appName, onGrantPass, onExit }: SmartReplacem
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     width: '100%',
     paddingVertical: 10,
@@ -187,13 +190,13 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
     textAlign: 'center',
     marginBottom: 6,
   },
   subtitle: {
     fontSize: 12,
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     textAlign: 'center',
     lineHeight: 17,
     marginBottom: 18,
@@ -206,11 +209,11 @@ const styles = StyleSheet.create({
   replaceCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     gap: 12,
   },
   replaceIconBox: {
@@ -223,37 +226,37 @@ const styles = StyleSheet.create({
   replaceTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
   },
   replaceSub: {
     fontSize: 11,
-    color: NinjaPalette.textMuted,
+    color: theme.textMuted,
     marginTop: 2,
   },
   feedbackBanner: {
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
+    backgroundColor: theme.primarySoft,
     borderRadius: 12,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#00E699',
+    borderColor: theme.primary,
     alignItems: 'center',
   },
   feedbackText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#00E699',
+    color: theme.primary,
   },
   intentSection: {
     backgroundColor: 'rgba(255, 255, 255, 0.02)',
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   intentHeading: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#94A3B8',
+    color: theme.textSecondary,
     letterSpacing: 1,
     marginBottom: 10,
     textAlign: 'center',
@@ -269,20 +272,20 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: '#0F172A',
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     alignItems: 'center',
   },
   durationPillSelected: {
-    borderColor: '#00E699',
-    backgroundColor: 'rgba(0, 230, 153, 0.12)',
+    borderColor: theme.primary,
+    backgroundColor: theme.primarySoft,
   },
   durationPillText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   durationPillTextSelected: {
-    color: '#00E699',
+    color: theme.primary,
   },
   reasonsGrid: {
     gap: 8,
@@ -297,22 +300,22 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   reasonPillSelected: {
-    borderColor: '#00E699',
-    backgroundColor: 'rgba(0, 230, 153, 0.08)',
+    borderColor: theme.primary,
+    backgroundColor: theme.primarySoft,
   },
   reasonText: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontWeight: '600',
   },
   reasonTextSelected: {
-    color: '#00E699',
+    color: theme.primary,
   },
   confirmBtn: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 12,
     paddingVertical: 12,
     alignItems: 'center',
@@ -320,7 +323,7 @@ const styles = StyleSheet.create({
   confirmBtnText: {
     fontSize: 13,
     fontWeight: 'bold',
-    color: '#070A11',
+    color: theme.bg,
   },
 });
 

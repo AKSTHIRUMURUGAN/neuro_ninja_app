@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { CozyIcon } from '../../../components/ui/CozyIcon';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -62,6 +63,8 @@ import {
   scheduleMascotPopup,
   showMascotPopupNow,
 } from '../../../services/ai/mascot-scheduler';
+import type { NinjaThemeTokens } from '../../../constants/theme';
+import { useThemedStyles } from '../../../context/theme-context';
 
 interface ChatMessage {
   id: string;
@@ -81,6 +84,7 @@ const QUICK_PROMPTS = [
 ];
 
 export default function NeuroAiCommandCenterScreen() {
+  const styles = useThemedStyles(createStyles);
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/(tabs)/lifeos' });
   const params = useLocalSearchParams<{ tab?: string }>();
   const [hubTab, setHubTab] = useState<'chat' | 'journey' | 'providers' | 'offline' | 'knowledge' | 'playground'>(
@@ -270,7 +274,10 @@ export default function NeuroAiCommandCenterScreen() {
         </TouchableOpacity>
         <NinjaMascotStage mode={busy ? 'thinking' : 'idle'} size={42} />
         <View style={{ flex: 1 }}>
-          <Text style={styles.headerTitle}>{personaCfg.mascotName}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <CozyIcon name="ai" size={20} bare />
+            <Text style={styles.headerTitle}>{personaCfg.mascotName}</Text>
+          </View>
           <Text style={styles.headerSub}>Your Dojo Companion</Text>
         </View>
         <TouchableOpacity style={styles.iconBtn} onPress={() => void listConversations().then((list) => { setConversations(list); setShowHistoryModal(true); })}>
@@ -777,8 +784,8 @@ export default function NeuroAiCommandCenterScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#070A11' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: theme.bg },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, gap: 12 },
   iconBtn: {
     width: 38,
@@ -786,12 +793,12 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: '#0F172A',
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerTitle: { color: '#F8FAFC', fontSize: 16, fontWeight: '800' },
-  headerSub: { color: '#64748B', fontSize: 11, fontWeight: '600', marginTop: 1 },
+  headerTitle: { color: theme.textPrimary, fontSize: 16, fontWeight: '800' },
+  headerSub: { color: theme.textMuted, fontSize: 11, fontWeight: '600', marginTop: 1 },
   hubTabRow: {
     flexDirection: 'row',
     gap: 6,
@@ -806,21 +813,21 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingVertical: 8,
     borderRadius: 10,
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
+    borderColor: theme.cardBorder,
   },
   hubTabBtnActive: {
-    backgroundColor: '#10B981',
-    borderColor: '#10B981',
+    backgroundColor: theme.primary,
+    borderColor: theme.primary,
   },
   hubTabText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 10.5,
     fontWeight: '800',
   },
   hubTabTextActive: {
-    color: '#070A11',
+    color: theme.bg,
   },
   pulseStrip: { maxHeight: 58, marginBottom: 6 },
   pulseChip: {
@@ -829,10 +836,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  pulseLabel: { color: '#64748B', fontSize: 9, fontWeight: '800', letterSpacing: 0.6 },
-  pulseVal: { color: '#F8FAFC', fontSize: 13, fontWeight: '800', marginTop: 2 },
+  pulseLabel: { color: theme.textMuted, fontSize: 9, fontWeight: '800', letterSpacing: 0.6 },
+  pulseVal: { color: theme.textPrimary, fontSize: 13, fontWeight: '800', marginTop: 2 },
   chatFeed: { flex: 1 },
   chatContent: { padding: 16, paddingBottom: 24, gap: 10 },
   quickChip: {
@@ -841,32 +848,32 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     marginRight: 8,
   },
-  quickChipText: { color: '#38BDF8', fontSize: 11.5, fontWeight: '700' },
+  quickChipText: { color: theme.info, fontSize: 11.5, fontWeight: '700' },
   msgBubble: { borderRadius: 16, padding: 12, maxWidth: '88%' },
-  userBubble: { alignSelf: 'flex-end', backgroundColor: '#1E293B' },
-  aiBubble: { alignSelf: 'flex-start', backgroundColor: '#0F172A', borderWidth: 1, borderColor: '#1E293B' },
-  providerBadge: { color: '#475569', fontSize: 8.5, fontWeight: '600', marginTop: 4, textAlign: 'right' },
+  userBubble: { alignSelf: 'flex-end', backgroundColor: theme.cardBorder },
+  aiBubble: { alignSelf: 'flex-start', backgroundColor: '#0F172A', borderWidth: 1, borderColor: theme.cardBorder },
+  providerBadge: { color: theme.textMuted, fontSize: 8.5, fontWeight: '600', marginTop: 4, textAlign: 'right' },
   msgText: { color: '#E2E8F0', fontSize: 13.5, lineHeight: 19 },
-  actionPill: { color: '#38BDF8', fontSize: 11.5, fontWeight: '700' },
+  actionPill: { color: theme.info, fontSize: 11.5, fontWeight: '700' },
   inputBar: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     padding: 12,
     borderTopWidth: 1,
-    borderTopColor: '#1E293B',
+    borderTopColor: theme.cardBorder,
     backgroundColor: '#0B1120',
   },
   textInput: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#1E293B',
-    color: '#F8FAFC',
+    borderColor: theme.cardBorder,
+    color: theme.textPrimary,
     paddingHorizontal: 14,
     paddingVertical: 10,
     fontSize: 13.5,
@@ -875,7 +882,7 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 12,
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -888,28 +895,28 @@ const styles = StyleSheet.create({
     maxHeight: '88%',
   },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
-  modalTitle: { color: '#F8FAFC', fontSize: 16, fontWeight: '800' },
-  sectionLabel: { color: '#38BDF8', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.7, marginBottom: 8 },
-  fieldLabel: { color: '#94A3B8', fontSize: 11, fontWeight: '700', marginTop: 8, marginBottom: 4 },
+  modalTitle: { color: theme.textPrimary, fontSize: 16, fontWeight: '800' },
+  sectionLabel: { color: theme.info, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.7, marginBottom: 8 },
+  fieldLabel: { color: theme.textSecondary, fontSize: 11, fontWeight: '700', marginTop: 8, marginBottom: 4 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 6 },
   chip: {
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 9,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  chipActive: { borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.14)' },
-  chipText: { color: '#CBD5E1', fontSize: 11, fontWeight: '800' },
+  chipActive: { borderColor: theme.primary, backgroundColor: 'rgba(16,185,129,0.14)' },
+  chipText: { color: theme.textSecondary, fontSize: 11, fontWeight: '800' },
   modalInput: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 9,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 13,
   },
   secondaryBtn: {
@@ -917,22 +924,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderWidth: 1,
     borderColor: 'rgba(56,189,248,0.35)',
     borderRadius: 12,
     paddingVertical: 11,
   },
-  secondaryBtnText: { color: '#38BDF8', fontSize: 12, fontWeight: '800' },
+  secondaryBtnText: { color: theme.info, fontSize: 12, fontWeight: '800' },
   saveBtn: {
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     borderRadius: 12,
     paddingVertical: 13,
     alignItems: 'center',
     marginTop: 16,
     marginBottom: 20,
   },
-  saveBtnText: { color: '#070A11', fontSize: 14, fontWeight: '800' },
+  saveBtnText: { color: theme.bg, fontSize: 14, fontWeight: '800' },
   hubStrip: { maxHeight: 42, marginBottom: 6 },
   hubChip: {
     flexDirection: 'row',
@@ -943,7 +950,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 7,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   hubChipText: { color: '#E2E8F0', fontSize: 11.5, fontWeight: '700' },
   briefingCard: {
@@ -959,38 +966,38 @@ const styles = StyleSheet.create({
   briefingBody: { color: '#E2E8F0', fontSize: 12.5, lineHeight: 18 },
   briefingBtn: {
     alignSelf: 'flex-start',
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
     marginTop: 2,
   },
-  briefingBtnText: { color: '#070A11', fontSize: 11, fontWeight: '800' },
+  briefingBtnText: { color: theme.bg, fontSize: 11, fontWeight: '800' },
   approvalBox: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 12,
     padding: 10,
     borderWidth: 1,
-    borderColor: '#F59E0B',
+    borderColor: theme.warning,
     gap: 6,
   },
-  approvalLabel: { color: '#F59E0B', fontSize: 10, fontWeight: '800', letterSpacing: 0.6 },
+  approvalLabel: { color: theme.warning, fontSize: 10, fontWeight: '800', letterSpacing: 0.6 },
   approvalReason: { color: '#E2E8F0', fontSize: 12 },
-  planTitle: { color: '#F8FAFC', fontSize: 13, fontWeight: '800' },
-  planStep: { color: '#CBD5E1', fontSize: 11.5, lineHeight: 16 },
+  planTitle: { color: theme.textPrimary, fontSize: 13, fontWeight: '800' },
+  planStep: { color: theme.textSecondary, fontSize: 11.5, lineHeight: 16 },
   approvalActions: { flexDirection: 'row', gap: 8, marginTop: 4 },
   approveBtn: {
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 8,
   },
-  approveBtnText: { color: '#070A11', fontSize: 11.5, fontWeight: '800' },
+  approveBtnText: { color: theme.bg, fontSize: 11.5, fontWeight: '800' },
   cancelBtn: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 8,
   },
-  cancelBtnText: { color: '#94A3B8', fontSize: 11.5, fontWeight: '700' },
+  cancelBtnText: { color: theme.textSecondary, fontSize: 11.5, fontWeight: '700' },
 });

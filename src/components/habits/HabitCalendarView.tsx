@@ -10,6 +10,8 @@ import {
   MONTH_NAMES,
   DAY_NAMES,
 } from '../../services/habits/streak-calculator';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface HabitCalendarViewProps {
   completions: Record<string, HabitStatus>;
@@ -30,6 +32,7 @@ export default function HabitCalendarView({
   schedule,
   restDays = [0],
 }: HabitCalendarViewProps) {
+  const styles = useThemedStyles(createStyles);
   const today = useMemo(() => new Date(), []);
   const todayStr = useMemo(() => formatLocalDateString(today), [today]);
 
@@ -305,13 +308,13 @@ export default function HabitCalendarView({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   card: {
     backgroundColor: '#0F172A',
     borderRadius: 20,
     padding: 18,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     marginBottom: 16,
   },
   headerRow: {
@@ -323,11 +326,11 @@ const styles = StyleSheet.create({
   monthTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   subtitle: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 2,
   },
   navControls: {
@@ -339,20 +342,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
+    backgroundColor: theme.primarySoft,
     borderWidth: 1,
     borderColor: 'rgba(0, 230, 153, 0.3)',
   },
   todayShortcutText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#00E699',
+    color: theme.primary,
   },
   navBtn: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
@@ -370,7 +373,7 @@ const styles = StyleSheet.create({
   weekdayText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   grid: {
     flexDirection: 'row',
@@ -389,7 +392,7 @@ const styles = StyleSheet.create({
   },
   cellNormalBg: {
     backgroundColor: 'rgba(255, 255, 255, 0.03)',
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   cellOtherMonthBg: {
     backgroundColor: 'transparent',
@@ -398,26 +401,26 @@ const styles = StyleSheet.create({
   },
   cellFutureBg: {
     backgroundColor: 'rgba(255, 255, 255, 0.02)',
-    borderColor: 'rgba(255, 255, 255, 0.05)',
+    borderColor: theme.surfaceElevated,
   },
   cellCompletedBg: {
     backgroundColor: '#22C55E',
     borderColor: '#16A34A',
   },
   cellFailedBg: {
-    backgroundColor: '#EF4444',
+    backgroundColor: theme.danger,
     borderColor: '#DC2626',
   },
   cellMissedBg: {
     backgroundColor: 'rgba(255, 255, 255, 0.04)',
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   cellToday: {
-    borderColor: '#00E699',
+    borderColor: theme.primary,
     borderWidth: 2,
   },
   cellSelected: {
-    borderColor: '#38BDF8',
+    borderColor: theme.info,
     borderWidth: 2,
   },
   dayNumber: {
@@ -431,7 +434,7 @@ const styles = StyleSheet.create({
   },
   dashText: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
     fontWeight: '700',
   },
   legendContainer: {
@@ -441,7 +444,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.06)',
+    borderTopColor: theme.cardBorder,
   },
   legendItem: {
     flexDirection: 'row',
@@ -455,7 +458,7 @@ const styles = StyleSheet.create({
   },
   legendLabel: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontWeight: '600',
   },
 });

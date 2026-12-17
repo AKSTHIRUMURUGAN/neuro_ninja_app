@@ -8,6 +8,8 @@ import {
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
+import type { NinjaThemeTokens } from '../constants/theme';
+import { useThemedStyles } from '../context/theme-context';
 
 export interface PatternLockProps {
   correctPattern?: number[]; // e.g. [0, 1, 2, 5, 8]
@@ -58,6 +60,7 @@ export function PatternLock({
   patternVisible = true,
   patternHaptics = true,
 }: PatternLockProps) {
+  const styles = useThemedStyles(createStyles);
   const [selectedNodes, setSelectedNodes] = useState<number[]>([]);
   const [currentTouch, setCurrentTouch] = useState<Point | null>(null);
   const [statusMsg, setStatusMsg] = useState(subtitle);
@@ -373,7 +376,7 @@ export function PatternLock({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -386,18 +389,18 @@ const styles = StyleSheet.create({
     borderRadius: 30,
     backgroundColor: '#071610',
     borderWidth: 1.5,
-    borderColor: '#00E699',
+    borderColor: theme.primary,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
   },
   iconCircleError: {
     backgroundColor: '#2A0C0C',
-    borderColor: '#EF4444',
+    borderColor: theme.danger,
   },
   iconCircleSuccess: {
     backgroundColor: '#0F291E',
-    borderColor: '#10B981',
+    borderColor: theme.primary,
   },
   title: {
     fontSize: 22,
@@ -408,17 +411,17 @@ const styles = StyleSheet.create({
   },
   status: {
     fontSize: 13,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginBottom: 20,
     textAlign: 'center',
     minHeight: 18,
   },
   statusError: {
-    color: '#EF4444',
+    color: theme.danger,
     fontWeight: '700',
   },
   statusSuccess: {
-    color: '#00E699',
+    color: theme.primary,
     fontWeight: '700',
   },
   gridContainer: {
@@ -457,16 +460,16 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(15, 23, 42, 0.4)',
   },
   outerRingActive: {
-    borderColor: '#00E699',
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
+    borderColor: theme.primary,
+    backgroundColor: theme.primarySoft,
     transform: [{ scale: 1.08 }],
   },
   outerRingSuccess: {
-    borderColor: '#10B981',
+    borderColor: theme.primary,
     backgroundColor: 'rgba(16, 185, 129, 0.2)',
   },
   outerRingError: {
-    borderColor: '#EF4444',
+    borderColor: theme.danger,
     backgroundColor: 'rgba(239, 68, 68, 0.2)',
     transform: [{ scale: 1.08 }],
   },
@@ -474,22 +477,22 @@ const styles = StyleSheet.create({
     width: 12,
     height: 12,
     borderRadius: 6,
-    backgroundColor: '#64748B',
+    backgroundColor: theme.textMuted,
   },
   innerDotActive: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     width: 14,
     height: 14,
     borderRadius: 7,
   },
   innerDotSuccess: {
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     width: 14,
     height: 14,
     borderRadius: 7,
   },
   innerDotError: {
-    backgroundColor: '#EF4444',
+    backgroundColor: theme.danger,
     width: 14,
     height: 14,
     borderRadius: 7,
@@ -498,7 +501,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -4,
     right: -4,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     width: 18,
     height: 18,
     borderRadius: 9,
@@ -506,12 +509,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   orderBadgeError: {
-    backgroundColor: '#EF4444',
+    backgroundColor: theme.danger,
   },
   orderText: {
     fontSize: 10,
     fontWeight: '900',
-    color: '#070A11',
+    color: theme.bg,
   },
   actions: {
     flexDirection: 'row',
@@ -529,7 +532,7 @@ const styles = StyleSheet.create({
   },
   cancelBtnText: {
     fontSize: 13,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontWeight: '600',
   },
 });

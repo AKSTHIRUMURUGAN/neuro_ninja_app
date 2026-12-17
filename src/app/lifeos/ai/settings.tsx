@@ -36,8 +36,11 @@ import {
 } from '../../../services/ai/ai-permissions';
 import { CHARACTER_MODE_META, saveMascotPersonaConfig } from '../../../services/ai/neuro-ai-persona';
 import { undoAiActivityEntry } from '../../../services/ai/neuro-ai-router';
+import type { NinjaThemeTokens } from '../../../constants/theme';
+import { useThemedStyles } from '../../../context/theme-context';
 
 export default function NeuroAiSettingsScreen() {
+  const styles = useThemedStyles(createStyles);
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/lifeos/ai' });
   const [accessMap, setAccessMap] = useState<ModuleAccessMap | null>(null);
   const [memory, setMemory] = useState<ScopedPreferenceMemory | null>(null);
@@ -252,8 +255,8 @@ export default function NeuroAiSettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#070A11' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: theme.bg },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -261,7 +264,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.06)',
+    borderBottomColor: theme.cardBorder,
   },
   iconBtn: {
     width: 38,
@@ -271,8 +274,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { color: '#F8FAFC', fontSize: 16, fontWeight: '800' },
-  sub: { color: '#94A3B8', fontSize: 11, marginTop: 2 },
+  title: { color: theme.textPrimary, fontSize: 16, fontWeight: '800' },
+  sub: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
   body: { padding: 16, gap: 14 },
   card: {
     backgroundColor: '#111827',
@@ -282,77 +285,77 @@ const styles = StyleSheet.create({
     borderColor: '#1F2937',
     gap: 10,
   },
-  sectionLabel: { color: '#94A3B8', fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
+  sectionLabel: { color: theme.textSecondary, fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   clearText: { color: '#F87171', fontSize: 12, fontWeight: '700' },
-  helperText: { color: '#94A3B8', fontSize: 12, lineHeight: 17 },
+  helperText: { color: theme.textSecondary, fontSize: 12, lineHeight: 17 },
   modeGrid: { gap: 8 },
   modeCard: {
     padding: 10,
     borderRadius: 10,
-    backgroundColor: '#0B1220',
+    backgroundColor: theme.tabBarBg,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  modeCardActive: { borderColor: '#10B981', backgroundColor: '#064E3B' },
-  modeTitle: { color: '#F8FAFC', fontSize: 13, fontWeight: '800' },
-  modeDesc: { color: '#CBD5E1', fontSize: 11, marginTop: 2 },
+  modeCardActive: { borderColor: theme.primary, backgroundColor: '#064E3B' },
+  modeTitle: { color: theme.textPrimary, fontSize: 13, fontWeight: '800' },
+  modeDesc: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
   switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
   switchLabel: { color: '#E2E8F0', fontSize: 13, fontWeight: '600' },
   addRow: { flexDirection: 'row', gap: 8 },
   input: {
     flex: 1,
-    backgroundColor: '#0B1220',
+    backgroundColor: theme.tabBarBg,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     fontSize: 12,
   },
   addBtn: {
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     borderRadius: 10,
     paddingHorizontal: 14,
     justifyContent: 'center',
   },
-  addBtnText: { color: '#070A11', fontSize: 12, fontWeight: '800' },
+  addBtnText: { color: theme.bg, fontSize: 12, fontWeight: '800' },
   prefRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   prefText: { color: '#E2E8F0', fontSize: 12, flex: 1 },
   moduleRow: {
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
+    borderBottomColor: theme.cardBorder,
     gap: 8,
   },
-  modTitle: { color: '#F8FAFC', fontSize: 13, fontWeight: '700' },
-  modSub: { color: '#94A3B8', fontSize: 11, marginTop: 1 },
+  modTitle: { color: theme.textPrimary, fontSize: 13, fontWeight: '700' },
+  modSub: { color: theme.textSecondary, fontSize: 11, marginTop: 1 },
   levelRow: { flexDirection: 'row', gap: 6 },
   levelChip: {
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
-    backgroundColor: '#0B1220',
+    backgroundColor: theme.tabBarBg,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  levelChipActive: { borderColor: '#10B981', backgroundColor: '#064E3B' },
-  levelText: { color: '#94A3B8', fontSize: 10, fontWeight: '800' },
+  levelChipActive: { borderColor: theme.primary, backgroundColor: '#064E3B' },
+  levelText: { color: theme.textSecondary, fontSize: 10, fontWeight: '800' },
   actRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
+    borderBottomColor: theme.cardBorder,
   },
   undoBtn: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
   },
-  undoText: { color: '#38BDF8', fontSize: 11, fontWeight: '800' },
-  undoneLabel: { color: '#64748B', fontSize: 11, fontStyle: 'italic' },
+  undoText: { color: theme.info, fontSize: 11, fontWeight: '800' },
+  undoneLabel: { color: theme.textMuted, fontSize: 11, fontStyle: 'italic' },
 });

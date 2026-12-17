@@ -8,6 +8,8 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { HabitStatus } from '../../services/habits/habit-types';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface HabitCycleToggleProps {
   status: HabitStatus;
@@ -22,6 +24,7 @@ export default function HabitCycleToggle({
   size = 36,
   disabled = false,
 }: HabitCycleToggleProps) {
+  const styles = useThemedStyles(createStyles);
   const [scaleAnim] = useState(() => new Animated.Value(1));
 
   const handlePress = async () => {
@@ -128,7 +131,7 @@ export default function HabitCycleToggle({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   unattemptedCircle: {
     borderWidth: 2,
     borderColor: '#334155',
@@ -139,33 +142,33 @@ const styles = StyleSheet.create({
   innerDashed: {
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: '#475569',
+    borderColor: theme.textMuted,
   },
   completedCircle: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#00E699',
+    shadowColor: theme.primary,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.5,
     shadowRadius: 6,
     elevation: 4,
   },
   failedCircle: {
-    backgroundColor: '#EF4444',
+    backgroundColor: theme.danger,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#EF4444',
+    shadowColor: theme.danger,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.5,
     shadowRadius: 6,
     elevation: 4,
   },
   recoveredCircle: {
-    backgroundColor: '#F59E0B',
+    backgroundColor: theme.warning,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#F59E0B',
+    shadowColor: theme.warning,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.5,
     shadowRadius: 6,

@@ -11,6 +11,8 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { NinjaPalette, type NinjaThemeTokens } from '../../constants/theme';
 import { NinjaHudBar } from '../../components/ui/ninja-hud-bar';
+import { CozyIcon } from '../../components/ui/CozyIcon';
+import type { CozyIconName } from '../../constants/cozy-icons';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 import { syncEngine, type SyncStatus } from '../../services/sync/sync-engine';
@@ -331,11 +333,11 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/lifeos/ai' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(16, 185, 129, 0.14)' }]}>
-              <MaterialCommunityIcons name="robot-excited-outline" size={24} color="#10B981" />
+              <CozyIcon name="ai" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>Neuro AI</Text>
             <Text style={styles.hubMeta}>Unified Companion</Text>
-            <Text style={styles.hubSub}>Chat, Safe Search, Eye Care, Alerts &amp; Undo</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Voice chat & eye care</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -343,13 +345,13 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/lifeos/tasks' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(16, 185, 129, 0.14)' }]}>
-              <MaterialCommunityIcons name="checkbox-marked-circle-outline" size={24} color="#10B981" />
+              <CozyIcon name="task" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>Tasks & Inbox</Text>
             <Text style={styles.hubMeta}>
               {todayTasksCount} active{overdueCount > 0 ? ` · ${overdueCount} overdue` : ''}
             </Text>
-            <Text style={styles.hubSub}>Quick capture, NLP, Kanban & Matrix</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Quick capture & Kanban</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -357,7 +359,7 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/lifeos/calendar' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(96, 165, 250, 0.14)' }]}>
-              <MaterialCommunityIcons name="calendar-clock" size={24} color="#60A5FA" />
+              <CozyIcon name="calendar" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>Calendar & Blocks</Text>
             <Text style={styles.hubMeta} numberOfLines={1}>
@@ -365,7 +367,7 @@ export default function LifeOSHubScreen() {
                 ? `Next: ${nextBlock.title}`
                 : 'No upcoming time blocks'}
             </Text>
-            <Text style={styles.hubSub}>Day/Week/Month, Plan My Day & Sync</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Time blocks & sync</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -373,13 +375,13 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/lifeos/routines' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(168, 85, 247, 0.14)' }]}>
-              <MaterialCommunityIcons name="playlist-play" size={24} color="#A855F7" />
+              <CozyIcon name="routine" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>Routines</Text>
             <Text style={styles.hubMeta} numberOfLines={1}>
               {routineSummary}
             </Text>
-            <Text style={styles.hubSub}>Step-by-step timer & templates</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Guided step timers</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -387,11 +389,11 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/alarms' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(239, 68, 68, 0.14)' }]}>
-              <MaterialCommunityIcons name="alarm" size={24} color="#EF4444" />
+              <CozyIcon name="alarm" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>Mission Alarms</Text>
             <Text style={styles.hubMeta}>{nextAlarmText}</Text>
-            <Text style={styles.hubSub}>7 missions, AlarmManager & wake check</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Gentle wake & missions</Text>
           </TouchableOpacity>
 
           {/* Goals & OKRs */}
@@ -400,11 +402,11 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/lifeos/goals' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(16, 185, 129, 0.14)' }]}>
-              <MaterialCommunityIcons name="target" size={24} color="#10B981" />
+              <CozyIcon name="goal" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>Goals & OKRs</Text>
             <Text style={styles.hubMeta}>Strategic Targets</Text>
-            <Text style={styles.hubSub}>Short & long-term milestones with coin bounties</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Milestones & bounties</Text>
           </TouchableOpacity>
         </View>
 
@@ -417,11 +419,11 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/habits' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(245, 158, 11, 0.14)' }]}>
-              <MaterialCommunityIcons name="fire" size={24} color="#F59E0B" />
+              <CozyIcon name="habit" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>Habits & Streaks</Text>
             <Text style={styles.hubMeta}>{habitSummary}</Text>
-            <Text style={styles.hubSub}>Rest-day recovery & weekly review</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Streaks & rest days</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -429,11 +431,11 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/lifeos/sleep' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(6, 182, 212, 0.14)' }]}>
-              <MaterialCommunityIcons name="weather-night" size={24} color="#06B6D4" />
+              <CozyIcon name="sleep" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>Sleep & Bedtime</Text>
             <Text style={styles.hubMeta}>{sleepSummary}</Text>
-            <Text style={styles.hubSub}>Diary, wind-down & sleep sounds</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Wind-down & diary</Text>
           </TouchableOpacity>
 
           {/* Neuro Journal */}
@@ -442,11 +444,11 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/lifeos/journal' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(129, 140, 248, 0.14)' }]}>
-              <MaterialCommunityIcons name="book-open-page-variant" size={24} color="#818CF8" />
+              <CozyIcon name="journal" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>Neuro Journal</Text>
             <Text style={styles.hubMeta}>Mindset & Vent</Text>
-            <Text style={styles.hubSub}>Morning gratitudes, evening wins & rant incinerator</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Gratitude & daily wins</Text>
           </TouchableOpacity>
 
           {/* Neuro Notes */}
@@ -455,11 +457,11 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/lifeos/notes' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(16, 185, 129, 0.14)' }]}>
-              <MaterialCommunityIcons name="note-text-outline" size={24} color="#10B981" />
+              <CozyIcon name="notes" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>Neuro Notes</Text>
             <Text style={styles.hubMeta}>Markdown Hub</Text>
-            <Text style={styles.hubSub}>Instant offline capture, tagging & categorization</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Instant offline capture</Text>
           </TouchableOpacity>
 
           {/* Study Rooms */}
@@ -468,11 +470,11 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/focus/study-rooms' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(167, 139, 250, 0.14)' }]}>
-              <MaterialCommunityIcons name="account-school-outline" size={24} color="#A78BFA" />
+              <CozyIcon name="room" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>Focus Groups &amp; Rooms</Text>
-            <Text style={styles.hubMeta}>Live Leaderboard · Co-Focus</Text>
-            <Text style={styles.hubSub}>Join live rooms, invite friends &amp; start Pomodoro together</Text>
+            <Text style={styles.hubMeta}>Live Co-Focus</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Study rooms & ranks</Text>
           </TouchableOpacity>
 
           {/* Notification Center */}
@@ -481,11 +483,11 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/notifications' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(56, 189, 248, 0.14)' }]}>
-              <MaterialCommunityIcons name="bell-ring-outline" size={24} color="#38BDF8" />
+              <CozyIcon name="notification" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>Notification Vault</Text>
             <Text style={styles.hubMeta}>Firewall &amp; Digest</Text>
-            <Text style={styles.hubSub}>Review held alerts, VIP whitelist &amp; AI triage</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Quiet inbox & VIPs</Text>
           </TouchableOpacity>
         </View>
 
@@ -498,11 +500,11 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/lifeos/finance' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(245, 158, 11, 0.14)' }]}>
-              <MaterialCommunityIcons name="wallet-outline" size={24} color="#F59E0B" />
+              <CozyIcon name="finance" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>Neuro Finance</Text>
             <Text style={styles.hubMeta}>Wealth & EMIs</Text>
-            <Text style={styles.hubSub}>Net worth engine, expense burn & portfolio</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Budgets & net worth</Text>
           </TouchableOpacity>
 
           {/* Focus Wallet */}
@@ -511,11 +513,11 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/lifeos/wallet' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(245, 158, 11, 0.14)' }]}>
-              <MaterialCommunityIcons name="cash-multiple" size={24} color="#F59E0B" />
+              <CozyIcon name="wallet" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>Focus Wallet</Text>
             <Text style={styles.hubMeta}>Coins & Karma</Text>
-            <Text style={styles.hubSub}>Daily bonus chest, transactions & rank perks</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Coins & reward chest</Text>
           </TouchableOpacity>
 
           {/* Neuro Store */}
@@ -524,11 +526,11 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/lifeos/store' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(236, 72, 153, 0.14)' }]}>
-              <MaterialCommunityIcons name="shopping-outline" size={24} color="#EC4899" />
+              <CozyIcon name="store" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>Neuro Store</Text>
             <Text style={styles.hubMeta}>Merch & Eco-Impact</Text>
-            <Text style={styles.hubSub}>Hoodies, flasks, tree planting & digital perks</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Gear, trees & perks</Text>
           </TouchableOpacity>
 
           {/* Smart Shopping & Groceries */}
@@ -537,11 +539,11 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/lifeos/shopping' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(16, 185, 129, 0.14)' }]}>
-              <MaterialCommunityIcons name="cart-outline" size={24} color="#10B981" />
+              <CozyIcon name="shopping" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>Smart Shopping</Text>
             <Text style={styles.hubMeta}>Aisles & Nutrition</Text>
-            <Text style={styles.hubSub}>Grocery lists, keto/vegan presets & staple bar</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Groceries & staples</Text>
           </TouchableOpacity>
 
           {/* NeuroBody Vitality */}
@@ -550,11 +552,11 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/lifeos/body' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(56, 189, 248, 0.14)' }]}>
-              <MaterialCommunityIcons name="heart-pulse" size={24} color="#38BDF8" />
+              <CozyIcon name="body" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>NeuroBody Vitality</Text>
-            <Text style={styles.hubMeta}>Somatic & Fasting OS</Text>
-            <Text style={styles.hubSub}>Vitality score, hydration, 16:8 fasting & macros</Text>
+            <Text style={styles.hubMeta}>Somatic & Fasting</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Fasting, macros & water</Text>
           </TouchableOpacity>
 
           {/* NeuroHealth Mind */}
@@ -563,11 +565,11 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/lifeos/health' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(129, 140, 248, 0.14)' }]}>
-              <MaterialCommunityIcons name="brain" size={24} color="#818CF8" />
+              <CozyIcon name="mind" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>NeuroHealth Mind</Text>
             <Text style={styles.hubMeta}>Breathwork & Radar</Text>
-            <Text style={styles.hubSub}>Box breathing, mood radar & binaural timer</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Breathwork & mood</Text>
           </TouchableOpacity>
 
           {/* Neuro Health & Vitals */}
@@ -576,11 +578,11 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/lifeos/vitals' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(16, 185, 129, 0.14)' }]}>
-              <MaterialCommunityIcons name="heart-box-outline" size={24} color="#10B981" />
+              <CozyIcon name="vitals" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>Health &amp; Vitals</Text>
             <Text style={styles.hubMeta}>Steps, Meds &amp; Sleep</Text>
-            <Text style={styles.hubSub}>Pedometer, vitals, workouts, meds &amp; quests</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Steps, meds & vitals</Text>
           </TouchableOpacity>
         </View>
 
@@ -594,11 +596,11 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/lifeos/arena' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(99, 102, 241, 0.14)' }]}>
-              <MaterialCommunityIcons name="gamepad-variant-outline" size={24} color="#6366F1" />
+              <CozyIcon name="arena" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>Neuro Arena</Text>
             <Text style={styles.hubMeta}>Brain Games</Text>
-            <Text style={styles.hubSub}>Queens, Tango, MindSnap, Math Blitz & Chess</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Queens, Tango & Chess</Text>
           </TouchableOpacity>
 
           {/* Refer & Earn */}
@@ -607,11 +609,11 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/lifeos/referrals' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(56, 189, 248, 0.14)' }]}>
-              <MaterialCommunityIcons name="account-group-outline" size={24} color="#38BDF8" />
+              <CozyIcon name="refer" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>Refer & Earn</Text>
             <Text style={styles.hubMeta}>Clan Recruits</Text>
-            <Text style={styles.hubSub}>Milestone ladder & 100 coin bonus per friend</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>100 coins per friend</Text>
           </TouchableOpacity>
 
           {/* Shinobi Realm */}
@@ -620,11 +622,11 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/realm' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(56, 189, 248, 0.14)' }]}>
-              <MaterialCommunityIcons name="ninja" size={24} color="#38BDF8" />
+              <CozyIcon name="realm" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>Shinobi Realm</Text>
             <Text style={styles.hubMeta}>Land, Skills & Raids</Text>
-            <Text style={styles.hubSub}>Isometric village, 6 attributes, PvP & clan capital</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Village, skills & PvP</Text>
           </TouchableOpacity>
 
           {/* Villains & Boss Battles */}
@@ -633,11 +635,11 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/lifeos/villains' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(239, 68, 68, 0.14)' }]}>
-              <MaterialCommunityIcons name="skull-crossbones-outline" size={24} color="#EF4444" />
+              <CozyIcon name="boss" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>Boss Battles</Text>
             <Text style={styles.hubMeta}>Daily & Weekly Titans</Text>
-            <Text style={styles.hubSub}>Combat damage from habits, raid loot & live HP</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Raid loot & live HP</Text>
           </TouchableOpacity>
 
           {/* Ninja Citadel */}
@@ -646,11 +648,11 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/lifeos/castle' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(245, 158, 11, 0.14)' }]}>
-              <MaterialCommunityIcons name="castle" size={24} color="#F59E0B" />
+              <CozyIcon name="citadel" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>Ninja Citadel</Text>
-            <Text style={styles.hubMeta}>Domain & Mystery Vault</Text>
-            <Text style={styles.hubSub}>Tenshu fortress, Sentry Gates, Zen Springs & loot chests</Text>
+            <Text style={styles.hubMeta}>Domain & Vault</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Fortress & loot chests</Text>
           </TouchableOpacity>
 
           {/* Dojo Forge */}
@@ -659,11 +661,11 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/lifeos/forge' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(0, 230, 153, 0.14)' }]}>
-              <MaterialCommunityIcons name="anvil" size={24} color="#00E699" />
+              <CozyIcon name="forge" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>Dojo Forge</Text>
             <Text style={styles.hubMeta}>Weapons Arsenal</Text>
-            <Text style={styles.hubSub}>Forge Katanas, Shurikens, damage multipliers & passive perks</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Forge gear & multipliers</Text>
           </TouchableOpacity>
 
           {/* Shadow Clan & Co-Op Raids */}
@@ -672,11 +674,11 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/lifeos/friends' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(56, 189, 248, 0.14)' }]}>
-              <MaterialCommunityIcons name="account-group" size={24} color="#38BDF8" />
+              <CozyIcon name="clan" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>Shadow Clan</Text>
-            <Text style={styles.hubMeta}>Friends & Co-op Raids</Text>
-            <Text style={styles.hubSub}>Shinobi alliance, Akuma Colossus raid & smoke bomb alerts</Text>
+            <Text style={styles.hubMeta}>Co-op Raids</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Alliance & raid alerts</Text>
           </TouchableOpacity>
 
           {/* Shinobi Profile & Belt Ranks */}
@@ -685,11 +687,11 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/lifeos/profile' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(168, 85, 247, 0.14)' }]}>
-              <MaterialCommunityIcons name="account-badge" size={24} color="#A855F7" />
+              <CozyIcon name="belt" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>Shinobi Profile</Text>
             <Text style={styles.hubMeta}>Belt Ranks & Stats</Text>
-            <Text style={styles.hubSub}>White to Shadow Grandmaster, combat passport & tag</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Ranks & combat passport</Text>
           </TouchableOpacity>
 
           {/* Dynamic Challenges */}
@@ -698,11 +700,11 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/lifeos/challenges' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(0, 230, 153, 0.14)' }]}>
-              <MaterialCommunityIcons name="sword-cross" size={24} color="#00E699" />
+              <CozyIcon name="challenge" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>Challenges</Text>
             <Text style={styles.hubMeta}>Multi-Day Quests</Text>
-            <Text style={styles.hubSub}>Dopamine detox, iron focus & coin bounties</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Detox & coin bounties</Text>
           </TouchableOpacity>
 
           {/* Photo Proof Verification */}
@@ -711,11 +713,11 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/lifeos/verification' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(6, 182, 212, 0.14)' }]}>
-              <MaterialCommunityIcons name="camera-outline" size={24} color="#06B6D4" />
+              <CozyIcon name="verification" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>Verification Portal</Text>
             <Text style={styles.hubMeta}>Proof & Buddy Audit</Text>
-            <Text style={styles.hubSub}>Camera snapshots, parent verification & rewards</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Photo proof & rewards</Text>
           </TouchableOpacity>
 
           {/* Parental Curfew Controls */}
@@ -724,11 +726,11 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/lifeos/guardian/parental-controls' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(129, 140, 248, 0.14)' }]}>
-              <MaterialCommunityIcons name="bed-clock" size={24} color="#818CF8" />
+              <CozyIcon name="curfew" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>Bedtime Curfew</Text>
             <Text style={styles.hubMeta}>Parental Hard Lock</Text>
-            <Text style={styles.hubSub}>Master PIN, 21:30-06:30 lock & app quotas</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Night lock & app quotas</Text>
           </TouchableOpacity>
 
           {/* Guardian Mode */}
@@ -737,11 +739,11 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/lifeos/guardian' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(16, 185, 129, 0.14)' }]}>
-              <MaterialCommunityIcons name="shield-account-outline" size={24} color="#10B981" />
+              <CozyIcon name="guardian" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>Guardian Mode</Text>
             <Text style={styles.hubMeta}>Family Shield</Text>
-            <Text style={styles.hubSub}>Screen time limits, remote lock & pass approvals</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Limits & remote lock</Text>
           </TouchableOpacity>
 
           {/* Billing & Subscriptions */}
@@ -750,11 +752,11 @@ export default function LifeOSHubScreen() {
             onPress={() => router.push('/lifeos/billing' as any)}
           >
             <View style={[styles.hubIcon, { backgroundColor: 'rgba(234, 179, 8, 0.14)' }]}>
-              <MaterialCommunityIcons name="credit-card-chip-outline" size={24} color="#EAB308" />
+              <CozyIcon name="membership" size={34} bare />
             </View>
             <Text style={styles.hubTitle}>Membership &amp; Billing</Text>
             <Text style={styles.hubMeta}>Pro &amp; Family</Text>
-            <Text style={styles.hubSub}>Tier upgrade, promo coupons &amp; receipts</Text>
+            <Text style={styles.hubSub} numberOfLines={1}>Pro plans & coupons</Text>
           </TouchableOpacity>
         </View>
 
@@ -766,27 +768,27 @@ export default function LifeOSHubScreen() {
           </TouchableOpacity>
         </View>
         <View style={styles.hubGrid}>
-          {[
-            { title: 'Deep Focus', meta: 'Pomodoro', sub: 'Timer & Detox sessions', icon: 'timer-outline', color: '#EC4899', route: '/focus/pomodoro' },
-            { title: 'Smart Reminders', meta: 'Sentinels', sub: 'Hydration, Mascot & Nag', icon: 'bell-ring-outline', color: '#A855F7', route: '/reminders' },
-            { title: 'Ghost Mode', meta: 'Minimalist UI', sub: 'Zero-distraction launcher', icon: 'ghost-outline', color: '#94A3B8', route: '/focus/ghost-launcher' },
-            { title: 'Brain Arcade', meta: 'Stroop & N-Back', sub: 'Cognitive drills', icon: 'controller-classic-outline', color: '#60A5FA', route: '/dojo-games' },
-            { title: 'Battle Arenas', meta: 'Challenges', sub: 'Stakes & multiplayer duels', icon: 'sword-cross', color: '#F97316', route: '/(tabs)/challenges' },
-            { title: 'Safe Internet', meta: 'DNS Shield', sub: 'CleanBrowsing threat filter', icon: 'shield-check', color: '#00E699', route: '/guardian' },
-            { title: 'Family Safety', meta: 'Supervision', sub: 'Curfews & child protection', icon: 'shield-account-outline', color: '#10B981', route: '/family' },
-            { title: 'Blocks & Limits', meta: 'App Armory', sub: 'App limits, Shorts & Strict locks', icon: 'apps', color: '#10B981', route: '/(tabs)/blocklist' },
-          ].map((item) => (
+          {([
+            { title: 'Deep Focus', meta: 'Pomodoro', sub: 'Timer & detox', clayIcon: 'focus', color: '#EC4899', route: '/focus/pomodoro' },
+            { title: 'Smart Reminders', meta: 'Sentinels', sub: 'Hydration & alerts', clayIcon: 'reminders', color: '#A855F7', route: '/reminders' },
+            { title: 'Ghost Mode', meta: 'Minimalist UI', sub: 'Clean launcher', clayIcon: 'ghost', color: '#94A3B8', route: '/focus/ghost-launcher' },
+            { title: 'Brain Arcade', meta: 'Stroop & N-Back', sub: 'Cognitive drills', clayIcon: 'brain_arcade', color: '#60A5FA', route: '/dojo-games' },
+            { title: 'Battle Arenas', meta: 'Challenges', sub: 'Stakes & duels', clayIcon: 'battle_arena', color: '#F97316', route: '/(tabs)/challenges' },
+            { title: 'Safe Internet', meta: 'DNS Shield', sub: 'Threat filter', clayIcon: 'safe_internet', color: '#00E699', route: '/guardian' },
+            { title: 'Family Safety', meta: 'Supervision', sub: 'Curfews & safety', clayIcon: 'family', color: '#10B981', route: '/family' },
+            { title: 'Blocks & Limits', meta: 'App Armory', sub: 'Limits & strict locks', clayIcon: 'blocks', color: '#10B981', route: '/(tabs)/blocklist' },
+          ] as { title: string; meta: string; sub: string; clayIcon: CozyIconName; color: string; route: string }[]).map((item) => (
             <TouchableOpacity
               key={item.route}
               style={styles.hubCard}
               onPress={() => router.push(item.route as any)}
             >
               <View style={[styles.hubIcon, { backgroundColor: `${item.color}22` }]}>
-                <MaterialCommunityIcons name={item.icon as any} size={24} color={item.color} />
+                <CozyIcon name={item.clayIcon} size={34} bare />
               </View>
               <Text style={styles.hubTitle}>{item.title}</Text>
               <Text style={styles.hubMeta}>{item.meta}</Text>
-              <Text style={styles.hubSub}>{item.sub}</Text>
+              <Text style={styles.hubSub} numberOfLines={1}>{item.sub}</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -797,12 +799,12 @@ export default function LifeOSHubScreen() {
           onPress={() => router.push('/settings/cloud-sync' as any)}
         >
           <View style={styles.cloudIconBox}>
-            <MaterialCommunityIcons name="cloud-sync-outline" size={24} color="#00E699" />
+            <CozyIcon name="cloud_sync" size={34} bare />
           </View>
           <View style={{ flex: 1, marginLeft: 12 }}>
             <Text style={styles.cloudBannerTitle}>Cloud Sync & Web Connect</Text>
-            <Text style={styles.cloudBannerSub}>
-              Direct encrypted sync with web dashboard for Journal, Notes & Finance.
+            <Text style={styles.cloudBannerSub} numberOfLines={1}>
+              Encrypted sync with NeuroNinja Web
             </Text>
           </View>
           <MaterialCommunityIcons name="chevron-right" size={22} color="#64748B" />

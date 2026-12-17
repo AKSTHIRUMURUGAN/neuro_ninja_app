@@ -1,6 +1,8 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Circle, Path, Text as SvgText } from 'react-native-svg';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export type DonutMetricMode = 'time' | 'opens' | 'unlocks';
 
@@ -71,6 +73,7 @@ export function WellbeingDonutChart({
   metricMode = 'time',
   onPressRing,
 }: WellbeingDonutChartProps) {
+  const styles = useThemedStyles(createStyles);
   const validTop = topApps.filter((a) => a.minutes > 0).slice(0, 5);
   const sumTop = validTop.reduce((acc, a) => acc + a.minutes, 0);
   const otherMinutes = Math.max(0, totalMinutes - sumTop);
@@ -194,7 +197,7 @@ export function WellbeingDonutChart({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   wrapper: {
     alignItems: 'center',
     paddingVertical: 2,
@@ -215,13 +218,13 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 1.1,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginBottom: 4,
   },
   centerValue: {
     fontSize: 21,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     letterSpacing: -0.4,
     textAlign: 'center',
   },

@@ -25,6 +25,8 @@ import { unifiedGamificationEngine } from '../../services/gamification/unified-g
 import { gameAudio } from '../../services/audio/game-audio-engine';
 import { SpriteSheetAnimator } from './SpriteSheetAnimator';
 import { CHEST_ASSETS, CHEST_COLLECTION_V2, UI_GAME_ICONS } from '../../assets/game-asset-registry';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface ChestOpeningModalProps {
   visible: boolean;
@@ -73,6 +75,7 @@ export default function ChestOpeningModal({
   onClose,
   onOpened,
 }: ChestOpeningModalProps) {
+  const styles = useThemedStyles(createStyles);
   const [isOpening, setIsOpening] = useState(false);
   const [loot, setLoot] = useState<PlayerChest['lootSummary'] | null>(null);
 
@@ -309,7 +312,7 @@ export default function ChestOpeningModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(7, 10, 17, 0.94)',
@@ -337,12 +340,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     textAlign: 'center',
   },
   subtitle: {
     fontSize: 13,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     textAlign: 'center',
     marginTop: 4,
     marginBottom: 18,
@@ -367,7 +370,7 @@ const styles = StyleSheet.create({
   },
   instruction: {
     fontSize: 13,
-    color: '#64748B',
+    color: theme.textMuted,
     marginBottom: 16,
     textAlign: 'center',
   },
@@ -385,7 +388,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
     letterSpacing: 1,
   },
   closeBtn: {
@@ -393,7 +396,7 @@ const styles = StyleSheet.create({
     padding: 8,
   },
   closeBtnText: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 13,
   },
   lootContainer: {
@@ -415,14 +418,14 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 220,
     height: 8,
-    backgroundColor: '#F59E0B',
+    backgroundColor: theme.warning,
     borderRadius: 4,
   },
   lootCelebration: {
     fontSize: 14,
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
     fontWeight: '800',
-    color: '#F59E0B',
+    color: theme.warning,
     letterSpacing: 1.5,
     marginBottom: 16,
   },
@@ -431,7 +434,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     width: '100%',
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingVertical: 11,
     paddingHorizontal: 16,
     borderRadius: 12,
@@ -442,7 +445,7 @@ const styles = StyleSheet.create({
     height: 26,
   },
   lootItemText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 15,
     fontWeight: '700',
   },
@@ -451,7 +454,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     backgroundColor: 'rgba(245, 158, 11, 0.12)',
-    borderColor: '#F59E0B',
+    borderColor: theme.warning,
     borderWidth: 1,
     paddingVertical: 12,
     paddingHorizontal: 16,
@@ -460,7 +463,7 @@ const styles = StyleSheet.create({
     marginVertical: 10,
   },
   specialItemText: {
-    color: '#F59E0B',
+    color: theme.warning,
     fontSize: 13,
     fontWeight: '700',
     flex: 1,

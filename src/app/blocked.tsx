@@ -38,10 +38,13 @@ import { getTodayKey } from '../services/storage';
 import { launchApplication } from '../services/launcher/launcher-service';
 import { blockerEngine, type FocusSessionLockInfo } from '../services/blocker/blocker-engine';
 import { NinjaMascotStage } from '../components/voice/NinjaMascotStage';
+import type { NinjaThemeTokens } from '../constants/theme';
+import { useThemedStyles } from '../context/theme-context';
 
 export type UnlockTab = 'pattern' | 'pin' | 'biometric' | 'gate' | 'reels' | 'replace' | 'qr';
 
 export default function BlockedScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const params = useLocalSearchParams<{
     app?: string;
@@ -914,10 +917,10 @@ export default function BlockedScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   container: {
     flex: 1,
@@ -934,7 +937,7 @@ const styles = StyleSheet.create({
     width: 54,
     height: 54,
     borderRadius: 27,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: theme.surfaceElevated,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.1)',
     alignItems: 'center',
@@ -944,7 +947,7 @@ const styles = StyleSheet.create({
   appName: {
     fontSize: 22,
     fontWeight: 'bold',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
     marginBottom: 4,
   },
   headerBadgeRow: {
@@ -964,7 +967,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(239, 68, 68, 0.35)',
   },
   doomHeaderBadgeText: {
-    color: '#EF4444',
+    color: theme.danger,
     fontSize: 10,
     fontWeight: '900',
     letterSpacing: 0.8,
@@ -973,15 +976,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(0, 230, 153, 0.12)',
+    backgroundColor: theme.primarySoft,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: 'rgba(0, 230, 153, 0.35)',
+    borderColor: theme.primaryGlow,
   },
   vaultHeaderBadgeText: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 10,
     fontWeight: '900',
     letterSpacing: 0.8,
@@ -998,14 +1001,14 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(56, 189, 248, 0.35)',
   },
   focusHeaderBadgeText: {
-    color: '#38BDF8',
+    color: theme.info,
     fontSize: 10,
     fontWeight: '900',
     letterSpacing: 0.8,
   },
   interceptNotice: {
     fontSize: 12,
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     textAlign: 'center',
     maxWidth: 310,
     marginBottom: 10,
@@ -1027,19 +1030,19 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: '#0F172A',
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   modeTabActive: {
-    backgroundColor: '#1E293B',
-    borderColor: NinjaPalette.emerald,
+    backgroundColor: theme.cardBorder,
+    borderColor: theme.primary,
   },
   modeTabText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#64748B',
+    color: theme.textMuted,
   },
   modeTabTextActive: {
-    color: NinjaPalette.emerald,
+    color: theme.primary,
     fontWeight: '700',
   },
   challengeWrapper: {
@@ -1056,12 +1059,12 @@ const styles = StyleSheet.create({
   successTitle: {
     fontSize: 26,
     fontWeight: 'bold',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
     marginBottom: 8,
   },
   successSubtitle: {
     fontSize: 14,
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     textAlign: 'center',
     lineHeight: 22,
     marginBottom: 32,
@@ -1070,14 +1073,14 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   actionBtnPrimary: {
-    backgroundColor: NinjaPalette.emerald,
+    backgroundColor: theme.primary,
     paddingVertical: 16,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
   actionBtnText: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: 'bold',
     fontSize: 16,
   },
@@ -1094,7 +1097,7 @@ const styles = StyleSheet.create({
     borderRadius: 70,
     backgroundColor: 'rgba(16, 185, 129, 0.08)',
     borderWidth: 2,
-    borderColor: 'rgba(16, 185, 129, 0.3)',
+    borderColor: theme.primaryGlow,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 24,
@@ -1103,19 +1106,19 @@ const styles = StyleSheet.create({
     width: 110,
     height: 110,
     borderRadius: 55,
-    backgroundColor: 'rgba(16, 185, 129, 0.15)',
+    backgroundColor: theme.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   bioTitle: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
     marginBottom: 6,
   },
   bioSub: {
     fontSize: 13,
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     textAlign: 'center',
     maxWidth: 260,
     lineHeight: 18,
@@ -1125,14 +1128,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: NinjaPalette.emerald,
+    backgroundColor: theme.primary,
     paddingVertical: 14,
     paddingHorizontal: 28,
     borderRadius: 14,
     marginBottom: 16,
   },
   bioScanBtnText: {
-    color: '#070A11',
+    color: theme.bg,
     fontSize: 15,
     fontWeight: 'bold',
   },
@@ -1140,7 +1143,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   bioFallbackText: {
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     fontSize: 13,
     fontWeight: '600',
   },
@@ -1165,32 +1168,32 @@ const styles = StyleSheet.create({
     height: 100,
     borderRadius: 50,
     borderWidth: 3,
-    borderColor: '#EF4444',
+    borderColor: theme.danger,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(239, 68, 68, 0.1)',
     marginBottom: 16,
   },
   cooldownNumber: {
-    color: '#EF4444',
+    color: theme.danger,
     fontSize: 28,
     fontWeight: 'bold',
     fontVariant: ['tabular-nums'],
   },
   cooldownSub: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 10,
     fontWeight: '600',
     marginTop: 2,
   },
   cooldownHeading: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 18,
     fontWeight: 'bold',
     marginBottom: 8,
   },
   cooldownDesc: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 13,
     lineHeight: 18,
     textAlign: 'center',
@@ -1201,7 +1204,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     width: '100%',
     paddingVertical: 14,
     borderRadius: 12,
@@ -1223,7 +1226,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   leaveAppBtnSecondaryText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 13,
     fontWeight: '600',
   },
@@ -1238,13 +1241,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   passcodeAuthTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 17,
     fontWeight: 'bold',
     marginBottom: 6,
   },
   passcodeAuthDesc: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     lineHeight: 16,
     textAlign: 'center',
@@ -1252,13 +1255,13 @@ const styles = StyleSheet.create({
   },
   passcodeAuthInput: {
     width: '100%',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderWidth: 1,
     borderColor: '#334155',
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     fontWeight: 'bold',
     letterSpacing: 0.5,
@@ -1266,14 +1269,14 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   passcodeErrorText: {
-    color: '#EF4444',
+    color: theme.danger,
     fontSize: 12,
     fontWeight: '600',
     marginBottom: 10,
   },
   verifyPasscodeBtn: {
     width: '100%',
-    backgroundColor: '#EF4444',
+    backgroundColor: theme.danger,
     paddingVertical: 12,
     borderRadius: 10,
     alignItems: 'center',
@@ -1291,16 +1294,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.3)',
+    borderColor: theme.primaryGlow,
     paddingVertical: 12,
     paddingHorizontal: 20,
     borderRadius: 12,
     marginTop: 16,
   },
   vaultBioScanBtnText: {
-    color: '#10B981',
+    color: theme.primary,
     fontSize: 13,
     fontWeight: '700',
   },

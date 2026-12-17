@@ -38,6 +38,8 @@ import { MovementMission } from '../../components/alarms/movement-mission';
 import { QRMission } from '../../components/alarms/qr-mission';
 import { PhotoMission } from '../../components/alarms/photo-mission';
 import { useNinja } from '../../context/ninja-context';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -108,6 +110,7 @@ const MISSION_CATALOG: {
 ];
 
 export default function CreateAlarmScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string }>();
   const { notifyLifeOSChanged } = useNinja();
@@ -773,8 +776,8 @@ export default function CreateAlarmScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#070A11' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: theme.bg },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -782,27 +785,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
+    borderBottomColor: theme.cardBorder,
   },
   iconBtn: { padding: 6 },
-  headerTitle: { fontSize: 18, fontWeight: '800', color: '#F8FAFC' },
+  headerTitle: { fontSize: 18, fontWeight: '800', color: theme.textPrimary },
   saveBtn: {
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 12,
   },
-  saveBtnText: { color: '#070A11', fontWeight: '900', fontSize: 14 },
+  saveBtnText: { color: theme.bg, fontWeight: '900', fontSize: 14 },
   scroll: { padding: 16, gap: 14, paddingBottom: 40 },
   card: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 20,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     gap: 12,
   },
-  stepTag: { fontSize: 10, fontWeight: '800', color: '#10B981', letterSpacing: 1.4 },
+  stepTag: { fontSize: 10, fontWeight: '800', color: theme.primary, letterSpacing: 1.4 },
   timePickerRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -814,28 +817,28 @@ const styles = StyleSheet.create({
   stepArrow: {
     padding: 8,
     borderRadius: 10,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
   },
   timeDigit: { fontSize: 44, fontWeight: '900', color: '#FFFFFF', minWidth: 68, textAlign: 'center' },
-  timeColon: { fontSize: 40, fontWeight: '900', color: '#64748B' },
+  timeColon: { fontSize: 40, fontWeight: '900', color: theme.textMuted },
   daysRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 6 },
   dayChip: {
     flex: 1,
     height: 38,
     borderRadius: 12,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dayChipActive: { backgroundColor: '#10B981' },
-  dayChipText: { fontSize: 13, fontWeight: '700', color: '#94A3B8' },
-  dayChipTextActive: { color: '#070A11' },
+  dayChipActive: { backgroundColor: theme.primary },
+  dayChipText: { fontSize: 13, fontWeight: '700', color: theme.textSecondary },
+  dayChipTextActive: { color: theme.bg },
   input: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 15,
     borderWidth: 1,
     borderColor: '#334155',
@@ -848,60 +851,60 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 12,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
   },
-  soundChipActive: { backgroundColor: '#10B981' },
-  soundText: { color: '#CBD5E1', fontSize: 12, fontWeight: '700' },
-  soundTextActive: { color: '#070A11' },
+  soundChipActive: { backgroundColor: theme.primary },
+  soundText: { color: theme.textSecondary, fontSize: 12, fontWeight: '700' },
+  soundTextActive: { color: theme.bg },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
   },
-  rowLabel: { color: '#F8FAFC', fontSize: 14, fontWeight: '700' },
+  rowLabel: { color: theme.textPrimary, fontSize: 14, fontWeight: '700' },
   missionCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     padding: 12,
     borderRadius: 14,
-    backgroundColor: '#162033',
+    backgroundColor: theme.surfaceElevated,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  missionTitle: { color: '#F8FAFC', fontSize: 14, fontWeight: '800' },
-  missionDesc: { color: '#94A3B8', fontSize: 11, marginTop: 2 },
+  missionTitle: { color: theme.textPrimary, fontSize: 14, fontWeight: '800' },
+  missionDesc: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
   reqTag: { fontSize: 10, fontWeight: '700', marginTop: 3 },
   rowChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   optionPill: {
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 10,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
   },
-  optionPillActive: { backgroundColor: '#10B981' },
-  optionPillText: { color: '#94A3B8', fontSize: 12, fontWeight: '700' },
-  optionPillTextActive: { color: '#070A11' },
-  infoNote: { color: '#94A3B8', fontSize: 12, lineHeight: 17 },
+  optionPillActive: { backgroundColor: theme.primary },
+  optionPillText: { color: theme.textSecondary, fontSize: 12, fontWeight: '700' },
+  optionPillTextActive: { color: theme.bg },
+  infoNote: { color: theme.textSecondary, fontSize: 12, lineHeight: 17 },
   previewBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 12,
     paddingVertical: 12,
   },
-  previewBtnText: { color: '#070A11', fontWeight: '900', fontSize: 14 },
+  previewBtnText: { color: theme.bg, fontWeight: '900', fontSize: 14 },
   permBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: '#162033',
+    backgroundColor: theme.surfaceElevated,
     padding: 12,
     borderRadius: 12,
   },
-  permText: { flex: 1, color: '#CBD5E1', fontSize: 12 },
+  permText: { flex: 1, color: theme.textSecondary, fontSize: 12 },
 });
 

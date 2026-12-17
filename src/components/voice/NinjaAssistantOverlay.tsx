@@ -46,6 +46,8 @@ import {
   launchApplication,
 } from '../../services/launcher/launcher-service';
 import { NinjaMascotStage, type NinjaStageMode } from './NinjaMascotStage';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 type AssistantStage = 'greeting' | 'listening' | 'thinking' | 'speaking' | 'done';
 
@@ -57,6 +59,7 @@ const AI_LANG_OPTIONS: { id: AiLanguageMode; label: string; speechLang: string }
 ];
 
 export function NinjaAssistantOverlay() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { theme } = useNinjaTheme();
   const [visible, setVisible] = useState(false);
@@ -602,7 +605,7 @@ export function NinjaAssistantOverlay() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: 'transparent',
@@ -639,7 +642,7 @@ const styles = StyleSheet.create({
     width: 112,
   },
   mascotStatus: {
-    color: '#CBD5E1',
+    color: theme.textSecondary,
     backgroundColor: 'rgba(11, 18, 32, 0.85)',
     paddingHorizontal: 8,
     paddingVertical: 2,
@@ -679,13 +682,13 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   dialogueText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14.5,
     lineHeight: 20,
     fontWeight: '500',
   },
   dialogueTextMuted: {
-    color: '#CBD5E1',
+    color: theme.textSecondary,
     fontSize: 13.5,
   },
   itemsBox: {
@@ -696,19 +699,19 @@ const styles = StyleSheet.create({
   },
   actionBar: { flexDirection: 'row', gap: 8, marginTop: 10 },
   confirmDangerBtn: {
-    backgroundColor: '#EF4444',
+    backgroundColor: theme.danger,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
   confirmDangerText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
   cancelActionBtn: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
-  cancelActionText: { color: '#CBD5E1', fontSize: 12, fontWeight: '700' },
+  cancelActionText: { color: theme.textSecondary, fontSize: 12, fontWeight: '700' },
   undoBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -718,31 +721,31 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
-  undoText: { color: '#FBBF24', fontSize: 12, fontWeight: '800' },
+  undoText: { color: theme.warning, fontSize: 12, fontWeight: '800' },
   resultRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     paddingVertical: 5,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.06)',
+    borderBottomColor: theme.cardBorder,
   },
-  resultTitle: { color: '#F8FAFC', fontSize: 12.5, fontWeight: '700' },
-  resultSub: { color: '#94A3B8', fontSize: 11, marginTop: 1 },
+  resultTitle: { color: theme.textPrimary, fontSize: 12.5, fontWeight: '700' },
+  resultSub: { color: theme.textSecondary, fontSize: 11, marginTop: 1 },
   resultBadge: {
-    backgroundColor: 'rgba(0,230,153,0.14)',
+    backgroundColor: theme.primarySoft,
     borderRadius: 6,
     paddingHorizontal: 7,
     paddingVertical: 3,
   },
-  resultBadgeText: { color: '#00E699', fontSize: 10, fontWeight: '800' },
+  resultBadgeText: { color: theme.primary, fontSize: 10, fontWeight: '800' },
   historyBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(2,6,23,0.72)',
     justifyContent: 'flex-end',
   },
   historySheet: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
     padding: 18,
@@ -753,18 +756,18 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 12,
   },
-  historyTitle: { color: '#F8FAFC', fontSize: 16, fontWeight: '800' },
+  historyTitle: { color: theme.textPrimary, fontSize: 16, fontWeight: '800' },
   historyRow: {
     paddingVertical: 10,
     paddingHorizontal: 12,
     borderRadius: 12,
     marginBottom: 6,
-    backgroundColor: '#162238',
+    backgroundColor: theme.surfaceElevated,
   },
   historyRowActive: {
     borderWidth: 1,
-    borderColor: '#00E699',
+    borderColor: theme.primary,
   },
-  historyRowTitle: { color: '#F8FAFC', fontSize: 13.5, fontWeight: '700' },
-  historyRowSub: { color: '#94A3B8', fontSize: 12, marginTop: 2 },
+  historyRowTitle: { color: theme.textPrimary, fontSize: 13.5, fontWeight: '700' },
+  historyRowSub: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
 });

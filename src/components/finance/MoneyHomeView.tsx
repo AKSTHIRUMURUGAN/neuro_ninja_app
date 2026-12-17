@@ -17,6 +17,8 @@ import type {
   FinancialGoal,
   FinancialHealthScore,
 } from '../../services/finance/finance-types';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export interface MoneyHomeViewProps {
   currencySymbol: string;
@@ -24,6 +26,7 @@ export interface MoneyHomeViewProps {
 }
 
 export function MoneyHomeView({ currencySymbol, onNavigateTab }: MoneyHomeViewProps) {
+  const styles = useThemedStyles(createStyles);
   const [health, setHealth] = useState<FinancialHealthScore>({
     score: 0,
     grade: 'Fair',
@@ -299,41 +302,41 @@ export function MoneyHomeView({ currencySymbol, onNavigateTab }: MoneyHomeViewPr
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { padding: 16, paddingBottom: 40 },
   healthCard: {
     backgroundColor: '#0F172A',
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     marginBottom: 12,
   },
   healthTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  cardTag: { color: '#64748B', fontSize: 10, fontWeight: '800', letterSpacing: 0.6 },
+  cardTag: { color: theme.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 0.6 },
   healthScore: { fontSize: 28, fontWeight: '900', marginTop: 2 },
-  healthOutOf: { fontSize: 13, color: '#94A3B8', fontWeight: '700' },
+  healthOutOf: { fontSize: 13, color: theme.textSecondary, fontWeight: '700' },
   aiBadgeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     borderRadius: 10,
     paddingHorizontal: 11,
     paddingVertical: 8,
   },
-  aiBadgeText: { color: '#070A11', fontSize: 12, fontWeight: '900' },
+  aiBadgeText: { color: theme.bg, fontSize: 12, fontWeight: '900' },
   breakdownRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
   bdPill: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 10,
     padding: 8,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  bdLabel: { color: '#64748B', fontSize: 10, fontWeight: '700' },
+  bdLabel: { color: theme.textMuted, fontSize: 10, fontWeight: '700' },
   bdVal: { color: '#E2E8F0', fontSize: 12, fontWeight: '800', marginTop: 2 },
   cashRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
   cashBox: {
@@ -342,22 +345,22 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  cashLabel: { color: '#64748B', fontSize: 9.5, fontWeight: '800' },
+  cashLabel: { color: theme.textMuted, fontSize: 9.5, fontWeight: '800' },
   cashVal: { fontSize: 15, fontWeight: '900', marginTop: 4 },
   sectionCard: {
     backgroundColor: '#0F172A',
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     marginBottom: 12,
   },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  sectionTitle: { color: '#94A3B8', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.5 },
-  linkText: { color: '#38BDF8', fontSize: 12, fontWeight: '700' },
-  emptyText: { color: '#64748B', fontSize: 12 },
+  sectionTitle: { color: theme.textSecondary, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.5 },
+  linkText: { color: theme.info, fontSize: 12, fontWeight: '700' },
+  emptyText: { color: theme.textMuted, fontSize: 12 },
   calRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
   dayBadge: {
     backgroundColor: 'rgba(56,189,248,0.14)',
@@ -366,13 +369,13 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     marginRight: 10,
   },
-  dayBadgeText: { color: '#38BDF8', fontSize: 11, fontWeight: '800' },
-  calTitle: { flex: 1, color: '#F8FAFC', fontSize: 13, fontWeight: '700' },
-  calAmt: { color: '#F59E0B', fontSize: 13, fontWeight: '800' },
-  goalName: { color: '#F8FAFC', fontSize: 13, fontWeight: '700' },
-  goalPct: { color: '#10B981', fontSize: 12, fontWeight: '800' },
-  track: { height: 6, borderRadius: 3, backgroundColor: '#1E293B', overflow: 'hidden' },
-  fill: { height: 6, borderRadius: 3, backgroundColor: '#10B981' },
+  dayBadgeText: { color: theme.info, fontSize: 11, fontWeight: '800' },
+  calTitle: { flex: 1, color: theme.textPrimary, fontSize: 13, fontWeight: '700' },
+  calAmt: { color: theme.warning, fontSize: 13, fontWeight: '800' },
+  goalName: { color: theme.textPrimary, fontSize: 13, fontWeight: '700' },
+  goalPct: { color: theme.primary, fontSize: 12, fontWeight: '800' },
+  track: { height: 6, borderRadius: 3, backgroundColor: theme.cardBorder, overflow: 'hidden' },
+  fill: { height: 6, borderRadius: 3, backgroundColor: theme.primary },
   quickGrid: { flexDirection: 'row', gap: 10 },
   quickTile: {
     flex: 1,
@@ -384,19 +387,19 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   quickText: { color: '#E2E8F0', fontSize: 12, fontWeight: '800' },
   boosterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   boosterPill: {
-    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+    backgroundColor: theme.primarySoft,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.3)',
+    borderColor: theme.primaryGlow,
   },
-  boosterText: { color: '#10B981', fontSize: 11, fontWeight: '800' },
+  boosterText: { color: theme.primary, fontSize: 11, fontWeight: '800' },
   periodRow: { flexDirection: 'row', gap: 8, marginBottom: 10 },
   periodPill: {
     flex: 1,
@@ -404,10 +407,10 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: '#0F172A',
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     alignItems: 'center',
   },
-  periodPillActive: { borderColor: '#38BDF8', backgroundColor: 'rgba(56,189,248,0.14)' },
-  periodText: { color: '#64748B', fontSize: 11, fontWeight: '700' },
-  periodTextActive: { color: '#38BDF8', fontWeight: '800' },
+  periodPillActive: { borderColor: theme.info, backgroundColor: 'rgba(56,189,248,0.14)' },
+  periodText: { color: theme.textMuted, fontSize: 11, fontWeight: '700' },
+  periodTextActive: { color: theme.info, fontWeight: '800' },
 });

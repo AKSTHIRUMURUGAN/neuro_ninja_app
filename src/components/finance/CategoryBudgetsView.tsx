@@ -13,6 +13,8 @@ import * as Haptics from 'expo-haptics';
 import { CustomCategory, FinanceTransaction } from '../../services/finance/finance-types';
 import { getBudgetIntelligence, getProfileV2, saveProfileV2 } from '../../services/finance/finance-service';
 import { CategoryIcon } from './CategoryIcon';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export interface CategoryBudgetsViewProps {
   categories: CustomCategory[];
@@ -27,6 +29,7 @@ export function CategoryBudgetsView({
   currencySymbol,
   onUpdateCategoryBudget,
 }: CategoryBudgetsViewProps) {
+  const styles = useThemedStyles(createStyles);
   const [selectedCat, setSelectedCat] = useState<CustomCategory | null>(null);
   const [budgetInput, setBudgetInput] = useState('');
   const [periodMode, setPeriodMode] = useState<'monthly' | 'weekly' | 'custom'>('monthly');
@@ -311,42 +314,42 @@ export function CategoryBudgetsView({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     flex: 1,
   },
   headerBox: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 16,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   headerTag: {
     fontSize: 9.5,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 0.8,
   },
   headerTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 2,
   },
   headerSub: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 3,
   },
   budgetCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 14,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   cardTop: {
     flexDirection: 'row',
@@ -355,22 +358,22 @@ const styles = StyleSheet.create({
   catName: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   catGroup: {
     fontSize: 10,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 2,
     fontWeight: '600',
   },
   spentAmount: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   limitAmount: {
     fontSize: 10,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 2,
   },
   meterWrap: {
@@ -378,7 +381,7 @@ const styles = StyleSheet.create({
   },
   meterTrack: {
     height: 6,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 3,
     overflow: 'hidden',
   },
@@ -397,7 +400,7 @@ const styles = StyleSheet.create({
   },
   meterRemaining: {
     fontSize: 10,
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   modalOverlay: {
     flex: 1,
@@ -405,7 +408,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalSheet: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderWidth: 1,
@@ -420,12 +423,12 @@ const styles = StyleSheet.create({
     paddingTop: 18,
     paddingBottom: 14,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+    borderBottomColor: theme.cardBorder,
   },
   modalTitle: {
     fontSize: 17,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   modalBody: {
     paddingHorizontal: 20,
@@ -433,15 +436,15 @@ const styles = StyleSheet.create({
   },
   editPrompt: {
     fontSize: 13,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginBottom: 12,
   },
   modalInput: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.1)',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 22,
     fontWeight: '800',
     paddingHorizontal: 16,
@@ -449,7 +452,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   saveBudgetBtn: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
@@ -457,6 +460,6 @@ const styles = StyleSheet.create({
   saveBudgetBtnText: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
   },
 });

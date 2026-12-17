@@ -4,10 +4,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 const SOCIAL_PRIVACY_KEY = '@nn_social_privacy_v1';
 
 export default function SocialSettingsScreen() {
+  const styles = useThemedStyles(createStyles);
   const [friendsOnly, setFriendsOnly] = useState(true);
   const [shareFeedEvents, setShareFeedEvents] = useState(true);
   const [allowRoomInvites, setAllowRoomInvites] = useState(true);
@@ -105,14 +108,14 @@ export default function SocialSettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#090D16' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: theme.bgAlt },
   container: { padding: 16, gap: 12 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   backBtn: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#131A2A', alignItems: 'center', justifyContent: 'center' },
-  eyebrow: { color: '#38BDF8', fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
-  title: { color: '#F8FAFC', fontSize: 20, fontWeight: '800' },
+  eyebrow: { color: theme.info, fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
+  title: { color: theme.textPrimary, fontSize: 20, fontWeight: '800' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#111827', padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#1F2937' },
-  label: { color: '#F8FAFC', fontSize: 14, fontWeight: '800' },
-  sub: { color: '#94A3B8', fontSize: 12, marginTop: 2 },
+  label: { color: theme.textPrimary, fontSize: 14, fontWeight: '800' },
+  sub: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
 });

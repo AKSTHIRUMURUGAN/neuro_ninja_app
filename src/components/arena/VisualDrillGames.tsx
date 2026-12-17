@@ -6,6 +6,8 @@ import { GameResultsModal } from './GameResultsModal';
 import { arenaEngine } from '../../services/games/arena-engine';
 import { mulberry32, seededInt } from '../../services/games/engines/seeded-rng';
 import { generatePatternBuilder } from '../../services/games/engines/arcade-generators';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface VisualProps {
   onBack: () => void;
@@ -19,6 +21,7 @@ const PALETTE = ['#334155', '#10B981', '#38BDF8', '#F59E0B'];
 
 /* 1. PATTERN BUILDER (Memorize & Paint Grid) */
 export function PatternBuilderArenaGame({ onBack, seed, level = 15, playerLabel, onMatchFinish }: VisualProps) {
+  const styles = useThemedStyles(createStyles);
   const [localSeed, setLocalSeed] = useState(() => seed ?? Math.floor(100000 + Math.random() * 899999));
   const activeSeed = seed ?? localSeed;
   const pattern = useMemo(() => generatePatternBuilder(activeSeed, level), [activeSeed, level]);
@@ -127,6 +130,7 @@ export function PatternBuilderArenaGame({ onBack, seed, level = 15, playerLabel,
 
 /* 2. ODD ONE OUT (Visual Color Anomaly Grid) */
 export function OddOneOutArenaGame({ onBack, seed, level = 15, playerLabel, onMatchFinish }: VisualProps) {
+  const styles = useThemedStyles(createStyles);
   const [localSeed, setLocalSeed] = useState(() => seed ?? Math.floor(100000 + Math.random() * 899999));
   const activeSeed = seed ?? localSeed;
   const [round, setRound] = useState(1);
@@ -228,6 +232,7 @@ export function OddOneOutArenaGame({ onBack, seed, level = 15, playerLabel, onMa
 
 /* 3. FLASH ANZAN (Rapid Number Flash) */
 export function FlashAnzanArenaGame({ onBack, seed, level = 15, playerLabel, onMatchFinish }: VisualProps) {
+  const styles = useThemedStyles(createStyles);
   const [localSeed, setLocalSeed] = useState(() => seed ?? Math.floor(100000 + Math.random() * 899999));
   const activeSeed = seed ?? localSeed;
   const seq = useMemo(() => {
@@ -304,13 +309,13 @@ export function FlashAnzanArenaGame({ onBack, seed, level = 15, playerLabel, onM
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { flex: 1, padding: 14, alignItems: 'center' },
   sub: { color: '#8B949E', fontSize: 13, fontWeight: '700', marginVertical: 10, textAlign: 'center' },
   card: { backgroundColor: '#161B22', padding: 14, borderRadius: 14, gap: 8, borderWidth: 1, borderColor: '#262C36' },
   row: { flexDirection: 'row', gap: 8 },
   tile: { width: 56, height: 56, borderRadius: 10 },
-  btn: { backgroundColor: '#10B981', paddingHorizontal: 24, paddingVertical: 14, borderRadius: 12, marginTop: 16 },
+  btn: { backgroundColor: theme.primary, paddingHorizontal: 24, paddingVertical: 14, borderRadius: 12, marginTop: 16 },
   btnText: { color: '#052E16', fontWeight: '900', fontSize: 15 },
   wrapGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, backgroundColor: '#161B22', padding: 10, borderRadius: 14, borderWidth: 1, borderColor: '#262C36' },
   flashBox: { width: '100%', height: 220, backgroundColor: '#161B22', borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#262C36', marginTop: 16 },

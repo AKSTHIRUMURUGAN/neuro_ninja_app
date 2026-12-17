@@ -10,6 +10,8 @@ import {
   generateMinesweeperBoard,
   MinesweeperCell,
 } from '../../services/games/engines/arcade-generators';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface MinesweeperGameProps {
   onBack: () => void;
@@ -37,6 +39,7 @@ export function MinesweeperGame({
   onMatchFinish,
   onProgress,
 }: MinesweeperGameProps) {
+  const styles = useThemedStyles(createStyles);
   const [localSeed, setLocalSeed] = useState(() => seed ?? Math.floor(100000 + Math.random() * 899999));
   const activeSeed = seed ?? localSeed;
   const size = level >= 55 ? 12 : level >= 20 ? 10 : 8;
@@ -282,18 +285,18 @@ export function MinesweeperGame({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0E1117', padding: 14, alignItems: 'center' },
   modeRow: { flexDirection: 'row', gap: 10, marginVertical: 10 },
   modeBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, backgroundColor: '#161B22', borderWidth: 1, borderColor: '#262C36' },
   modeBtnActive: { backgroundColor: '#0EA5E9', borderColor: '#0EA5E9' },
-  modeBtnFlag: { backgroundColor: '#EF4444', borderColor: '#EF4444' },
+  modeBtnFlag: { backgroundColor: theme.danger, borderColor: theme.danger },
   modeText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12 },
   grid: { gap: 3, marginTop: 8, padding: 8, borderRadius: 12, backgroundColor: '#161B22', borderWidth: 1, borderColor: '#262C36' },
   row: { flexDirection: 'row', gap: 3 },
   cell: { borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   closedCell: { backgroundColor: '#334155' },
-  openCell: { backgroundColor: '#0E1117', borderWidth: 1, borderColor: '#1E293B' },
+  openCell: { backgroundColor: '#0E1117', borderWidth: 1, borderColor: theme.cardBorder },
   mineCell: { backgroundColor: '#991B1B' },
   cellText: { color: '#E2E8F0', fontWeight: '900', fontSize: 13 },
 });

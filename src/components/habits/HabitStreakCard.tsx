@@ -2,6 +2,8 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { HabitStats } from '../../services/habits/habit-types';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface HabitStreakCardProps {
   stats: HabitStats;
@@ -9,6 +11,7 @@ interface HabitStreakCardProps {
 }
 
 export default function HabitStreakCard({ stats, targetDays = 21 }: HabitStreakCardProps) {
+  const styles = useThemedStyles(createStyles);
   const challengeProgress = Math.min(
     100,
     Math.round((stats.currentStreak / Math.max(1, targetDays)) * 100)
@@ -92,13 +95,13 @@ export default function HabitStreakCard({ stats, targetDays = 21 }: HabitStreakC
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   card: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     marginBottom: 16,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
@@ -112,7 +115,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingBottom: 14,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+    borderBottomColor: theme.cardBorder,
   },
   streakBox: {
     flexDirection: 'row',
@@ -148,23 +151,23 @@ const styles = StyleSheet.create({
   streakNumber: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   streakUnit: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#64748B',
+    color: theme.textMuted,
   },
   streakLabel: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontWeight: '500',
     marginTop: 1,
   },
   statDivider: {
     width: 1,
     height: 36,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: theme.cardBorder,
     marginHorizontal: 8,
   },
   progressContainer: {
@@ -179,23 +182,23 @@ const styles = StyleSheet.create({
   progressTitle: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   progressPercent: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#00E699',
+    color: theme.primary,
   },
   progressBarTrack: {
     height: 8,
     borderRadius: 4,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: theme.cardBorder,
     overflow: 'hidden',
   },
   progressBarFill: {
     height: '100%',
     borderRadius: 4,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
   },
   metaGrid: {
     flexDirection: 'row',
@@ -204,7 +207,7 @@ const styles = StyleSheet.create({
     marginTop: 14,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.06)',
+    borderTopColor: theme.cardBorder,
   },
   metaCell: {
     flexDirection: 'row',
@@ -218,10 +221,10 @@ const styles = StyleSheet.create({
   },
   metaText: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   metaVal: {
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
 });

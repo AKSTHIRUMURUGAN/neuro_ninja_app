@@ -17,6 +17,8 @@ import {
   type CalendarBlock,
 } from '../../services/calendar/calendar-engine';
 import type { LifeOSTask } from '../../services/tasks/task-engine';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface TimeBlockEditorModalProps {
   visible: boolean;
@@ -77,6 +79,7 @@ export function TimeBlockEditorModal({
   onClose,
   onSave,
 }: TimeBlockEditorModalProps) {
+  const styles = useThemedStyles(createStyles);
   const initialEditStart = editingBlock ? new Date(editingBlock.startAtUtc) : null;
   const initialEditEnd = editingBlock ? new Date(editingBlock.endAtUtc) : null;
 
@@ -358,7 +361,7 @@ export function TimeBlockEditorModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(2, 6, 23, 0.82)',
@@ -373,7 +376,7 @@ const styles = StyleSheet.create({
     paddingBottom: 22,
     maxHeight: '90%',
     borderTopWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   sheetHeader: {
     flexDirection: 'row',
@@ -381,16 +384,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 10,
   },
-  kicker: { fontSize: 11, fontWeight: '800', color: '#10B981', letterSpacing: 0.8 },
-  sheetTitle: { fontSize: 18, fontWeight: '900', color: '#F8FAFC' },
+  kicker: { fontSize: 11, fontWeight: '800', color: theme.primary, letterSpacing: 0.8 },
+  sheetTitle: { fontSize: 18, fontWeight: '900', color: theme.textPrimary },
   closeBtn: { padding: 4 },
   body: { gap: 10, paddingBottom: 14 },
   input: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 11,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     borderWidth: 1,
     borderColor: '#334155',
@@ -400,7 +403,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 6,
@@ -411,7 +414,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 10.5,
     fontWeight: '800',
-    color: '#94A3B8',
+    color: theme.textSecondary,
     letterSpacing: 1,
     marginTop: 2,
   },
@@ -420,34 +423,34 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
     maxWidth: 170,
-    backgroundColor: '#0B1220',
+    backgroundColor: theme.tabBarBg,
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  taskChipActive: { backgroundColor: '#38BDF8', borderColor: '#38BDF8' },
-  taskChipText: { fontSize: 11.5, fontWeight: '700', color: '#CBD5E1' },
+  taskChipActive: { backgroundColor: theme.info, borderColor: theme.info },
+  taskChipText: { fontSize: 11.5, fontWeight: '700', color: theme.textSecondary },
   pickerBox: {
-    backgroundColor: '#0B1220',
+    backgroundColor: theme.tabBarBg,
     borderRadius: 14,
     paddingVertical: 4,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   wrapRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   durChip: {
     paddingHorizontal: 11,
     paddingVertical: 7,
     borderRadius: 10,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderWidth: 1,
     borderColor: '#334155',
   },
-  durChipActive: { backgroundColor: '#10B981', borderColor: '#10B981' },
-  durText: { fontSize: 12, fontWeight: '700', color: '#CBD5E1' },
-  durTextActive: { color: '#070A11', fontWeight: '900' },
+  durChipActive: { backgroundColor: theme.primary, borderColor: theme.primary },
+  durText: { fontSize: 12, fontWeight: '700', color: theme.textSecondary },
+  durTextActive: { color: theme.bg, fontWeight: '900' },
   conflictBox: {
     backgroundColor: 'rgba(239, 68, 68, 0.14)',
     borderRadius: 12,
@@ -463,29 +466,29 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     borderRadius: 9,
     paddingVertical: 7,
   },
-  snapBtnText: { fontSize: 12, fontWeight: '900', color: '#070A11' },
+  snapBtnText: { fontSize: 12, fontWeight: '900', color: theme.bg },
   colorRow: { flexDirection: 'row', gap: 12, paddingVertical: 4 },
   colorDot: { width: 28, height: 28, borderRadius: 14 },
-  colorDotActive: { borderWidth: 3, borderColor: '#F8FAFC' },
+  colorDotActive: { borderWidth: 3, borderColor: theme.textPrimary },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 12,
     padding: 11,
   },
-  switchTitle: { fontSize: 13, fontWeight: '700', color: '#F8FAFC' },
-  switchSub: { fontSize: 11, color: '#94A3B8', marginTop: 2 },
+  switchTitle: { fontSize: 13, fontWeight: '700', color: theme.textPrimary },
+  switchSub: { fontSize: 11, color: theme.textSecondary, marginTop: 2 },
   saveBtn: {
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     borderRadius: 14,
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 6,
   },
-  saveBtnText: { fontSize: 15, fontWeight: '900', color: '#070A11' },
+  saveBtnText: { fontSize: 15, fontWeight: '900', color: theme.bg },
 });

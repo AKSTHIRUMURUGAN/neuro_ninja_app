@@ -5,6 +5,8 @@ import { GameHUD } from './GameHUD';
 import { GameResultsModal } from './GameResultsModal';
 import { arenaEngine } from '../../services/games/arena-engine';
 import { generatePinpointPuzzle, isPinpointMatch } from '../../services/games/engines/puzzle-generators';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface PinpointGameProps {
   onBack: () => void;
@@ -21,6 +23,7 @@ export function PinpointGame({
   playerLabel,
   onMatchFinish,
 }: PinpointGameProps) {
+  const styles = useThemedStyles(createStyles);
   const [localSeed, setLocalSeed] = useState(() => seed ?? Math.floor(100000 + Math.random() * 899999));
   const activeSeed = seed ?? localSeed;
   const puzzle = useMemo(() => generatePinpointPuzzle(activeSeed, level), [activeSeed, level]);
@@ -132,15 +135,15 @@ export function PinpointGame({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0A0D18', padding: 14 },
-  sub: { color: '#94A3B8', fontWeight: '700', textAlign: 'center', marginVertical: 10 },
+  sub: { color: theme.textSecondary, fontWeight: '700', textAlign: 'center', marginVertical: 10 },
   clues: { gap: 8, marginVertical: 10 },
-  clueCard: { backgroundColor: '#111827', borderRadius: 12, padding: 12, flexDirection: 'row', justifyContent: 'space-between', borderWidth: 1, borderColor: '#1E293B' },
-  clueIndex: { color: '#38BDF8', fontWeight: '800', fontSize: 12 },
+  clueCard: { backgroundColor: '#111827', borderRadius: 12, padding: 12, flexDirection: 'row', justifyContent: 'space-between', borderWidth: 1, borderColor: theme.cardBorder },
+  clueIndex: { color: theme.info, fontWeight: '800', fontSize: 12 },
   clueText: { color: '#FFFFFF', fontWeight: '800', fontSize: 16 },
   inputRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  input: { flex: 1, backgroundColor: '#1E293B', color: '#FFFFFF', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontWeight: '700' },
+  input: { flex: 1, backgroundColor: theme.cardBorder, color: '#FFFFFF', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontWeight: '700' },
   submitBtn: { backgroundColor: '#0EA5E9', borderRadius: 12, paddingHorizontal: 18, justifyContent: 'center' },
   submitText: { color: '#FFFFFF', fontWeight: '900' },
   attempts: { color: '#F87171', marginTop: 10, fontSize: 12, textAlign: 'center' },

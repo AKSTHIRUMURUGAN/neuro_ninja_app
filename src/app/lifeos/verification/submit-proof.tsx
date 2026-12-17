@@ -15,8 +15,11 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
 import { verificationEngine } from '../../../services/verification/verification-engine';
 import { useNinjaAlert } from '../../../context/ninja-alert-context';
+import type { NinjaThemeTokens } from '../../../constants/theme';
+import { useThemedStyles } from '../../../context/theme-context';
 
 export default function SubmitProofScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { showToast } = useNinjaAlert();
   const [permission, requestPermission] = useCameraPermissions();
@@ -180,10 +183,10 @@ export default function SubmitProofScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   header: {
     flexDirection: 'row',
@@ -191,23 +194,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.05)',
+    borderBottomColor: theme.surfaceElevated,
   },
   backBtn: {
     padding: 6,
     borderRadius: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: theme.surfaceElevated,
   },
   badge: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 1,
   },
   title: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   scroll: {
     padding: 16,
@@ -216,7 +219,7 @@ const styles = StyleSheet.create({
   fieldLabel: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#64748B',
+    color: theme.textMuted,
     letterSpacing: 0.5,
     marginTop: 16,
     marginBottom: 8,
@@ -227,42 +230,42 @@ const styles = StyleSheet.create({
   },
   catBtn: {
     flex: 1,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     paddingVertical: 10,
     borderRadius: 10,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
+    borderColor: theme.surfaceElevated,
   },
   catBtnActive: {
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
-    borderColor: '#00E699',
+    backgroundColor: theme.primarySoft,
+    borderColor: theme.primary,
   },
   catBtnText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#64748B',
+    color: theme.textMuted,
   },
   catBtnTextActive: {
-    color: '#00E699',
+    color: theme.primary,
   },
   textInput: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 12,
     padding: 14,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 13,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: theme.cardBorder,
   },
   cameraBox: {
     width: '100%',
     height: 280,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   cameraViewContainer: {
     flex: 1,
@@ -279,7 +282,7 @@ const styles = StyleSheet.create({
     height: 60,
     borderRadius: 30,
     borderWidth: 4,
-    borderColor: '#F8FAFC',
+    borderColor: theme.textPrimary,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(0, 0, 0, 0.3)',
@@ -288,7 +291,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
   },
   previewContainer: {
     flex: 1,
@@ -312,7 +315,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   retakeText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 11,
     fontWeight: '700',
   },
@@ -325,18 +328,18 @@ const styles = StyleSheet.create({
   permText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 10,
   },
   permBtn: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 8,
     marginTop: 12,
   },
   permBtnText: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: '800',
     fontSize: 12,
   },
@@ -345,7 +348,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingVertical: 14,
     borderRadius: 14,
     marginTop: 24,
@@ -353,6 +356,6 @@ const styles = StyleSheet.create({
   submitBtnText: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
   },
 });

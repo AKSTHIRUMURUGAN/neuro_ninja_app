@@ -7,6 +7,8 @@ import Animated, {
   Easing,
 } from 'react-native-reanimated';
 import { NinjaPalette } from '../../constants/theme';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface Props {
   strictMode?: boolean;
@@ -23,6 +25,7 @@ export function BreathworkGate({
   onSuccess,
   onCancel,
 }: Props) {
+  const styles = useThemedStyles(createStyles);
   const initialCycles = strictMode ? 2 : escalationTier;
   const [phase, setPhase] = useState<BreathPhase>('Inhale');
   const [cyclesRemaining, setCyclesRemaining] = useState<number>(initialCycles);
@@ -139,7 +142,7 @@ export function BreathworkGate({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     alignItems: 'center',
     paddingVertical: 24,
@@ -149,20 +152,20 @@ const styles = StyleSheet.create({
   escalationPill: {
     backgroundColor: 'rgba(239, 68, 68, 0.15)',
     borderWidth: 1,
-    borderColor: '#EF4444',
+    borderColor: theme.danger,
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 14,
     marginBottom: 8,
   },
   escalationText: {
-    color: '#EF4444',
+    color: theme.danger,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.5,
   },
   badge: {
-    color: NinjaPalette.emerald,
+    color: theme.primary,
     fontSize: 12,
     fontWeight: '800',
     letterSpacing: 2,
@@ -171,13 +174,13 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 26,
     fontWeight: 'bold',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
     marginBottom: 6,
     textAlign: 'center',
   },
   subtitle: {
     fontSize: 14,
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     textAlign: 'center',
     marginBottom: 36,
   },
@@ -193,7 +196,7 @@ const styles = StyleSheet.create({
     width: 170,
     height: 170,
     borderRadius: 85,
-    backgroundColor: NinjaPalette.emerald,
+    backgroundColor: theme.primary,
   },
   innerOrb: {
     width: 140,
@@ -201,7 +204,7 @@ const styles = StyleSheet.create({
     borderRadius: 70,
     backgroundColor: '#0A1220',
     borderWidth: 2,
-    borderColor: NinjaPalette.emerald,
+    borderColor: theme.primary,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 12,
@@ -209,22 +212,22 @@ const styles = StyleSheet.create({
   phaseText: {
     fontSize: 22,
     fontWeight: 'bold',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
     marginBottom: 4,
   },
   subPhaseText: {
     fontSize: 11,
-    color: NinjaPalette.emerald,
+    color: theme.primary,
     textAlign: 'center',
     fontWeight: '600',
   },
   cycleText: {
     fontSize: 13,
-    color: NinjaPalette.textMuted,
+    color: theme.textMuted,
     marginBottom: 28,
   },
   primaryButton: {
-    backgroundColor: NinjaPalette.emerald,
+    backgroundColor: theme.primary,
     paddingVertical: 16,
     paddingHorizontal: 36,
     borderRadius: 14,
@@ -232,7 +235,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   primaryButtonText: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: 'bold',
     fontSize: 16,
   },
@@ -240,10 +243,10 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 24,
     borderRadius: 12,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: theme.surfaceElevated,
   },
   cancelButtonText: {
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     fontSize: 14,
     fontWeight: '600',
   },

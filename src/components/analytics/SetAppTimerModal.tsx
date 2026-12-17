@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { AppIcon } from '../ui/app-icon';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface SetAppTimerModalProps {
   visible: boolean;
@@ -24,6 +26,7 @@ export function SetAppTimerModal({
   onSave,
   onRemove,
 }: SetAppTimerModalProps) {
+  const styles = useThemedStyles(createStyles);
   const startTotal = initialMinutes > 0 ? initialMinutes : 30;
   const [hours, setHours] = useState<number>(Math.floor(startTotal / 60));
   const [minutes, setMinutes] = useState<number>(startTotal % 60);
@@ -150,20 +153,20 @@ export function SetAppTimerModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(2, 6, 23, 0.85)',
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
     padding: 20,
     paddingBottom: 30,
     borderTopWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   topBar: {
     flexDirection: 'row',
@@ -172,9 +175,9 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   iconBtn: { padding: 4 },
-  headerTitle: { color: '#F8FAFC', fontSize: 18, fontWeight: '800' },
+  headerTitle: { color: theme.textPrimary, fontSize: 18, fontWeight: '800' },
   saveBtn: {
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 10,
@@ -186,9 +189,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 14,
   },
-  limitLabel: { color: '#F8FAFC', fontSize: 15, fontWeight: '700' },
+  limitLabel: { color: theme.textPrimary, fontSize: 15, fontWeight: '700' },
   limitValue: {
-    color: '#10B981',
+    color: theme.primary,
     fontSize: 14,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
@@ -208,19 +211,19 @@ const styles = StyleSheet.create({
     gap: 4,
     backgroundColor: 'rgba(16, 185, 129, 0.14)',
     borderWidth: 1,
-    borderColor: '#10B981',
+    borderColor: theme.primary,
     borderRadius: 16,
     paddingHorizontal: 22,
     paddingVertical: 12,
   },
   wheelDigits: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 28,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },
-  wheelUnit: { color: '#94A3B8', fontSize: 12, fontWeight: '700' },
-  colon: { color: '#F8FAFC', fontSize: 26, fontWeight: '800' },
+  wheelUnit: { color: theme.textSecondary, fontSize: 12, fontWeight: '700' },
+  colon: { color: theme.textPrimary, fontSize: 26, fontWeight: '800' },
   presetRow: {
     flexDirection: 'row',
     gap: 8,
@@ -228,39 +231,39 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   presetChip: {
-    backgroundColor: '#162033',
+    backgroundColor: theme.surfaceElevated,
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.cardBorder,
   },
   presetChipActive: {
     backgroundColor: 'rgba(16, 185, 129, 0.16)',
-    borderColor: '#10B981',
+    borderColor: theme.primary,
   },
   presetText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
-  presetTextActive: { color: '#10B981' },
-  appsSectionLabel: { color: '#10B981', fontSize: 12, fontWeight: '700', marginBottom: 10 },
+  presetTextActive: { color: theme.primary },
+  appsSectionLabel: { color: theme.primary, fontSize: 12, fontWeight: '700', marginBottom: 10 },
   appRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#162033',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 12,
     padding: 12,
   },
-  appName: { color: '#F8FAFC', fontSize: 14, fontWeight: '700' },
-  appSub: { color: '#94A3B8', fontSize: 11, lineHeight: 15, marginTop: 2 },
+  appName: { color: theme.textPrimary, fontSize: 14, fontWeight: '700' },
+  appSub: { color: theme.textSecondary, fontSize: 11, lineHeight: 15, marginTop: 2 },
   removeBtn: {
     marginTop: 14,
     paddingVertical: 10,
     alignItems: 'center',
   },
-  removeText: { color: '#EF4444', fontSize: 13, fontWeight: '700' },
+  removeText: { color: theme.danger, fontSize: 13, fontWeight: '700' },
 });

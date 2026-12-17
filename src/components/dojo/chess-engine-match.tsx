@@ -5,6 +5,8 @@ import * as Haptics from 'expo-haptics';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { ChessBoard } from './chess-board';
 import { getBestAIMove } from '../../services/chess/minimax-ai';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface ChessEngineMatchProps {
   onGameOver?: (winner: 'player' | 'ai' | 'draw') => void;
@@ -13,6 +15,7 @@ interface ChessEngineMatchProps {
 type Difficulty = 'easy' | 'medium' | 'hard';
 
 export function ChessEngineMatch({ onGameOver }: ChessEngineMatchProps) {
+  const styles = useThemedStyles(createStyles);
   const [chess] = useState(() => new Chess());
   const [fen, setFen] = useState(chess.fen());
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
@@ -226,7 +229,7 @@ export function ChessEngineMatch({ onGameOver }: ChessEngineMatchProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     alignItems: 'center',
     gap: 12,
@@ -236,12 +239,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     width: '100%',
   },
   rivalInfo: {
@@ -253,27 +256,27 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
+    backgroundColor: theme.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   rivalName: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     fontWeight: '800',
   },
   eloText: {
-    color: '#F59E0B',
+    color: theme.warning,
     fontSize: 12,
     fontWeight: '700',
   },
   rivalStatus: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 11,
   },
   diffRow: {
     flexDirection: 'row',
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 20,
     padding: 3,
     gap: 4,
@@ -284,21 +287,21 @@ const styles = StyleSheet.create({
     borderRadius: 16,
   },
   diffBtnActive: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
   },
   diffText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     fontWeight: '700',
   },
   diffTextActive: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: '900',
   },
   resultBanner: {
     backgroundColor: '#0C1C2B',
     borderWidth: 2,
-    borderColor: '#00E699',
+    borderColor: theme.primary,
     borderRadius: 16,
     padding: 16,
     alignItems: 'center',
@@ -306,18 +309,18 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   resultTitle: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 18,
     fontWeight: '900',
   },
   rematchBtn: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingHorizontal: 20,
     paddingVertical: 8,
     borderRadius: 12,
   },
   rematchText: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: '800',
     fontSize: 13,
   },
@@ -332,13 +335,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 12,
   },
   controlText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -349,7 +352,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   moveCountText: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 12,
     fontWeight: '700',
   },

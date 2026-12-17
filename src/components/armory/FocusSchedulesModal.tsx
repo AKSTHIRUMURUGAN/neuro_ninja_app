@@ -20,6 +20,8 @@ import {
   syncActiveFocusSchedules,
 } from '../../services/blocker/focus-schedule-service';
 import { NinjaPalette } from '../../constants/theme';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface FocusSchedulesModalProps {
   visible: boolean;
@@ -53,6 +55,7 @@ export function FocusSchedulesModal({
   onClose,
   defaultPackages,
 }: FocusSchedulesModalProps) {
+  const styles = useThemedStyles(createStyles);
   const [schedules, setSchedules] = useState<FocusScheduleRule[]>([]);
   const [editing, setEditing] = useState<FocusScheduleRule | null>(null);
   const [pickingSide, setPickingSide] = useState<'start' | 'end'>('start');
@@ -285,14 +288,14 @@ export function FocusSchedulesModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(2, 6, 23, 0.8)',
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#0B1220',
+    backgroundColor: theme.tabBarBg,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,
@@ -307,12 +310,12 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   title: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 17,
     fontWeight: '800',
   },
   subtitle: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     marginBottom: 14,
   },
@@ -324,19 +327,19 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
+    borderColor: theme.cardBorder,
   },
   ruleCardActive: {
     borderColor: 'rgba(16, 185, 129, 0.5)',
     backgroundColor: 'rgba(16, 185, 129, 0.08)',
   },
   ruleName: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     fontWeight: '700',
   },
   ruleMeta: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 11.5,
     marginTop: 4,
   },
@@ -347,7 +350,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   livePillText: {
-    color: '#10B981',
+    color: theme.primary,
     fontSize: 9,
     fontWeight: '900',
   },
@@ -356,18 +359,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: NinjaPalette.emerald,
+    backgroundColor: theme.primary,
     borderRadius: 14,
     paddingVertical: 14,
     marginTop: 12,
   },
   addBtnText: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: '900',
     fontSize: 14,
   },
   fieldLabel: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 10.5,
     fontWeight: '800',
     letterSpacing: 1,
@@ -376,7 +379,7 @@ const styles = StyleSheet.create({
   },
   input: {
     backgroundColor: '#111A2E',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 11,
@@ -397,19 +400,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.cardBorder,
   },
   dayChipActive: {
     backgroundColor: 'rgba(16, 185, 129, 0.2)',
-    borderColor: '#10B981',
+    borderColor: theme.primary,
   },
   dayChipText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     fontWeight: '800',
   },
   dayChipTextActive: {
-    color: '#10B981',
+    color: theme.primary,
   },
   timeTabsRow: {
     flexDirection: 'row',
@@ -421,19 +424,19 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.cardBorder,
   },
   timeTabActive: {
-    borderColor: '#10B981',
-    backgroundColor: 'rgba(16,185,129,0.1)',
+    borderColor: theme.primary,
+    backgroundColor: theme.primarySoft,
   },
   timeTabLabel: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 10.5,
     fontWeight: '700',
   },
   timeTabValue: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 15,
     fontWeight: '800',
     marginTop: 2,
@@ -452,24 +455,24 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
   strictTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 13.5,
     fontWeight: '700',
   },
   strictSub: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 11,
     marginTop: 2,
   },
   saveBtn: {
-    backgroundColor: NinjaPalette.emerald,
+    backgroundColor: theme.primary,
     borderRadius: 14,
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 16,
   },
   saveBtnText: {
-    color: '#070A11',
+    color: theme.bg,
     fontSize: 14.5,
     fontWeight: '900',
   },

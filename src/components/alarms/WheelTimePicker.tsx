@@ -12,6 +12,8 @@ import {
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface WheelTimePickerProps {
   hour24: number;
@@ -28,6 +30,7 @@ const MINUTES_60 = Array.from({ length: 60 }, (_, i) => i); // 0..59
 const PERIODS = ['AM', 'PM'] as const;
 
 export function WheelTimePicker({ hour24, minute, onChange }: WheelTimePickerProps) {
+  const styles = useThemedStyles(createStyles);
   const isPm = hour24 >= 12;
   const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
 
@@ -248,7 +251,7 @@ export function WheelTimePicker({ hour24, minute, onChange }: WheelTimePickerPro
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   wrapper: { alignItems: 'center', gap: 8 },
   wheelBox: {
     flexDirection: 'row',
@@ -256,10 +259,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     height: WHEEL_H,
     width: '100%',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     overflow: 'hidden',
     paddingHorizontal: 12,
   },
@@ -270,17 +273,17 @@ const styles = StyleSheet.create({
     top: ITEM_H,
     height: ITEM_H,
     borderRadius: 10,
-    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+    backgroundColor: theme.primarySoft,
     borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.35)',
+    borderColor: theme.primaryGlow,
   },
   col: { flex: 1, maxWidth: 88, height: WHEEL_H },
   item: { height: ITEM_H, alignItems: 'center', justifyContent: 'center' },
-  digit: { color: '#475569', fontSize: 26, fontWeight: '700' },
-  digitActive: { color: '#F8FAFC', fontSize: 32, fontWeight: '900' },
-  colon: { color: '#10B981', fontSize: 28, fontWeight: '900', marginHorizontal: 4 },
-  periodText: { color: '#475569', fontSize: 16, fontWeight: '700' },
-  periodActive: { color: '#10B981', fontSize: 19, fontWeight: '900' },
+  digit: { color: theme.textMuted, fontSize: 26, fontWeight: '700' },
+  digitActive: { color: theme.textPrimary, fontSize: 32, fontWeight: '900' },
+  colon: { color: theme.primary, fontSize: 28, fontWeight: '900', marginHorizontal: 4 },
+  periodText: { color: theme.textMuted, fontSize: 16, fontWeight: '700' },
+  periodActive: { color: theme.primary, fontSize: 19, fontWeight: '900' },
   typeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -290,21 +293,21 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: '#0F172A',
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  typeBtnText: { color: '#38BDF8', fontSize: 11.5, fontWeight: '700' },
+  typeBtnText: { color: theme.info, fontSize: 11.5, fontWeight: '700' },
   modalBg: { flex: 1, backgroundColor: 'rgba(2,6,23,0.8)', justifyContent: 'center', alignItems: 'center', padding: 24 },
-  modalCard: { width: '100%', maxWidth: 320, backgroundColor: '#0F172A', borderRadius: 18, padding: 18, borderWidth: 1, borderColor: '#1E293B' },
-  modalTitle: { color: '#F8FAFC', fontSize: 16, fontWeight: '800', textAlign: 'center', marginBottom: 12 },
+  modalCard: { width: '100%', maxWidth: 320, backgroundColor: '#0F172A', borderRadius: 18, padding: 18, borderWidth: 1, borderColor: theme.cardBorder },
+  modalTitle: { color: theme.textPrimary, fontSize: 16, fontWeight: '800', textAlign: 'center', marginBottom: 12 },
   typeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   typeInput: {
     width: 68,
     height: 54,
     borderRadius: 12,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderWidth: 1,
     borderColor: '#334155',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 24,
     fontWeight: '800',
     textAlign: 'center',
@@ -315,10 +318,10 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: '#064E3B',
     borderWidth: 1,
-    borderColor: '#10B981',
+    borderColor: theme.primary,
     justifyContent: 'center',
   },
-  amPmToggleText: { color: '#10B981', fontSize: 16, fontWeight: '900' },
-  modalCancel: { flex: 1, paddingVertical: 11, borderRadius: 10, backgroundColor: '#1E293B', alignItems: 'center' },
-  modalOk: { flex: 1, paddingVertical: 11, borderRadius: 10, backgroundColor: '#10B981', alignItems: 'center' },
+  amPmToggleText: { color: theme.primary, fontSize: 16, fontWeight: '900' },
+  modalCancel: { flex: 1, paddingVertical: 11, borderRadius: 10, backgroundColor: theme.cardBorder, alignItems: 'center' },
+  modalOk: { flex: 1, paddingVertical: 11, borderRadius: 10, backgroundColor: theme.primary, alignItems: 'center' },
 });

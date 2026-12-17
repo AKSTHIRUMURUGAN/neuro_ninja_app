@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { NinjaPalette } from '../../constants/theme';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface Props {
   strictMode?: boolean;
@@ -44,6 +46,7 @@ function generateQuestions(count: number): Question[] {
 }
 
 export function MathChallenge({ strictMode = false, onSuccess, onCancel }: Props) {
+  const styles = useThemedStyles(createStyles);
   const targetCount = strictMode ? 4 : 2;
   const [questions] = useState<Question[]>(() => generateQuestions(targetCount));
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -98,7 +101,7 @@ export function MathChallenge({ strictMode = false, onSuccess, onCancel }: Props
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     alignItems: 'center',
     paddingVertical: 24,
@@ -106,7 +109,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   badge: {
-    color: NinjaPalette.cyan,
+    color: theme.info,
     fontSize: 12,
     fontWeight: '800',
     letterSpacing: 2,
@@ -115,18 +118,18 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 26,
     fontWeight: 'bold',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
     marginBottom: 6,
     textAlign: 'center',
   },
   subtitle: {
     fontSize: 14,
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     textAlign: 'center',
     marginBottom: 28,
   },
   mathCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 20,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.1)',
@@ -139,11 +142,11 @@ const styles = StyleSheet.create({
   questionText: {
     fontSize: 38,
     fontWeight: '900',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
     letterSpacing: 1,
   },
   errorText: {
-    color: NinjaPalette.danger,
+    color: theme.danger,
     fontSize: 13,
     fontWeight: '600',
     marginBottom: 16,
@@ -157,7 +160,7 @@ const styles = StyleSheet.create({
     marginBottom: 28,
   },
   optionButton: {
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: theme.cardBorder,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.12)',
     borderRadius: 14,
@@ -169,16 +172,16 @@ const styles = StyleSheet.create({
   optionText: {
     fontSize: 22,
     fontWeight: 'bold',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
   },
   cancelButton: {
     paddingVertical: 14,
     paddingHorizontal: 24,
     borderRadius: 12,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: theme.surfaceElevated,
   },
   cancelButtonText: {
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     fontSize: 14,
     fontWeight: '600',
   },

@@ -11,6 +11,8 @@ import {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { NinjaPalette } from '../../constants/theme';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export type NinjaAlertType = 'success' | 'warning' | 'error' | 'info' | 'shield';
 
@@ -71,6 +73,7 @@ const TYPE_CONFIG: Record<
 };
 
 export function NinjaAlertModal({ visible, options, onDismiss }: NinjaAlertModalProps) {
+  const styles = useThemedStyles(createStyles);
   const [scaleAnim] = useState(() => new Animated.Value(0.85));
   const [opacityAnim] = useState(() => new Animated.Value(0));
 
@@ -187,7 +190,7 @@ export function NinjaAlertModal({ visible, options, onDismiss }: NinjaAlertModal
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(7, 10, 17, 0.85)',
@@ -219,7 +222,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   title: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 20,
     fontWeight: '800',
     textAlign: 'center',
@@ -227,7 +230,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.3,
   },
   message: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 14,
     lineHeight: 21,
     textAlign: 'center',
@@ -251,23 +254,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   cancelBtn: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderWidth: 1,
     borderColor: '#334155',
   },
   destructiveBtn: {
-    backgroundColor: '#EF4444',
+    backgroundColor: theme.danger,
   },
   btnText: {
     fontSize: 15,
     fontWeight: '700',
   },
   primaryBtnText: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: '900',
   },
   cancelBtnText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   destructiveBtnText: {
     color: '#FFFFFF',

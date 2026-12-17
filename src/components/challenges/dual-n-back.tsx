@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface DualNBackProps {
   n?: number; // 1-Back or 2-Back
@@ -10,6 +12,7 @@ interface DualNBackProps {
 }
 
 export function DualNBackGame({ n = 1, totalSteps = 8, onCompleted }: DualNBackProps) {
+  const styles = useThemedStyles(createStyles);
   const [history, setHistory] = useState<number[]>([]);
   const [activeCell, setActiveCell] = useState<number | null>(null);
   const [score, setScore] = useState(0);
@@ -102,7 +105,7 @@ export function DualNBackGame({ n = 1, totalSteps = 8, onCompleted }: DualNBackP
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     alignItems: 'center',
     padding: 20,
@@ -117,17 +120,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#00E699',
+    borderColor: theme.primary,
     marginBottom: 14,
   },
   badgeText: {
     fontSize: 12,
-    color: '#00E699',
+    color: theme.primary,
     fontWeight: '700',
   },
   prompt: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     textAlign: 'center',
     marginBottom: 20,
     maxWidth: 260,
@@ -145,7 +148,7 @@ const styles = StyleSheet.create({
     width: 68,
     height: 68,
     borderRadius: 16,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderWidth: 1.5,
     borderColor: '#334155',
     alignItems: 'center',
@@ -153,20 +156,20 @@ const styles = StyleSheet.create({
   },
   cellLit: {
     backgroundColor: '#0F291E',
-    borderColor: '#00E699',
+    borderColor: theme.primary,
   },
   litCore: {
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
   },
   matchBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingVertical: 14,
     paddingHorizontal: 28,
     borderRadius: 16,
@@ -179,6 +182,6 @@ const styles = StyleSheet.create({
   matchText: {
     fontSize: 15,
     fontWeight: '900',
-    color: '#070A11',
+    color: theme.bg,
   },
 });

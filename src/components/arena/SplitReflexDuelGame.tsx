@@ -4,6 +4,8 @@ import * as Haptics from 'expo-haptics';
 import { GameResultsModal } from './GameResultsModal';
 import { arenaEngine } from '../../services/games/arena-engine';
 import { mulberry32, seededInt, seededShuffle } from '../../services/games/engines/seeded-rng';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface SplitReflexDuelGameProps {
   slug: string;
@@ -19,6 +21,7 @@ const STROOP_COLORS = [
 ];
 
 export function SplitReflexDuelGame({ slug, onBack, seed = 777 }: SplitReflexDuelGameProps) {
+  const styles = useThemedStyles(createStyles);
   const isStroop = slug === 'stroop-clash' || slug === 'mindsnap';
   const [round, setRound] = useState(1);
   const [p1Score, setP1Score] = useState(0);
@@ -123,7 +126,7 @@ export function SplitReflexDuelGame({ slug, onBack, seed = 777 }: SplitReflexDue
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0E1117' },
   half: { flex: 1, padding: 14, justifyContent: 'space-between', alignItems: 'center' },
   tag: { color: '#8B949E', fontSize: 12, fontWeight: '800' },
@@ -131,6 +134,6 @@ const styles = StyleSheet.create({
   grid: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
   btn: { width: '46%', backgroundColor: '#161B22', paddingVertical: 16, borderRadius: 12, alignItems: 'center', borderWidth: 1, borderColor: '#262C36' },
   btnText: { color: '#F0F6FC', fontSize: 18, fontWeight: '800' },
-  divider: { backgroundColor: '#10B981', paddingVertical: 6, alignItems: 'center' },
+  divider: { backgroundColor: theme.primary, paddingVertical: 6, alignItems: 'center' },
   divText: { color: '#052E16', fontSize: 11, fontWeight: '900', letterSpacing: 1 },
 });

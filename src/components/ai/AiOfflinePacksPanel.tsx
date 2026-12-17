@@ -18,6 +18,8 @@ import {
 } from '../../services/voice/voice-pack-manager';
 import { voiceService } from '../../services/voice/voice-service';
 import { assistantController } from '../../services/voice/assistant-controller';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 function formatMb(bytes: number): string {
   const mb = bytes / (1024 * 1024);
@@ -25,6 +27,7 @@ function formatMb(bytes: number): string {
 }
 
 export function AiOfflinePacksPanel() {
+  const styles = useThemedStyles(createStyles);
   const { showToast, showAlert } = useNinjaAlert();
 
   const [modules, setModules] = useState<VoicePackModule[]>([]);
@@ -413,13 +416,13 @@ export function AiOfflinePacksPanel() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   scroll: {
     padding: 16,
     paddingBottom: 36,
   },
   sectionHeader: {
-    color: '#10B981',
+    color: theme.primary,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 1.2,
@@ -427,12 +430,12 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   card: {
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderRadius: 16,
     padding: 14,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.cardBorder,
   },
   cardReady: {
     borderColor: 'rgba(16,185,129,0.4)',
@@ -450,12 +453,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   cardTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 14,
     fontWeight: '800',
   },
   cardDesc: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 11.5,
     marginTop: 2,
   },
@@ -468,7 +471,7 @@ const styles = StyleSheet.create({
     borderRadius: 9,
   },
   pillBtnText: {
-    color: '#10B981',
+    color: theme.primary,
     fontSize: 11,
     fontWeight: '800',
   },
@@ -479,7 +482,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.06)',
+    borderTopColor: theme.cardBorder,
   },
   toggleLabel: {
     color: '#E2E8F0',
@@ -487,23 +490,23 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   toggleSub: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 11,
     marginTop: 1,
   },
   installBtn: {
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 9,
   },
   installBtnText: {
-    color: '#070A11',
+    color: theme.bg,
     fontSize: 12,
     fontWeight: '900',
   },
   readyBadge: {
-    backgroundColor: 'rgba(16,185,129,0.15)',
+    backgroundColor: theme.primarySoft,
     borderWidth: 1,
     borderColor: 'rgba(16,185,129,0.4)',
     paddingHorizontal: 8,
@@ -511,20 +514,20 @@ const styles = StyleSheet.create({
     borderRadius: 7,
   },
   readyBadgeText: {
-    color: '#10B981',
+    color: theme.primary,
     fontSize: 10,
     fontWeight: '900',
   },
   progressTrack: {
     height: 4,
     borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.cardBorder,
     marginTop: 10,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     borderRadius: 999,
   },
   sttTtsRow: {
@@ -538,15 +541,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.surfaceElevated,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)',
     paddingVertical: 8,
     borderRadius: 10,
   },
   packChipInstalled: {
-    backgroundColor: 'rgba(16,185,129,0.1)',
-    borderColor: 'rgba(16,185,129,0.35)',
+    backgroundColor: theme.primarySoft,
+    borderColor: theme.primaryGlow,
   },
   packChipText: {
     color: '#E2E8F0',
@@ -561,13 +564,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   advancedToggleText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     fontWeight: '700',
   },
   input: {
-    backgroundColor: '#070A11',
-    color: '#F8FAFC',
+    backgroundColor: theme.bg,
+    color: theme.textPrimary,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -577,7 +580,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   saveCdnBtn: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 10,
     paddingVertical: 9,
     alignItems: 'center',

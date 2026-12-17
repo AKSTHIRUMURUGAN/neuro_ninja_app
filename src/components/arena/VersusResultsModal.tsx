@@ -1,6 +1,8 @@
 import React from 'react';
 import { Modal, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export interface VersusPlayerSummary {
   name: string;
@@ -33,6 +35,7 @@ export function VersusResultsModal({
   onRematch,
   onExit,
 }: VersusResultsModalProps) {
+  const styles = useThemedStyles(createStyles);
   const isDraw = leftPlayer.score === rightPlayer.score;
   const leftWon = leftPlayer.score > rightPlayer.score;
   const winnerName = isDraw ? 'Draw Match!' : leftWon ? `${leftPlayer.name} Wins!` : `${rightPlayer.name} Wins!`;
@@ -117,7 +120,7 @@ export function VersusResultsModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(2, 6, 23, 0.86)',
@@ -125,11 +128,11 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   card: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 24,
     padding: 20,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     alignItems: 'center',
     gap: 10,
   },
@@ -137,50 +140,50 @@ const styles = StyleSheet.create({
     width: 68,
     height: 68,
     borderRadius: 34,
-    backgroundColor: '#0B1220',
+    backgroundColor: theme.tabBarBg,
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
   bigEmoji: { fontSize: 32 },
   outcomeTitle: { fontSize: 22, fontWeight: '900', textAlign: 'center' },
-  subtitle: { fontSize: 12, fontWeight: '700', color: '#94A3B8', marginTop: -4 },
+  subtitle: { fontSize: 12, fontWeight: '700', color: theme.textSecondary, marginTop: -4 },
   splitRow: { flexDirection: 'row', gap: 10, width: '100%', marginTop: 4 },
   playerCard: {
     flex: 1,
-    backgroundColor: '#0B1220',
+    backgroundColor: theme.tabBarBg,
     borderRadius: 16,
     padding: 12,
     borderWidth: 1.5,
     alignItems: 'center',
     gap: 3,
   },
-  crown: { fontSize: 9.5, fontWeight: '900', color: '#F59E0B', letterSpacing: 0.8 },
-  pName: { fontSize: 13.5, fontWeight: '800', color: '#F8FAFC' },
+  crown: { fontSize: 9.5, fontWeight: '900', color: theme.warning, letterSpacing: 0.8 },
+  pName: { fontSize: 13.5, fontWeight: '800', color: theme.textPrimary },
   pScore: { fontSize: 24, fontWeight: '900' },
-  pMeta: { fontSize: 11, color: '#64748B', fontWeight: '700' },
+  pMeta: { fontSize: 11, color: theme.textMuted, fontWeight: '700' },
   rewardsBox: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 14,
-    backgroundColor: '#0B1220',
+    backgroundColor: theme.tabBarBg,
     borderRadius: 12,
     paddingVertical: 10,
     paddingHorizontal: 16,
     width: '100%',
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   rewardText: { fontSize: 12.5, fontWeight: '800', color: '#E2E8F0' },
   divider: { width: 1, height: 14, backgroundColor: '#334155' },
-  rematchHint: { fontSize: 12, fontWeight: '800', color: '#10B981' },
+  rematchHint: { fontSize: 12, fontWeight: '800', color: theme.primary },
   btnRow: { flexDirection: 'row', gap: 8, width: '100%', marginTop: 4 },
   shareBtn: {
     width: 46,
     height: 46,
     borderRadius: 12,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -188,7 +191,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 46,
     borderRadius: 12,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -197,11 +200,11 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 46,
     borderRadius: 12,
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
   },
-  rematchText: { fontSize: 13.5, fontWeight: '900', color: '#070A11' },
+  rematchText: { fontSize: 13.5, fontWeight: '900', color: theme.bg },
 });

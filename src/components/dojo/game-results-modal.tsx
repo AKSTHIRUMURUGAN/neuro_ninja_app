@@ -1,6 +1,8 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Modal } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface GameResultsModalProps {
   visible: boolean;
@@ -21,6 +23,7 @@ export function GameResultsModal({
   onPlayAgain,
   onExit,
 }: GameResultsModalProps) {
+  const styles = useThemedStyles(createStyles);
   if (!visible) return null;
 
   return (
@@ -73,7 +76,7 @@ export function GameResultsModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(7, 10, 17, 0.92)',
@@ -82,15 +85,15 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   card: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 24,
     borderWidth: 2,
-    borderColor: '#00E699',
+    borderColor: theme.primary,
     padding: 24,
     width: '100%',
     alignItems: 'center',
     gap: 14,
-    shadowColor: '#00E699',
+    shadowColor: theme.primary,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.3,
     shadowRadius: 20,
@@ -110,13 +113,13 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(245, 158, 11, 0.25)',
   },
   gameTitle: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 12,
     fontWeight: '800',
     letterSpacing: 1.5,
   },
   headline: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 22,
     fontWeight: '900',
     textAlign: 'center',
@@ -125,15 +128,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
+    backgroundColor: theme.primarySoft,
     borderWidth: 1,
-    borderColor: '#00E699',
+    borderColor: theme.primary,
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 16,
   },
   xpText: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 20,
     fontWeight: '900',
   },
@@ -146,26 +149,26 @@ const styles = StyleSheet.create({
   },
   statItem: {
     width: '48%',
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingVertical: 12,
     paddingHorizontal: 12,
     borderRadius: 14,
     alignItems: 'center',
   },
   statLabel: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 0.5,
   },
   statVal: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 18,
     fontWeight: '900',
     marginTop: 2,
   },
   quoteText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     textAlign: 'center',
     fontStyle: 'italic',
@@ -181,13 +184,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingVertical: 14,
     borderRadius: 16,
     width: '100%',
   },
   playAgainText: {
-    color: '#070A11',
+    color: theme.bg,
     fontSize: 15,
     fontWeight: '900',
   },
@@ -197,7 +200,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   exitText: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 13,
     fontWeight: '700',
   },

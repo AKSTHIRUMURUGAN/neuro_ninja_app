@@ -1,6 +1,8 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface GameHUDProps {
   score: number;
@@ -23,6 +25,7 @@ export function GameHUD({
   title,
   accentColor = '#00E699',
 }: GameHUDProps) {
+  const styles = useThemedStyles(createStyles);
   const minutes = Math.floor(timeLeft / 60);
   const seconds = timeLeft % 60;
   const timeFormatted = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
@@ -89,14 +92,14 @@ export function GameHUD({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     width: '100%',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     marginBottom: 16,
   },
   topRow: {
@@ -106,7 +109,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   titleBadge: {
-    backgroundColor: 'rgba(0, 230, 153, 0.12)',
+    backgroundColor: theme.primarySoft,
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 8,
@@ -114,7 +117,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(0, 230, 153, 0.3)',
   },
   titleText: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 13,
     fontWeight: '700',
     letterSpacing: 0.5,
@@ -128,7 +131,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -138,13 +141,13 @@ const styles = StyleSheet.create({
   },
   statBox: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 12,
     padding: 10,
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
+    borderColor: theme.surfaceElevated,
   },
   statBoxDanger: {
     borderColor: 'rgba(239, 68, 68, 0.4)',
@@ -154,18 +157,18 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   statLabel: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 10,
     fontWeight: '700',
     letterSpacing: 0.5,
   },
   statValue: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 16,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },
   statValueDanger: {
-    color: '#EF4444',
+    color: theme.danger,
   },
 });

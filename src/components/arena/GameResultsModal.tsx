@@ -1,6 +1,8 @@
 import React from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity, Share } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface GameResultsModalProps {
   visible: boolean;
@@ -31,6 +33,7 @@ export function GameResultsModal({
   subtitle,
   shareText,
 }: GameResultsModalProps) {
+  const styles = useThemedStyles(createStyles);
   const effectiveStars = outcome === 'loss' ? 0 : stars;
   const headerTitle =
     outcome === 'loss' ? 'ROUND ENDED' : outcome === 'draw' ? 'DRAW MATCH!' : 'VICTORY!';
@@ -128,7 +131,7 @@ export function GameResultsModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(7, 10, 17, 0.85)',
@@ -138,7 +141,7 @@ const styles = StyleSheet.create({
   },
   card: {
     width: '100%',
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 24,
     padding: 24,
     alignItems: 'center',
@@ -157,13 +160,13 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(245, 158, 11, 0.3)',
   },
   congratsTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 20,
     fontWeight: '800',
     letterSpacing: 1,
   },
   gameSubtitle: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 14,
     marginTop: 2,
     marginBottom: 16,
@@ -184,27 +187,27 @@ const styles = StyleSheet.create({
   },
   metricCell: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 12,
     padding: 12,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
+    borderColor: theme.surfaceElevated,
   },
   metricLabel: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 11,
     fontWeight: '700',
     marginBottom: 4,
   },
   metricVal: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 20,
     fontWeight: '800',
   },
   rewardsBox: {
     width: '100%',
-    backgroundColor: 'rgba(0, 230, 153, 0.08)',
+    backgroundColor: theme.primarySoft,
     borderRadius: 14,
     padding: 12,
     flexDirection: 'row',
@@ -223,7 +226,7 @@ const styles = StyleSheet.create({
     marginRight: 6,
   },
   rewardText: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 13,
     fontWeight: '700',
   },
@@ -241,12 +244,12 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 14,
     borderRadius: 14,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
   secondaryBtnText: {
-    color: '#CBD5E1',
+    color: theme.textSecondary,
     fontSize: 14,
     fontWeight: '700',
   },
@@ -255,12 +258,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     paddingVertical: 14,
     borderRadius: 14,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   primaryBtnText: {
-    color: '#070A11',
+    color: theme.bg,
     fontSize: 14,
     fontWeight: '800',
   },

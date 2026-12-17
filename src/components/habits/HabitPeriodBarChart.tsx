@@ -9,12 +9,15 @@ import {
   getHabitYearlyCompletions,
 } from '../../services/habits/streak-calculator';
 import { HabitStatus } from '../../services/habits/habit-types';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface HabitPeriodBarChartProps {
   completions: Record<string, HabitStatus>;
 }
 
 export default function HabitPeriodBarChart({ completions }: HabitPeriodBarChartProps) {
+  const styles = useThemedStyles(createStyles);
   const [period, setPeriod] = useState<'week' | 'month' | 'year'>('month');
   const [selectedYear, setSelectedYear] = useState<number>(() => new Date().getFullYear());
 
@@ -163,13 +166,13 @@ export default function HabitPeriodBarChart({ completions }: HabitPeriodBarChart
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   card: {
     backgroundColor: '#0F172A',
     borderRadius: 20,
     padding: 18,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     marginBottom: 16,
   },
   headerRow: {
@@ -181,11 +184,11 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   subtitle: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 2,
   },
   navButtons: {
@@ -196,7 +199,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
@@ -234,7 +237,7 @@ const styles = StyleSheet.create({
   },
   barLabel: {
     fontSize: 10,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 6,
     fontWeight: '600',
   },
@@ -257,7 +260,7 @@ const styles = StyleSheet.create({
   switcherText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   switcherTextActive: {
     color: '#FFFFFF',
@@ -271,11 +274,11 @@ const styles = StyleSheet.create({
   },
   summaryText: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     textAlign: 'center',
   },
   boldText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontWeight: '700',
   },
 });

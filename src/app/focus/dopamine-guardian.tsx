@@ -15,8 +15,11 @@ import { useFocusEffect } from 'expo-router';
 import { useNinjaBack } from '../../hooks/use-ninja-back';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
 import { NinjaPalette } from '../../constants/theme';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export default function DopamineGuardianScreen() {
+  const styles = useThemedStyles(createStyles);
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/(tabs)/settings' });
 
   const [hudEnabled, setHudEnabled] = useState(true);
@@ -61,15 +64,19 @@ export default function DopamineGuardianScreen() {
   );
 
   const applyEye = (overrides: Partial<Parameters<typeof blockerEngine.setEyeShieldConfig>[0]>) => {
-    blockerEngine.setEyeShieldConfig({
-      enabled: overrides.enabled ?? eyeEnabled,
-      mode: overrides.mode ?? eyeMode,
-      intensity: overrides.intensity ?? eyeIntensity,
-      allAppChildMode: overrides.allAppChildMode ?? allAppChild,
-      autoOnScrollLimit: overrides.autoOnScrollLimit ?? autoOnScroll,
-      scrollLimit: overrides.scrollLimit ?? scrollLimit,
-      limitScope: 'session',
-    });
+    try {
+      blockerEngine.setEyeShieldConfig({
+        enabled: overrides.enabled ?? eyeEnabled,
+        mode: overrides.mode ?? eyeMode,
+        intensity: overrides.intensity ?? eyeIntensity,
+        allAppChildMode: overrides.allAppChildMode ?? allAppChild,
+        autoOnScrollLimit: overrides.autoOnScrollLimit ?? autoOnScroll,
+        scrollLimit: overrides.scrollLimit ?? scrollLimit,
+        limitScope: 'session',
+      });
+    } catch (e) {
+      console.warn('[DopamineGuardian] setEyeShieldConfig failed:', e);
+    }
   };
 
   const budgetPct = reelBudget > 0 ? Math.min(100, Math.round((todayReels / reelBudget) * 100)) : 0;
@@ -337,8 +344,8 @@ export default function DopamineGuardianScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#070A11' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: theme.bg },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -346,7 +353,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.06)',
+    borderBottomColor: theme.cardBorder,
   },
   backBtn: {
     width: 38,
@@ -356,11 +363,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badge: { color: '#10B981', fontSize: 10, fontWeight: '800', letterSpacing: 1.2 },
-  title: { color: '#F8FAFC', fontSize: 19, fontWeight: '900' },
+  badge: { color: theme.primary, fontSize: 10, fontWeight: '800', letterSpacing: 1.2 },
+  title: { color: theme.textPrimary, fontSize: 19, fontWeight: '900' },
   scroll: { padding: 16, paddingBottom: 40 },
   heroCard: {
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderRadius: 18,
     padding: 16,
     marginBottom: 14,
@@ -370,37 +377,37 @@ const styles = StyleSheet.create({
   heroStatsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around' },
   heroStat: { alignItems: 'center' },
   heroNum: { fontSize: 22, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  heroLabel: { color: '#94A3B8', fontSize: 11, marginTop: 2 },
-  heroDivider: { width: 1, height: 28, backgroundColor: 'rgba(255,255,255,0.08)' },
+  heroLabel: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
+  heroDivider: { width: 1, height: 28, backgroundColor: theme.cardBorder },
   track: {
     height: 6,
     borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.cardBorder,
     marginTop: 14,
     overflow: 'hidden',
   },
   fill: { height: '100%', borderRadius: 999 },
-  heroSub: { color: '#94A3B8', fontSize: 11.5, marginTop: 8, textAlign: 'center' },
+  heroSub: { color: theme.textSecondary, fontSize: 11.5, marginTop: 8, textAlign: 'center' },
   card: {
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderRadius: 18,
     padding: 16,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.cardBorder,
   },
   cardHeading: {
-    color: '#10B981',
+    color: theme.primary,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 1.2,
     marginBottom: 10,
   },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  rowTitle: { color: '#F8FAFC', fontSize: 13.5, fontWeight: '700' },
-  rowSub: { color: '#94A3B8', fontSize: 11.5, marginTop: 2 },
+  rowTitle: { color: theme.textPrimary, fontSize: 13.5, fontWeight: '700' },
+  rowSub: { color: theme.textSecondary, fontSize: 11.5, marginTop: 2 },
   subLabel: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 10.5,
     fontWeight: '800',
     letterSpacing: 1,
@@ -412,20 +419,20 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 10,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.09)',
     alignItems: 'center',
   },
   chipActive: {
     backgroundColor: 'rgba(16,185,129,0.16)',
-    borderColor: '#10B981',
+    borderColor: theme.primary,
   },
-  chipText: { color: '#94A3B8', fontSize: 12, fontWeight: '700' },
-  chipTextActive: { color: '#10B981' },
+  chipText: { color: theme.textSecondary, fontSize: 12, fontWeight: '700' },
+  chipTextActive: { color: theme.primary },
   input: {
-    backgroundColor: '#070A11',
-    color: '#F8FAFC',
+    backgroundColor: theme.bg,
+    color: theme.textPrimary,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 9,
@@ -434,23 +441,23 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.09)',
   },
   applyBtn: {
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     borderRadius: 10,
     paddingHorizontal: 16,
     justifyContent: 'center',
   },
-  applyBtnText: { color: '#070A11', fontSize: 12.5, fontWeight: '900' },
+  applyBtnText: { color: theme.bg, fontSize: 12.5, fontWeight: '900' },
   sysGrayBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 11,
     paddingVertical: 11,
     marginTop: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.cardBorder,
   },
-  sysGrayText: { color: '#CBD5E1', fontSize: 12, fontWeight: '700' },
+  sysGrayText: { color: theme.textSecondary, fontSize: 12, fontWeight: '700' },
 });

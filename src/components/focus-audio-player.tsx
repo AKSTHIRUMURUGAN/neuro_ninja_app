@@ -8,6 +8,8 @@ import {
   type AudioVaultTrack,
 } from '../services/audio/audio-vault-engine';
 import { AudioVaultModal } from './focus/audio-vault-modal';
+import type { NinjaThemeTokens } from '../constants/theme';
+import { useThemedStyles } from '../context/theme-context';
 
 const SOUND_ASSETS: Record<string, any> = {
   'ambient_rain.wav': require('../../assets/sounds/ambient_rain.wav'),
@@ -23,6 +25,7 @@ interface Props {
 }
 
 export function FocusAudioPlayer({ isTimerRunning = false }: Props) {
+  const styles = useThemedStyles(createStyles);
   const [isPlaying, setIsPlaying] = useState(false);
   const [tracks, setTracks] = useState<AudioVaultTrack[]>([]);
   const [activeTrack, setActiveTrack] = useState<AudioVaultTrack | null>(null);
@@ -253,13 +256,13 @@ export function FocusAudioPlayer({ isTimerRunning = false }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   card: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 20,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     width: '100%',
     gap: 12,
   },
@@ -278,26 +281,26 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   iconBoxActive: {
-    borderColor: '#00E699',
+    borderColor: theme.primary,
     backgroundColor: '#00E69915',
   },
   badge: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 1.2,
   },
   title: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 2,
     maxWidth: 160,
   },
@@ -310,7 +313,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 10,
@@ -320,40 +323,40 @@ const styles = StyleSheet.create({
   vaultTriggerText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
   },
   volumeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     paddingHorizontal: 8,
     paddingVertical: 6,
     borderRadius: 10,
     gap: 4,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   volumeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   playBtn: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderWidth: 1,
-    borderColor: '#00E699',
+    borderColor: theme.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   playBtnActive: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
   },
   subtext: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.textMuted,
     lineHeight: 16,
   },
   pillsScroll: {
@@ -363,25 +366,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 14,
     marginRight: 8,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   pillActive: {
-    borderColor: '#00E699',
+    borderColor: theme.primary,
     backgroundColor: '#00E69915',
   },
   pillText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#64748B',
+    color: theme.textMuted,
   },
   pillTextActive: {
-    color: '#00E699',
+    color: theme.primary,
   },
   morePill: {
     flexDirection: 'row',
@@ -397,6 +400,6 @@ const styles = StyleSheet.create({
   morePillText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#F59E0B',
+    color: theme.warning,
   },
 });

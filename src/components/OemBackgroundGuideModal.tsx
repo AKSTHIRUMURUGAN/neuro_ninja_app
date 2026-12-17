@@ -10,6 +10,8 @@ import {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { NinjaPalette } from '../constants/theme';
 import { blockerEngine } from '../services/blocker/blocker-engine';
+import type { NinjaThemeTokens } from '../constants/theme';
+import { useThemedStyles } from '../context/theme-context';
 
 interface OemBackgroundGuideModalProps {
   visible: boolean;
@@ -20,6 +22,7 @@ export const OemBackgroundGuideModal: React.FC<OemBackgroundGuideModalProps> = (
   visible,
   onClose,
 }) => {
+  const styles = useThemedStyles(createStyles);
   const brand = blockerEngine.getDeviceManufacturer().toLowerCase();
 
   const getBrandDetails = () => {
@@ -123,7 +126,7 @@ export const OemBackgroundGuideModal: React.FC<OemBackgroundGuideModalProps> = (
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.85)',
@@ -155,7 +158,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: '800',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
   },
   subtitle: {
     fontSize: 12,
@@ -167,7 +170,7 @@ const styles = StyleSheet.create({
   },
   desc: {
     fontSize: 12.5,
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     lineHeight: 18,
     textAlign: 'center',
     marginBottom: 16,
@@ -180,13 +183,13 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.04)',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     padding: 12,
     marginBottom: 10,
   },
   stepText: {
     fontSize: 12.5,
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
     lineHeight: 18,
   },
   actions: {
@@ -204,7 +207,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   actionBtnText: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: '800',
     fontSize: 14,
   },
@@ -213,7 +216,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   closeBtnText: {
-    color: NinjaPalette.textMuted,
+    color: theme.textMuted,
     fontSize: 13,
     fontWeight: '600',
   },

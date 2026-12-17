@@ -32,10 +32,13 @@ import HabitStatisticsView from '../../components/habits/HabitStatisticsView';
 import HabitEditView from '../../components/habits/HabitEditView';
 import { useNinja } from '../../context/ninja-context';
 import { useNinjaBack } from '../../hooks/use-ninja-back';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 type TabType = 'calendar' | 'statistics' | 'edit';
 
 export default function HabitDetailScreen() {
+  const styles = useThemedStyles(createStyles);
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { notifyLifeOSChanged } = useNinja();
@@ -261,10 +264,10 @@ export default function HabitDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   header: {
     flexDirection: 'row',
@@ -272,13 +275,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+    borderBottomColor: theme.cardBorder,
   },
   backBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: theme.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -289,13 +292,13 @@ const styles = StyleSheet.create({
   headerCategory: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 1,
   },
   headerTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   deleteBtn: {
     width: 40,
@@ -314,7 +317,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 4,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   tabItem: {
     flex: 1,
@@ -326,15 +329,15 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   tabItemActive: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
   },
   tabLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   tabLabelActive: {
-    color: '#070A11',
+    color: theme.bg,
     fontWeight: '800',
   },
   scroll: {
@@ -348,6 +351,6 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     fontSize: 14,
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
 });

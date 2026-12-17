@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface StroopClashProps {
   totalRounds?: number;
@@ -46,6 +48,7 @@ function generateStroopTrial(): StroopTrial {
 }
 
 export function StroopClash({ totalRounds = 8, onCompleted }: StroopClashProps) {
+  const styles = useThemedStyles(createStyles);
   const [round, setRound] = useState(0);
   const [trial, setTrial] = useState<StroopTrial>(() => generateStroopTrial());
   const [score, setScore] = useState(0);
@@ -180,7 +183,7 @@ export function StroopClash({ totalRounds = 8, onCompleted }: StroopClashProps) 
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     width: '100%',
     alignItems: 'center',
@@ -201,10 +204,10 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#00E699',
+    borderColor: theme.primary,
   },
   badgeText: {
-    color: '#00E699',
+    color: theme.primary,
     fontSize: 11,
     fontWeight: '800',
   },
@@ -218,18 +221,18 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   streakText: {
-    color: '#F59E0B',
+    color: theme.warning,
     fontSize: 12,
     fontWeight: '800',
   },
   scoreBox: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingHorizontal: 12,
     paddingVertical: 5,
     borderRadius: 12,
   },
   scoreText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 12,
     fontWeight: '800',
   },
@@ -243,15 +246,15 @@ const styles = StyleSheet.create({
   ruleInk: {
     backgroundColor: 'rgba(56, 189, 248, 0.15)',
     borderWidth: 1,
-    borderColor: '#38BDF8',
+    borderColor: theme.info,
   },
   ruleWord: {
     backgroundColor: 'rgba(245, 158, 11, 0.15)',
     borderWidth: 1,
-    borderColor: '#F59E0B',
+    borderColor: theme.warning,
   },
   rulePrompt: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 12,
     fontWeight: '800',
     letterSpacing: 0.5,
@@ -264,7 +267,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   wordText: {
     fontSize: 44,
@@ -277,13 +280,13 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   fbSuccess: {
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
+    backgroundColor: theme.primarySoft,
   },
   fbError: {
     backgroundColor: 'rgba(239, 68, 68, 0.15)',
   },
   fbText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -296,7 +299,7 @@ const styles = StyleSheet.create({
   },
   colorBtn: {
     width: '48%',
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingVertical: 18,
     borderRadius: 16,
     flexDirection: 'row',
@@ -311,7 +314,7 @@ const styles = StyleSheet.create({
     borderRadius: 7,
   },
   colorBtnText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 16,
     fontWeight: '800',
   },

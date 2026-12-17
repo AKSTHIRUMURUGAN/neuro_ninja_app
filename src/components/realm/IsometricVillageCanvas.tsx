@@ -11,6 +11,8 @@ import * as Haptics from 'expo-haptics';
 import { CASTLE_ASSETS, NINJA_ANIMATIONS, UI_GAME_ICONS } from '../../assets/game-asset-registry';
 import type { LandBuildingPlacement } from '../../services/shinobi-realm/realm-engine';
 import { getBuildingSprite, VILLAGE_BUILDING_MAP } from './village-catalog';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 const TILE_W = 60;
 const TILE_H = 31;
@@ -108,6 +110,7 @@ export function IsometricVillageCanvas({
   battleTroops,
   isBattleMode = false,
 }: IsometricVillageCanvasProps) {
+  const styles = useThemedStyles(createStyles);
   // Full-screen camera pan & zoom shared values
   const translateX = useSharedValue(-330);
   const translateY = useSharedValue(25);
@@ -478,7 +481,7 @@ export function IsometricVillageCanvas({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   viewport: {
     flex: 1,
     backgroundColor: '#0A1914',
@@ -508,7 +511,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   zoomBtnText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 20,
     fontWeight: '800',
   },
@@ -557,7 +560,7 @@ const styles = StyleSheet.create({
     zIndex: 600,
     backgroundColor: 'rgba(15, 23, 42, 0.92)',
     borderWidth: 1.5,
-    borderColor: '#FBBF24',
+    borderColor: theme.warning,
     borderRadius: 999,
     padding: 4,
   },
@@ -577,7 +580,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 5,
     borderRadius: 999,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     overflow: 'hidden',
     marginTop: -4,
   },
@@ -588,14 +591,14 @@ const styles = StyleSheet.create({
   levelBadge: {
     backgroundColor: 'rgba(9, 13, 22, 0.94)',
     borderWidth: 1,
-    borderColor: '#10B981',
+    borderColor: theme.primary,
     borderRadius: 8,
     paddingHorizontal: 7,
     paddingVertical: 2,
     marginTop: 2,
   },
   levelBadgeText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 10,
     fontWeight: '800',
   },

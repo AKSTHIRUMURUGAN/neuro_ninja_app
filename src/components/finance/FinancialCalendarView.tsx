@@ -15,6 +15,8 @@ import {
   getAccounts,
   getInvestmentsV2,
 } from '../../services/finance/finance-service';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export interface FinancialCalendarViewProps {
   currencySymbol: string;
@@ -52,6 +54,7 @@ const EVENT_LABELS: Record<CalendarEventType, string> = {
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export function FinancialCalendarView({ currencySymbol, onNavigateTab }: FinancialCalendarViewProps) {
+  const styles = useThemedStyles(createStyles);
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth()); // 0-indexed
@@ -344,7 +347,7 @@ export function FinancialCalendarView({ currencySymbol, onNavigateTab }: Financi
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { flex: 1 },
   content: { padding: 16, paddingBottom: 40, gap: 14 },
   summaryRow: { flexDirection: 'row', gap: 10 },
@@ -355,7 +358,7 @@ const styles = StyleSheet.create({
     padding: 12,
     borderWidth: 1,
   },
-  summaryLabel: { color: '#64748b', fontSize: 10, fontWeight: '800', letterSpacing: 0.7 },
+  summaryLabel: { color: theme.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 0.7 },
   summaryValue: { fontSize: 18, fontWeight: '900', marginTop: 4 },
   filterRow: { gap: 8, paddingVertical: 2 },
   filterPill: {
@@ -366,13 +369,13 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.1)',
     backgroundColor: 'rgba(15,23,42,0.7)',
   },
-  filterText: { color: '#94a3b8', fontSize: 12, fontWeight: '700' },
+  filterText: { color: theme.textSecondary, fontSize: 12, fontWeight: '700' },
   calendarCard: {
     backgroundColor: 'rgba(15,23,42,0.88)',
     borderRadius: 18,
     padding: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.cardBorder,
   },
   monthHeader: {
     flexDirection: 'row',
@@ -384,13 +387,13 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  monthTitle: { color: '#f8fafc', fontSize: 15, fontWeight: '800' },
+  monthTitle: { color: theme.textPrimary, fontSize: 15, fontWeight: '800' },
   weekdayRow: { flexDirection: 'row', marginBottom: 6 },
-  weekdayText: { flex: 1, textAlign: 'center', color: '#64748b', fontSize: 11, fontWeight: '700' },
+  weekdayText: { flex: 1, textAlign: 'center', color: theme.textMuted, fontSize: 11, fontWeight: '700' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   dayCell: {
     width: '14.285%',
@@ -407,9 +410,9 @@ const styles = StyleSheet.create({
   selectedCell: {
     backgroundColor: 'rgba(56,189,248,0.22)',
     borderWidth: 1,
-    borderColor: '#38bdf8',
+    borderColor: theme.info,
   },
-  dayNumber: { color: '#cbd5e1', fontSize: 13, fontWeight: '600' },
+  dayNumber: { color: theme.textSecondary, fontSize: 13, fontWeight: '600' },
   dotRow: { flexDirection: 'row', gap: 2, height: 6 },
   eventDot: { width: 5, height: 5, borderRadius: 2.5 },
   agendaSection: { gap: 8 },
@@ -421,9 +424,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: theme.cardBorder,
   },
-  emptyText: { color: '#64748b', fontSize: 12, textAlign: 'center' },
+  emptyText: { color: theme.textMuted, fontSize: 12, textAlign: 'center' },
   eventCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -432,11 +435,11 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.cardBorder,
   },
   eventBadge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
   eventBadgeText: { fontSize: 10, fontWeight: '800' },
-  eventTitle: { color: '#f8fafc', fontSize: 13, fontWeight: '700' },
-  eventSub: { color: '#64748b', fontSize: 11, marginTop: 2 },
+  eventTitle: { color: theme.textPrimary, fontSize: 13, fontWeight: '700' },
+  eventSub: { color: theme.textMuted, fontSize: 11, marginTop: 2 },
   eventAmount: { fontSize: 14, fontWeight: '800' },
 });

@@ -4,6 +4,8 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { NinjaPalette } from '../constants/theme';
 import { useNinjaAlert } from '../context/ninja-alert-context';
+import type { NinjaThemeTokens } from '../constants/theme';
+import { useThemedStyles } from '../context/theme-context';
 
 export interface StudyChannel {
   id: string;
@@ -23,6 +25,7 @@ export const STUDY_CHANNELS: StudyChannel[] = [
 ];
 
 export function YouTubeStudyPortal() {
+  const styles = useThemedStyles(createStyles);
   const { showToast } = useNinjaAlert();
   const handleOpenChannel = async (channel: StudyChannel) => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -81,9 +84,9 @@ export function YouTubeStudyPortal() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   card: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 24,
     borderWidth: 1,
     borderColor: 'rgba(239, 68, 68, 0.25)',
@@ -106,7 +109,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   badge: {
-    color: '#EF4444',
+    color: theme.danger,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1.2,
@@ -114,7 +117,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
   },
   shortsBlockedPill: {
     flexDirection: 'row',
@@ -128,13 +131,13 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(239, 68, 68, 0.3)',
   },
   shortsBlockedText: {
-    color: '#EF4444',
+    color: theme.danger,
     fontSize: 10,
     fontWeight: '700',
   },
   subtext: {
     fontSize: 11,
-    color: NinjaPalette.textSecondary,
+    color: theme.textSecondary,
     marginBottom: 14,
     lineHeight: 16,
   },
@@ -149,7 +152,7 @@ const styles = StyleSheet.create({
     padding: 10,
     gap: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
+    borderColor: theme.surfaceElevated,
   },
   channelIconBox: {
     width: 36,
@@ -161,11 +164,11 @@ const styles = StyleSheet.create({
   channelName: {
     fontSize: 13,
     fontWeight: '700',
-    color: NinjaPalette.textPrimary,
+    color: theme.textPrimary,
   },
   channelCategory: {
     fontSize: 10,
-    color: NinjaPalette.textMuted,
+    color: theme.textMuted,
     marginTop: 1,
   },
 });

@@ -25,6 +25,8 @@ import type { PlayerRpgState, DomainMastery, NinjaBadge } from '../../../service
 import type { WalletBalance } from '../../../services/wallet/wallet-types';
 import { ShinobiRealmNav } from '../../../components/gamification/ShinobiRealmNav';
 import { NINJA_ANIMATIONS } from '../../../assets/game-asset-registry';
+import type { NinjaThemeTokens } from '../../../constants/theme';
+import { useThemedStyles } from '../../../context/theme-context';
 
 const AVATAR_OPTIONS = [
   { id: 'ninja_master', label: 'Shadow Shinobi', source: NINJA_ANIMATIONS.master },
@@ -34,6 +36,7 @@ const AVATAR_OPTIONS = [
 ];
 
 export default function NinjaProfileScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/focus/ghost-launcher' });
   const { showToast } = useNinjaAlert();
@@ -518,10 +521,10 @@ export default function NinjaProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   header: {
     flexDirection: 'row',
@@ -529,7 +532,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
+    borderBottomColor: theme.cardBorder,
   },
   backBtn: {
     width: 40,
@@ -542,13 +545,13 @@ const styles = StyleSheet.create({
   badge: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 1.5,
   },
   title: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   shareBtn: {
     width: 40,
@@ -558,7 +561,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   scrollContent: {
     padding: 16,
@@ -568,7 +571,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#0F172A',
     borderRadius: 24,
     borderWidth: 1.5,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     padding: 20,
     alignItems: 'center',
     marginBottom: 16,
@@ -581,24 +584,24 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 2,
-    borderColor: '#00E699',
+    borderColor: theme.primary,
     marginBottom: 12,
   },
   playerName: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   playerTitle: {
     fontSize: 13,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 2,
   },
   tagPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(0, 230, 153, 0.12)',
+    backgroundColor: theme.primarySoft,
     paddingHorizontal: 12,
     paddingVertical: 5,
     borderRadius: 14,
@@ -609,7 +612,7 @@ const styles = StyleSheet.create({
   tagText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 1,
   },
   beltChipRow: {
@@ -622,7 +625,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 10,
@@ -630,7 +633,7 @@ const styles = StyleSheet.create({
   beltChipText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   barContainer: {
     width: '100%',
@@ -644,17 +647,17 @@ const styles = StyleSheet.create({
   barLabel: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#64748B',
+    color: theme.textMuted,
     letterSpacing: 1,
   },
   barVal: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#CBD5E1',
+    color: theme.textSecondary,
   },
   barBg: {
     height: 7,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 4,
     overflow: 'hidden',
   },
@@ -672,19 +675,19 @@ const styles = StyleSheet.create({
     backgroundColor: '#0F172A',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     padding: 14,
     alignItems: 'center',
   },
   navTileTitle: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 6,
   },
   navTileSub: {
     fontSize: 10,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 2,
     textAlign: 'center',
   },
@@ -694,11 +697,11 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   sectionSubtitle: {
     fontSize: 12,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 2,
   },
   recordGrid: {
@@ -711,19 +714,19 @@ const styles = StyleSheet.create({
     backgroundColor: '#0F172A',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     padding: 14,
     alignItems: 'center',
   },
   recordVal: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 6,
   },
   recordLabel: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 2,
     textAlign: 'center',
   },

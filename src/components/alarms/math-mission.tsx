@@ -6,6 +6,8 @@ import {
   loadActiveMissionProgress,
   saveActiveMissionProgress,
 } from '../../services/alarms/alarm-engine';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface MathMissionProps {
   alarmId?: string;
@@ -43,6 +45,7 @@ export function MathMission({
   questionCount = 3,
   onCompleted,
 }: MathMissionProps) {
+  const styles = useThemedStyles(createStyles);
   const totalProblems = Math.max(1, Math.min(5, questionCount));
   const [problemIndex, setProblemIndex] = useState(0);
   const [currentProblem, setCurrentProblem] = useState<MathProblem>(() => generateProblem(difficulty));
@@ -149,7 +152,7 @@ export function MathMission({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { alignItems: 'center', padding: 16, width: '100%' },
   badge: {
     flexDirection: 'row',
@@ -160,24 +163,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#00E699',
+    borderColor: theme.primary,
     marginBottom: 14,
   },
-  badgeText: { fontSize: 12, color: '#00E699', fontWeight: '700' },
+  badgeText: { fontSize: 12, color: theme.primary, fontWeight: '700' },
   questionText: { fontSize: 30, fontWeight: '900', color: '#FFFFFF', marginBottom: 14 },
   inputBox: {
     width: 200,
     height: 52,
     borderRadius: 14,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderWidth: 1.5,
     borderColor: '#334155',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 8,
   },
-  inputText: { fontSize: 26, fontWeight: '800', color: '#00E699' },
-  errorText: { color: '#EF4444', fontSize: 12, fontWeight: '600', marginBottom: 8 },
+  inputText: { fontSize: 26, fontWeight: '800', color: theme.primary },
+  errorText: { color: theme.danger, fontSize: 12, fontWeight: '600', marginBottom: 8 },
   keypad: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -189,15 +192,15 @@ const styles = StyleSheet.create({
     width: 74,
     height: 56,
     borderRadius: 16,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderWidth: 1,
     borderColor: '#334155',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  keySubmit: { backgroundColor: '#00E699', borderColor: '#00E699' },
+  keySubmit: { backgroundColor: theme.primary, borderColor: theme.primary },
   keyClear: { backgroundColor: '#334155' },
-  keyText: { fontSize: 21, fontWeight: '700', color: '#F8FAFC' },
-  keyTextSubmit: { color: '#070A11', fontWeight: '900' },
-  keyTextClear: { color: '#94A3B8' },
+  keyText: { fontSize: 21, fontWeight: '700', color: theme.textPrimary },
+  keyTextSubmit: { color: theme.bg, fontWeight: '900' },
+  keyTextClear: { color: theme.textSecondary },
 });

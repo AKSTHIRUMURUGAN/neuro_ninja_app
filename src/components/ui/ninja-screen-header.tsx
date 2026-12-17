@@ -2,6 +2,8 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, StyleProp, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNinjaBack } from '../../hooks/use-ninja-back';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export interface NinjaScreenHeaderProps {
   title: string;
@@ -24,6 +26,7 @@ export function NinjaScreenHeader({
   style,
   showBackButton = true,
 }: NinjaScreenHeaderProps) {
+  const styles = useThemedStyles(createStyles);
   const { handleSmartBack } = useNinjaBack({
     onBackOverride: onBackPress,
     fallbackRoute,
@@ -60,21 +63,21 @@ export function NinjaScreenHeader({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.07)',
-    backgroundColor: '#070A11',
+    borderBottomColor: theme.cardBorder,
+    backgroundColor: theme.bg,
   },
   backBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
@@ -87,19 +90,19 @@ const styles = StyleSheet.create({
   badge: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 1.2,
     marginBottom: 2,
   },
   title: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     letterSpacing: 0.3,
   },
   subtitle: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 1,
   },
   rightWrapper: {

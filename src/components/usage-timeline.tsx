@@ -22,6 +22,8 @@ import {
 import { NinjaPalette } from '../constants/theme';
 import { blockerEngine } from '../services/blocker/blocker-engine';
 import { AppIcon } from './ui/app-icon';
+import type { NinjaThemeTokens } from '../constants/theme';
+import { useThemedStyles } from '../context/theme-context';
 
 interface UsageTimelineProps {
   todayStat?: DailyStat;
@@ -36,6 +38,7 @@ export function UsageTimeline({
   policies = {},
   onEditAppQuota,
 }: UsageTimelineProps) {
+  const styles = useThemedStyles(createStyles);
   const [selectedHour, setSelectedHour] = useState<number | null>(null);
   const [realUsage, setRealUsage] = useState<Record<string, number>>({});
   const [realSot, setRealSot] = useState<number>(0);
@@ -458,17 +461,17 @@ export function UsageTimeline({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     gap: 16,
     width: '100%',
   },
   heroCard: {
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 24,
     padding: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   heroHeader: {
     flexDirection: 'row',
@@ -477,13 +480,13 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   heroSub: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 1.2,
   },
   heroTimeBig: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 36,
     fontWeight: '900',
     marginTop: 4,
@@ -495,19 +498,19 @@ const styles = StyleSheet.create({
   heroDeltaBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(16, 185, 129, 0.15)',
+    backgroundColor: theme.primarySoft,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 12,
     gap: 4,
   },
   heroDeltaText: {
-    color: '#10B981',
+    color: theme.primary,
     fontSize: 12,
     fontWeight: '700',
   },
   heroTargetText: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 11,
     marginTop: 4,
   },
@@ -515,7 +518,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderRadius: 16,
     paddingVertical: 14,
     paddingHorizontal: 12,
@@ -525,13 +528,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   microStatVal: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 18,
     fontWeight: '800',
     marginTop: 4,
   },
   microStatLabel: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 10,
     fontWeight: '600',
     marginTop: 2,
@@ -540,10 +543,10 @@ const styles = StyleSheet.create({
   microStatDivider: {
     width: 1,
     height: 32,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
   },
   focusScoreCard: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 20,
     padding: 18,
     borderWidth: 1,
@@ -570,7 +573,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   focusScoreTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 16,
     fontWeight: '800',
   },
@@ -579,7 +582,7 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   scoreMax: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 14,
     fontWeight: '600',
   },
@@ -600,12 +603,12 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   focusScoreDesc: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     lineHeight: 16,
   },
   card: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 20,
     padding: 18,
     borderWidth: 1,
@@ -618,12 +621,12 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   cardTitle: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 16,
     fontWeight: '800',
   },
   cardSub: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
     marginTop: 2,
   },
@@ -637,7 +640,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   peakBadgeText: {
-    color: '#EF4444',
+    color: theme.danger,
     fontSize: 11,
     fontWeight: '700',
   },
@@ -666,13 +669,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   hourLabel: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 10,
     marginTop: 6,
     fontWeight: '600',
   },
   hourLabelSelected: {
-    color: NinjaPalette.emerald,
+    color: theme.primary,
     fontWeight: '800',
   },
   hourDetailBox: {
@@ -682,7 +685,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   hourDetailText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
   },
   categoryBarTrack: {
@@ -710,12 +713,12 @@ const styles = StyleSheet.create({
     borderRadius: 5,
   },
   catLegendName: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 12,
     fontWeight: '600',
   },
   catLegendTime: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 11,
   },
   managePill: {
@@ -725,7 +728,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   managePillText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 11,
     fontWeight: '700',
   },
@@ -749,7 +752,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -759,7 +762,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   appNameText: {
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 15,
     fontWeight: '700',
   },
@@ -778,23 +781,23 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   appSubMeta: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 11,
     marginTop: 2,
   },
   editQuotaBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+    backgroundColor: theme.primarySoft,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
     gap: 4,
     borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.3)',
+    borderColor: theme.primaryGlow,
   },
   editQuotaBtnText: {
-    color: NinjaPalette.emerald,
+    color: theme.primary,
     fontSize: 11,
     fontWeight: '800',
   },
@@ -805,16 +808,16 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   appUsedText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 13,
   },
   appLimitText: {
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontSize: 12,
   },
   appProgressTrack: {
     height: 6,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 3,
     overflow: 'hidden',
   },
@@ -829,7 +832,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   exceededNoticeText: {
-    color: '#EF4444',
+    color: theme.danger,
     fontSize: 11,
     fontWeight: '700',
   },

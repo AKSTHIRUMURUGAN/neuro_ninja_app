@@ -27,8 +27,11 @@ import type {
   WeaponItem,
 } from '../../../services/gamification/gamification-types';
 import type { WalletBalance } from '../../../services/wallet/wallet-types';
+import type { NinjaThemeTokens } from '../../../constants/theme';
+import { useThemedStyles } from '../../../context/theme-context';
 
 export default function DojoForgeScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/lifeos/villains' });
   const { showToast } = useNinjaAlert();
@@ -318,10 +321,10 @@ export default function DojoForgeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   header: {
     flexDirection: 'row',
@@ -329,7 +332,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
+    borderBottomColor: theme.cardBorder,
   },
   backBtn: {
     width: 40,
@@ -342,13 +345,13 @@ const styles = StyleSheet.create({
   badge: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 1.5,
   },
   title: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   walletBtn: {
     flexDirection: 'row',
@@ -359,12 +362,12 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: '#0F172A',
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   walletCoins: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#00E699',
+    color: theme.primary,
   },
   scrollContent: {
     padding: 16,
@@ -376,7 +379,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     marginBottom: 16,
   },
   statBox: {
@@ -386,30 +389,30 @@ const styles = StyleSheet.create({
   statLabel: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#64748B',
+    color: theme.textMuted,
     letterSpacing: 1,
   },
   statVal: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 2,
   },
   statSub: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 2,
   },
   statDivider: {
     width: 1,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     marginVertical: 4,
   },
   equippedHero: {
-    backgroundColor: 'rgba(0, 230, 153, 0.08)',
+    backgroundColor: theme.primarySoft,
     borderRadius: 18,
     borderWidth: 1.5,
-    borderColor: '#00E699',
+    borderColor: theme.primary,
     padding: 16,
     marginBottom: 20,
   },
@@ -421,30 +424,30 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 16,
-    backgroundColor: 'rgba(0, 230, 153, 0.15)',
+    backgroundColor: theme.primarySoft,
     justifyContent: 'center',
     alignItems: 'center',
   },
   heroLabel: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 1.5,
   },
   heroTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 2,
   },
   heroTier: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     marginTop: 2,
   },
   heroDesc: {
     fontSize: 13,
-    color: '#CBD5E1',
+    color: theme.textSecondary,
     lineHeight: 18,
     marginTop: 12,
   },
@@ -454,23 +457,23 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   sectionSubtitle: {
     fontSize: 12,
-    color: '#64748B',
+    color: theme.textMuted,
     marginTop: 2,
   },
   weaponCard: {
     backgroundColor: '#0F172A',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     padding: 16,
     marginBottom: 12,
   },
   weaponCardEquipped: {
-    borderColor: '#00E699',
+    borderColor: theme.primary,
   },
   weaponCardLocked: {
     opacity: 0.85,
@@ -483,14 +486,14 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 12,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     justifyContent: 'center',
     alignItems: 'center',
   },
   weaponName: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   equippedTag: {
     backgroundColor: 'rgba(0, 230, 153, 0.2)',
@@ -501,16 +504,16 @@ const styles = StyleSheet.create({
   equippedTagText: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
   },
   weaponMultiplier: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#00E699',
+    color: theme.primary,
     marginTop: 2,
   },
   tierBadge: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
@@ -518,11 +521,11 @@ const styles = StyleSheet.create({
   tierBadgeText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   weaponDesc: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     lineHeight: 17,
     marginVertical: 10,
   },
@@ -532,7 +535,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: '#1E293B',
+    borderTopColor: theme.cardBorder,
   },
   costContainer: {
     flexDirection: 'row',
@@ -546,18 +549,18 @@ const styles = StyleSheet.create({
   costText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   costUnmet: {
-    color: '#EF4444',
+    color: theme.danger,
   },
   unlockedNote: {
     fontSize: 12,
-    color: '#64748B',
+    color: theme.textMuted,
     fontStyle: 'italic',
   },
   actionBtn: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 10,
@@ -565,7 +568,7 @@ const styles = StyleSheet.create({
   actionBtnEquipped: {
     backgroundColor: 'rgba(0, 230, 153, 0.1)',
     borderWidth: 1,
-    borderColor: '#00E699',
+    borderColor: theme.primary,
   },
   actionBtnDisabled: {
     opacity: 0.5,
@@ -573,17 +576,17 @@ const styles = StyleSheet.create({
   actionBtnText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
   forgeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
   },
   forgeBtnText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#070A11',
+    color: theme.bg,
   },
 });

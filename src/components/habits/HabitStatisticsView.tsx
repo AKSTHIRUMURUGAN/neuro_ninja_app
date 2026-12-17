@@ -6,6 +6,8 @@ import HabitPeriodBarChart from './HabitPeriodBarChart';
 import HabitMilestonesRail from './HabitMilestonesRail';
 import { HabitDetailedStatsResult } from '../../services/habits/streak-calculator';
 import { HabitStatus } from '../../services/habits/habit-types';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface HabitStatisticsViewProps {
   stats: HabitDetailedStatsResult;
@@ -16,6 +18,7 @@ export default function HabitStatisticsView({
   stats,
   completions,
 }: HabitStatisticsViewProps) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.container}>
       {/* 1. Habit Score Circular Gauge */}
@@ -100,7 +103,7 @@ export default function HabitStatisticsView({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     paddingBottom: 24,
   },
@@ -109,7 +112,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     padding: 18,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
     marginBottom: 16,
   },
   headerRow: {
@@ -126,7 +129,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     letterSpacing: 0.2,
   },
   streakGrid: {
@@ -141,7 +144,7 @@ const styles = StyleSheet.create({
   },
   streakSub: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontWeight: '600',
   },
   streakNumber: {
@@ -152,7 +155,7 @@ const styles = StyleSheet.create({
   divider: {
     width: 1,
     height: 36,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: theme.cardBorder,
   },
   timesList: {
     gap: 12,
@@ -171,11 +174,11 @@ const styles = StyleSheet.create({
   },
   timesLabel: {
     fontSize: 14,
-    color: '#94A3B8',
+    color: theme.textSecondary,
   },
   timesValue: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
   },
 });

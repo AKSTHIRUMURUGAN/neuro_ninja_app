@@ -10,6 +10,8 @@ import {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface MissingPermission {
   key: 'usageStats' | 'overlay' | 'accessibility' | 'notifications';
@@ -18,6 +20,7 @@ interface MissingPermission {
 }
 
 export function PermissionHealthBanner() {
+  const styles = useThemedStyles(createStyles);
   const [missing, setMissing] = React.useState<MissingPermission[]>([]);
   const [expanded, setExpanded] = React.useState(false);
 
@@ -141,7 +144,7 @@ export function PermissionHealthBanner() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     backgroundColor: 'rgba(245, 158, 11, 0.1)',
     borderWidth: 1,
@@ -179,13 +182,13 @@ const styles = StyleSheet.create({
     opacity: 0.9,
   },
   fixPill: {
-    backgroundColor: '#F59E0B',
+    backgroundColor: theme.warning,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 9,
   },
   fixPillText: {
-    color: '#070A11',
+    color: theme.bg,
     fontSize: 11.5,
     fontWeight: '900',
   },

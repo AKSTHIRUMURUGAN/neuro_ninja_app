@@ -12,6 +12,8 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { runNeuroAiCommand } from '../../services/ai/neuro-ai-router';
 import { getHealthPatternInsights } from '../../services/health/vitals-service';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 const HEALTH_PROMPTS = [
   'I feel tired today. What gentle wellness steps can I take?',
@@ -23,6 +25,7 @@ const HEALTH_PROMPTS = [
 ];
 
 export function VitalsAiBuddyView() {
+  const styles = useThemedStyles(createStyles);
   const [lang, setLang] = useState<'en' | 'ta' | 'hi'>('en');
   const [aiAccessEnabled, setAiAccessEnabled] = useState(true);
   const [patterns, setPatterns] = useState<string[]>([]);
@@ -147,17 +150,17 @@ export function VitalsAiBuddyView() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { padding: 16, paddingBottom: 40, gap: 12 },
   heroCard: {
     backgroundColor: '#0F172A',
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(16,185,129,0.3)',
+    borderColor: theme.primaryGlow,
   },
-  heroTitle: { color: '#F8FAFC', fontSize: 15, fontWeight: '800' },
-  providerBadge: { color: '#10B981', fontSize: 10.5, fontWeight: '800' },
+  heroTitle: { color: theme.textPrimary, fontSize: 15, fontWeight: '800' },
+  providerBadge: { color: theme.primary, fontSize: 10.5, fontWeight: '800' },
   replyText: { color: '#E2E8F0', fontSize: 13, lineHeight: 20, marginTop: 10 },
   promptChip: {
     backgroundColor: '#0F172A',
@@ -165,30 +168,30 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     marginRight: 8,
   },
-  promptText: { color: '#38BDF8', fontSize: 11.5, fontWeight: '700' },
+  promptText: { color: theme.info, fontSize: 11.5, fontWeight: '700' },
   inputRow: { flexDirection: 'row', gap: 8 },
   input: {
     flex: 1,
     backgroundColor: '#0F172A',
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 13,
   },
-  askBtn: { backgroundColor: '#10B981', borderRadius: 12, paddingHorizontal: 16, justifyContent: 'center' },
-  askBtnText: { color: '#070A11', fontWeight: '900', fontSize: 13 },
+  askBtn: { backgroundColor: theme.primary, borderRadius: 12, paddingHorizontal: 16, justifyContent: 'center' },
+  askBtnText: { color: theme.bg, fontWeight: '900', fontSize: 13 },
   linkCard: {
     backgroundColor: '#0F172A',
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
-  linkText: { color: '#38BDF8', fontSize: 12, fontWeight: '800', textAlign: 'center' },
+  linkText: { color: theme.info, fontSize: 12, fontWeight: '800', textAlign: 'center' },
 });

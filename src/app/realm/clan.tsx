@@ -13,8 +13,11 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { realmSyncService } from '@/services/shinobi-realm/realm-sync-service';
 import { realmEngine } from '@/services/shinobi-realm/realm-engine';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export default function RealmClanCapitalScreen() {
+  const styles = useThemedStyles(createStyles);
   const [loading, setLoading] = useState(true);
   const [clanId, setClanId] = useState<string | null>(null);
   const [capitalData, setCapitalData] = useState<{
@@ -150,8 +153,8 @@ export default function RealmClanCapitalScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#090D16' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: theme.bgAlt },
   container: { padding: 16, gap: 14 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   backBtn: {
@@ -163,7 +166,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   eyebrow: { color: '#06B6D4', fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
-  title: { color: '#F8FAFC', fontSize: 20, fontWeight: '800' },
+  title: { color: theme.textPrimary, fontSize: 20, fontWeight: '800' },
   emptyCard: {
     backgroundColor: '#111827',
     padding: 20,
@@ -172,8 +175,8 @@ const styles = StyleSheet.create({
     borderColor: '#1F2937',
     gap: 10,
   },
-  emptyTitle: { color: '#F8FAFC', fontSize: 16, fontWeight: '800' },
-  emptySub: { color: '#94A3B8', fontSize: 13 },
+  emptyTitle: { color: theme.textPrimary, fontSize: 16, fontWeight: '800' },
+  emptySub: { color: theme.textSecondary, fontSize: 13 },
   joinBtn: { backgroundColor: '#0891B2', paddingVertical: 12, borderRadius: 12, alignItems: 'center' },
   joinText: { color: '#FFFFFF', fontWeight: '800' },
   banner: {
@@ -183,8 +186,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#0891B2',
   },
-  clanName: { color: '#F8FAFC', fontSize: 17, fontWeight: '800' },
-  clanSub: { color: '#38BDF8', fontSize: 12, marginTop: 4 },
+  clanName: { color: theme.textPrimary, fontSize: 17, fontWeight: '800' },
+  clanSub: { color: theme.info, fontSize: 12, marginTop: 4 },
   section: { color: '#E2E8F0', fontSize: 15, fontWeight: '800' },
   card: {
     flexDirection: 'row',
@@ -196,8 +199,8 @@ const styles = StyleSheet.create({
     borderColor: '#1F2937',
     gap: 10,
   },
-  bName: { color: '#F8FAFC', fontSize: 14, fontWeight: '800' },
-  bSub: { color: '#94A3B8', fontSize: 12, marginTop: 2 },
+  bName: { color: theme.textPrimary, fontSize: 14, fontWeight: '800' },
+  bSub: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
   contribBtn: { backgroundColor: '#0891B2', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
   contribText: { color: '#FFFFFF', fontWeight: '700', fontSize: 12 },
 });

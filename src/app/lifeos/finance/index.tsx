@@ -69,6 +69,8 @@ import { financeIngestionEngine } from '../../../services/finance/finance-ingest
 import { drainNotificationsToEngine } from '../../../services/finance/native-finance-bridge';
 import { syncBillReminderNotifications } from '../../../services/finance/bill-reminder-service';
 import { checkAndTriggerFinanceBreach } from '../../../services/finance/finance-gamification-engine';
+import type { NinjaThemeTokens } from '../../../constants/theme';
+import { useThemedStyles } from '../../../context/theme-context';
 
 type FinanceTab =
   | 'overview'
@@ -108,6 +110,7 @@ const TABS: { id: FinanceTab; label: string; icon: string }[] = [
 ];
 
 export default function NeuroFinanceMasterScreen() {
+  const styles = useThemedStyles(createStyles);
   const { handleSmartBack } = useNinjaBack({
     fallbackRoute: '/(tabs)/lifeos',
   });
@@ -720,10 +723,10 @@ export default function NeuroFinanceMasterScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
   },
   header: {
     flexDirection: 'row',
@@ -732,17 +735,17 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 10,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+    borderBottomColor: theme.cardBorder,
   },
   backBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   badgeRow: {
     flexDirection: 'row',
@@ -752,7 +755,7 @@ const styles = StyleSheet.create({
   headerTag: {
     fontSize: 9.5,
     fontWeight: '800',
-    color: '#00E699',
+    color: theme.primary,
     letterSpacing: 1,
   },
   liveSyncBadge: {
@@ -768,24 +771,24 @@ const styles = StyleSheet.create({
     width: 4,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#38BDF8',
+    backgroundColor: theme.info,
   },
   liveSyncText: {
     fontSize: 8,
     fontWeight: '800',
-    color: '#38BDF8',
+    color: theme.info,
   },
   headerTitle: {
     fontSize: 20,
     fontWeight: '900',
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     marginTop: 2,
   },
   shareBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderWidth: 1,
     borderColor: '#00E69940',
     alignItems: 'center',
@@ -799,17 +802,17 @@ const styles = StyleSheet.create({
   },
   kpiPill: {
     flex: 1,
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderRadius: 12,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.07)',
+    borderColor: theme.cardBorder,
   },
   kpiPillLabel: {
     fontSize: 9.5,
     fontWeight: '700',
-    color: '#64748B',
+    color: theme.textMuted,
   },
   kpiPillValue: {
     fontSize: 12,
@@ -829,11 +832,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderRadius: 10,
     paddingVertical: 7,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: theme.cardBorder,
   },
   captureChipAlert: {
     borderColor: 'rgba(245, 158, 11, 0.5)',
@@ -850,7 +853,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 9,
     borderRadius: 12,
-    backgroundColor: '#0F1829',
+    backgroundColor: theme.surface,
     borderWidth: 1,
     borderColor: 'rgba(16, 185, 129, 0.25)',
   },
@@ -877,7 +880,7 @@ const styles = StyleSheet.create({
   dailyStreakText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#F59E0B',
+    color: theme.warning,
   },
   dailyRemainText: {
     fontSize: 11,
@@ -886,7 +889,7 @@ const styles = StyleSheet.create({
   dailyBarTrack: {
     height: 5,
     borderRadius: 3,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     overflow: 'hidden',
   },
   dailyBarFill: {
@@ -895,8 +898,8 @@ const styles = StyleSheet.create({
   },
   tabBarWrapper: {
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
-    backgroundColor: '#070A11',
+    borderBottomColor: theme.cardBorder,
+    backgroundColor: theme.bg,
   },
   tabScroll: {
     paddingHorizontal: 16,
@@ -906,21 +909,21 @@ const styles = StyleSheet.create({
   tabBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0E1523',
+    backgroundColor: theme.card,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.07)',
+    borderColor: theme.cardBorder,
     gap: 6,
   },
   tabBtnActive: {
-    backgroundColor: '#10B981',
-    borderColor: '#10B981',
+    backgroundColor: theme.primary,
+    borderColor: theme.primary,
   },
   tabText: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     fontWeight: '600',
   },
   tabTextActive: {

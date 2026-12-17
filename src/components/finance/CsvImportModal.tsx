@@ -14,6 +14,8 @@ import * as Haptics from 'expo-haptics';
 import { generateTransactionsCsv } from '../../services/finance/finance-service';
 import { importBankCsvStatement } from '../../services/finance/statement-importer';
 import type { FinanceTransaction } from '../../services/finance/finance-types';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 export interface CsvImportModalProps {
   visible: boolean;
@@ -28,6 +30,7 @@ export function CsvImportModal({
   transactions,
   onImported,
 }: CsvImportModalProps) {
+  const styles = useThemedStyles(createStyles);
   const [csvInput, setCsvInput] = useState('');
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -115,7 +118,7 @@ export function CsvImportModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(2,6,23,0.8)', justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: '#0F172A',
@@ -123,26 +126,26 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 22,
     padding: 20,
     borderTopWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
   },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  title: { color: '#F8FAFC', fontSize: 16, fontWeight: '800' },
+  title: { color: theme.textPrimary, fontSize: 16, fontWeight: '800' },
   closeBtn: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sub: { color: '#94A3B8', fontSize: 12, lineHeight: 17, marginBottom: 12 },
+  sub: { color: theme.textSecondary, fontSize: 12, lineHeight: 17, marginBottom: 12 },
   textArea: {
-    backgroundColor: '#070A11',
+    backgroundColor: theme.bg,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     borderRadius: 12,
     padding: 12,
-    color: '#F8FAFC',
+    color: theme.textPrimary,
     fontSize: 12,
     minHeight: 130,
     textAlignVertical: 'top',
@@ -151,20 +154,20 @@ const styles = StyleSheet.create({
     marginTop: 10,
     padding: 10,
     borderRadius: 10,
-    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+    backgroundColor: theme.primarySoft,
     borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.3)',
+    borderColor: theme.primaryGlow,
   },
-  statusText: { color: '#10B981', fontSize: 12, fontWeight: '700' },
+  statusText: { color: theme.primary, fontSize: 12, fontWeight: '700' },
   btnRow: { flexDirection: 'row', gap: 10, marginTop: 14 },
   importBtn: {
     flex: 1,
-    backgroundColor: '#38BDF8',
+    backgroundColor: theme.info,
     borderRadius: 12,
     paddingVertical: 13,
     alignItems: 'center',
   },
-  importBtnText: { color: '#070A11', fontWeight: '800', fontSize: 13 },
+  importBtnText: { color: theme.bg, fontWeight: '800', fontSize: 13 },
   exportBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -172,9 +175,9 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 16,
     borderRadius: 12,
-    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+    backgroundColor: theme.primarySoft,
     borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.35)',
+    borderColor: theme.primaryGlow,
   },
-  exportBtnText: { color: '#10B981', fontWeight: '800', fontSize: 13 },
+  exportBtnText: { color: theme.primary, fontWeight: '800', fontSize: 13 },
 });

@@ -12,8 +12,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { socialService } from '@/services/social/social-service';
+import type { NinjaThemeTokens } from '../../../constants/theme';
+import { useThemedStyles } from '../../../context/theme-context';
 
 export default function FriendProfileScreen() {
+  const styles = useThemedStyles(createStyles);
   const { friendId } = useLocalSearchParams<{ friendId: string }>();
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<{
@@ -118,17 +121,17 @@ export default function FriendProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#090D16' },
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: theme.bgAlt },
   container: { padding: 16, gap: 14 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   backBtn: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#131A2A', alignItems: 'center', justifyContent: 'center' },
-  eyebrow: { color: '#10B981', fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
-  title: { color: '#F8FAFC', fontSize: 20, fontWeight: '800' },
+  eyebrow: { color: theme.primary, fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
+  title: { color: theme.textPrimary, fontSize: 20, fontWeight: '800' },
   card: { backgroundColor: '#111827', padding: 18, borderRadius: 16, borderWidth: 1, borderColor: '#1F2937', gap: 6 },
-  name: { color: '#F8FAFC', fontSize: 18, fontWeight: '800' },
-  sub: { color: '#94A3B8', fontSize: 13 },
-  league: { color: '#F59E0B', fontSize: 13, fontWeight: '700' },
+  name: { color: theme.textPrimary, fontSize: 18, fontWeight: '800' },
+  sub: { color: theme.textSecondary, fontSize: 13 },
+  league: { color: theme.warning, fontSize: 13, fontWeight: '700' },
   primaryBtn: { backgroundColor: '#2563EB', paddingVertical: 14, borderRadius: 14, alignItems: 'center' },
   btnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 14 },
 });

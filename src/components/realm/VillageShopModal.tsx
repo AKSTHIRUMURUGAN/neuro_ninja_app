@@ -9,6 +9,8 @@ import {
   VILLAGE_SHOP_CATALOG,
   type VillageBuildingMeta,
 } from './village-catalog';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface VillageShopModalProps {
   visible: boolean;
@@ -34,6 +36,7 @@ export function VillageShopModal({
   stone,
   onBuyBuilding,
 }: VillageShopModalProps) {
+  const styles = useThemedStyles(createStyles);
   const [tab, setTab] = useState<ShopCategory>('resources');
 
   const items = VILLAGE_SHOP_CATALOG.filter((b) => b.category === tab);
@@ -136,7 +139,7 @@ export function VillageShopModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(2, 6, 23, 0.72)',
@@ -147,7 +150,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderTopWidth: 1.5,
-    borderColor: '#1E293B',
+    borderColor: theme.cardBorder,
     padding: 16,
     maxHeight: '78%',
     gap: 12,
@@ -157,25 +160,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  eyebrow: { color: '#10B981', fontSize: 10, fontWeight: '800', letterSpacing: 1.2 },
-  title: { color: '#F8FAFC', fontSize: 18, fontWeight: '800' },
+  eyebrow: { color: theme.primary, fontSize: 10, fontWeight: '800', letterSpacing: 1.2 },
+  title: { color: theme.textPrimary, fontSize: 18, fontWeight: '800' },
   walletRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
   resIcon: { width: 14, height: 14 },
-  pillText: { color: '#F8FAFC', fontSize: 12, fontWeight: '700' },
+  pillText: { color: theme.textPrimary, fontSize: 12, fontWeight: '700' },
   closeBtn: {
     width: 34,
     height: 34,
     borderRadius: 10,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -189,14 +192,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingVertical: 8,
     borderRadius: 10,
   },
   tabBtnActive: {
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
   },
-  tabText: { color: '#94A3B8', fontSize: 12, fontWeight: '700' },
+  tabText: { color: theme.textSecondary, fontSize: 12, fontWeight: '700' },
   tabTextActive: { color: '#052E16' },
   list: { gap: 10, paddingBottom: 20 },
   card: {
@@ -211,15 +214,15 @@ const styles = StyleSheet.create({
   },
   sprite: { width: 56, height: 56 },
   cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  cardName: { color: '#F8FAFC', fontSize: 14, fontWeight: '800' },
-  capText: { color: '#38BDF8', fontSize: 11, fontWeight: '800' },
-  cardDesc: { color: '#94A3B8', fontSize: 11 },
+  cardName: { color: theme.textPrimary, fontSize: 14, fontWeight: '800' },
+  capText: { color: theme.info, fontSize: 11, fontWeight: '800' },
+  cardDesc: { color: theme.textSecondary, fontSize: 11 },
   costRow: { flexDirection: 'row', alignItems: 'center', marginTop: 2 },
   costIcon: { width: 13, height: 13, marginRight: 4 },
-  costText: { color: '#FBBF24', fontSize: 11, fontWeight: '800' },
-  sizeTag: { color: '#64748B', fontSize: 11, fontWeight: '700', marginLeft: 6 },
+  costText: { color: theme.warning, fontSize: 11, fontWeight: '800' },
+  sizeTag: { color: theme.textMuted, fontSize: 11, fontWeight: '700', marginLeft: 6 },
   buyBtn: {
-    backgroundColor: '#10B981',
+    backgroundColor: theme.primary,
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 10,

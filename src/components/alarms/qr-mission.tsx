@@ -4,6 +4,8 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { hashMissionCode } from '../../services/alarms/alarm-engine';
+import type { NinjaThemeTokens } from '../../constants/theme';
+import { useThemedStyles } from '../../context/theme-context';
 
 interface QRMissionProps {
   mode?: 'setup' | 'verify';
@@ -22,6 +24,7 @@ export function QRMission({
   onCodeRegistered,
   onFallbackRequested,
 }: QRMissionProps) {
+  const styles = useThemedStyles(createStyles);
   const [permission, requestPermission] = useCameraPermissions();
   const [scanned, setScanned] = useState(false);
   const [torch, setTorch] = useState(false);
@@ -125,7 +128,7 @@ export function QRMission({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { alignItems: 'center', padding: 14, width: '100%' },
   centerBox: { alignItems: 'center', padding: 24, gap: 12 },
   badge: {
@@ -137,14 +140,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#00E699',
+    borderColor: theme.primary,
     marginBottom: 10,
   },
-  badgeText: { fontSize: 12, color: '#00E699', fontWeight: '700' },
-  title: { fontSize: 20, fontWeight: '800', color: '#F8FAFC' },
+  badgeText: { fontSize: 12, color: theme.primary, fontWeight: '700' },
+  title: { fontSize: 20, fontWeight: '800', color: theme.textPrimary },
   subtitle: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: theme.textSecondary,
     textAlign: 'center',
     maxWidth: 290,
     marginBottom: 14,
@@ -155,7 +158,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     overflow: 'hidden',
     borderWidth: 2,
-    borderColor: '#00E699',
+    borderColor: theme.primary,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 14,
@@ -172,19 +175,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.cardBorder,
     paddingHorizontal: 12,
     paddingVertical: 9,
     borderRadius: 12,
   },
   controlText: { color: '#E2E8F0', fontSize: 12, fontWeight: '600' },
   primaryBtn: {
-    backgroundColor: '#00E699',
+    backgroundColor: theme.primary,
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 12,
   },
-  primaryBtnText: { color: '#070A11', fontWeight: '800' },
+  primaryBtnText: { color: theme.bg, fontWeight: '800' },
   secondaryBtn: { paddingVertical: 8 },
-  secondaryBtnText: { color: '#F59E0B', fontWeight: '700', fontSize: 13 },
+  secondaryBtnText: { color: theme.warning, fontWeight: '700', fontSize: 13 },
 });
