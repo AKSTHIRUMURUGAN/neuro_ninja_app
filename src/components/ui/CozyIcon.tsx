@@ -1,6 +1,7 @@
-import React from 'react';
-import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { COZY_ICONS, type CozyIconName } from '../../constants/cozy-icons';
+import React, { memo, useState } from 'react';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image } from 'expo-image';
+import { COZY_DETAIL_ICONS, COZY_GRID_ICONS, type CozyIconName } from '../../constants/cozy-icons';
 import { useNinjaTheme } from '../../context/theme-context';
 
 interface CozyIconProps {
@@ -9,19 +10,50 @@ interface CozyIconProps {
   tintBg?: string;
   style?: StyleProp<ViewStyle>;
   bare?: boolean;
+  variant?: 'grid' | 'detail';
+  placeholderColor?: string;
 }
 
-export function CozyIcon({ name, size = 42, tintBg, style, bare = false }: CozyIconProps) {
+export const CozyIcon = memo(function CozyIcon({
+  name,
+  size = 42,
+  tintBg,
+  style,
+  bare = false,
+  variant = 'grid',
+  placeholderColor = '#F1E8D8',
+}: CozyIconProps) {
   const { theme } = useNinjaTheme();
-  const source = COZY_ICONS[name];
+  const [loaded, setLoaded] = useState(false);
+  const source = variant === 'detail' ? COZY_DETAIL_ICONS[name] : COZY_GRID_ICONS[name];
 
   if (bare) {
+    const circleSize = Math.round(size * 0.86);
     return (
-      <Image
-        source={source}
-        style={{ width: size, height: size, borderRadius: Math.round(size * 0.24) }}
-        resizeMode="contain"
-      />
+      <View style={[styles.bareFrame, { width: size, height: size }, style]}>
+        {!loaded ? (
+          <View
+            pointerEvents="none"
+            style={[
+              styles.placeholderCircle,
+              {
+                width: circleSize,
+                height: circleSize,
+                borderRadius: circleSize / 2,
+                backgroundColor: placeholderColor,
+              },
+            ]}
+          />
+        ) : null}
+        <Image
+          source={source}
+          style={{ width: size, height: size }}
+          contentFit="contain"
+          cachePolicy="memory-disk"
+          transition={150}
+          onLoad={() => setLoaded(true)}
+        />
+      </View>
     );
   }
 
@@ -44,14 +76,24 @@ export function CozyIcon({ name, size = 42, tintBg, style, bare = false }: CozyI
     >
       <Image
         source={source}
-        style={{ width: imgSize, height: imgSize, borderRadius: Math.round(imgSize * 0.22) }}
-        resizeMode="contain"
+        style={{ width: imgSize, height: imgSize }}
+        contentFit="contain"
+        cachePolicy="memory-disk"
+        transition={150}
       />
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
+  bareFrame: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  placeholderCircle: {
+    position: 'absolute',
+  },
   container: {
     alignItems: 'center',
     justifyContent: 'center',

@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   ScrollView,
   Platform,
-  Image,
   BackHandler,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,8 +15,10 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { useNinja } from '../../context/ninja-context';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
+import { useScrollNavbar } from '../../context/scroll-navbar-context';
+import * as Haptics from 'expo-haptics';
 import { BrandLogo } from '../../components/ui/brand-logo';
-import { CozyIcon } from '../../components/ui/CozyIcon';
+import { ModuleGridCell } from '../../components/ui/ModuleGridCell';
 import { NinjaPalette, type NinjaThemeTokens } from '../../constants/theme';
 import { NinjaCompanion } from '../../components/ninja-companion';
 import { LifeOSTodayBrief } from '../../components/lifeos/today-brief';
@@ -40,6 +41,7 @@ export default function DojoScreen() {
   const { showToast } = useNinjaAlert();
   const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
+  const { onScroll } = useScrollNavbar();
   const {
     settings,
     isArmed,
@@ -161,45 +163,44 @@ export default function DojoScreen() {
 
   const estimatedSavedMinutes = Math.max(0, (settings.totalInterceptsCount || 0) * 6);
 
+  const handleRemoveFavourite = (id: string) => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setFavoriteIds((prev) => {
+      const next = prev.filter((item) => item !== id);
+      void saveDojoFavorites(next);
+      return next;
+    });
+    showToast({
+      title: 'Removed Favourite',
+      message: 'Long-press any module in LifeOS to pin it back.',
+      type: 'info',
+      icon: 'star-off',
+    });
+  };
+
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.bg }]}>
-      <ScrollView contentContainerStyle={styles.scroll}>
-        {/* Header */}
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Clean Cardless Header: Big Original Logo Left, Title & Subtitle Only */}
         <View style={styles.header}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, flex: 1 }}>
             <TouchableOpacity
               onPress={() => router.replace('/focus/ghost-launcher' as any)}
               activeOpacity={0.7}
             >
-              <BrandLogo size={44} borderColor={NinjaPalette.emerald} />
+              <BrandLogo size={54} borderColor="transparent" />
             </TouchableOpacity>
-            <View>
-              <Text style={styles.rankBadge}>NINJA DISCIPLINE</Text>
+            <View style={{ flex: 1 }}>
               <Text style={styles.appTitle}>The Dojo</Text>
-            </View>
-          </View>
-
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <TouchableOpacity
-              style={styles.launcherBackPill}
-              onPress={() => router.replace('/focus/ghost-launcher' as any)}
-              activeOpacity={0.7}
-              accessibilityLabel="Back to Ghost Launcher"
-            >
-              <Ionicons name="arrow-back" size={13} color={NinjaPalette.emerald} />
-              <MaterialCommunityIcons name="ghost" size={15} color={NinjaPalette.emerald} />
-              <Text style={styles.launcherBackText}>Launcher</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.statsPill}
-              onPress={() => router.push('/(tabs)/stats' as any)}
-            >
-              <MaterialCommunityIcons name="lightning-bolt" size={16} color={NinjaPalette.emerald} />
-              <Text style={styles.statsPillText}>
-                {settings.totalInterceptsCount}
+              <Text style={[styles.rankBadge, { color: theme.textSecondary, letterSpacing: 0.2 }]} numberOfLines={1}>
+                {isArmed ? 'Shield Active' : 'Shield Paused'} · {estimatedSavedMinutes}m saved
               </Text>
-            </TouchableOpacity>
+            </View>
           </View>
         </View>
 
@@ -395,20 +396,36 @@ export default function DojoScreen() {
           </View>
         </View>
 
-        <View style={styles.arsenalGrid}>
-          {favoriteModules.map((mod) => (
-            <TouchableOpacity
-              key={mod.id}
-              style={styles.arsenalCard}
-              onPress={() => router.push(mod.route as any)}
-            >
-              <View style={[styles.cardIconBox, { backgroundColor: `${mod.color}20` }]}>
-                <CozyIcon name={mod.clayIcon} size={34} bare />
+        <View style={{ paddingHorizontal: 8, paddingVertical: 8, rowGap: 28 }}>
+          {Array.from({ length: Math.ceil(Math.min(6, favoriteModules.length) / 3) }, (_, rowIdx) => {
+            const rowItems = favoriteModules.slice(0, 6).slice(rowIdx * 3, rowIdx * 3 + 3);
+            return (
+              <View key={rowIdx} style={{ flexDirection: 'row', columnGap: 12 }}>
+                {rowItems.map((mod) => (
+                  <ModuleGridCell
+                    key={mod.id}
+                    item={{
+                      id: mod.id,
+                      title: mod.title,
+                      statusText: mod.subtitle,
+                      clayIcon: mod.clayIcon,
+                      route: mod.route,
+                    }}
+                    titleColor={theme.textPrimary}
+                    subtitleColor={theme.textMuted}
+                    placeholderColor={theme.surfaceElevated}
+                    onPress={(route) => router.push(route as any)}
+                    onLongPress={handleRemoveFavourite}
+                  />
+                ))}
+                {rowItems.length < 3
+                  ? Array.from({ length: 3 - rowItems.length }, (__, padIdx) => (
+                      <View key={`pad-${padIdx}`} style={{ flex: 1 }} />
+                    ))
+                  : null}
               </View>
-              <Text style={styles.cardLabel} numberOfLines={1}>{mod.title}</Text>
-              <Text style={styles.cardSub} numberOfLines={1}>{mod.subtitle}</Text>
-            </TouchableOpacity>
-          ))}
+            );
+          })}
         </View>
 
         <NinjaPressable
@@ -435,6 +452,35 @@ export default function DojoScreen() {
           </View>
           <MaterialCommunityIcons name="chevron-right" size={22} color="#60A5FA" />
         </NinjaPressable>
+
+        {/* Arenas Leaderboard Mini Card */}
+        <TouchableOpacity
+          onPress={() => router.push('/(tabs)/stats' as any)}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            backgroundColor: theme.card,
+            borderRadius: 16,
+            padding: 14,
+            marginTop: 12,
+            borderWidth: 1,
+            borderColor: theme.cardBorder,
+          }}
+        >
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: theme.primary, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.8 }}>
+              ARENAS LEADERBOARD
+            </Text>
+            <Text style={{ color: theme.textPrimary, fontSize: 14, fontWeight: '800', marginTop: 2 }}>
+              Top Focus Shinobi · Weekly Rank
+            </Text>
+            <Text style={{ color: theme.textMuted, fontSize: 11.5, marginTop: 2 }}>
+              Tap to view full leaderboard &amp; dare history in Analytics
+            </Text>
+          </View>
+          <MaterialCommunityIcons name="trophy-outline" size={24} color={theme.warning} />
+        </TouchableOpacity>
       </ScrollView>
 
       <CustomizeDojoModal
@@ -458,7 +504,7 @@ const createStyles = (theme: NinjaThemeTokens) =>
     },
     scroll: {
       padding: 20,
-      paddingBottom: 40,
+      paddingBottom: 118,
     },
     header: {
       flexDirection: 'row',

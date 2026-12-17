@@ -1,6 +1,10 @@
 import { DarkTheme, ThemeProvider, Stack, usePathname, useRouter } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as SplashScreen from 'expo-splash-screen';
+import { useFonts } from 'expo-font';
+import { Baloo2_700Bold } from '@expo-google-fonts/baloo-2';
+import { Nunito_600SemiBold } from '@expo-google-fonts/nunito';
+import { preloadInitialGridIcons } from '../constants/cozy-icons';
 import * as Notifications from 'expo-notifications';
 import { useEffect } from 'react';
 import { Platform, AppState } from 'react-native';
@@ -136,6 +140,21 @@ function RootNavigator() {
 }
 
 function RootLayout() {
+  const [fontsLoaded] = useFonts({
+    Baloo2_700Bold,
+    Nunito_600SemiBold,
+  });
+
+  useEffect(() => {
+    void preloadInitialGridIcons();
+  }, []);
+
+  useEffect(() => {
+    if (fontsLoaded) {
+      SplashScreen.hideAsync().catch(() => {});
+    }
+  }, [fontsLoaded]);
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <RootErrorBoundary>

@@ -24,6 +24,8 @@ import { WellbeingDonutChart } from '../../components/analytics/WellbeingDonutCh
 import { FocusProgressPanel } from '../../components/focus/FocusProgressPanel';
 import { upsertWellbeingDays } from '../../services/database/wellbeing-store';
 import { syncEngine } from '../../services/sync/sync-engine';
+import BattleArenaSection from '../../components/challenges/BattleArenaSection';
+import { useScrollNavbar } from '../../context/scroll-navbar-context';
 import type { NinjaThemeTokens } from '../../constants/theme';
 import { useThemedStyles } from '../../context/theme-context';
 
@@ -60,6 +62,7 @@ interface CognitivePillar {
 export default function StatsScreen() {
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
+  const { onScroll } = useScrollNavbar();
   const { theme } = useNinjaTheme();
   const { settings, isArmed, syncIntercepts, updateQuotaPolicy } = useNinja();
   const [syncing, setSyncing] = useState(false);
@@ -303,7 +306,12 @@ export default function StatsScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.bg }]}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.scroll, { paddingBottom: 118 }]}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+      >
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.headerRow}>
@@ -818,6 +826,11 @@ export default function StatsScreen() {
             policies={settings.appQuotaPolicies}
             onEditAppQuota={(pkg, name) => setSelectedApp({ pkg, name })}
           />
+        </View>
+
+        {/* Full Arenas Leaderboard & Dare Overview (Integrated from Gates) */}
+        <View style={{ marginBottom: 20 }}>
+          <BattleArenaSection />
         </View>
       </ScrollView>
 

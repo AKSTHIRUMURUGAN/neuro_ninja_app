@@ -23,16 +23,18 @@ import {
 } from 'expo-app-blocker';
 
 import { useNinja } from '../../context/ninja-context';
-import { useNinjaTheme } from '../../context/theme-context';
-import { NinjaPalette } from '../../constants/theme';
+import { useNinjaAlert } from '../../context/ninja-alert-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
+import { useScrollNavbar } from '../../context/scroll-navbar-context';
+import { NinjaPalette, type NinjaThemeTokens } from '../../constants/theme';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
 import { AppIcon } from '../../components/ui/app-icon';
 import { AppConfigModal } from '../../components/armory/app-config-modal';
 import { FocusSchedulesModal } from '../../components/armory/FocusSchedulesModal';
+import { InlineGateUnlockPanel } from '../../components/armory/InlineGateUnlockPanel';
 import { AppBlockPickerModal } from '../../components/focus/AppBlockPickerModal';
 import { syncActiveFocusSchedules } from '../../services/blocker/focus-schedule-service';
-import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { getHabits } from '../../services/habits/habit-service';
 
 const COMMON_DISTRACTIONS = [
   { name: 'Instagram', pkg: 'com.instagram.android' },
@@ -47,8 +49,13 @@ const COMMON_DISTRACTIONS = [
 export default function BlocklistScreen() {
   const styles = useThemedStyles(createStyles);
   const { theme } = useNinjaTheme();
+  const { showToast } = useNinjaAlert();
+  const { onScroll } = useScrollNavbar();
   const {
     settings,
+    isArmed,
+    toggleShield,
+    grantUnlock,
     setIOSSelection,
     setAndroidSelection,
     updateQuotaPolicy,
@@ -63,6 +70,11 @@ export default function BlocklistScreen() {
   const [schedulesOpen, setSchedulesOpen] = useState(false);
   const [appPickerOpen, setAppPickerOpen] = useState(false);
   const [todayUsageMap, setTodayUsageMap] = useState<Record<string, number>>({});
+  const [expandedPkg, setExpandedPkg] = useState<string | null>(null);
+  const [unlockedUntilMap, setUnlockedUntilMap] = useState<Record<string, number>>({});
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [streakDays, setStreakDays] = useState(0);
+  const timeSavedMins = Math.max(0, (settings.totalInterceptsCount || 0) * 6);
   const [strictProtections, setStrictProtections] = useState({
     blockUninstall: false,
     blockSplitScreen: false,
@@ -82,7 +94,27 @@ export default function BlocklistScreen() {
         setStrictProtections((prev) => ({ ...prev, blockUninstall: true }));
       }
     }).catch(() => {});
+    void getHabits().then((habits) => {
+      const best = habits.reduce((max, h) => Math.max(max, h.streak || 0), 0);
+      setStreakDays(best);
+    }).catch(() => {});
   }, []);
+
+  const handleUnlock5Min = async (pkg: string, methodLabel: string) => {
+    try {
+      await grantUnlock(5, pkg);
+    } catch {}
+    const now = Date.now();
+    setNowMs(now);
+    setUnlockedUntilMap((prev) => ({ ...prev, [pkg]: now + 5 * 60 * 1000 }));
+    setExpandedPkg(null);
+    showToast({
+      title: 'Unlocked for 5 Minutes',
+      message: `${methodLabel} completed! Focus gate passed.`,
+      type: 'success',
+      icon: 'lock-open-check',
+    });
+  };
 
   const toggleStrictProtection = async (key: 'blockUninstall' | 'blockSplitScreen' | 'blockFloatingWindow') => {
     if (key === 'blockUninstall' && !strictProtections.blockUninstall) {
@@ -205,6 +237,72 @@ export default function BlocklistScreen() {
         </View>
       </View>
 
+      {/* Top Armory Status Strip: Shield ON/OFF, Time Saved, Streak */}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+          marginHorizontal: 16,
+          marginBottom: 10,
+        }}
+      >
+        <TouchableOpacity
+          onPress={() => void toggleShield()}
+          style={{
+            flex: 1.2,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 6,
+            paddingVertical: 10,
+            borderRadius: 14,
+            backgroundColor: isArmed ? theme.primarySoft : theme.surface,
+            borderWidth: 1,
+            borderColor: isArmed ? theme.primary : theme.cardBorder,
+          }}
+        >
+          <MaterialCommunityIcons
+            name={isArmed ? 'shield-check' : 'shield-off-outline'}
+            size={16}
+            color={isArmed ? theme.primary : theme.textMuted}
+          />
+          <Text style={{ fontSize: 12.5, fontWeight: '800', color: isArmed ? theme.primary : theme.textSecondary }}>
+            {isArmed ? 'Shield ON' : 'Shield OFF'}
+          </Text>
+        </TouchableOpacity>
+        <View
+          style={{
+            flex: 1,
+            paddingVertical: 10,
+            borderRadius: 14,
+            backgroundColor: theme.surface,
+            borderWidth: 1,
+            borderColor: theme.cardBorder,
+            alignItems: 'center',
+          }}
+        >
+          <Text style={{ fontSize: 12.5, fontWeight: '800', color: theme.textPrimary }}>
+            {timeSavedMins}m Saved
+          </Text>
+        </View>
+        <View
+          style={{
+            flex: 1,
+            paddingVertical: 10,
+            borderRadius: 14,
+            backgroundColor: theme.surface,
+            borderWidth: 1,
+            borderColor: theme.cardBorder,
+            alignItems: 'center',
+          }}
+        >
+          <Text style={{ fontSize: 12.5, fontWeight: '800', color: theme.warning }}>
+            {streakDays}d Streak
+          </Text>
+        </View>
+      </View>
+
       {/* iOS View: Native Screen Time Family Activity Picker */}
       {Platform.OS === 'ios' ? (
         <ScrollView contentContainerStyle={styles.iosScroll}>
@@ -250,7 +348,9 @@ export default function BlocklistScreen() {
               initialNumToRender={14}
               maxToRenderPerBatch={12}
               windowSize={7}
-              contentContainerStyle={{ paddingBottom: 96 }}
+              onScroll={onScroll}
+              scrollEventThrottle={16}
+              contentContainerStyle={{ paddingBottom: 118 }}
               ListHeaderComponent={
                 <View style={styles.regainBlocksDeck}>
                   {/* App Limits */}
@@ -405,71 +505,90 @@ export default function BlocklistScreen() {
                 const limitMins = policy?.dailyLimitMinutes ?? 0;
                 const usagePct = limitMins > 0 ? Math.min(100, Math.round((usedMins / limitMins) * 100)) : 0;
 
+                const isExpanded = expandedPkg === app.packageName;
+                const tempUnlocked = (unlockedUntilMap[app.packageName] ?? 0) > nowMs;
+
                 return (
-                  <TouchableOpacity
-                    style={[styles.appRow, isBlocked && styles.appRowBlocked]}
-                    activeOpacity={0.7}
-                    onPress={() => setSelectedAppForConfig(app)}
-                  >
-                    <AppIcon
-                      packageName={app.packageName}
-                      appName={app.name}
-                      iconBase64={app.iconBase64}
-                      size={42}
-                    />
-                    <View style={{ flex: 1, marginLeft: 12 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                        <Text style={styles.appLabel}>{app.name}</Text>
-                        {isDoom ? (
-                          <View style={styles.doomBadge}>
-                            <MaterialCommunityIcons name="fire" size={10} color="#EF4444" />
-                            <Text style={styles.doomBadgeText}>DOOM</Text>
-                          </View>
-                        ) : (
-                          <View style={styles.vaultBadge}>
-                            <MaterialCommunityIcons name="shield-lock" size={10} color="#00E699" />
-                            <Text style={styles.vaultBadgeText}>VAULT</Text>
-                          </View>
-                        )}
-                        {hasCustom && (
-                          <View style={styles.customBadge}>
-                            <Text style={styles.customBadgeText}>CUSTOM LOCK</Text>
+                  <View>
+                    <TouchableOpacity
+                      style={[styles.appRow, isBlocked && styles.appRowBlocked]}
+                      activeOpacity={0.7}
+                      onPress={() =>
+                        setExpandedPkg((prev) => (prev === app.packageName ? null : app.packageName))
+                      }
+                    >
+                      <AppIcon
+                        packageName={app.packageName}
+                        appName={app.name}
+                        iconBase64={app.iconBase64}
+                        size={42}
+                      />
+                      <View style={{ flex: 1, marginLeft: 12 }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          <Text style={styles.appLabel}>{app.name}</Text>
+                          {tempUnlocked ? (
+                            <View style={styles.vaultBadge}>
+                              <Text style={styles.vaultBadgeText}>5M PASS</Text>
+                            </View>
+                          ) : isDoom ? (
+                            <View style={styles.doomBadge}>
+                              <MaterialCommunityIcons name="fire" size={10} color="#EF4444" />
+                              <Text style={styles.doomBadgeText}>DOOM</Text>
+                            </View>
+                          ) : (
+                            <View style={styles.vaultBadge}>
+                              <MaterialCommunityIcons name="shield-lock" size={10} color="#00E699" />
+                              <Text style={styles.vaultBadgeText}>{isBlocked ? 'SEALED' : 'OPEN'}</Text>
+                            </View>
+                          )}
+                          {hasCustom && (
+                            <View style={styles.customBadge}>
+                              <Text style={styles.customBadgeText}>CUSTOM LOCK</Text>
+                            </View>
+                          )}
+                        </View>
+                        <Text style={styles.appPackage} numberOfLines={1}>
+                          {usedMins > 0 ? `${usedMins}m used today` : app.packageName}
+                          {limitMins > 0 ? ` · ${limitMins}m limit` : ''}
+                        </Text>
+                        {limitMins > 0 && (
+                          <View style={styles.quotaTrack}>
+                            <View
+                              style={[
+                                styles.quotaFill,
+                                {
+                                  width: `${usagePct}%`,
+                                  backgroundColor: usagePct >= 90 ? '#EF4444' : usagePct >= 65 ? '#F59E0B' : '#10B981',
+                                },
+                              ]}
+                            />
                           </View>
                         )}
                       </View>
-                      <Text style={styles.appPackage} numberOfLines={1}>
-                        {usedMins > 0 ? `${usedMins}m used today` : app.packageName}
-                        {limitMins > 0 ? ` · ${limitMins}m limit` : ''}
-                      </Text>
-                      {limitMins > 0 && (
-                        <View style={styles.quotaTrack}>
-                          <View
-                            style={[
-                              styles.quotaFill,
-                              {
-                                width: `${usagePct}%`,
-                                backgroundColor: usagePct >= 90 ? '#EF4444' : usagePct >= 65 ? '#F59E0B' : '#10B981',
-                              },
-                            ]}
-                          />
-                        </View>
-                      )}
-                    </View>
-                    <View style={styles.rowActions}>
-                      <TouchableOpacity
-                        style={styles.gearBtn}
-                        onPress={() => setSelectedAppForConfig(app)}
-                      >
-                        <MaterialCommunityIcons name="shield-edit-outline" size={18} color="#94A3B8" />
-                      </TouchableOpacity>
-                      <Switch
-                        value={isBlocked}
-                        onValueChange={() => toggleAndroidPackage(app.packageName)}
-                        thumbColor={isBlocked ? NinjaPalette.emerald : '#94A3B8'}
-                        trackColor={{ false: '#1E293B', true: 'rgba(0, 230, 153, 0.4)' }}
+                      <View style={styles.rowActions}>
+                        <TouchableOpacity
+                          style={styles.gearBtn}
+                          onPress={() => setSelectedAppForConfig(app)}
+                        >
+                          <MaterialCommunityIcons name="shield-edit-outline" size={18} color="#94A3B8" />
+                        </TouchableOpacity>
+                        <Switch
+                          value={isBlocked}
+                          onValueChange={() => toggleAndroidPackage(app.packageName)}
+                          thumbColor={isBlocked ? NinjaPalette.emerald : '#94A3B8'}
+                          trackColor={{ false: '#1E293B', true: 'rgba(0, 230, 153, 0.4)' }}
+                        />
+                      </View>
+                    </TouchableOpacity>
+                    {isExpanded ? (
+                      <InlineGateUnlockPanel
+                        appName={app.name}
+                        packageName={app.packageName}
+                        onUnlock5Min={handleUnlock5Min}
+                        onOpenConfig={() => setSelectedAppForConfig(app)}
                       />
-                    </View>
-                  </TouchableOpacity>
+                    ) : null}
+                  </View>
                 );
               }}
             />

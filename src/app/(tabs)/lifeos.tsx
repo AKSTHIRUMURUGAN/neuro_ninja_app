@@ -1,20 +1,23 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import {
+  FlatList,
+  Platform,
   View,
   Text,
   StyleSheet,
-  ScrollView,
   TouchableOpacity,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { NinjaPalette, type NinjaThemeTokens } from '../../constants/theme';
+import { type NinjaThemeTokens } from '../../constants/theme';
 import { NinjaHudBar } from '../../components/ui/ninja-hud-bar';
 import { CozyIcon } from '../../components/ui/CozyIcon';
-import type { CozyIconName } from '../../constants/cozy-icons';
+import { ModuleGridCell, type GridModuleItem } from '../../components/ui/ModuleGridCell';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
+import { useScrollNavbar } from '../../context/scroll-navbar-context';
+import * as Haptics from 'expo-haptics';
 import { syncEngine, type SyncStatus } from '../../services/sync/sync-engine';
 import { SyncAuthModal } from '../../components/sync/SyncAuthModal';
 import {
@@ -41,6 +44,7 @@ export default function LifeOSHubScreen() {
   const { showToast } = useNinjaAlert();
   const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
+  const { onScroll } = useScrollNavbar();
   const { productivityMode, setProductivityMode, lifeOSRevision } = useNinja();
 
   const [syncStatus, setSyncStatus] = useState<SyncStatus | null>(null);
@@ -144,6 +148,51 @@ export default function LifeOSHubScreen() {
 
   const activeProfile = PRODUCTIVITY_MODES[productivityMode];
 
+  const handleNavigate = useCallback(
+    (route: string) => {
+      router.push(route as any);
+    },
+    [router]
+  );
+
+  const handleLongPressModule = useCallback(
+    (id: string) => {
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      setFavoriteIds((prev) => {
+        const exists = prev.includes(id);
+        let next: string[];
+        if (exists) {
+          next = prev.filter((item) => item !== id);
+          showToast({
+            title: 'Removed from Dojo',
+            message: 'Unpinned from Dojo Favourites',
+            type: 'info',
+            icon: 'star-off',
+          });
+        } else if (prev.length >= 6) {
+          next = [...prev.slice(1), id];
+          showToast({
+            title: 'Pinned to Dojo (6/6)',
+            message: 'Replaced oldest favourite on Dojo Home',
+            type: 'success',
+            icon: 'star',
+          });
+        } else {
+          next = [...prev, id];
+          showToast({
+            title: `Pinned to Dojo (${next.length}/6)`,
+            message: 'Added to your Dojo Home Favourites',
+            type: 'success',
+            icon: 'star',
+          });
+        }
+        void saveDojoFavorites(next);
+        return next;
+      });
+    },
+    [showToast]
+  );
+
   const daysUntil = (utcIso?: string | null): string => {
     if (!utcIso) return '';
     const diffDays = Math.ceil((new Date(utcIso).getTime() - nowMs) / 86400000);
@@ -152,648 +201,343 @@ export default function LifeOSHubScreen() {
     return `In ${diffDays}d`;
   };
 
-  return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.bg }]}>
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={[styles.header, { gap: 8 }]}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.kicker}>NINJA LIFEOS</Text>
-            <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
-              Plan &amp; Command
+  type LifeOSListRow =
+    | { key: string; type: 'top-controls' }
+    | { key: string; type: 'section-header'; title: string; actionLabel?: string }
+    | { key: string; type: 'grid-row'; items: GridModuleItem[] }
+    | { key: string; type: 'cloud-banner' };
+
+  const listRows = useMemo<LifeOSListRow[]>(() => {
+    const sections: { title: string; actionLabel?: string; items: GridModuleItem[] }[] = [
+      {
+        title: 'Plan & Execute',
+        items: [
+          { id: 'ai', title: 'Neuro AI', statusText: 'Voice ready', clayIcon: 'ai', route: '/lifeos/ai' },
+          {
+            id: 'tasks',
+            title: 'Tasks',
+            statusText: `${todayTasksCount} pending`,
+            clayIcon: 'task',
+            route: '/lifeos/tasks',
+            hasPending: overdueCount > 0 || todayTasksCount > 0,
+          },
+          {
+            id: 'calendar',
+            title: 'Calendar',
+            statusText: nextBlock ? nextBlock.title : 'No blocks',
+            clayIcon: 'calendar',
+            route: '/lifeos/calendar',
+          },
+          { id: 'routines', title: 'Routines', statusText: routineSummary, clayIcon: 'routine', route: '/lifeos/routines' },
+          {
+            id: 'alarms',
+            title: 'Alarms',
+            statusText: nextAlarmText,
+            clayIcon: 'alarm',
+            route: '/alarms',
+            hasPending: nextAlarmText !== 'No active alarms' && nextAlarmText !== 'No enabled alarms',
+          },
+          { id: 'goals', title: 'Goals', statusText: 'Active OKRs', clayIcon: 'goal', route: '/lifeos/goals' },
+        ],
+      },
+      {
+        title: 'Health, Habits & Mind',
+        items: [
+          { id: 'habits', title: 'Habits', statusText: habitSummary, clayIcon: 'habit', route: '/habits' },
+          { id: 'sleep', title: 'Sleep', statusText: sleepSummary, clayIcon: 'sleep', route: '/lifeos/sleep' },
+          { id: 'journal', title: 'Journal', statusText: 'Daily reflection', clayIcon: 'journal', route: '/lifeos/journal' },
+          { id: 'notes', title: 'Notes', statusText: 'Quick capture', clayIcon: 'notes', route: '/lifeos/notes' },
+          { id: 'rooms', title: 'Study Rooms', statusText: 'Live co-focus', clayIcon: 'room', route: '/focus/study-rooms' },
+          { id: 'notifs', title: 'Vault', statusText: 'Quiet inbox', clayIcon: 'notification', route: '/notifications' },
+        ],
+      },
+      {
+        title: 'Finance & Vitality',
+        items: [
+          { id: 'finance', title: 'Finance', statusText: 'Budgets & EMIs', clayIcon: 'finance', route: '/lifeos/finance' },
+          { id: 'wallet', title: 'Wallet', statusText: 'Coins & chest', clayIcon: 'wallet', route: '/lifeos/wallet' },
+          { id: 'store', title: 'Store', statusText: 'Gear & trees', clayIcon: 'store', route: '/lifeos/store' },
+          { id: 'shopping', title: 'Shopping', statusText: 'Grocery lists', clayIcon: 'shopping', route: '/lifeos/shopping' },
+          { id: 'body', title: 'Body OS', statusText: 'Fasting & water', clayIcon: 'body', route: '/lifeos/body' },
+          { id: 'mind', title: 'Mind', statusText: 'Breath & mood', clayIcon: 'mind', route: '/lifeos/health' },
+          { id: 'vitals', title: 'Vitals', statusText: 'Steps & meds', clayIcon: 'vitals', route: '/lifeos/vitals' },
+        ],
+      },
+      {
+        title: 'Shinobi World & Economy',
+        items: [
+          { id: 'arena', title: 'Arena', statusText: 'Brain games', clayIcon: 'arena', route: '/lifeos/arena' },
+          { id: 'referrals', title: 'Referrals', statusText: '+100 coins', clayIcon: 'refer', route: '/lifeos/referrals' },
+          { id: 'realm', title: 'Realm', statusText: 'Village & PvP', clayIcon: 'realm', route: '/realm' },
+          { id: 'villains', title: 'Bosses', statusText: 'Live raids', clayIcon: 'boss', route: '/lifeos/villains' },
+          { id: 'castle', title: 'Citadel', statusText: 'Fortress vault', clayIcon: 'citadel', route: '/lifeos/castle' },
+          { id: 'forge', title: 'Forge', statusText: 'Weapons gear', clayIcon: 'forge', route: '/lifeos/forge' },
+          { id: 'clan', title: 'Clan', statusText: 'Co-op raids', clayIcon: 'clan', route: '/lifeos/friends' },
+          { id: 'profile', title: 'Profile', statusText: 'Belt ranks', clayIcon: 'belt', route: '/lifeos/profile' },
+          { id: 'challenges', title: 'Quests', statusText: 'Detox bounties', clayIcon: 'challenge', route: '/lifeos/challenges' },
+          { id: 'verification', title: 'Verify', statusText: 'Buddy audit', clayIcon: 'verification', route: '/lifeos/verification' },
+          { id: 'curfew', title: 'Curfew', statusText: 'Night lock', clayIcon: 'curfew', route: '/lifeos/guardian/parental-controls' },
+          { id: 'guardian', title: 'Guardian', statusText: 'Family shield', clayIcon: 'guardian', route: '/lifeos/guardian' },
+          { id: 'billing', title: 'Pro Plan', statusText: 'Membership', clayIcon: 'membership', route: '/lifeos/billing' },
+        ],
+      },
+      {
+        title: 'Focus, Shield & Dojo',
+        actionLabel: '★ Pin to Dojo',
+        items: [
+          { id: 'focus', title: 'Deep Focus', statusText: 'Pomodoro', clayIcon: 'focus', route: '/focus/pomodoro' },
+          { id: 'reminders', title: 'Reminders', statusText: 'Hydration', clayIcon: 'reminders', route: '/reminders' },
+          { id: 'ghost', title: 'Ghost Mode', statusText: 'Clean home', clayIcon: 'ghost', route: '/focus/ghost-launcher' },
+          { id: 'arcade', title: 'Brain Arcade', statusText: 'Cognitive', clayIcon: 'brain_arcade', route: '/dojo-games' },
+          { id: 'duels', title: 'Battle Arena', statusText: 'Stakes', clayIcon: 'battle_arena', route: '/(tabs)/challenges' },
+          { id: 'safe_net', title: 'Safe Net', statusText: 'DNS shield', clayIcon: 'safe_internet', route: '/guardian' },
+          { id: 'family', title: 'Family', statusText: 'Supervision', clayIcon: 'family', route: '/family' },
+          { id: 'blocks', title: 'Blocks', statusText: 'App limits', clayIcon: 'blocks', route: '/(tabs)/blocklist' },
+        ],
+      },
+    ];
+
+    const rows: LifeOSListRow[] = [{ key: 'top-controls', type: 'top-controls' }];
+    for (const sec of sections) {
+      rows.push({
+        key: `sec-${sec.title}`,
+        type: 'section-header',
+        title: sec.title,
+        actionLabel: sec.actionLabel,
+      });
+      for (let i = 0; i < sec.items.length; i += 3) {
+        rows.push({
+          key: `row-${sec.title}-${i}`,
+          type: 'grid-row',
+          items: sec.items.slice(i, i + 3),
+        });
+      }
+    }
+    rows.push({ key: 'cloud-banner', type: 'cloud-banner' });
+    return rows;
+  }, [
+    habitSummary,
+    nextAlarmText,
+    nextBlock,
+    overdueCount,
+    routineSummary,
+    sleepSummary,
+    todayTasksCount,
+  ]);
+
+  const renderTopControls = () => (
+    <View style={{ gap: 14, marginBottom: 16 }}>
+      <View style={[styles.header, { gap: 8 }]}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.kicker}>NINJA LIFEOS</Text>
+          <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
+            Plan &amp; Command
+          </Text>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+          <TouchableOpacity
+            style={[styles.cloudHeaderBtn, syncStatus?.user && styles.cloudHeaderBtnActive]}
+            onPress={handleCloudSyncTap}
+            accessibilityLabel="Cloud Sync"
+          >
+            <MaterialCommunityIcons
+              name={
+                syncStatus?.state === 'syncing'
+                  ? 'cloud-sync'
+                  : syncStatus?.user
+                  ? 'cloud-check'
+                  : 'cloud-outline'
+              }
+              size={14}
+              color={syncStatus?.user ? '#00E699' : '#64748B'}
+            />
+            <Text style={[styles.cloudHeaderText, syncStatus?.user && styles.cloudHeaderTextActive]}>
+              {syncStatus?.user ? 'SYNCED' : 'LOCAL'}
+            </Text>
+          </TouchableOpacity>
+
+          <View style={[styles.modePill, { borderColor: activeProfile.accentColor }]}>
+            <MaterialCommunityIcons
+              name={activeProfile.icon as any}
+              size={14}
+              color={activeProfile.accentColor}
+            />
+            <Text style={[styles.modePillText, { color: activeProfile.accentColor }]}>
+              {activeProfile.label}
             </Text>
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-            <TouchableOpacity
-              style={[styles.cloudHeaderBtn, syncStatus?.user && styles.cloudHeaderBtnActive]}
-              onPress={handleCloudSyncTap}
-              accessibilityLabel="Cloud Sync"
-            >
-              <MaterialCommunityIcons
-                name={
-                  syncStatus?.state === 'syncing'
-                    ? 'cloud-sync'
-                    : syncStatus?.user
-                    ? 'cloud-check'
-                    : 'cloud-outline'
-                }
-                size={14}
-                color={syncStatus?.user ? '#00E699' : '#64748B'}
-              />
-              <Text style={[styles.cloudHeaderText, syncStatus?.user && styles.cloudHeaderTextActive]}>
-                {syncStatus?.user ? 'SYNCED' : 'LOCAL'}
-              </Text>
-            </TouchableOpacity>
-
-            <View style={[styles.modePill, { borderColor: activeProfile.accentColor }]}>
-              <MaterialCommunityIcons
-                name={activeProfile.icon as any}
-                size={14}
-                color={activeProfile.accentColor}
-              />
-              <Text style={[styles.modePillText, { color: activeProfile.accentColor }]}>
-                {activeProfile.label}
-              </Text>
-            </View>
-          </View>
         </View>
+      </View>
 
-        {/* Global RPG Top HUD */}
-        <NinjaHudBar compact />
+      {/* Global RPG Top HUD */}
+      <NinjaHudBar compact />
 
-        {/* Unified Focus Ecosystem Bar: Deep Focus <-> Blocks <-> Study Groups */}
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <TouchableOpacity
-            style={{
-              flex: 1,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 6,
-              backgroundColor: 'rgba(0, 230, 153, 0.12)',
-              borderRadius: 14,
-              paddingVertical: 11,
-              borderWidth: 1,
-              borderColor: 'rgba(0, 230, 153, 0.35)',
-            }}
-            onPress={() => router.push('/focus/pomodoro' as any)}
-          >
-            <MaterialCommunityIcons name="timer-outline" size={16} color="#00E699" />
-            <Text style={{ color: '#00E699', fontSize: 12.5, fontWeight: '800' }}>Deep Focus</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={{
-              flex: 1,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 6,
-              backgroundColor: 'rgba(56, 189, 248, 0.12)',
-              borderRadius: 14,
-              paddingVertical: 11,
-              borderWidth: 1,
-              borderColor: 'rgba(56, 189, 248, 0.35)',
-            }}
-            onPress={() => router.push('/focus/schedules' as any)}
-          >
-            <MaterialCommunityIcons name="calendar-clock" size={16} color="#38BDF8" />
-            <Text style={{ color: '#38BDF8', fontSize: 12.5, fontWeight: '800' }}>Schedule</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={{
-              flex: 1,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 6,
-              backgroundColor: 'rgba(245, 158, 11, 0.12)',
-              borderRadius: 14,
-              paddingVertical: 11,
-              borderWidth: 1,
-              borderColor: 'rgba(245, 158, 11, 0.35)',
-            }}
-            onPress={() => router.push('/(tabs)/blocklist' as any)}
-          >
-            <MaterialCommunityIcons name="shield-lock-outline" size={16} color="#F59E0B" />
-            <Text style={{ color: '#F59E0B', fontSize: 12.5, fontWeight: '800' }}>Blocks</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={{
-              flex: 1,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 6,
-              backgroundColor: 'rgba(167, 139, 250, 0.12)',
-              borderRadius: 14,
-              paddingVertical: 11,
-              borderWidth: 1,
-              borderColor: 'rgba(167, 139, 250, 0.35)',
-            }}
-            onPress={() => router.push('/focus/study-rooms' as any)}
-          >
-            <MaterialCommunityIcons name="account-group-outline" size={16} color="#A78BFA" />
-            <Text style={{ color: '#A78BFA', fontSize: 12.5, fontWeight: '800' }}>Groups</Text>
-          </TouchableOpacity>
+      {/* Unified Focus Ecosystem Bar: Deep Focus <-> Blocks <-> Study Groups */}
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <TouchableOpacity
+          style={{
+            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 6,
+            backgroundColor: 'rgba(0, 230, 153, 0.12)',
+            borderRadius: 14,
+            paddingVertical: 11,
+            borderWidth: 1,
+            borderColor: 'rgba(0, 230, 153, 0.35)',
+          }}
+          onPress={() => router.push('/focus/pomodoro' as any)}
+        >
+          <MaterialCommunityIcons name="timer-outline" size={16} color="#00E699" />
+          <Text style={{ color: '#00E699', fontSize: 12.5, fontWeight: '800' }}>Deep Focus</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={{
+            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 6,
+            backgroundColor: 'rgba(56, 189, 248, 0.12)',
+            borderRadius: 14,
+            paddingVertical: 11,
+            borderWidth: 1,
+            borderColor: 'rgba(56, 189, 248, 0.35)',
+          }}
+          onPress={() => router.push('/focus/schedules' as any)}
+        >
+          <MaterialCommunityIcons name="calendar-clock" size={16} color="#38BDF8" />
+          <Text style={{ color: '#38BDF8', fontSize: 12.5, fontWeight: '800' }}>Schedule</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={{
+            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 6,
+            backgroundColor: 'rgba(245, 158, 11, 0.12)',
+            borderRadius: 14,
+            paddingVertical: 11,
+            borderWidth: 1,
+            borderColor: 'rgba(245, 158, 11, 0.35)',
+          }}
+          onPress={() => router.push('/(tabs)/blocklist' as any)}
+        >
+          <MaterialCommunityIcons name="shield-lock-outline" size={16} color="#F59E0B" />
+          <Text style={{ color: '#F59E0B', fontSize: 12.5, fontWeight: '800' }}>Blocks</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={{
+            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 6,
+            backgroundColor: 'rgba(167, 139, 250, 0.12)',
+            borderRadius: 14,
+            paddingVertical: 11,
+            borderWidth: 1,
+            borderColor: 'rgba(167, 139, 250, 0.35)',
+          }}
+          onPress={() => router.push('/focus/study-rooms' as any)}
+        >
+          <MaterialCommunityIcons name="account-group-outline" size={16} color="#A78BFA" />
+          <Text style={{ color: '#A78BFA', fontSize: 12.5, fontWeight: '800' }}>Groups</Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Productivity Mode Selector */}
+      <View style={styles.sectionCard}>
+        <Text style={styles.cardLabel}>ACTIVE PRODUCTIVITY MODE</Text>
+        <Text style={styles.modeSubtitle}>{activeProfile.subtitle}</Text>
+        <View style={styles.modeRow}>
+          {(Object.keys(PRODUCTIVITY_MODES) as ProductivityMode[]).map((key) => {
+            const item = PRODUCTIVITY_MODES[key];
+            const active = productivityMode === key;
+            return (
+              <TouchableOpacity
+                key={key}
+                style={[
+                  styles.modeChip,
+                  active && { backgroundColor: item.accentColor, borderColor: item.accentColor },
+                ]}
+                onPress={() => void setProductivityMode(key)}
+              >
+                <Text style={[styles.modeChipText, active && { color: '#070A11' }]}>
+                  {key.charAt(0).toUpperCase() + key.slice(1)}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
+      </View>
 
-        {/* Productivity Mode Selector */}
+      {/* Milestone & Exam Countdowns */}
+      {countdowns.length > 0 && (
         <View style={styles.sectionCard}>
-          <Text style={styles.cardLabel}>ACTIVE PRODUCTIVITY MODE</Text>
-          <Text style={styles.modeSubtitle}>{activeProfile.subtitle}</Text>
-          <View style={styles.modeRow}>
-            {(Object.keys(PRODUCTIVITY_MODES) as ProductivityMode[]).map((key) => {
-              const item = PRODUCTIVITY_MODES[key];
-              const active = productivityMode === key;
-              return (
-                <TouchableOpacity
-                  key={key}
-                  style={[
-                    styles.modeChip,
-                    active && { backgroundColor: item.accentColor, borderColor: item.accentColor },
-                  ]}
-                  onPress={() => void setProductivityMode(key)}
-                >
-                  <Text style={[styles.modeChipText, active && { color: '#070A11' }]}>
-                    {key.charAt(0).toUpperCase() + key.slice(1)}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
+          <Text style={styles.cardLabel}>EXAM &amp; MILESTONE COUNTDOWNS</Text>
+          <View style={{ gap: 8, marginTop: 8 }}>
+            {countdowns.map((c) => (
+              <TouchableOpacity
+                key={c.taskId}
+                style={styles.countdownRow}
+                onPress={() => router.push(`/lifeos/tasks/detail?id=${c.taskId}` as any)}
+              >
+                <MaterialCommunityIcons name="timer-sand" size={16} color="#F59E0B" />
+                <Text style={styles.countdownTitle} numberOfLines={1}>
+                  {c.title}
+                </Text>
+                <Text style={styles.countdownBadge}>{daysUntil(c.dueAtUtc)}</Text>
+              </TouchableOpacity>
+            ))}
           </View>
         </View>
+      )}
+    </View>
+  );
 
-        {/* Milestone & Exam Countdowns */}
-        {countdowns.length > 0 && (
-          <View style={styles.sectionCard}>
-            <Text style={styles.cardLabel}>EXAM & MILESTONE COUNTDOWNS</Text>
-            <View style={{ gap: 8, marginTop: 8 }}>
-              {countdowns.map((c) => (
-                <TouchableOpacity
-                  key={c.taskId}
-                  style={styles.countdownRow}
-                  onPress={() => router.push(`/lifeos/tasks/detail?id=${c.taskId}` as any)}
-                >
-                  <MaterialCommunityIcons name="timer-sand" size={16} color="#F59E0B" />
-                  <Text style={styles.countdownTitle} numberOfLines={1}>
-                    {c.title}
-                  </Text>
-                  <Text style={styles.countdownBadge}>{daysUntil(c.dueAtUtc)}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+  const renderRow = useCallback(
+    ({ item }: { item: LifeOSListRow }) => {
+      if (item.type === 'top-controls') {
+        return renderTopControls();
+      }
+      if (item.type === 'section-header') {
+        return (
+          <View style={styles.cozySectionRow}>
+            <Text style={styles.cozySectionTitle}>{item.title}</Text>
+            {item.actionLabel ? (
+              <TouchableOpacity onPress={() => setCustomizeOpen(true)}>
+                <Text style={styles.cozyActionText}>{item.actionLabel}</Text>
+              </TouchableOpacity>
+            ) : null}
           </View>
-        )}
-
-        {/* 1. Plan & Execute */}
-        <Text style={styles.cardLabel}>PLAN &amp; EXECUTE</Text>
-        <View style={styles.hubGrid}>
-          {/* Neuro AI Companion */}
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/lifeos/ai' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(16, 185, 129, 0.14)' }]}>
-              <CozyIcon name="ai" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>Neuro AI</Text>
-            <Text style={styles.hubMeta}>Unified Companion</Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Voice chat & eye care</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/lifeos/tasks' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(16, 185, 129, 0.14)' }]}>
-              <CozyIcon name="task" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>Tasks & Inbox</Text>
-            <Text style={styles.hubMeta}>
-              {todayTasksCount} active{overdueCount > 0 ? ` · ${overdueCount} overdue` : ''}
-            </Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Quick capture & Kanban</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/lifeos/calendar' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(96, 165, 250, 0.14)' }]}>
-              <CozyIcon name="calendar" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>Calendar & Blocks</Text>
-            <Text style={styles.hubMeta} numberOfLines={1}>
-              {nextBlock
-                ? `Next: ${nextBlock.title}`
-                : 'No upcoming time blocks'}
-            </Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Time blocks & sync</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/lifeos/routines' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(168, 85, 247, 0.14)' }]}>
-              <CozyIcon name="routine" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>Routines</Text>
-            <Text style={styles.hubMeta} numberOfLines={1}>
-              {routineSummary}
-            </Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Guided step timers</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/alarms' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(239, 68, 68, 0.14)' }]}>
-              <CozyIcon name="alarm" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>Mission Alarms</Text>
-            <Text style={styles.hubMeta}>{nextAlarmText}</Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Gentle wake & missions</Text>
-          </TouchableOpacity>
-
-          {/* Goals & OKRs */}
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/lifeos/goals' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(16, 185, 129, 0.14)' }]}>
-              <CozyIcon name="goal" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>Goals & OKRs</Text>
-            <Text style={styles.hubMeta}>Strategic Targets</Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Milestones & bounties</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* 2. Health, Habits & Mind */}
-        <Text style={styles.cardLabel}>HEALTH, HABITS &amp; MIND</Text>
-        <View style={styles.hubGrid}>
-
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/habits' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(245, 158, 11, 0.14)' }]}>
-              <CozyIcon name="habit" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>Habits & Streaks</Text>
-            <Text style={styles.hubMeta}>{habitSummary}</Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Streaks & rest days</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/lifeos/sleep' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(6, 182, 212, 0.14)' }]}>
-              <CozyIcon name="sleep" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>Sleep & Bedtime</Text>
-            <Text style={styles.hubMeta}>{sleepSummary}</Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Wind-down & diary</Text>
-          </TouchableOpacity>
-
-          {/* Neuro Journal */}
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/lifeos/journal' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(129, 140, 248, 0.14)' }]}>
-              <CozyIcon name="journal" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>Neuro Journal</Text>
-            <Text style={styles.hubMeta}>Mindset & Vent</Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Gratitude & daily wins</Text>
-          </TouchableOpacity>
-
-          {/* Neuro Notes */}
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/lifeos/notes' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(16, 185, 129, 0.14)' }]}>
-              <CozyIcon name="notes" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>Neuro Notes</Text>
-            <Text style={styles.hubMeta}>Markdown Hub</Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Instant offline capture</Text>
-          </TouchableOpacity>
-
-          {/* Study Rooms */}
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/focus/study-rooms' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(167, 139, 250, 0.14)' }]}>
-              <CozyIcon name="room" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>Focus Groups &amp; Rooms</Text>
-            <Text style={styles.hubMeta}>Live Co-Focus</Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Study rooms & ranks</Text>
-          </TouchableOpacity>
-
-          {/* Notification Center */}
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/notifications' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(56, 189, 248, 0.14)' }]}>
-              <CozyIcon name="notification" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>Notification Vault</Text>
-            <Text style={styles.hubMeta}>Firewall &amp; Digest</Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Quiet inbox & VIPs</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* 3. Finance, Vitality & Utility */}
-        <Text style={styles.cardLabel}>FINANCE &amp; UTILITY</Text>
-        <View style={styles.hubGrid}>
-          {/* Neuro Finance */}
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/lifeos/finance' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(245, 158, 11, 0.14)' }]}>
-              <CozyIcon name="finance" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>Neuro Finance</Text>
-            <Text style={styles.hubMeta}>Wealth & EMIs</Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Budgets & net worth</Text>
-          </TouchableOpacity>
-
-          {/* Focus Wallet */}
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/lifeos/wallet' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(245, 158, 11, 0.14)' }]}>
-              <CozyIcon name="wallet" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>Focus Wallet</Text>
-            <Text style={styles.hubMeta}>Coins & Karma</Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Coins & reward chest</Text>
-          </TouchableOpacity>
-
-          {/* Neuro Store */}
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/lifeos/store' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(236, 72, 153, 0.14)' }]}>
-              <CozyIcon name="store" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>Neuro Store</Text>
-            <Text style={styles.hubMeta}>Merch & Eco-Impact</Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Gear, trees & perks</Text>
-          </TouchableOpacity>
-
-          {/* Smart Shopping & Groceries */}
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/lifeos/shopping' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(16, 185, 129, 0.14)' }]}>
-              <CozyIcon name="shopping" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>Smart Shopping</Text>
-            <Text style={styles.hubMeta}>Aisles & Nutrition</Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Groceries & staples</Text>
-          </TouchableOpacity>
-
-          {/* NeuroBody Vitality */}
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/lifeos/body' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(56, 189, 248, 0.14)' }]}>
-              <CozyIcon name="body" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>NeuroBody Vitality</Text>
-            <Text style={styles.hubMeta}>Somatic & Fasting</Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Fasting, macros & water</Text>
-          </TouchableOpacity>
-
-          {/* NeuroHealth Mind */}
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/lifeos/health' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(129, 140, 248, 0.14)' }]}>
-              <CozyIcon name="mind" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>NeuroHealth Mind</Text>
-            <Text style={styles.hubMeta}>Breathwork & Radar</Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Breathwork & mood</Text>
-          </TouchableOpacity>
-
-          {/* Neuro Health & Vitals */}
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/lifeos/vitals' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(16, 185, 129, 0.14)' }]}>
-              <CozyIcon name="vitals" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>Health &amp; Vitals</Text>
-            <Text style={styles.hubMeta}>Steps, Meds &amp; Sleep</Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Steps, meds & vitals</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* 4. Shinobi World, Arena & Economy */}
-        <Text style={styles.cardLabel}>SHINOBI WORLD, ARENA &amp; ECONOMY</Text>
-        <View style={styles.hubGrid}>
-
-          {/* Neuro Arena */}
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/lifeos/arena' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(99, 102, 241, 0.14)' }]}>
-              <CozyIcon name="arena" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>Neuro Arena</Text>
-            <Text style={styles.hubMeta}>Brain Games</Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Queens, Tango & Chess</Text>
-          </TouchableOpacity>
-
-          {/* Refer & Earn */}
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/lifeos/referrals' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(56, 189, 248, 0.14)' }]}>
-              <CozyIcon name="refer" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>Refer & Earn</Text>
-            <Text style={styles.hubMeta}>Clan Recruits</Text>
-            <Text style={styles.hubSub} numberOfLines={1}>100 coins per friend</Text>
-          </TouchableOpacity>
-
-          {/* Shinobi Realm */}
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/realm' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(56, 189, 248, 0.14)' }]}>
-              <CozyIcon name="realm" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>Shinobi Realm</Text>
-            <Text style={styles.hubMeta}>Land, Skills & Raids</Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Village, skills & PvP</Text>
-          </TouchableOpacity>
-
-          {/* Villains & Boss Battles */}
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/lifeos/villains' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(239, 68, 68, 0.14)' }]}>
-              <CozyIcon name="boss" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>Boss Battles</Text>
-            <Text style={styles.hubMeta}>Daily & Weekly Titans</Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Raid loot & live HP</Text>
-          </TouchableOpacity>
-
-          {/* Ninja Citadel */}
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/lifeos/castle' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(245, 158, 11, 0.14)' }]}>
-              <CozyIcon name="citadel" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>Ninja Citadel</Text>
-            <Text style={styles.hubMeta}>Domain & Vault</Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Fortress & loot chests</Text>
-          </TouchableOpacity>
-
-          {/* Dojo Forge */}
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/lifeos/forge' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(0, 230, 153, 0.14)' }]}>
-              <CozyIcon name="forge" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>Dojo Forge</Text>
-            <Text style={styles.hubMeta}>Weapons Arsenal</Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Forge gear & multipliers</Text>
-          </TouchableOpacity>
-
-          {/* Shadow Clan & Co-Op Raids */}
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/lifeos/friends' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(56, 189, 248, 0.14)' }]}>
-              <CozyIcon name="clan" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>Shadow Clan</Text>
-            <Text style={styles.hubMeta}>Co-op Raids</Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Alliance & raid alerts</Text>
-          </TouchableOpacity>
-
-          {/* Shinobi Profile & Belt Ranks */}
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/lifeos/profile' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(168, 85, 247, 0.14)' }]}>
-              <CozyIcon name="belt" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>Shinobi Profile</Text>
-            <Text style={styles.hubMeta}>Belt Ranks & Stats</Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Ranks & combat passport</Text>
-          </TouchableOpacity>
-
-          {/* Dynamic Challenges */}
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/lifeos/challenges' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(0, 230, 153, 0.14)' }]}>
-              <CozyIcon name="challenge" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>Challenges</Text>
-            <Text style={styles.hubMeta}>Multi-Day Quests</Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Detox & coin bounties</Text>
-          </TouchableOpacity>
-
-          {/* Photo Proof Verification */}
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/lifeos/verification' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(6, 182, 212, 0.14)' }]}>
-              <CozyIcon name="verification" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>Verification Portal</Text>
-            <Text style={styles.hubMeta}>Proof & Buddy Audit</Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Photo proof & rewards</Text>
-          </TouchableOpacity>
-
-          {/* Parental Curfew Controls */}
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/lifeos/guardian/parental-controls' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(129, 140, 248, 0.14)' }]}>
-              <CozyIcon name="curfew" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>Bedtime Curfew</Text>
-            <Text style={styles.hubMeta}>Parental Hard Lock</Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Night lock & app quotas</Text>
-          </TouchableOpacity>
-
-          {/* Guardian Mode */}
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/lifeos/guardian' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(16, 185, 129, 0.14)' }]}>
-              <CozyIcon name="guardian" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>Guardian Mode</Text>
-            <Text style={styles.hubMeta}>Family Shield</Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Limits & remote lock</Text>
-          </TouchableOpacity>
-
-          {/* Billing & Subscriptions */}
-          <TouchableOpacity
-            style={styles.hubCard}
-            onPress={() => router.push('/lifeos/billing' as any)}
-          >
-            <View style={[styles.hubIcon, { backgroundColor: 'rgba(234, 179, 8, 0.14)' }]}>
-              <CozyIcon name="membership" size={34} bare />
-            </View>
-            <Text style={styles.hubTitle}>Membership &amp; Billing</Text>
-            <Text style={styles.hubMeta}>Pro &amp; Family</Text>
-            <Text style={styles.hubSub} numberOfLines={1}>Pro plans & coupons</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* 5. Focus, Shield & Dojo Modules (Complete Directory) */}
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
-          <Text style={styles.cardLabel}>FOCUS, SHIELD &amp; DOJO MODULES</Text>
-          <TouchableOpacity onPress={() => setCustomizeOpen(true)}>
-            <Text style={{ color: '#10B981', fontSize: 11.5, fontWeight: '800' }}>★ Pin to Dojo</Text>
-          </TouchableOpacity>
-        </View>
-        <View style={styles.hubGrid}>
-          {([
-            { title: 'Deep Focus', meta: 'Pomodoro', sub: 'Timer & detox', clayIcon: 'focus', color: '#EC4899', route: '/focus/pomodoro' },
-            { title: 'Smart Reminders', meta: 'Sentinels', sub: 'Hydration & alerts', clayIcon: 'reminders', color: '#A855F7', route: '/reminders' },
-            { title: 'Ghost Mode', meta: 'Minimalist UI', sub: 'Clean launcher', clayIcon: 'ghost', color: '#94A3B8', route: '/focus/ghost-launcher' },
-            { title: 'Brain Arcade', meta: 'Stroop & N-Back', sub: 'Cognitive drills', clayIcon: 'brain_arcade', color: '#60A5FA', route: '/dojo-games' },
-            { title: 'Battle Arenas', meta: 'Challenges', sub: 'Stakes & duels', clayIcon: 'battle_arena', color: '#F97316', route: '/(tabs)/challenges' },
-            { title: 'Safe Internet', meta: 'DNS Shield', sub: 'Threat filter', clayIcon: 'safe_internet', color: '#00E699', route: '/guardian' },
-            { title: 'Family Safety', meta: 'Supervision', sub: 'Curfews & safety', clayIcon: 'family', color: '#10B981', route: '/family' },
-            { title: 'Blocks & Limits', meta: 'App Armory', sub: 'Limits & strict locks', clayIcon: 'blocks', color: '#10B981', route: '/(tabs)/blocklist' },
-          ] as { title: string; meta: string; sub: string; clayIcon: CozyIconName; color: string; route: string }[]).map((item) => (
-            <TouchableOpacity
-              key={item.route}
-              style={styles.hubCard}
-              onPress={() => router.push(item.route as any)}
-            >
-              <View style={[styles.hubIcon, { backgroundColor: `${item.color}22` }]}>
-                <CozyIcon name={item.clayIcon} size={34} bare />
-              </View>
-              <Text style={styles.hubTitle}>{item.title}</Text>
-              <Text style={styles.hubMeta}>{item.meta}</Text>
-              <Text style={styles.hubSub} numberOfLines={1}>{item.sub}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        {/* Cloud Connect Banner */}
+        );
+      }
+      if (item.type === 'grid-row') {
+        return (
+          <View style={styles.cozyGridRow}>
+            {item.items.map((mod) => (
+              <ModuleGridCell
+                key={mod.id}
+                item={mod}
+                onPress={handleNavigate}
+                onLongPress={handleLongPressModule}
+                titleColor={theme.textPrimary}
+                subtitleColor={theme.textMuted}
+                placeholderColor={theme.surfaceElevated}
+              />
+            ))}
+            {item.items.length < 3
+              ? Array.from({ length: 3 - item.items.length }, (_, idx) => (
+                  <View key={`pad-${idx}`} style={{ flex: 1 }} />
+                ))
+              : null}
+          </View>
+        );
+      }
+      return (
         <TouchableOpacity
           style={styles.cloudSyncBanner}
           onPress={() => router.push('/settings/cloud-sync' as any)}
@@ -802,14 +546,34 @@ export default function LifeOSHubScreen() {
             <CozyIcon name="cloud_sync" size={34} bare />
           </View>
           <View style={{ flex: 1, marginLeft: 12 }}>
-            <Text style={styles.cloudBannerTitle}>Cloud Sync & Web Connect</Text>
+            <Text style={styles.cloudBannerTitle}>Cloud Sync &amp; Web Connect</Text>
             <Text style={styles.cloudBannerSub} numberOfLines={1}>
               Encrypted sync with NeuroNinja Web
             </Text>
           </View>
           <MaterialCommunityIcons name="chevron-right" size={22} color="#64748B" />
         </TouchableOpacity>
-      </ScrollView>
+      );
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activeProfile, countdowns, handleNavigate, productivityMode, syncStatus, theme]
+  );
+
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <FlatList
+        data={listRows}
+        keyExtractor={(row) => row.key}
+        renderItem={renderRow}
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        initialNumToRender={5}
+        maxToRenderPerBatch={3}
+        windowSize={5}
+        removeClippedSubviews={Platform.OS === 'android'}
+      />
 
       <CustomizeDojoModal
         visible={customizeOpen}
@@ -841,7 +605,31 @@ export default function LifeOSHubScreen() {
 const createStyles = (theme: NinjaThemeTokens) =>
   StyleSheet.create({
     safeArea: { flex: 1, backgroundColor: theme.bg },
-    scroll: { padding: 18, gap: 14, paddingBottom: 40 },
+    scroll: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 118 },
+    cozySectionRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginTop: 8,
+      marginBottom: 16,
+    },
+    cozySectionTitle: {
+      fontFamily: 'Baloo2_700Bold',
+      fontSize: 20,
+      fontWeight: '700',
+      color: theme.textPrimary,
+      textAlign: 'left',
+    },
+    cozyActionText: {
+      color: theme.primary,
+      fontSize: 12,
+      fontWeight: '800',
+    },
+    cozyGridRow: {
+      flexDirection: 'row',
+      columnGap: 12,
+      marginBottom: 28,
+    },
     header: {
       flexDirection: 'row',
       justifyContent: 'space-between',

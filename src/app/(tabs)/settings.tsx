@@ -23,6 +23,7 @@ import { BrandLogo } from '../../components/ui/brand-logo';
 import { PermissionHealthBanner } from '../../components/ui/PermissionHealthBanner';
 import { NinjaPalette } from '../../constants/theme';
 import { useNinjaTheme } from '../../context/theme-context';
+import { useScrollNavbar } from '../../context/scroll-navbar-context';
 import { NinjaThemePickerCard } from '../../components/common/NinjaThemePickerCard';
 import { CozyIcon } from '../../components/ui/CozyIcon';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
@@ -47,6 +48,7 @@ import { useThemedStyles } from '../../context/theme-context';
 export default function SettingsScreen() {
   const styles = useThemedStyles(createStyles);
   const { theme } = useNinjaTheme();
+  const { onScroll } = useScrollNavbar();
   const router = useRouter();
   const { showAlert, showToast } = useNinjaAlert();
   const {
@@ -257,7 +259,12 @@ export default function SettingsScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.bg }]}>
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.header}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <BrandLogo size={44} borderColor={theme.primary} />
@@ -1721,7 +1728,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   scroll: {
     padding: 20,
-    paddingBottom: 40,
+    paddingBottom: 118,
   },
   header: {
     marginBottom: 24,

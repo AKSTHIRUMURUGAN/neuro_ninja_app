@@ -17,6 +17,7 @@ import type {
   DailyBonusStatus,
 } from '../../../services/wallet/wallet-types';
 import { ShinobiRealmNav } from '../../../components/gamification/ShinobiRealmNav';
+import RealMoneyDareSection from '../../../components/RealMoneyDareSection';
 import { CozyIcon } from '../../../components/ui/CozyIcon';
 import type { NinjaThemeTokens } from '../../../constants/theme';
 import { useThemedStyles } from '../../../context/theme-context';
@@ -196,6 +197,10 @@ export default function WalletScreen() {
         </View>
 
         {/* Transactions Ledger */}
+        <View style={{ marginBottom: 16 }}>
+          <RealMoneyDareSection />
+        </View>
+
         <View style={styles.ledgerHeader}>
           <Text style={styles.sectionTitle}>TRANSACTION LEDGER</Text>
           <View style={styles.filterPills}>
