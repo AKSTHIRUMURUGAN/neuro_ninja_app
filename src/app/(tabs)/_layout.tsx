@@ -4,11 +4,13 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { BackHandler, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NinjaPalette } from '../../constants/theme';
+import { useNinjaTheme } from '../../context/theme-context';
 
 export default function TabLayout() {
   const router = useRouter();
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
+  const { theme } = useNinjaTheme();
   const bottomPad = Math.max(insets.bottom, 10);
 
   useFocusEffect(
@@ -44,11 +46,11 @@ export default function TabLayout() {
       screenOptions={{
         headerShown: false,
         animation: 'none',
-        tabBarActiveTintColor: NinjaPalette.emerald,
-        tabBarInactiveTintColor: NinjaPalette.textMuted,
+        tabBarActiveTintColor: theme.tabActive,
+        tabBarInactiveTintColor: theme.tabInactive,
         tabBarStyle: {
-          backgroundColor: '#0B101B',
-          borderTopColor: 'rgba(255, 255, 255, 0.07)',
+          backgroundColor: theme.tabBarBg,
+          borderTopColor: theme.tabBorder,
           borderTopWidth: 1,
           height: 56 + bottomPad,
           paddingBottom: bottomPad,

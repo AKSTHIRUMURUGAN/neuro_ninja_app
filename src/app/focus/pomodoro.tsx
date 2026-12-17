@@ -19,6 +19,7 @@ import { FocusGrove } from '../../components/focus-grove';
 import { FocusAudioPlayer } from '../../components/focus-audio-player';
 import { YouTubeStudyPortal } from '../../components/youtube-study-portal';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
+import { useNinjaTheme } from '../../context/theme-context';
 import { deepWorkEngine } from '../../services/focus/deep-work-engine';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
 import { telemetry } from '../../services/telemetry/telemetry-service';
@@ -47,6 +48,7 @@ const FOCUS_THEMES = ['Aurora', 'Obsidian Void', 'Dojo Ember'] as const;
 export default function PomodoroFocusScreen() {
   const router = useRouter();
   const { showAlert, showToast } = useNinjaAlert();
+  const { theme } = useNinjaTheme();
   const params = useLocalSearchParams<{
     minutes?: string;
     label?: string;
@@ -405,7 +407,7 @@ export default function PomodoroFocusScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.bg }]}>
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={handleSmartBack}>
@@ -635,7 +637,7 @@ export default function PomodoroFocusScreen() {
         {/* Controls Row */}
         <View style={styles.controlsRow}>
           <TouchableOpacity
-            style={[styles.mainBtn, isRunning && styles.mainBtnPause]}
+            style={[styles.mainBtn, { backgroundColor: theme.primary }, isRunning && styles.mainBtnPause]}
             onPress={() => void handleToggleTimer()}
             activeOpacity={0.85}
           >

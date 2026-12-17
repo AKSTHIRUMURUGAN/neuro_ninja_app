@@ -24,6 +24,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BrandLogo } from '../../components/ui/brand-logo';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
 import { useNinja } from '../../context/ninja-context';
+import { useNinjaTheme } from '../../context/theme-context';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
 import {
   callContact,
@@ -127,6 +128,7 @@ export default function GhostLauncherScreen() {
   const router = useRouter();
   const { showAlert, showToast } = useNinjaAlert();
   const { settings, setGhostLauncherAsHome } = useNinja();
+  const { theme: globalTheme } = useNinjaTheme();
 
   const [profile, setProfile] = useState<LauncherProfile>('minimal');
   const [theme, setTheme] = useState<ThemeMode>('oled');
@@ -668,7 +670,7 @@ export default function GhostLauncherScreen() {
         subtext: '#71717A',
         border: '#E4E4E7',
         cardBg: '#FFFFFF',
-        accent: '#09090B',
+        accent: globalTheme.primary,
       };
     }
     if (theme === 'slate') {
@@ -678,18 +680,18 @@ export default function GhostLauncherScreen() {
         subtext: '#A1A1AA',
         border: '#27272A',
         cardBg: '#27272A',
-        accent: '#38BDF8',
+        accent: globalTheme.accent,
       };
     }
     return {
-      bg: '#000000',
-      text: '#FFFFFF',
-      subtext: '#71717A',
-      border: '#27272A',
-      cardBg: '#121214',
-      accent: '#00E699',
+      bg: globalTheme.bg,
+      text: globalTheme.textPrimary,
+      subtext: globalTheme.textSecondary,
+      border: globalTheme.cardBorder,
+      cardBg: globalTheme.card,
+      accent: globalTheme.primary,
     };
-  }, [theme]);
+  }, [globalTheme, theme]);
 
   const handleStartSetDefault = () => {
     setShowGuidedModal(true);

@@ -18,6 +18,7 @@ import { voiceService } from '../../services/voice/voice-service';
 import { findBestMatchingApp, normalizeVoiceTranscript } from '../../services/voice/voice-normalizer';
 import { voiceBridge } from '../../services/finance/native-finance-bridge';
 import { assistantController } from '../../services/voice/assistant-controller';
+import { useNinjaTheme } from '../../context/theme-context';
 import { localLlmService, type AiLanguageMode } from '../../services/ai/local-llm-service';
 import {
   approvePendingToolCall,
@@ -57,6 +58,7 @@ const AI_LANG_OPTIONS: { id: AiLanguageMode; label: string; speechLang: string }
 
 export function NinjaAssistantOverlay() {
   const router = useRouter();
+  const { theme } = useNinjaTheme();
   const [visible, setVisible] = useState(false);
   const [stage, setStage] = useState<AssistantStage>('greeting');
   const [aiLang] = useState<AiLanguageMode>(() => localLlmService.getAiLanguageMode());
@@ -387,75 +389,67 @@ export function NinjaAssistantOverlay() {
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={closeAssistant}>
-      <SafeAreaView style={styles.backdrop}>
-        <View style={styles.container}>
-          {/* Minimal Floating Header: History · New Chat · Close */}
+      <SafeAreaView style={styles.backdrop} pointerEvents="box-none">
+        <View style={styles.dockContainer} pointerEvents="box-none">
+          {/* Minimal Top-Right Controls above the dock */}
           <View style={styles.minimalHeader}>
             <TouchableOpacity onPress={() => void handleOpenHistory()} style={styles.iconBtn}>
-              <Ionicons name="time-outline" size={20} color="#CBD5E1" />
+              <Ionicons name="time-outline" size={18} color="#CBD5E1" />
             </TouchableOpacity>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <TouchableOpacity
-                onPress={() => {
-                  localLlmService.clearConversation();
-                  void createNewConversation('Voice Chat').then((fresh) => {
-                    setActiveConvId(fresh.id);
-                    setTurns([]);
-                    setTranscript('');
-                    setToolResult(null);
-                    setPendingApprovals([]);
-                    setReply('');
-                  });
-                }}
-                style={styles.iconBtn}
-              >
-                <Ionicons name="create-outline" size={20} color="#00E699" />
-              </TouchableOpacity>
-              <TouchableOpacity onPress={closeAssistant} style={styles.iconBtn}>
-                <Ionicons name="close" size={20} color="#CBD5E1" />
-              </TouchableOpacity>
-            </View>
+            <TouchableOpacity
+              onPress={() => {
+                localLlmService.clearConversation();
+                void createNewConversation('Voice Chat').then((fresh) => {
+                  setActiveConvId(fresh.id);
+                  setTurns([]);
+                  setTranscript('');
+                  setToolResult(null);
+                  setPendingApprovals([]);
+                  setReply('');
+                });
+              }}
+              style={styles.iconBtn}
+            >
+              <Ionicons name="create-outline" size={18} color="#00E699" />
+            </TouchableOpacity>
+            <TouchableOpacity onPress={closeAssistant} style={styles.iconBtn}>
+              <Ionicons name="close" size={18} color="#CBD5E1" />
+            </TouchableOpacity>
           </View>
 
-          {/* Center-Stage Transparent Mascot */}
-          <View style={styles.stageCenter}>
-            <NinjaMascotStage
-              mode={
-                (stage === 'done'
-                  ? toolResult?.ok
-                    ? 'celebrate'
-                    : 'idle'
-                  : stage === 'greeting'
-                    ? 'walk'
-                    : stage) as NinjaStageMode
-              }
-              size={168}
-              transparent
-              onPress={() => void handleMascotPress()}
-            />
-            <Text style={styles.mascotStatus}>{mascotStatusText}</Text>
+          {/* Side-by-Side Real Conversation: Ninja on Left, Ninja Bubble + User Line on Right */}
+          <View style={styles.sideRow}>
+            <View style={styles.mascotCol}>
+              <NinjaMascotStage
+                mode={
+                  (stage === 'done'
+                    ? toolResult?.ok
+                      ? 'celebrate'
+                      : 'idle'
+                    : stage === 'greeting'
+                      ? 'walk'
+                      : stage) as NinjaStageMode
+                }
+                size={112}
+                transparent
+                onPress={() => void handleMascotPress()}
+              />
+              <Text style={styles.mascotStatus} numberOfLines={1}>
+                {mascotStatusText}
+              </Text>
+            </View>
 
-            {/* Direct Face-to-Face Dialogue: Last 2 Turns Only (1 User + 1 Ninja) */}
-            <View style={styles.dialogueContainer}>
-              {latestUserText ? (
-                <View style={styles.dialogueUserBox}>
-                  <Text style={styles.dialogueTagUser}>YOU</Text>
-                  <Text style={styles.dialogueText} numberOfLines={3}>
-                    {latestUserText}
-                  </Text>
-                </View>
-              ) : null}
-
+            <View style={styles.rightCol}>
+              {/* Ninja Speech Bubble (Next to Ninja) */}
               {stage === 'thinking' ? (
-                <View style={[styles.dialogueAiBox, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
+                <View style={[styles.ninjaBubble, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
                   <ActivityIndicator size="small" color="#00E699" />
                   <Text style={styles.dialogueTextMuted}>Thinking…</Text>
                 </View>
-              ) : latestAiText ? (
-                <View style={styles.dialogueAiBox}>
-                  <Text style={styles.dialogueTagAi}>NEURONINJA</Text>
+              ) : (
+                <View style={[styles.ninjaBubble, { backgroundColor: theme.surface, borderColor: theme.primaryGlow }]}>
                   <Text style={styles.dialogueText} numberOfLines={6}>
-                    {latestAiText}
+                    {latestAiText || 'Hi! Tap me and speak anytime.'}
                   </Text>
 
                   {toolResult?.pendingConfirm ? (
@@ -527,16 +521,11 @@ export function NinjaAssistantOverlay() {
                     </View>
                   ) : null}
                 </View>
-              ) : (
-                <View style={styles.dialogueAiBox}>
-                  <Text style={styles.dialogueTagAi}>NEURONINJA</Text>
-                  <Text style={styles.dialogueText}>Hi! Tap me and speak anytime.</Text>
-                </View>
               )}
 
               {toolResult?.items && toolResult.items.length > 0 ? (
                 <ScrollView style={styles.itemsBox} nestedScrollEnabled>
-                  {toolResult.items.slice(0, 5).map((item) => (
+                  {toolResult.items.slice(0, 4).map((item) => (
                     <View key={`${item.kind}_${item.id}`} style={styles.resultRow}>
                       <View style={{ flex: 1 }}>
                         <Text style={styles.resultTitle} numberOfLines={1}>
@@ -556,6 +545,15 @@ export function NinjaAssistantOverlay() {
                     </View>
                   ))}
                 </ScrollView>
+              ) : null}
+
+              {/* User's Spoken Line Below Ninja's Bubble */}
+              {latestUserText ? (
+                <View style={styles.userBelowPill}>
+                  <Text style={styles.userBelowText} numberOfLines={2}>
+                    {latestUserText}
+                  </Text>
+                </View>
               ) : null}
             </View>
           </View>
@@ -607,81 +605,88 @@ export function NinjaAssistantOverlay() {
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(5, 10, 20, 0.92)',
+    backgroundColor: 'transparent',
+    justifyContent: 'flex-end',
   },
-  container: {
-    flex: 1,
-    paddingHorizontal: 18,
-    paddingBottom: 16,
+  dockContainer: {
+    paddingHorizontal: 12,
+    paddingBottom: 14,
   },
   minimalHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 6,
+    justifyContent: 'flex-end',
+    gap: 8,
+    marginBottom: 6,
   },
   iconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(11, 18, 32, 0.88)',
+    borderWidth: 1,
+    borderColor: 'rgba(148, 163, 184, 0.25)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stageCenter: {
-    flex: 1,
+  sideRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 10,
+  },
+  mascotCol: {
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingBottom: 24,
+    width: 112,
   },
   mascotStatus: {
-    color: '#94A3B8',
-    fontSize: 12.5,
-    fontWeight: '600',
-    marginTop: 8,
-    marginBottom: 22,
+    color: '#CBD5E1',
+    backgroundColor: 'rgba(11, 18, 32, 0.85)',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    fontSize: 10,
+    fontWeight: '700',
+    marginTop: 2,
+    overflow: 'hidden',
   },
-  dialogueContainer: {
-    width: '100%',
-    gap: 12,
+  rightCol: {
+    flex: 1,
+    gap: 8,
   },
-  dialogueUserBox: {
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
-    borderRadius: 16,
-    paddingHorizontal: 15,
+  ninjaBubble: {
+    backgroundColor: 'rgba(11, 18, 32, 0.94)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(0, 230, 153, 0.55)',
+    borderRadius: 18,
+    borderBottomLeftRadius: 4,
+    paddingHorizontal: 14,
     paddingVertical: 11,
   },
-  dialogueAiBox: {
-    backgroundColor: 'rgba(0, 230, 153, 0.08)',
-    borderLeftWidth: 3,
-    borderLeftColor: '#00E699',
-    borderRadius: 16,
-    paddingHorizontal: 15,
-    paddingVertical: 12,
+  userBelowPill: {
+    alignSelf: 'flex-end',
+    maxWidth: '92%',
+    backgroundColor: 'rgba(15, 23, 42, 0.92)',
+    borderWidth: 1,
+    borderColor: 'rgba(148, 163, 184, 0.35)',
+    borderRadius: 14,
+    borderBottomRightRadius: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
   },
-  dialogueTagUser: {
-    color: '#94A3B8',
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.8,
-    marginBottom: 3,
-  },
-  dialogueTagAi: {
-    color: '#00E699',
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.8,
-    marginBottom: 4,
+  userBelowText: {
+    color: '#E2E8F0',
+    fontSize: 13,
+    fontWeight: '600',
   },
   dialogueText: {
     color: '#F8FAFC',
-    fontSize: 15.5,
-    lineHeight: 22,
+    fontSize: 14.5,
+    lineHeight: 20,
     fontWeight: '500',
   },
   dialogueTextMuted: {
     color: '#CBD5E1',
-    fontSize: 14.5,
+    fontSize: 13.5,
   },
   itemsBox: {
     maxHeight: 150,

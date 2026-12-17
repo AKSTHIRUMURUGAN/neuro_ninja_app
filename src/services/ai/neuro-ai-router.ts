@@ -110,7 +110,7 @@ Intents:
 async function fetchWithTimeout(
   url: string,
   init: RequestInit,
-  timeoutMs = 9000
+  timeoutMs = 5000
 ): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -188,8 +188,9 @@ async function callGemini(
       ],
       generationConfig: {
         temperature: 0.3,
-        maxOutputTokens: 350,
+        maxOutputTokens: 180,
         responseMimeType: 'application/json',
+        thinkingConfig: { thinkingBudget: 0 },
       },
     }),
   });
@@ -411,13 +412,25 @@ export async function runNeuroAiCommand(
     }
   }
 
-  const [scopedCtx, memory, knowledgeBlock] = await Promise.all([
-    overrideConfig ? buildOmnipotentContextSnapshot().then((s) => ({ promptSummary: s.promptSummary, snapshot: s })) : buildScopedAiContext(userPrompt),
-    getScopedPreferenceMemory(),
-    formatKnowledgePromptBlock(userPrompt),
-  ]);
-  const snapshot = scopedCtx.snapshot;
-  const enrichedContext = `${scopedCtx.promptSummary}\nPREFS: ${formatMemoryForPrompt(memory)}\n${knowledgeBlock}`;
+  const needsFullContext =
+    userPrompt.trim().split(/\s+/).length > 7 ||
+    /\b(?:task|habit|finance|money|spend|expense|budget|health|vital|water|step|alarm|reminder|schedule|calendar|focus|pomodoro|note|brief|today|summary|progress)\b/i.test(
+      userPrompt
+    );
+
+  let snapshot: OmnipotentContextSnapshot | undefined;
+  let enrichedContext = 'Mode: concise voice assistant.';
+  if (needsFullContext || overrideConfig) {
+    const [scopedCtx, memory, knowledgeBlock] = await Promise.all([
+      overrideConfig
+        ? buildOmnipotentContextSnapshot().then((s) => ({ promptSummary: s.promptSummary, snapshot: s }))
+        : buildScopedAiContext(userPrompt),
+      getScopedPreferenceMemory(),
+      formatKnowledgePromptBlock(userPrompt),
+    ]);
+    snapshot = scopedCtx.snapshot;
+    enrichedContext = `${scopedCtx.promptSummary}\nPREFS: ${formatMemoryForPrompt(memory)}\n${knowledgeBlock}`;
+  }
 
   const tryGemini = (config.mode === 'auto' || config.mode === 'gemini') && Boolean(config.geminiApiKey.trim());
   const tryOpenRouter =
@@ -431,43 +444,67 @@ export async function runNeuroAiCommand(
   let providerUsed: NeuroAiResponse['providerUsed'] = 'Offline Engine';
   let lastError: string | undefined;
 
+  const cloudAttempts: {
+    name: NeuroAiResponse['providerUsed'];
+    run: () => Promise<string>;
+  }[] = [];
+
   if (tryGemini) {
-    try {
-      rawModelText = await callGemini(userPrompt, enrichedContext, config.geminiApiKey.trim(), config.geminiModel, history);
-      providerUsed = 'Gemini';
-    } catch (e: any) {
-      lastError = e?.message || 'Gemini failed';
-    }
+    cloudAttempts.push({
+      name: 'Gemini',
+      run: () => callGemini(userPrompt, enrichedContext, config.geminiApiKey.trim(), config.geminiModel, history),
+    });
+  }
+  if (tryOpenRouter) {
+    cloudAttempts.push({
+      name: 'OpenRouter',
+      run: () =>
+        callOpenRouter(
+          userPrompt,
+          enrichedContext,
+          config.openrouterApiKey.trim(),
+          config.openrouterModel,
+          history
+        ),
+    });
+  }
+  if (tryOpenAICompatible) {
+    cloudAttempts.push({
+      name: 'OpenAI-Compatible',
+      run: () =>
+        callOpenAICompatible(
+          userPrompt,
+          enrichedContext,
+          config.openaiBaseUrl,
+          config.openaiApiKey,
+          config.openaiModel,
+          history
+        ),
+    });
   }
 
-  if (!rawModelText && tryOpenRouter) {
+  if (cloudAttempts.length > 1 && config.mode === 'auto') {
     try {
-      rawModelText = await callOpenRouter(
-        userPrompt,
-        enrichedContext,
-        config.openrouterApiKey.trim(),
-        config.openrouterModel,
-        history
+      const winner = await Promise.any(
+        cloudAttempts.map(async (attempt) => {
+          const text = await attempt.run();
+          return { text, name: attempt.name };
+        })
       );
-      providerUsed = 'OpenRouter';
+      rawModelText = winner.text;
+      providerUsed = winner.name;
     } catch (e: any) {
-      lastError = e?.message || 'OpenRouter failed';
+      lastError = e?.message || 'Cloud AI providers failed';
     }
-  }
-
-  if (!rawModelText && tryOpenAICompatible) {
-    try {
-      rawModelText = await callOpenAICompatible(
-        userPrompt,
-        enrichedContext,
-        config.openaiBaseUrl,
-        config.openaiApiKey,
-        config.openaiModel,
-        history
-      );
-      providerUsed = 'OpenAI-Compatible';
-    } catch (e: any) {
-      lastError = e?.message || 'OpenAI-Compatible failed';
+  } else {
+    for (const attempt of cloudAttempts) {
+      try {
+        rawModelText = await attempt.run();
+        providerUsed = attempt.name;
+        break;
+      } catch (e: any) {
+        lastError = e?.message || `${attempt.name} failed`;
+      }
     }
   }
 

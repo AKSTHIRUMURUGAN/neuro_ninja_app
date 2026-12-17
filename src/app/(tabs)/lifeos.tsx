@@ -9,9 +9,10 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { NinjaPalette } from '../../constants/theme';
+import { NinjaPalette, type NinjaThemeTokens } from '../../constants/theme';
 import { NinjaHudBar } from '../../components/ui/ninja-hud-bar';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 import { syncEngine, type SyncStatus } from '../../services/sync/sync-engine';
 import { SyncAuthModal } from '../../components/sync/SyncAuthModal';
 import {
@@ -36,6 +37,8 @@ import { CustomizeDojoModal } from '../../components/lifeos/CustomizeDojoModal';
 export default function LifeOSHubScreen() {
   const router = useRouter();
   const { showToast } = useNinjaAlert();
+  const { theme } = useNinjaTheme();
+  const styles = useThemedStyles(createStyles);
   const { productivityMode, setProductivityMode, lifeOSRevision } = useNinja();
 
   const [syncStatus, setSyncStatus] = useState<SyncStatus | null>(null);
@@ -148,7 +151,7 @@ export default function LifeOSHubScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.bg }]}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={[styles.header, { gap: 8 }]}>
           <View style={{ flex: 1 }}>
@@ -833,136 +836,137 @@ export default function LifeOSHubScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#070A11' },
-  scroll: { padding: 18, gap: 14, paddingBottom: 40 },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  cloudHeaderBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#0F1829',
-    borderRadius: 14,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    gap: 4,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-  },
-  cloudHeaderBtnActive: {
-    borderColor: 'rgba(0, 230, 153, 0.4)',
-    backgroundColor: 'rgba(0, 230, 153, 0.08)',
-  },
-  cloudHeaderText: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#64748B',
-    letterSpacing: 0.8,
-  },
-  cloudHeaderTextActive: {
-    color: '#00E699',
-  },
-  kicker: { color: NinjaPalette.emerald, fontSize: 11, fontWeight: '700' },
-  title: { fontSize: 25, fontWeight: '800', color: '#F8FAFC' },
-  modePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 12,
-    borderWidth: 1,
-    backgroundColor: '#0E1523',
-  },
-  modePillText: { fontSize: 11, fontWeight: '700' },
-  sectionCard: {
-    backgroundColor: '#0E1523',
-    borderRadius: 14,
-    padding: 15,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.07)',
-  },
-  cardLabel: { fontSize: 11, fontWeight: '700', color: '#10B981' },
-  modeSubtitle: { color: '#94A3B8', fontSize: 12, marginTop: 4, marginBottom: 10 },
-  modeRow: { flexDirection: 'row', gap: 8 },
-  modeChip: {
-    flex: 1,
-    paddingVertical: 8,
-    borderRadius: 10,
-    backgroundColor: '#162033',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    alignItems: 'center',
-  },
-  modeChipText: { color: '#CBD5E1', fontSize: 12, fontWeight: '700' },
-  countdownRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: '#162033',
-    padding: 10,
-    borderRadius: 10,
-  },
-  countdownTitle: { flex: 1, color: '#F8FAFC', fontSize: 13, fontWeight: '700' },
-  countdownBadge: { color: '#F59E0B', fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  hubGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  hubCard: {
-    width: '48%',
-    backgroundColor: '#0E1523',
-    borderRadius: 14,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.07)',
-    gap: 6,
-  },
-  hubIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 4,
-  },
-  hubTitle: { color: '#F8FAFC', fontSize: 15, fontWeight: '800' },
-  hubMeta: { color: '#10B981', fontSize: 12, fontWeight: '700' },
-  hubSub: { color: '#64748B', fontSize: 11, lineHeight: 15 },
-  cloudSyncBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#0F1829',
-    borderRadius: 16,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: '#00E69944',
-    marginTop: 8,
-  },
-  cloudIconBox: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: '#00E69918',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cloudBannerTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#F8FAFC',
-  },
-  cloudBannerSub: {
-    fontSize: 11,
-    color: '#94A3B8',
-    marginTop: 2,
-    lineHeight: 15,
-  },
-});
+const createStyles = (theme: NinjaThemeTokens) =>
+  StyleSheet.create({
+    safeArea: { flex: 1, backgroundColor: theme.bg },
+    scroll: { padding: 18, gap: 14, paddingBottom: 40 },
+    header: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 4,
+    },
+    cloudHeaderBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: theme.surface,
+      borderRadius: 14,
+      paddingHorizontal: 8,
+      paddingVertical: 5,
+      gap: 4,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    cloudHeaderBtnActive: {
+      borderColor: theme.primaryGlow,
+      backgroundColor: theme.primarySoft,
+    },
+    cloudHeaderText: {
+      fontSize: 10,
+      fontWeight: '800',
+      color: theme.textMuted,
+      letterSpacing: 0.8,
+    },
+    cloudHeaderTextActive: {
+      color: theme.primary,
+    },
+    kicker: { color: theme.primary, fontSize: 11, fontWeight: '700' },
+    title: { fontSize: 25, fontWeight: '800', color: theme.textPrimary },
+    modePill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: 12,
+      borderWidth: 1,
+      backgroundColor: theme.card,
+    },
+    modePillText: { fontSize: 11, fontWeight: '700' },
+    sectionCard: {
+      backgroundColor: theme.card,
+      borderRadius: 14,
+      padding: 15,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    cardLabel: { fontSize: 11, fontWeight: '700', color: theme.primary },
+    modeSubtitle: { color: theme.textSecondary, fontSize: 12, marginTop: 4, marginBottom: 10 },
+    modeRow: { flexDirection: 'row', gap: 8 },
+    modeChip: {
+      flex: 1,
+      paddingVertical: 8,
+      borderRadius: 10,
+      backgroundColor: theme.surfaceElevated,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      alignItems: 'center',
+    },
+    modeChipText: { color: theme.textPrimary, fontSize: 12, fontWeight: '700' },
+    countdownRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      backgroundColor: theme.surfaceElevated,
+      padding: 10,
+      borderRadius: 10,
+    },
+    countdownTitle: { flex: 1, color: theme.textPrimary, fontSize: 13, fontWeight: '700' },
+    countdownBadge: { color: theme.warning, fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
+    hubGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+      gap: 12,
+    },
+    hubCard: {
+      width: '48%',
+      backgroundColor: theme.card,
+      borderRadius: 14,
+      padding: 14,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      gap: 6,
+    },
+    hubIcon: {
+      width: 42,
+      height: 42,
+      borderRadius: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 4,
+    },
+    hubTitle: { color: theme.textPrimary, fontSize: 15, fontWeight: '800' },
+    hubMeta: { color: theme.primary, fontSize: 12, fontWeight: '700' },
+    hubSub: { color: theme.textMuted, fontSize: 11, lineHeight: 15 },
+    cloudSyncBanner: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: theme.surface,
+      borderRadius: 16,
+      padding: 14,
+      borderWidth: 1,
+      borderColor: theme.primaryGlow,
+      marginTop: 8,
+    },
+    cloudIconBox: {
+      width: 44,
+      height: 44,
+      borderRadius: 12,
+      backgroundColor: theme.primarySoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    cloudBannerTitle: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: theme.textPrimary,
+    },
+    cloudBannerSub: {
+      fontSize: 11,
+      color: theme.textSecondary,
+      marginTop: 2,
+      lineHeight: 15,
+    },
+  });
 

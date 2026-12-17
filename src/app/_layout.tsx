@@ -11,6 +11,7 @@ import { syncAllActiveReminders } from '../services/reminders/reminder-service';
 
 import { NinjaProvider } from '../context/ninja-context';
 import { NinjaAlertProvider } from '../context/ninja-alert-context';
+import { NinjaThemeProvider, useNinjaTheme } from '../context/theme-context';
 import { blockerEngine } from '../services/blocker/blocker-engine';
 import { NinjaAssistantOverlay } from '../components/voice/NinjaAssistantOverlay';
 import { Sentry, telemetry } from '../services/telemetry/telemetry-service';
@@ -33,6 +34,7 @@ Notifications.setNotificationHandler({
 function RootNavigator() {
   const router = useRouter();
   const pathname = usePathname();
+  const { theme } = useNinjaTheme();
 
   useEffect(() => {
     if (pathname) {
@@ -96,11 +98,11 @@ function RootNavigator() {
 
   return (
     <ThemeProvider value={DarkTheme}>
-      <StatusBar style="light" />
+      <StatusBar style={theme.statusBarStyle === 'dark' ? 'dark' : 'light'} />
       <Stack
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: '#070A11' },
+          contentStyle: { backgroundColor: theme.bg },
           animation: 'fade',
         }}
       >
@@ -137,11 +139,13 @@ function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <RootErrorBoundary>
-        <NinjaProvider>
-          <NinjaAlertProvider>
-            <RootNavigator />
-          </NinjaAlertProvider>
-        </NinjaProvider>
+        <NinjaThemeProvider>
+          <NinjaProvider>
+            <NinjaAlertProvider>
+              <RootNavigator />
+            </NinjaAlertProvider>
+          </NinjaProvider>
+        </NinjaThemeProvider>
       </RootErrorBoundary>
     </GestureHandlerRootView>
   );

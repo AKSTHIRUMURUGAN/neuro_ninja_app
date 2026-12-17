@@ -13,6 +13,7 @@ import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 
 import { useNinja } from '../../context/ninja-context';
+import { useNinjaTheme } from '../../context/theme-context';
 import { NinjaPalette } from '../../constants/theme';
 import { getTodayKey } from '../../services/storage';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
@@ -56,6 +57,7 @@ interface CognitivePillar {
 
 export default function StatsScreen() {
   const router = useRouter();
+  const { theme } = useNinjaTheme();
   const { settings, isArmed, syncIntercepts, updateQuotaPolicy } = useNinja();
   const [syncing, setSyncing] = useState(false);
   const [selectedApp, setSelectedApp] = useState<{ pkg: string; name: string } | null>(null);
@@ -297,7 +299,7 @@ export default function StatsScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.bg }]}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View style={styles.header}>

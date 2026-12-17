@@ -367,8 +367,36 @@ class LocalLlmService {
     return null;
   }
 
+  private tryInstantSocialReply(rawNorm: string): NinjaVoiceIntent | null {
+    const clean = rawNorm.toLowerCase().replace(/[?!.,]+$/g, '').trim();
+    if (/^(?:hi+|hello+|hey+|yo|hey ninja|hi ninja|hello ninja)$/.test(clean)) {
+      return { intent: 'CHAT', reply: 'Hey! Ready when you are. What can I help with?' };
+    }
+    if (/^(?:(?:hi+|hello+|hey+)\s+)?how are you(?:\s+doing)?(?:\s+ninja)?$/.test(clean) || /^how'?s it going$/.test(clean)) {
+      return { intent: 'CHAT', reply: "I'm sharp and ready! How can I help you today?" };
+    }
+    if (/^what'?s up(?:\s+ninja)?$/.test(clean) || /^sup$/.test(clean)) {
+      return { intent: 'CHAT', reply: 'All systems ready! Tell me what you want to tackle.' };
+    }
+    if (/^good\s+(?:morning|afternoon|evening|night)(?:\s+ninja)?$/.test(clean)) {
+      return { intent: 'CHAT', reply: `${rawNorm.trim()}! Ready to help you stay focused.` };
+    }
+    if (/^(?:thanks?|thank you(?:\s+so much)?|ty)(?:\s+ninja)?$/.test(clean)) {
+      return { intent: 'CHAT', reply: "Anytime! Let me know if you need anything else." };
+    }
+    if (/^(?:bye+|goodbye|see you)$/.test(clean)) {
+      return { intent: 'CHAT', reply: 'See you soon! Stay focused.' };
+    }
+    if (/^who are you$/.test(clean)) {
+      return { intent: 'CHAT', reply: "I'm NeuroNinja, your focus, habits, tasks, and life assistant." };
+    }
+    return null;
+  }
+
   private tryFastActionIntent(text: string): NinjaVoiceIntent | null {
     const rawNorm = normalizeVoiceTranscript(text).trim();
+    const instantSocial = this.tryInstantSocialReply(rawNorm);
+    if (instantSocial) return instantSocial;
     const norm = this.stripConversationalWrappers(rawNorm) || rawNorm;
     const lower = norm.toLowerCase();
 

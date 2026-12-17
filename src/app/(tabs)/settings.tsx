@@ -22,6 +22,8 @@ import { useNinjaAlert } from '../../context/ninja-alert-context';
 import { BrandLogo } from '../../components/ui/brand-logo';
 import { PermissionHealthBanner } from '../../components/ui/PermissionHealthBanner';
 import { NinjaPalette } from '../../constants/theme';
+import { useNinjaTheme } from '../../context/theme-context';
+import { NinjaThemePickerCard } from '../../components/common/NinjaThemePickerCard';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
 import { getIntruderLogs, clearIntruderLogs, type IntruderLogEntry } from '../../services/intruder-audit';
 import { PrivacyVault } from '../../components/privacy-vault';
@@ -40,6 +42,7 @@ import {
 import type { LockType } from '../../services/storage';
 
 export default function SettingsScreen() {
+  const { theme } = useNinjaTheme();
   const router = useRouter();
   const { showAlert, showToast } = useNinjaAlert();
   const {
@@ -245,17 +248,19 @@ export default function SettingsScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.bg }]}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.header}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <BrandLogo size={44} borderColor={NinjaPalette.emerald} />
+            <BrandLogo size={44} borderColor={theme.primary} />
             <View>
-              <Text style={styles.badge}>SYSTEM CONFIG</Text>
-              <Text style={styles.title}>Settings</Text>
+              <Text style={[styles.badge, { color: theme.primary }]}>SYSTEM CONFIG</Text>
+              <Text style={[styles.title, { color: theme.textPrimary }]}>Settings</Text>
             </View>
           </View>
         </View>
+
+        <NinjaThemePickerCard />
 
         <PermissionHealthBanner />
 

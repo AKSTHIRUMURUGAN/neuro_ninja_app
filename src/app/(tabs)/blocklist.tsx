@@ -23,6 +23,7 @@ import {
 } from 'expo-app-blocker';
 
 import { useNinja } from '../../context/ninja-context';
+import { useNinjaTheme } from '../../context/theme-context';
 import { NinjaPalette } from '../../constants/theme';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
 import { AppIcon } from '../../components/ui/app-icon';
@@ -42,6 +43,7 @@ const COMMON_DISTRACTIONS = [
 ];
 
 export default function BlocklistScreen() {
+  const { theme } = useNinjaTheme();
   const {
     settings,
     setIOSSelection,
@@ -174,7 +176,7 @@ export default function BlocklistScreen() {
   });
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.bg }]}>
       <View style={styles.header}>
         <View>
           <Text style={styles.badge}>REGAIN SHIELD · ARMORY</Text>

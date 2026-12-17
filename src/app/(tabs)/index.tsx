@@ -15,8 +15,9 @@ import { useRouter, useFocusEffect } from 'expo-router';
 
 import { useNinja } from '../../context/ninja-context';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 import { BrandLogo } from '../../components/ui/brand-logo';
-import { NinjaPalette } from '../../constants/theme';
+import { NinjaPalette, type NinjaThemeTokens } from '../../constants/theme';
 import { NinjaCompanion } from '../../components/ninja-companion';
 import { LifeOSTodayBrief } from '../../components/lifeos/today-brief';
 import { NinjaHudBar } from '../../components/ui/ninja-hud-bar';
@@ -36,6 +37,8 @@ import { blockerEngine } from '../../services/blocker/blocker-engine';
 export default function DojoScreen() {
   const router = useRouter();
   const { showToast } = useNinjaAlert();
+  const { theme } = useNinjaTheme();
+  const styles = useThemedStyles(createStyles);
   const {
     settings,
     isArmed,
@@ -158,7 +161,7 @@ export default function DojoScreen() {
   const estimatedSavedMinutes = Math.max(0, (settings.totalInterceptsCount || 0) * 6);
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.bg }]}>
       <ScrollView contentContainerStyle={styles.scroll}>
         {/* Header */}
         <View style={styles.header}>
@@ -446,291 +449,292 @@ export default function DojoScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#070A11',
-  },
-  scroll: {
-    padding: 20,
-    paddingBottom: 40,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 24,
-  },
-  rankBadge: {
-    color: NinjaPalette.emerald,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 1.5,
-  },
-  appTitle: {
-    fontSize: 28,
-    fontWeight: '900',
-    color: NinjaPalette.textPrimary,
-  },
-  launcherBackPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: 'rgba(16, 185, 129, 0.12)',
-    borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.35)',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 20,
-  },
-  launcherBackText: {
-    color: NinjaPalette.emerald,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  statsPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: 'rgba(16, 185, 129, 0.1)',
-    borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.3)',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
-  },
-  statsPillText: {
-    color: NinjaPalette.emerald,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  unlockBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#0F261E',
-    borderWidth: 1,
-    borderColor: NinjaPalette.emerald,
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 20,
-  },
-  unlockBannerTitle: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: NinjaPalette.textPrimary,
-  },
-  unlockBannerTime: {
-    fontSize: 12,
-    color: NinjaPalette.emerald,
-    fontWeight: '600',
-    marginTop: 2,
-  },
-  relockButton: {
-    backgroundColor: NinjaPalette.emerald,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 10,
-  },
-  relockButtonText: {
-    color: '#070A11',
-    fontWeight: 'bold',
-    fontSize: 12,
-  },
-  shieldHeroCard: {
-    backgroundColor: '#0F1829',
-    borderRadius: 28,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    paddingVertical: 36,
-    paddingHorizontal: 24,
-    alignItems: 'center',
-    marginBottom: 28,
-  },
-  shieldHeroCardArmed: {
-    borderColor: 'rgba(16, 185, 129, 0.35)',
-    backgroundColor: '#0A1524',
-  },
-  shieldOrb: {
-    width: 130,
-    height: 130,
-    borderRadius: 65,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 20,
-  },
-  shieldOrbArmed: {
-    backgroundColor: NinjaPalette.emerald,
-    borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
-    elevation: 6,
-  },
-  shieldOrbDisarmed: {
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
-  },
-  shieldStatusText: {
-    fontSize: 19,
-    fontWeight: '800',
-    color: NinjaPalette.textPrimary,
-    letterSpacing: 0.5,
-    marginBottom: 6,
-  },
-  shieldSubtext: {
-    fontSize: 13,
-    color: NinjaPalette.textSecondary,
-    textAlign: 'center',
-    lineHeight: 18,
-    marginBottom: 24,
-    maxWidth: 260,
-  },
-  toggleActionBtn: {
-    width: '100%',
-    paddingVertical: 14,
-    borderRadius: 14,
-    alignItems: 'center',
-  },
-  toggleActionBtnArm: {
-    backgroundColor: NinjaPalette.emerald,
-  },
-  toggleActionBtnDisarm: {
-    backgroundColor: 'rgba(239, 68, 68, 0.15)',
-    borderWidth: 1,
-    borderColor: NinjaPalette.danger,
-  },
-  toggleActionBtnText: {
-    fontWeight: 'bold',
-    fontSize: 15,
-  },
-  toggleActionBtnTextArm: {
-    color: '#070A11',
-  },
-  toggleActionBtnTextDisarm: {
-    color: NinjaPalette.danger,
-  },
-  reclaimedStrip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 14,
-    backgroundColor: 'rgba(16, 185, 129, 0.08)',
-    borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.22)',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-  },
-  reclaimedStripText: {
-    color: NinjaPalette.emerald,
-    fontSize: 11.5,
-    fontWeight: '700',
-  },
-  quickFocusRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 12,
-    width: '100%',
-  },
-  quickFocusPill: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
-    paddingVertical: 8,
-    paddingHorizontal: 6,
-    borderRadius: 11,
-  },
-  quickFocusPillText: {
-    color: NinjaPalette.textPrimary,
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  sectionHeader: {
-    marginBottom: 14,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: NinjaPalette.textPrimary,
-  },
-  grid: {
-    flexDirection: 'row',
-    gap: 14,
-    marginBottom: 20,
-  },
-  arsenalGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    gap: 12,
-    marginBottom: 24,
-  },
-  arsenalCard: {
-    width: '48%',
-    backgroundColor: '#0E1523',
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.07)',
-    padding: 15,
-  },
-  card: {
-    flex: 1,
-    backgroundColor: '#0E1523',
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.07)',
-    padding: 15,
-  },
-  cardIconBox: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    backgroundColor: 'rgba(16, 185, 129, 0.1)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-  },
-  cardNumber: {
-    fontSize: 22,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
-    color: NinjaPalette.textPrimary,
-    marginBottom: 2,
-  },
-  cardLabel: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: NinjaPalette.textSecondary,
-    marginBottom: 2,
-  },
-  cardSub: {
-    fontSize: 11,
-    color: NinjaPalette.textMuted,
-  },
-  testGateBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: '#0F1829',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    padding: 16,
-  },
-  testGateTitle: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: NinjaPalette.textPrimary,
-  },
-  testGateSub: {
-    fontSize: 12,
-    color: NinjaPalette.textMuted,
-  },
-});
+const createStyles = (theme: NinjaThemeTokens) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: theme.bg,
+    },
+    scroll: {
+      padding: 20,
+      paddingBottom: 40,
+    },
+    header: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 24,
+    },
+    rankBadge: {
+      color: theme.primary,
+      fontSize: 11,
+      fontWeight: '800',
+      letterSpacing: 1.5,
+    },
+    appTitle: {
+      fontSize: 28,
+      fontWeight: '900',
+      color: theme.textPrimary,
+    },
+    launcherBackPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      backgroundColor: theme.primarySoft,
+      borderWidth: 1,
+      borderColor: theme.primaryGlow,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: 20,
+    },
+    launcherBackText: {
+      color: theme.primary,
+      fontSize: 12,
+      fontWeight: '700',
+    },
+    statsPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      backgroundColor: theme.primarySoft,
+      borderWidth: 1,
+      borderColor: theme.primaryGlow,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 20,
+    },
+    statsPillText: {
+      color: theme.primary,
+      fontSize: 12,
+      fontWeight: '700',
+    },
+    unlockBanner: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: theme.primarySoft,
+      borderWidth: 1,
+      borderColor: theme.primary,
+      borderRadius: 16,
+      padding: 16,
+      marginBottom: 20,
+    },
+    unlockBannerTitle: {
+      fontSize: 14,
+      fontWeight: 'bold',
+      color: theme.textPrimary,
+    },
+    unlockBannerTime: {
+      fontSize: 12,
+      color: theme.primary,
+      fontWeight: '600',
+      marginTop: 2,
+    },
+    relockButton: {
+      backgroundColor: theme.primary,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      borderRadius: 10,
+    },
+    relockButtonText: {
+      color: theme.primaryText,
+      fontWeight: 'bold',
+      fontSize: 12,
+    },
+    shieldHeroCard: {
+      backgroundColor: theme.surface,
+      borderRadius: 28,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      paddingVertical: 36,
+      paddingHorizontal: 24,
+      alignItems: 'center',
+      marginBottom: 28,
+    },
+    shieldHeroCardArmed: {
+      borderColor: theme.primaryGlow,
+      backgroundColor: theme.surfaceElevated,
+    },
+    shieldOrb: {
+      width: 130,
+      height: 130,
+      borderRadius: 65,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 20,
+    },
+    shieldOrbArmed: {
+      backgroundColor: theme.primary,
+      borderWidth: 2,
+      borderColor: theme.cardBorder,
+      elevation: 6,
+    },
+    shieldOrbDisarmed: {
+      backgroundColor: theme.surfaceElevated,
+      borderWidth: 1.5,
+      borderColor: theme.cardBorder,
+    },
+    shieldStatusText: {
+      fontSize: 19,
+      fontWeight: '800',
+      color: theme.textPrimary,
+      letterSpacing: 0.5,
+      marginBottom: 6,
+    },
+    shieldSubtext: {
+      fontSize: 13,
+      color: theme.textSecondary,
+      textAlign: 'center',
+      lineHeight: 18,
+      marginBottom: 24,
+      maxWidth: 260,
+    },
+    toggleActionBtn: {
+      width: '100%',
+      paddingVertical: 14,
+      borderRadius: 14,
+      alignItems: 'center',
+    },
+    toggleActionBtnArm: {
+      backgroundColor: theme.primary,
+    },
+    toggleActionBtnDisarm: {
+      backgroundColor: 'rgba(239, 68, 68, 0.15)',
+      borderWidth: 1,
+      borderColor: theme.danger,
+    },
+    toggleActionBtnText: {
+      fontWeight: 'bold',
+      fontSize: 15,
+    },
+    toggleActionBtnTextArm: {
+      color: theme.primaryText,
+    },
+    toggleActionBtnTextDisarm: {
+      color: theme.danger,
+    },
+    reclaimedStrip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      marginTop: 14,
+      backgroundColor: theme.primarySoft,
+      borderWidth: 1,
+      borderColor: theme.primaryGlow,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 999,
+    },
+    reclaimedStripText: {
+      color: theme.primary,
+      fontSize: 11.5,
+      fontWeight: '700',
+    },
+    quickFocusRow: {
+      flexDirection: 'row',
+      gap: 8,
+      marginTop: 12,
+      width: '100%',
+    },
+    quickFocusPill: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 4,
+      backgroundColor: theme.surfaceElevated,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      paddingVertical: 8,
+      paddingHorizontal: 6,
+      borderRadius: 11,
+    },
+    quickFocusPillText: {
+      color: theme.textPrimary,
+      fontSize: 11,
+      fontWeight: '700',
+    },
+    sectionHeader: {
+      marginBottom: 14,
+    },
+    sectionTitle: {
+      fontSize: 16,
+      fontWeight: 'bold',
+      color: theme.textPrimary,
+    },
+    grid: {
+      flexDirection: 'row',
+      gap: 14,
+      marginBottom: 20,
+    },
+    arsenalGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+      gap: 12,
+      marginBottom: 24,
+    },
+    arsenalCard: {
+      width: '48%',
+      backgroundColor: theme.card,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      padding: 15,
+    },
+    card: {
+      flex: 1,
+      backgroundColor: theme.card,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      padding: 15,
+    },
+    cardIconBox: {
+      width: 38,
+      height: 38,
+      borderRadius: 10,
+      backgroundColor: theme.primarySoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 12,
+    },
+    cardNumber: {
+      fontSize: 22,
+      fontWeight: '800',
+      fontVariant: ['tabular-nums'],
+      color: theme.textPrimary,
+      marginBottom: 2,
+    },
+    cardLabel: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: theme.textSecondary,
+      marginBottom: 2,
+    },
+    cardSub: {
+      fontSize: 11,
+      color: theme.textMuted,
+    },
+    testGateBanner: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      backgroundColor: theme.surface,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      padding: 16,
+    },
+    testGateTitle: {
+      fontSize: 14,
+      fontWeight: 'bold',
+      color: theme.textPrimary,
+    },
+    testGateSub: {
+      fontSize: 12,
+      color: theme.textMuted,
+    },
+  });
