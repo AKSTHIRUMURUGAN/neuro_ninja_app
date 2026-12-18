@@ -7,32 +7,50 @@ import { getAllTasks, type LifeOSTask } from '../../services/tasks/task-engine';
 import { getNextUpcomingBlock, type CalendarBlock } from '../../services/calendar/calendar-engine';
 import { getNextEnabledAlarm, type MissionAlarm } from '../../services/alarms/alarm-engine';
 import { getActiveRoutineRun, getAllRoutines } from '../../services/routines/routine-engine';
+import { goalService } from '../../services/goals/goal-service';
+import type { GoalItem, GoalMilestone } from '../../services/goals/goal-types';
+import {
+  emitDojoQuickAddRefresh,
+  subscribeDojoQuickAddRefresh,
+} from '../../services/quickadd/quick-add-executor';
+import { useNinjaAlert } from '../../context/ninja-alert-context';
+import { usePersonalityLanguage } from '../../context/language-context';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export function LifeOSTodayBrief() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
+  const { showToast } = useNinjaAlert();
+  const { tPersona } = usePersonalityLanguage();
   const router = useRouter();
   const { productivityMode, lifeOSRevision } = useNinja();
   const [nextAlarm, setNextAlarm] = useState<MissionAlarm | null>(null);
   const [topTasks, setTopTasks] = useState<LifeOSTask[]>([]);
   const [nextBlock, setNextBlock] = useState<CalendarBlock | null>(null);
   const [routineLabel, setRoutineLabel] = useState<string>('Start Morning or Study Routine');
+  const [goalStep, setGoalStep] = useState<{
+    goal: GoalItem;
+    milestone?: GoalMilestone;
+    stepLabel: string;
+  } | null>(null);
 
   const refreshBrief = useCallback(() => {
     void (async () => {
-      const [alarmInfo, tasks, block, run, routines] = await Promise.all([
+      const [alarmInfo, tasks, block, run, routines, microStep] = await Promise.all([
         getNextEnabledAlarm(),
         getAllTasks(),
         getNextUpcomingBlock(),
         getActiveRoutineRun(),
         getAllRoutines(),
+        goalService.getTodayGoalMicroStep().catch(() => null),
       ]);
       setNextAlarm(alarmInfo?.alarm ?? null);
       setTopTasks(
         tasks.filter((t) => t.status !== 'completed' && t.status !== 'cancelled').slice(0, 3)
       );
       setNextBlock(block);
+      setGoalStep(microStep);
       if (run) {
         const match = routines.find((r) => r.routineId === run.routineId);
         setRoutineLabel(`Resume: ${match?.title ?? 'Active Routine'}`);
@@ -48,6 +66,37 @@ export function LifeOSTodayBrief() {
     refreshBrief();
   }, [lifeOSRevision, refreshBrief]);
 
+  React.useEffect(() => {
+    return subscribeDojoQuickAddRefresh(refreshBrief);
+  }, [refreshBrief]);
+
+  const handleCompleteGoalStep = async () => {
+    if (!goalStep) return;
+    const { goal, milestone } = goalStep;
+    let damageDealt = 0;
+    if (milestone) {
+      const res = await goalService.toggleMilestone(goal.id, milestone.id);
+      damageDealt = res.damageDealt;
+    } else if (goal.measureType === 'number') {
+      const res = await goalService.incrementNumericProgress(goal.id, 1);
+      damageDealt = res.damageDealt;
+    } else {
+      const nextPct = Math.min(100, goal.progress + 25);
+      damageDealt = Math.max(0, nextPct - goal.progress);
+      await goalService.updateGoalProgress(goal.id, nextPct);
+    }
+    if (damageDealt > 0) {
+      showToast({
+        title: 'Goal Step Done!',
+        message: tPersona('toast.goal_boss_hit', { count: damageDealt }),
+        type: 'success',
+        icon: 'sword-cross',
+      });
+    }
+    emitDojoQuickAddRefresh();
+    refreshBrief();
+  };
+
   const modeInfo = PRODUCTIVITY_MODES[productivityMode];
 
   return (
@@ -58,6 +107,42 @@ export function LifeOSTodayBrief() {
           <Text style={styles.openAll}>Open LifeOS →</Text>
         </TouchableOpacity>
       </View>
+
+      {goalStep && (
+        <TouchableOpacity
+          activeOpacity={0.82}
+          onPress={() => void handleCompleteGoalStep()}
+          style={[
+            styles.listCard,
+            {
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+              marginBottom: 8,
+            },
+          ]}
+        >
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 10, fontWeight: '800', color: theme.primary, letterSpacing: 0.6 }}>
+              TODAY&apos;S 1 GOAL STEP · {goalStep.goal.title}
+            </Text>
+            <Text style={{ fontSize: 13.5, fontWeight: '700', color: theme.textPrimary, marginTop: 2 }} numberOfLines={1}>
+              {goalStep.stepLabel}
+            </Text>
+          </View>
+          <View
+            style={{
+              paddingHorizontal: 10,
+              paddingVertical: 5,
+              borderRadius: 999,
+              backgroundColor: `${theme.primary}20`,
+            }}
+          >
+            <Text style={{ fontSize: 11, fontWeight: '800', color: theme.primary }}>Done</Text>
+          </View>
+        </TouchableOpacity>
+      )}
 
       <View style={styles.rowGrid}>
         <TouchableOpacity

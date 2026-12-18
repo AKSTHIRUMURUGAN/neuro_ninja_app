@@ -11,7 +11,7 @@ const INJECTION_PATTERNS = [
  * and neutralizes instruction-override phrases before sending to an LLM.
  */
 export function wrapUntrustedData(source: string, rawText: string, maxChars = 1800): string {
-  let sanitized = String(rawText || '').slice(0, maxChars);
+  let sanitized = String(rawText || '').slice(0, maxChars).replace(/<\/untrusted_data>/gi, '[filtered-tag]');
   for (const pattern of INJECTION_PATTERNS) {
     sanitized = sanitized.replace(pattern, '[filtered-text]');
   }

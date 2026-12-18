@@ -341,8 +341,13 @@ export default function BlockedScreen() {
               : 'App sealed under shield discipline. Verify identity to unlock.'}
           </Text>
 
-          {/* Interactive Multi-Method Switcher Bar: ONLY FOR GENERIC UNCLASSIFIED APPS */}
-          {!unlockedSuccess && !isDoomApp && !isVaultApp && (
+          {/* Interactive Multi-Method Switcher Bar: ONLY FOR GENERIC UNCLASSIFIED APPS WHEN NOT CURFEW/PIN-LOCKED */}
+          {!unlockedSuccess &&
+            !isDoomApp &&
+            !isVaultApp &&
+            reason !== 'curfew' &&
+            reason !== 'quota' &&
+            !policy?.hasCustomSecurity && (
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -736,26 +741,11 @@ export default function BlockedScreen() {
                   <MaterialCommunityIcons name="timer-sand-empty" size={52} color="#F59E0B" />
                   <Text style={styles.bioTitle}>Time&apos;s up for {appName}</Text>
                   <Text style={styles.bioSub}>
-                    Your daily app timer limit has ended. Close the app to protect your focus, or add 5 extra minutes.
+                    Your daily app timer limit has ended. Close the app to protect your focus.
                   </Text>
                   <TouchableOpacity style={styles.leaveAppBtnPrimary} onPress={handleExit}>
                     <Ionicons name="close-circle-outline" size={18} color="#070A11" />
                     <Text style={styles.leaveAppBtnPrimaryText}>Close {appName}</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.bioScanBtn, { marginTop: 12, backgroundColor: 'rgba(245, 158, 11, 0.16)', borderColor: 'rgba(245, 158, 11, 0.4)' }]}
-                    onPress={async () => {
-                      await grantUnlock(5, pkgName);
-                      if (Platform.OS === 'android' && pkgName && pkgName !== 'unknown.app') {
-                        launchApplication(pkgName);
-                        router.replace('/focus/ghost-launcher' as any);
-                      } else {
-                        handleExit();
-                      }
-                    }}
-                  >
-                    <Ionicons name="add-circle-outline" size={18} color="#FBBF24" />
-                    <Text style={[styles.bioScanBtnText, { color: '#FBBF24' }]}>+5 min Extra</Text>
                   </TouchableOpacity>
                 </View>
               ) : <>

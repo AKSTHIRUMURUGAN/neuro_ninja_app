@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getSecureItem, setSecureItem } from '../security/secure-store';
 
 export type DisguiseMode = 'none' | 'calculator' | 'game_vault' | 'notes' | 'clock';
 
@@ -20,7 +20,7 @@ export const DEFAULT_VAULT_CONFIG: VaultConfig = {
 
 export async function loadVaultConfig(): Promise<VaultConfig> {
   try {
-    const raw = await AsyncStorage.getItem(VAULT_STORAGE_KEY);
+    const raw = await getSecureItem(VAULT_STORAGE_KEY);
     if (!raw) return DEFAULT_VAULT_CONFIG;
     return { ...DEFAULT_VAULT_CONFIG, ...JSON.parse(raw) };
   } catch (e) {
@@ -33,7 +33,7 @@ export async function saveVaultConfig(patch: Partial<VaultConfig>): Promise<Vaul
   try {
     const current = await loadVaultConfig();
     const updated = { ...current, ...patch };
-    await AsyncStorage.setItem(VAULT_STORAGE_KEY, JSON.stringify(updated));
+    await setSecureItem(VAULT_STORAGE_KEY, JSON.stringify(updated));
     return updated;
   } catch (e) {
     console.error('Failed to save vault config:', e);

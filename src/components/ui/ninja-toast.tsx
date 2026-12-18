@@ -21,6 +21,8 @@ export interface NinjaToastOptions {
   type?: NinjaAlertType;
   icon?: string;
   duration?: number;
+  actionLabel?: string;
+  onAction?: () => void;
 }
 
 interface NinjaToastProps {
@@ -170,6 +172,26 @@ export function NinjaToast({ toast, onDismiss }: NinjaToastProps) {
                 </Text>
               )}
             </View>
+            {toast.actionLabel && toast.onAction ? (
+              <TouchableOpacity
+                onPress={() => {
+                  toast.onAction?.();
+                  dismissToast();
+                }}
+                style={{
+                  paddingHorizontal: 12,
+                  paddingVertical: 6,
+                  borderRadius: 12,
+                  backgroundColor: `${theme.iconColor}28`,
+                  borderWidth: 1,
+                  borderColor: theme.iconColor,
+                }}
+              >
+                <Text style={{ color: theme.iconColor, fontSize: 12, fontWeight: '800' }}>
+                  {toast.actionLabel}
+                </Text>
+              </TouchableOpacity>
+            ) : null}
           </TouchableOpacity>
         </Animated.View>
       </View>

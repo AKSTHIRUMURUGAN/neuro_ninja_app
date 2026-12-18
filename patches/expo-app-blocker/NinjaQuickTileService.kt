@@ -20,26 +20,53 @@ class NinjaQuickTileService : TileService() {
 
   override fun onClick() {
     super.onClick()
-    val isActive = NinjaAccessibilityService.isRunning
-    if (isActive) {
-      PaymentAppSecurityController.pauseAccessibilityForPayment(this)
-      refreshTileState(forceInactive = true)
-    } else {
-      val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-      }
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-        val pending = PendingIntent.getActivity(
-          this,
-          9010,
-          intent,
-          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        startActivityAndCollapse(pending)
+    val runAction = Runnable {
+      val isActive = NinjaAccessibilityService.isRunning
+      if (isActive) {
+        val strictProtected = AppBlockerPrefs.isStudyLockActive(this) ||
+          AppBlockerPrefs.isCurrentTimeInCurfew(this) ||
+          AppBlockerPrefs.getParentalPinHash(this) != "0000"
+        if (strictProtected) {
+          val launch = packageManager.getLaunchIntentForPackage(packageName)?.apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+          }
+          if (launch != null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+              val pending = PendingIntent.getActivity(
+                this, 9011, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+              )
+              startActivityAndCollapse(pending)
+            } else {
+              @Suppress("DEPRECATION")
+              startActivityAndCollapse(launch)
+            }
+          }
+          return@Runnable
+        }
+        PaymentAppSecurityController.pauseAccessibilityForPayment(this)
+        refreshTileState(forceInactive = true)
       } else {
-        @Suppress("DEPRECATION")
-        startActivityAndCollapse(intent)
+        val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
+          addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+          val pending = PendingIntent.getActivity(
+            this,
+            9010,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+          )
+          startActivityAndCollapse(pending)
+        } else {
+          @Suppress("DEPRECATION")
+          startActivityAndCollapse(intent)
+        }
       }
+    }
+    if (isLocked) {
+      unlockAndRun(runAction)
+    } else {
+      runAction.run()
     }
   }
 

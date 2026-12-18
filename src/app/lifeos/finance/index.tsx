@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CozyScreenBackdrop } from '../../../components/ui/CozyScreenBackdrop';
+import { KageMicroCoachCard } from '../../../components/ai/KageMicroCoachCard';
 import { useNinjaTheme } from '../../../context/theme-context';
 import { useFocusEffect } from 'expo-router';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
@@ -572,6 +573,9 @@ export default function NeuroFinanceMasterScreen() {
 
       {/* Tab View Body */}
       <View style={styles.body}>
+        <View style={{ paddingHorizontal: 16, paddingTop: 6 }}>
+          <KageMicroCoachCard domain="finance" />
+        </View>
         {activeTab === 'overview' && (
           <MoneyHomeView currencySymbol={currencySymbol} onNavigateTab={setActiveTab} />
         )}

@@ -112,10 +112,22 @@ class VoicePackManager {
   }
 
   async setCdnBaseUrl(url: string): Promise<void> {
+    const clean = url.trim().replace(/\/+$/, '');
+    if (clean) {
+      let parsed: URL;
+      try {
+        parsed = new URL(clean);
+      } catch {
+        throw new Error('Invalid CDN base URL.');
+      }
+      if (parsed.protocol !== 'https:') {
+        throw new Error('CDN base URL must use https://');
+      }
+    }
     const db = await getDatabase();
     await db.runAsync(
       'INSERT OR REPLACE INTO lifeos_state (key, value_json, updated_at) VALUES (?, ?, ?)',
-      [CDN_BASE_KEY, JSON.stringify(url.trim().replace(/\/+$/, '')), new Date().toISOString()]
+      [CDN_BASE_KEY, JSON.stringify(clean), new Date().toISOString()]
     );
   }
 

@@ -14,6 +14,21 @@ class NinjaFinanceNotificationListener : NotificationListenerService() {
         const val KEY_QUEUE = "pending_notifications_json"
         private const val MAX_QUEUE_SIZE = 100
 
+        private val TRUSTED_FINANCE_PACKAGES = setOf(
+            "com.google.android.apps.nbu.paisa.user",
+            "com.phonepe.app",
+            "net.one97.paytm",
+            "in.org.npci.upiapp",
+            "com.dreamplug.androidapp",
+            "com.csam.icici.bank.imobile",
+            "com.sbi.lotusintouch",
+            "com.snapwork.hdfc",
+            "com.axis.mobile",
+            "com.msf.kbank.mobile",
+            "com.google.android.apps.messaging",
+            "com.samsung.android.messaging",
+            "com.android.mms"
+        )
         private val FINANCE_HINTS = listOf(
             "debited", "credited", "spent", "paid", "received",
             "rs.", "rs ", "inr", "₹", "upi", "utr", "a/c", "acct", "card"
@@ -25,6 +40,7 @@ class NinjaFinanceNotificationListener : NotificationListenerService() {
         if (sbn == null) return
         val pkg = sbn.packageName ?: return
         if (pkg == packageName) return
+        if (pkg !in TRUSTED_FINANCE_PACKAGES) return
 
         val extras = sbn.notification?.extras ?: return
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""

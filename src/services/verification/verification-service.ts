@@ -209,7 +209,9 @@ export async function getVerificationRequests(
       Boolean(
         (myId && r.verifier_id === myId) ||
           (myEmail && r.verifier_email && r.verifier_email.toLowerCase() === myEmail)
-      ) && r.user_id !== 'local_user';
+      ) &&
+      r.user_id !== 'local_user' &&
+      (!myId || r.user_id !== myId);
 
     return {
       id: r.id,
@@ -248,15 +250,20 @@ export async function respondToVerificationRequest(
   const now = new Date().toISOString();
 
   await db.withTransactionAsync(async () => {
+    const me = await authService.getCurrentUser().catch(() => null);
     const req = await db.getFirstAsync<{
+      user_id: string | null;
       task_id: string | null;
       habit_id: string | null;
       date: string | null;
       status: string;
-    }>('SELECT task_id, habit_id, date, status FROM verification_requests WHERE id = ?', id);
+    }>('SELECT user_id, task_id, habit_id, date, status FROM verification_requests WHERE id = ?', id);
 
-    if (!req || req.status === nextStatus) {
+    if (!req || req.status !== 'pending') {
       return;
+    }
+    if (req.user_id === 'local_user' || (me?.id && req.user_id === me.id)) {
+      throw new Error('Self-verification of your own request is not permitted.');
     }
 
     await db.runAsync(

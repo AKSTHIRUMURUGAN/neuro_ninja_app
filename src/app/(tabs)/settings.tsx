@@ -25,6 +25,7 @@ import { NinjaPalette } from '../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 import { getCozyCardStyle } from '../../components/ui/CozyGlassKit';
 import { NinjaThemePickerCard } from '../../components/common/NinjaThemePickerCard';
+import { usePersonalityLanguage } from '../../context/language-context';
 import { CozyIcon } from '../../components/ui/CozyIcon';
 import { CozyScreenBackdrop } from '../../components/ui/CozyScreenBackdrop';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
@@ -48,6 +49,7 @@ import type { NinjaThemeTokens } from '../../constants/theme';
 export default function SettingsScreen() {
   const styles = useThemedStyles(createStyles);
   const { theme } = useNinjaTheme();
+  const { language } = usePersonalityLanguage();
   const router = useRouter();
   const { showAlert, showToast } = useNinjaAlert();
   const {
@@ -274,6 +276,46 @@ export default function SettingsScreen() {
         </View>
 
         <NinjaThemePickerCard />
+
+        <TouchableOpacity
+          activeOpacity={0.82}
+          onPress={() => router.push('/settings/language' as any)}
+          style={[
+            getCozyCardStyle(theme),
+            {
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingHorizontal: 16,
+              paddingVertical: 14,
+              marginBottom: 14,
+            },
+          ]}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 19,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: `${theme.primary}1F`,
+              }}
+            >
+              <Ionicons name="language" size={20} color={theme.primary} />
+            </View>
+            <View>
+              <Text style={{ fontSize: 15, fontWeight: '700', color: theme.textPrimary }}>
+                Language
+              </Text>
+              <Text style={{ fontSize: 12, color: theme.textSecondary, marginTop: 2 }}>
+                Kage Vibe: {language === 'tanglish' ? 'Tanglish' : language === 'ta' ? 'Tamil' : 'English'}
+              </Text>
+            </View>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
+        </TouchableOpacity>
 
         <PermissionHealthBanner />
 

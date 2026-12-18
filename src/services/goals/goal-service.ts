@@ -7,13 +7,77 @@ import type {
   GoalCategory,
   GoalPriority,
   GoalStatus,
+  GoalMeasureType,
+  GoalMilestone,
   CreateGoalInput,
 } from './goal-types';
 
+interface GoalRow {
+  goal_id: string;
+  title: string;
+  why_text: string | null;
+  description: string | null;
+  type: GoalType;
+  category: GoalCategory;
+  priority: GoalPriority;
+  status: GoalStatus;
+  measure_type: GoalMeasureType | null;
+  target_value: number | null;
+  current_value: number | null;
+  unit: string | null;
+  milestones_json: string | null;
+  is_active_boss: number | null;
+  target_date: string | null;
+  progress: number;
+  coin_reward: number;
+  xp_reward: number;
+  linked_tasks_json: string | null;
+  linked_habits_json: string | null;
+  created_at: string;
+  completed_at: string | null;
+  sync_status: 'synced' | 'pending';
+}
+
+function safeParseJson<T>(raw: string | null | undefined, fallback: T): T {
+  if (!raw) return fallback;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function mapGoalRow(r: GoalRow): GoalItem {
+  const milestones = safeParseJson<GoalMilestone[]>(r.milestones_json, []);
+  const measureType: GoalMeasureType = r.measure_type === 'number' ? 'number' : 'milestones';
+  return {
+    id: r.goal_id,
+    title: r.title,
+    whyText: (r.why_text || r.description || '').trim(),
+    description: r.description ?? undefined,
+    type: r.type,
+    category: r.category,
+    priority: r.priority,
+    status: r.status,
+    measureType,
+    targetValue: Number(r.target_value ?? (milestones.length > 0 ? milestones.length : 100)),
+    currentValue: Number(r.current_value ?? 0),
+    unit: r.unit ?? undefined,
+    milestones,
+    isActiveBoss: Boolean(r.is_active_boss),
+    targetDate: r.target_date ?? undefined,
+    progress: r.progress,
+    coinReward: r.coin_reward,
+    xpReward: r.xp_reward,
+    linkedTasks: safeParseJson<string[]>(r.linked_tasks_json, []),
+    linkedHabits: safeParseJson<string[]>(r.linked_habits_json, []),
+    createdAt: r.created_at,
+    completedAt: r.completed_at ?? undefined,
+    syncStatus: r.sync_status,
+  };
+}
+
 export class GoalService {
-  /**
-   * Get all goals with optional category / status filter
-   */
   async getGoals(filter?: { category?: GoalCategory; status?: GoalStatus }): Promise<GoalItem[]> {
     const db = await getDatabase();
     let query = 'SELECT * FROM goals';
@@ -30,111 +94,104 @@ export class GoalService {
       params.push(filter.status);
     }
 
-    query += ' ORDER BY created_at DESC';
-
-    const rows = await db.getAllAsync<{
-      goal_id: string;
-      title: string;
-      description: string | null;
-      type: GoalType;
-      category: GoalCategory;
-      priority: GoalPriority;
-      status: GoalStatus;
-      target_date: string | null;
-      progress: number;
-      coin_reward: number;
-      xp_reward: number;
-      linked_tasks_json: string | null;
-      linked_habits_json: string | null;
-      created_at: string;
-      completed_at: string | null;
-      sync_status: 'synced' | 'pending';
-    }>(query, params);
-
-    return rows.map(r => ({
-      id: r.goal_id,
-      title: r.title,
-      description: r.description ?? undefined,
-      type: r.type,
-      category: r.category,
-      priority: r.priority,
-      status: r.status,
-      targetDate: r.target_date ?? undefined,
-      progress: r.progress,
-      coinReward: r.coin_reward,
-      xpReward: r.xp_reward,
-      linkedTasks: r.linked_tasks_json ? JSON.parse(r.linked_tasks_json) : [],
-      linkedHabits: r.linked_habits_json ? JSON.parse(r.linked_habits_json) : [],
-      createdAt: r.created_at,
-      completedAt: r.completed_at ?? undefined,
-      syncStatus: r.sync_status,
-    }));
+    query += ' ORDER BY is_active_boss DESC, created_at DESC';
+    const rows = await db.getAllAsync<GoalRow>(query, params);
+    return rows.map(mapGoalRow);
   }
 
-  /**
-   * Get single goal by ID
-   */
   async getGoalById(goalId: string): Promise<GoalItem | null> {
     const db = await getDatabase();
-    const r = await db.getFirstAsync<{
-      goal_id: string;
-      title: string;
-      description: string | null;
-      type: GoalType;
-      category: GoalCategory;
-      priority: GoalPriority;
-      status: GoalStatus;
-      target_date: string | null;
-      progress: number;
-      coin_reward: number;
-      xp_reward: number;
-      linked_tasks_json: string | null;
-      linked_habits_json: string | null;
-      created_at: string;
-      completed_at: string | null;
-      sync_status: 'synced' | 'pending';
-    }>('SELECT * FROM goals WHERE goal_id = ?', [goalId]);
+    const r = await db.getFirstAsync<GoalRow>('SELECT * FROM goals WHERE goal_id = ?', [goalId]);
+    return r ? mapGoalRow(r) : null;
+  }
 
-    if (!r) return null;
+  async getActiveBossGoal(): Promise<GoalItem | null> {
+    const db = await getDatabase();
+    const active = await db.getFirstAsync<GoalRow>(
+      "SELECT * FROM goals WHERE is_active_boss = 1 AND status != 'completed' ORDER BY created_at DESC LIMIT 1"
+    );
+    if (active) return mapGoalRow(active);
 
+    const fallback = await db.getFirstAsync<GoalRow>(
+      "SELECT * FROM goals WHERE status != 'completed' ORDER BY created_at DESC LIMIT 1"
+    );
+    return fallback ? mapGoalRow(fallback) : null;
+  }
+
+  async getTodayGoalMicroStep(): Promise<{
+    goal: GoalItem;
+    milestone?: GoalMilestone;
+    stepLabel: string;
+  } | null> {
+    const goal = await this.getActiveBossGoal();
+    if (!goal) return null;
+    if (goal.measureType === 'milestones' && goal.milestones.length > 0) {
+      const nextMs = goal.milestones.find((m) => !m.done);
+      if (nextMs) {
+        return {
+          goal,
+          milestone: nextMs,
+          stepLabel: nextMs.title,
+        };
+      }
+    }
     return {
-      id: r.goal_id,
-      title: r.title,
-      description: r.description ?? undefined,
-      type: r.type,
-      category: r.category,
-      priority: r.priority,
-      status: r.status,
-      targetDate: r.target_date ?? undefined,
-      progress: r.progress,
-      coinReward: r.coin_reward,
-      xpReward: r.xp_reward,
-      linkedTasks: r.linked_tasks_json ? JSON.parse(r.linked_tasks_json) : [],
-      linkedHabits: r.linked_habits_json ? JSON.parse(r.linked_habits_json) : [],
-      createdAt: r.created_at,
-      completedAt: r.completed_at ?? undefined,
-      syncStatus: r.sync_status,
+      goal,
+      stepLabel:
+        goal.measureType === 'number'
+          ? `+1 ${goal.unit || 'step'} (${Math.round(goal.currentValue)}/${Math.round(goal.targetValue)})`
+          : `Advance ${goal.title} (+25%)`,
     };
   }
 
-  /**
-   * Create new goal
-   */
+  async setActiveBossGoal(goalId: string): Promise<void> {
+    const db = await getDatabase();
+    await db.runAsync('UPDATE goals SET is_active_boss = 0');
+    await db.runAsync('UPDATE goals SET is_active_boss = 1 WHERE goal_id = ?', [goalId]);
+  }
+
   async createGoal(input: CreateGoalInput): Promise<GoalItem> {
     const db = await getDatabase();
     const goalId = 'goal_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
     const now = new Date().toISOString();
+    const milestones = input.milestones ?? [];
+    const measureType: GoalMeasureType = input.measureType ?? 'milestones';
+    const targetValue =
+      measureType === 'number'
+        ? Math.max(1, input.targetValue ?? 100)
+        : Math.max(1, milestones.length || 1);
+    const currentValue =
+      measureType === 'number'
+        ? Math.max(0, input.currentValue ?? 0)
+        : milestones.filter((m) => m.done).length;
+    const progress =
+      measureType === 'milestones' && milestones.length > 0
+        ? Math.round((currentValue / milestones.length) * 100)
+        : measureType === 'number'
+          ? Math.min(100, Math.round((currentValue / targetValue) * 100))
+          : 0;
+
+    if (input.isActiveBoss) {
+      await db.runAsync('UPDATE goals SET is_active_boss = 0');
+    }
 
     const newGoal: GoalItem = {
       id: goalId,
-      title: input.title,
+      title: input.title.trim(),
+      whyText: (input.whyText ?? input.description ?? '').trim(),
       description: input.description,
       type: input.type ?? 'short-term',
       category: input.category ?? 'personal',
       priority: input.priority ?? 'medium',
-      status: 'in-progress',
+      status: progress >= 100 ? 'completed' : 'in-progress',
+      measureType,
+      targetValue,
+      currentValue,
+      unit: input.unit?.trim() || undefined,
+      milestones,
+      isActiveBoss: Boolean(input.isActiveBoss),
       targetDate: input.targetDate,
-      progress: 0,
+      progress,
       coinReward: input.coinReward ?? 100,
       xpReward: input.xpReward ?? 250,
       linkedTasks: input.linkedTasks ?? [],
@@ -145,18 +202,26 @@ export class GoalService {
 
     await db.runAsync(
       `INSERT INTO goals (
-        goal_id, title, description, type, category, priority, status,
+        goal_id, title, why_text, description, type, category, priority, status,
+        measure_type, target_value, current_value, unit, milestones_json, is_active_boss,
         target_date, progress, coin_reward, xp_reward,
         linked_tasks_json, linked_habits_json, created_at, completed_at, sync_status
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 'pending')`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 'pending')`,
       [
         newGoal.id,
         newGoal.title,
+        newGoal.whyText,
         newGoal.description ?? null,
         newGoal.type,
         newGoal.category,
         newGoal.priority,
         newGoal.status,
+        newGoal.measureType,
+        newGoal.targetValue,
+        newGoal.currentValue,
+        newGoal.unit ?? null,
+        JSON.stringify(newGoal.milestones),
+        newGoal.isActiveBoss ? 1 : 0,
         newGoal.targetDate ?? null,
         newGoal.progress,
         newGoal.coinReward,
@@ -176,9 +241,91 @@ export class GoalService {
     return newGoal;
   }
 
-  /**
-   * Update goal progress percentage
-   */
+  async toggleMilestone(
+    goalId: string,
+    milestoneId: string
+  ): Promise<{ goal: GoalItem | null; damageDealt: number }> {
+    const db = await getDatabase();
+    const goal = await this.getGoalById(goalId);
+    if (!goal) return { goal: null, damageDealt: 0 };
+
+    const prevProgress = goal.progress;
+    const nextMilestones = goal.milestones.map((m) =>
+      m.id === milestoneId ? { ...m, done: !m.done } : m
+    );
+    const doneCount = nextMilestones.filter((m) => m.done).length;
+    const totalCount = Math.max(1, nextMilestones.length);
+    const nextProgress = Math.min(100, Math.round((doneCount / totalCount) * 100));
+
+    await db.runAsync(
+      `UPDATE goals
+       SET milestones_json = ?, current_value = ?, progress = ?, sync_status = 'pending'
+       WHERE goal_id = ?`,
+      [JSON.stringify(nextMilestones), doneCount, nextProgress, goalId]
+    );
+
+    if (nextProgress >= 100 && goal.status !== 'completed') {
+      await this.completeGoal(goalId);
+    } else if (nextProgress < 100 && goal.status === 'completed') {
+      await db.runAsync(
+        `UPDATE goals SET status = 'in-progress', completed_at = NULL WHERE goal_id = ?`,
+        [goalId]
+      );
+    }
+
+    const updated = await this.getGoalById(goalId);
+    return {
+      goal: updated,
+      damageDealt: Math.max(0, nextProgress - prevProgress),
+    };
+  }
+
+  async incrementNumericProgress(
+    goalId: string,
+    delta = 1
+  ): Promise<{ goal: GoalItem | null; damageDealt: number }> {
+    const db = await getDatabase();
+    const goal = await this.getGoalById(goalId);
+    if (!goal) return { goal: null, damageDealt: 0 };
+
+    const prevProgress = goal.progress;
+    const nextValue = Math.max(0, Math.min(goal.targetValue, goal.currentValue + delta));
+    const nextProgress = Math.min(100, Math.round((nextValue / Math.max(1, goal.targetValue)) * 100));
+
+    await db.runAsync(
+      `UPDATE goals SET current_value = ?, progress = ?, sync_status = 'pending' WHERE goal_id = ?`,
+      [nextValue, nextProgress, goalId]
+    );
+
+    if (nextProgress >= 100 && goal.status !== 'completed') {
+      await this.completeGoal(goalId);
+    }
+
+    const updated = await this.getGoalById(goalId);
+    return {
+      goal: updated,
+      damageDealt: Math.max(0, nextProgress - prevProgress),
+    };
+  }
+
+  async incrementLinkedGoalsForHabit(habitId: string, delta = 1): Promise<number> {
+    const goals = await this.getGoals();
+    let totalBossDamage = 0;
+    for (const g of goals) {
+      if (g.status === 'completed' || !g.linkedHabits.includes(habitId)) continue;
+      if (g.measureType === 'number') {
+        const res = await this.incrementNumericProgress(g.id, delta);
+        if (g.isActiveBoss) totalBossDamage += res.damageDealt;
+      } else {
+        const nextPct = Math.min(100, g.progress + 10);
+        const prev = g.progress;
+        await this.updateGoalProgress(g.id, nextPct);
+        if (g.isActiveBoss) totalBossDamage += Math.max(0, nextPct - prev);
+      }
+    }
+    return totalBossDamage;
+  }
+
   async updateGoalProgress(goalId: string, progress: number): Promise<void> {
     const clamped = Math.max(0, Math.min(100, Math.round(progress)));
     const db = await getDatabase();
@@ -200,9 +347,6 @@ export class GoalService {
     }
   }
 
-  /**
-   * Complete goal and award wallet bounty
-   */
   async completeGoal(goalId: string): Promise<{ success: boolean; coinsAwarded: number; xpAwarded: number }> {
     const db = await getDatabase();
     const goal = await this.getGoalById(goalId);
@@ -220,7 +364,6 @@ export class GoalService {
       [now, goalId]
     );
 
-    // Award Coins and XP to Wallet
     await walletService.creditCoins(
       goal.coinReward,
       goal.xpReward,
@@ -246,9 +389,6 @@ export class GoalService {
     };
   }
 
-  /**
-   * Delete goal
-   */
   async deleteGoal(goalId: string): Promise<void> {
     const db = await getDatabase();
     await db.runAsync('DELETE FROM goals WHERE goal_id = ?', [goalId]);

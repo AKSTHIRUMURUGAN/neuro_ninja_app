@@ -13,7 +13,16 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { goalService } from '../../../services/goals/goal-service';
-import type { GoalItem, GoalCategory, GoalType } from '../../../services/goals/goal-types';
+import type {
+  GoalItem,
+  GoalCategory,
+  GoalType,
+  GoalMeasureType,
+  GoalMilestone,
+} from '../../../services/goals/goal-types';
+import { getHabits, type HabitItemV3 } from '../../../services/habits/habit-service';
+import { usePersonalityLanguage } from '../../../context/language-context';
+import { useNinjaAlert } from '../../../context/ninja-alert-context';
 import type { NinjaThemeTokens } from '../../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
@@ -29,15 +38,25 @@ const CATEGORIES: { label: string; value: GoalCategory | 'all' }[] = [
 export default function GoalsScreen() {
   const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
+  const { tPersona } = usePersonalityLanguage();
+  const { showToast } = useNinjaAlert();
   const router = useRouter();
   const [goals, setGoals] = useState<GoalItem[]>([]);
+  const [habits, setHabits] = useState<HabitItemV3[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCat, setSelectedCat] = useState<GoalCategory | 'all'>('all');
   const [showCreateModal, setShowCreateModal] = useState(false);
 
   // Form state
   const [newTitle, setNewTitle] = useState('');
-  const [newDesc, setNewDesc] = useState('');
+  const [newWhy, setNewWhy] = useState('');
+  const [newMeasureType, setNewMeasureType] = useState<GoalMeasureType>('milestones');
+  const [newTargetValue, setNewTargetValue] = useState('100');
+  const [newUnit, setNewUnit] = useState('sessions');
+  const [newMilestoneInput, setNewMilestoneInput] = useState('');
+  const [newMilestones, setNewMilestones] = useState<GoalMilestone[]>([]);
+  const [newLinkedHabits, setNewLinkedHabits] = useState<string[]>([]);
+  const [newSetAsBoss, setNewSetAsBoss] = useState(true);
   const [newType, setNewType] = useState<GoalType>('short-term');
   const [newCat, setNewCat] = useState<GoalCategory>('personal');
   const [newTargetDays, setNewTargetDays] = useState('30');
@@ -57,11 +76,14 @@ export default function GoalsScreen() {
 
   useEffect(() => {
     let isMounted = true;
-    goalService
-      .getGoals(selectedCat !== 'all' ? { category: selectedCat } : undefined)
-      .then(data => {
+    Promise.all([
+      goalService.getGoals(selectedCat !== 'all' ? { category: selectedCat } : undefined),
+      getHabits(),
+    ])
+      .then(([data, habitRows]) => {
         if (isMounted) {
           setGoals(data);
+          setHabits(habitRows);
           setLoading(false);
         }
       })
@@ -75,9 +97,23 @@ export default function GoalsScreen() {
     };
   }, [selectedCat]);
 
+  const handleAddMilestoneDraft = () => {
+    const t = newMilestoneInput.trim();
+    if (!t) return;
+    setNewMilestones((prev) => [
+      ...prev,
+      { id: `ms_${Date.now()}_${prev.length}`, title: t, done: false },
+    ]);
+    setNewMilestoneInput('');
+  };
+
   const handleCreate = async () => {
     if (!newTitle.trim()) {
       Alert.alert('Required', 'Please enter a goal title.');
+      return;
+    }
+    if (!newWhy.trim()) {
+      Alert.alert('Required', 'Please enter why this goal matters to you.');
       return;
     }
 
@@ -87,7 +123,13 @@ export default function GoalsScreen() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     await goalService.createGoal({
       title: newTitle.trim(),
-      description: newDesc.trim() || undefined,
+      whyText: newWhy.trim(),
+      measureType: newMeasureType,
+      targetValue: newMeasureType === 'number' ? Math.max(1, parseInt(newTargetValue, 10) || 100) : undefined,
+      unit: newMeasureType === 'number' ? newUnit.trim() || 'times' : undefined,
+      milestones: newMeasureType === 'milestones' ? newMilestones : [],
+      linkedHabits: newLinkedHabits,
+      isActiveBoss: newSetAsBoss,
       type: newType,
       category: newCat,
       targetDate,
@@ -96,7 +138,9 @@ export default function GoalsScreen() {
     });
 
     setNewTitle('');
-    setNewDesc('');
+    setNewWhy('');
+    setNewMilestones([]);
+    setNewLinkedHabits([]);
     setShowCreateModal(false);
     loadGoals();
   };
@@ -181,11 +225,26 @@ export default function GoalsScreen() {
         {/* Goal Items List */}
         {goals.map(goal => {
           const isDone = goal.status === 'completed';
+          const doneMs = goal.milestones.filter(m => m.done).length;
+          const countLabel =
+            goal.measureType === 'number'
+              ? `${Math.round(goal.currentValue)} / ${Math.round(goal.targetValue)} ${goal.unit || 'done'}`
+              : goal.milestones.length > 0
+                ? `${doneMs} / ${goal.milestones.length} milestones`
+                : `${goal.progress}%`;
+
           return (
             <View key={goal.id} style={[styles.goalCard, isDone && styles.goalCardDone]}>
               <View style={styles.goalTopRow}>
-                <View style={styles.catBadge}>
-                  <Text style={styles.catText}>{goal.category.toUpperCase()}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <View style={styles.catBadge}>
+                    <Text style={styles.catText}>{goal.category.toUpperCase()}</Text>
+                  </View>
+                  {goal.isActiveBoss && (
+                    <View style={[styles.catBadge, { backgroundColor: `${theme.danger}22` }]}>
+                      <Text style={[styles.catText, { color: theme.danger }]}>BOSS QUEST</Text>
+                    </View>
+                  )}
                 </View>
                 <View style={styles.rewardPill}>
                   <Text style={styles.rewardText}>+{goal.coinReward} Coins</Text>
@@ -193,13 +252,56 @@ export default function GoalsScreen() {
               </View>
 
               <Text style={[styles.goalTitle, isDone && styles.goalTitleDone]}>{goal.title}</Text>
-              {goal.description && <Text style={styles.goalDesc}>{goal.description}</Text>}
+              <Text style={styles.goalWhy}>
+                {goal.whyText || 'Keep showing up for your future self.'}
+              </Text>
+
+              {goal.milestones.length > 0 && (
+                <View style={{ gap: 6, marginBottom: 12 }}>
+                  {goal.milestones.map(ms => (
+                    <TouchableOpacity
+                      key={ms.id}
+                      activeOpacity={0.75}
+                      onPress={async () => {
+                        await Haptics.selectionAsync().catch(() => {});
+                        const res = await goalService.toggleMilestone(goal.id, ms.id);
+                        if (goal.isActiveBoss && res.damageDealt > 0) {
+                          showToast({
+                            title: 'Boss Damaged!',
+                            message: tPersona('toast.goal_boss_hit', { count: res.damageDealt }),
+                            type: 'success',
+                            icon: 'sword-cross',
+                          });
+                        }
+                        await loadGoals();
+                      }}
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
+                    >
+                      <Ionicons
+                        name={ms.done ? 'checkbox' : 'square-outline'}
+                        size={18}
+                        color={ms.done ? theme.primary : theme.textMuted}
+                      />
+                      <Text
+                        style={{
+                          fontSize: 13,
+                          color: ms.done ? theme.textMuted : theme.textPrimary,
+                          textDecorationLine: ms.done ? 'line-through' : 'none',
+                          flex: 1,
+                        }}
+                      >
+                        {ms.title}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
 
               {/* Progress Bar */}
               <View style={styles.progressContainer}>
                 <View style={styles.progressLabelRow}>
                   <Text style={styles.progressLabel}>PROGRESS</Text>
-                  <Text style={styles.progressVal}>{goal.progress}%</Text>
+                  <Text style={styles.progressVal}>{countLabel}</Text>
                 </View>
                 <View style={styles.progressBarTrack}>
                   <View style={[styles.progressBarFill, { width: `${goal.progress}%` }]} />
@@ -209,27 +311,66 @@ export default function GoalsScreen() {
               {/* Bottom Target Date & Action */}
               <View style={styles.goalBottomRow}>
                 <View style={styles.targetDateBox}>
-                  <Ionicons name="calendar-outline" size={14} color="#64748B" />
+                  <Ionicons name="calendar-outline" size={14} color={theme.textMuted} />
                   <Text style={styles.targetDateText}>
-                    Target: {goal.targetDate || 'Continuous'}
+                    {goal.targetDate || 'Continuous'}
                   </Text>
                 </View>
 
-                {!isDone ? (
-                  <TouchableOpacity
-                    style={styles.stepBtn}
-                    onPress={() => handleStepProgress(goal)}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons name="flash" size={14} color="#070A11" style={{ marginRight: 4 }} />
-                    <Text style={styles.stepBtnText}>+25% Step</Text>
-                  </TouchableOpacity>
-                ) : (
-                  <View style={styles.completedBadge}>
-                    <Ionicons name="checkmark-circle" size={16} color="#00E699" />
-                    <Text style={styles.completedText}>Completed</Text>
-                  </View>
-                )}
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  {!goal.isActiveBoss && !isDone && (
+                    <TouchableOpacity
+                      onPress={async () => {
+                        await goalService.setActiveBossGoal(goal.id);
+                        await loadGoals();
+                      }}
+                      style={{
+                        paddingHorizontal: 10,
+                        paddingVertical: 6,
+                        borderRadius: 8,
+                        borderWidth: 1,
+                        borderColor: theme.cardBorder,
+                      }}
+                    >
+                      <Text style={{ fontSize: 11, fontWeight: '700', color: theme.textSecondary }}>
+                        Set Boss
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+
+                  {!isDone ? (
+                    <TouchableOpacity
+                      style={styles.stepBtn}
+                      onPress={async () => {
+                        if (goal.measureType === 'number') {
+                          const res = await goalService.incrementNumericProgress(goal.id, 1);
+                          if (goal.isActiveBoss && res.damageDealt > 0) {
+                            showToast({
+                              title: 'Boss Damaged!',
+                              message: tPersona('toast.goal_boss_hit', { count: res.damageDealt }),
+                              type: 'success',
+                              icon: 'sword-cross',
+                            });
+                          }
+                          await loadGoals();
+                        } else {
+                          await handleStepProgress(goal);
+                        }
+                      }}
+                      activeOpacity={0.8}
+                    >
+                      <Ionicons name="flash" size={14} color={theme.bg} style={{ marginRight: 4 }} />
+                      <Text style={styles.stepBtnText}>
+                        {goal.measureType === 'number' ? '+1 Log' : '+25% Step'}
+                      </Text>
+                    </TouchableOpacity>
+                  ) : (
+                    <View style={styles.completedBadge}>
+                      <Ionicons name="checkmark-circle" size={16} color={theme.primary} />
+                      <Text style={styles.completedText}>Completed</Text>
+                    </View>
+                  )}
+                </View>
               </View>
             </View>
           );
@@ -253,21 +394,137 @@ export default function GoalsScreen() {
             <Text style={styles.inputLabel}>GOAL TITLE</Text>
             <TextInput
               style={styles.input}
-              placeholder="e.g. Master Deep Work & Clean Habits"
-              placeholderTextColor="#64748B"
+              placeholder="e.g. Meditate 100 times"
+              placeholderTextColor={theme.textMuted}
               value={newTitle}
               onChangeText={setNewTitle}
             />
 
-            <Text style={styles.inputLabel}>DESCRIPTION (OPTIONAL)</Text>
+            <Text style={styles.inputLabel}>WHY IT MATTERS (REQUIRED)</Text>
             <TextInput
-              style={[styles.input, { height: 70 }]}
-              placeholder="Key results, metric targets, or purpose..."
-              placeholderTextColor="#64748B"
+              style={[styles.input, { height: 66 }]}
+              placeholder="Why do you really want this?"
+              placeholderTextColor={theme.textMuted}
               multiline
-              value={newDesc}
-              onChangeText={setNewDesc}
+              value={newWhy}
+              onChangeText={setNewWhy}
             />
+
+            <Text style={styles.inputLabel}>MEASURE TYPE</Text>
+            <View style={[styles.pillRow, { marginBottom: 10 }]}>
+              <TouchableOpacity
+                style={[styles.smallPill, newMeasureType === 'milestones' && styles.smallPillActive]}
+                onPress={() => setNewMeasureType('milestones')}
+              >
+                <Text style={[styles.pillText, newMeasureType === 'milestones' && styles.pillTextActive]}>
+                  Milestones
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.smallPill, newMeasureType === 'number' && styles.smallPillActive]}
+                onPress={() => setNewMeasureType('number')}
+              >
+                <Text style={[styles.pillText, newMeasureType === 'number' && styles.pillTextActive]}>
+                  Number Target
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {newMeasureType === 'milestones' ? (
+              <View style={{ marginBottom: 10 }}>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <TextInput
+                    style={[styles.input, { flex: 1, marginBottom: 0 }]}
+                    placeholder="Add a small step..."
+                    placeholderTextColor={theme.textMuted}
+                    value={newMilestoneInput}
+                    onChangeText={setNewMilestoneInput}
+                    onSubmitEditing={handleAddMilestoneDraft}
+                  />
+                  <TouchableOpacity
+                    onPress={handleAddMilestoneDraft}
+                    style={[styles.stepBtn, { borderRadius: 12, paddingHorizontal: 14 }]}
+                  >
+                    <Text style={styles.stepBtnText}>Add</Text>
+                  </TouchableOpacity>
+                </View>
+                {newMilestones.length > 0 && (
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                    {newMilestones.map(m => (
+                      <TouchableOpacity
+                        key={m.id}
+                        onPress={() => setNewMilestones(prev => prev.filter(x => x.id !== m.id))}
+                        style={[styles.smallPill, { flex: undefined, paddingHorizontal: 10 }]}
+                      >
+                        <Text style={styles.pillText}>{m.title} ×</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                )}
+              </View>
+            ) : (
+              <View style={[styles.rowInputs, { marginBottom: 8 }]}>
+                <TextInput
+                  style={[styles.input, { flex: 1, marginBottom: 0 }]}
+                  placeholder="Target (e.g. 100)"
+                  placeholderTextColor={theme.textMuted}
+                  keyboardType="numeric"
+                  value={newTargetValue}
+                  onChangeText={setNewTargetValue}
+                />
+                <TextInput
+                  style={[styles.input, { flex: 1, marginBottom: 0 }]}
+                  placeholder="Unit (e.g. sessions)"
+                  placeholderTextColor={theme.textMuted}
+                  value={newUnit}
+                  onChangeText={setNewUnit}
+                />
+              </View>
+            )}
+
+            {habits.length > 0 && (
+              <View style={{ marginBottom: 10 }}>
+                <Text style={styles.inputLabel}>LINK HABITS (AUTO-PROGRESS)</Text>
+                <View style={[styles.pillRow, { flexWrap: 'wrap' }]}>
+                  {habits.slice(0, 8).map(h => {
+                    const linked = newLinkedHabits.includes(h.id);
+                    return (
+                      <TouchableOpacity
+                        key={h.id}
+                        style={[
+                          styles.smallPill,
+                          linked && styles.smallPillActive,
+                          { flex: undefined, paddingHorizontal: 10 },
+                        ]}
+                        onPress={() =>
+                          setNewLinkedHabits(prev =>
+                            linked ? prev.filter(id => id !== h.id) : [...prev, h.id]
+                          )
+                        }
+                      >
+                        <Text style={[styles.pillText, linked && styles.pillTextActive]}>
+                          {h.title}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
+
+            <TouchableOpacity
+              onPress={() => setNewSetAsBoss(v => !v)}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}
+            >
+              <Ionicons
+                name={newSetAsBoss ? 'checkbox' : 'square-outline'}
+                size={20}
+                color={newSetAsBoss ? theme.primary : theme.textMuted}
+              />
+              <Text style={{ fontSize: 13, fontWeight: '700', color: theme.textPrimary }}>
+                Set as Dojo Boss Quest
+              </Text>
+            </TouchableOpacity>
 
             <Text style={styles.inputLabel}>CATEGORY</Text>
             <View style={[styles.pillRow, { flexWrap: 'wrap' }]}>
@@ -508,7 +765,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   goalTitle: {
     color: theme.textPrimary,
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: '700',
     lineHeight: 22,
     marginBottom: 4,
@@ -516,6 +773,13 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   goalTitleDone: {
     textDecorationLine: 'line-through',
     color: theme.textSecondary,
+  },
+  goalWhy: {
+    color: theme.textSecondary,
+    fontSize: 13,
+    fontStyle: 'italic',
+    lineHeight: 18,
+    marginBottom: 12,
   },
   goalDesc: {
     color: theme.textSecondary,
@@ -542,15 +806,15 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     fontWeight: '800',
   },
   progressBarTrack: {
-    height: 8,
+    height: 10,
     backgroundColor: theme.bg,
-    borderRadius: 4,
+    borderRadius: 999,
     overflow: 'hidden',
   },
   progressBarFill: {
     height: '100%',
     backgroundColor: theme.primary,
-    borderRadius: 4,
+    borderRadius: 999,
   },
   goalBottomRow: {
     flexDirection: 'row',

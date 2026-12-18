@@ -83,26 +83,53 @@ class LanMultiplayerService {
       const TcpSocket = require('react-native-tcp-socket');
       const dgram = require('react-native-udp');
 
-      // 1. Start TCP Game Server
+      // 1. Start TCP Game Server (bounded buffer & connections, authenticated JOIN)
+      const MAX_LINE_BYTES = 16 * 1024;
+      const MAX_TCP_CLIENTS = 8;
       this.tcpServer = TcpSocket.createServer((socket: any) => {
+        if (this.tcpClients.length >= MAX_TCP_CLIENTS) {
+          try { socket.destroy(); } catch {}
+          return;
+        }
         this.tcpClients.push(socket);
         let buffer = '';
+        let boundSenderName: string | null = null;
         socket.on('data', (chunk: any) => {
           buffer += chunk.toString();
+          if (buffer.length > MAX_LINE_BYTES) {
+            buffer = '';
+            try { socket.destroy(); } catch {}
+            return;
+          }
           const lines = buffer.split('\n');
           buffer = lines.pop() ?? '';
           for (const line of lines) {
             if (!line.trim()) continue;
             try {
               const pkt = JSON.parse(line) as LanPacket;
-              if (pkt.type === 'JOIN') onPeerJoined?.(pkt.senderName);
-              this.emit(pkt);
+              if (pkt.type === 'JOIN') {
+                if (!boundSenderName) {
+                  boundSenderName = String(pkt.senderName || 'Challenger Ninja').slice(0, 40);
+                  onPeerJoined?.(boundSenderName);
+                }
+              } else if (!boundSenderName || pkt.type === 'START' || pkt.type === 'START_SYNC') {
+                continue;
+              }
+              const sanitized: LanPacket = {
+                ...pkt,
+                senderName: boundSenderName,
+              };
+              const safeLine = JSON.stringify(sanitized);
+              this.emit(sanitized);
               // Relay to other connected clients
               for (const peer of this.tcpClients) {
-                if (peer !== socket) peer.write(line + '\n');
+                if (peer !== socket) peer.write(safeLine + '\n');
               }
             } catch {}
           }
+        });
+        socket.on('error', () => {
+          this.tcpClients = this.tcpClients.filter((s) => s !== socket);
         });
         socket.on('close', () => {
           this.tcpClients = this.tcpClients.filter((s) => s !== socket);
@@ -146,11 +173,19 @@ class LanMultiplayerService {
       const socket = dgram.createSocket({ type: 'udp4' });
       this.udpScanSocket = socket;
 
-      socket.on('message', (msg: any) => {
+      socket.on('message', (msg: any, rinfo?: { address?: string }) => {
         try {
           const data = JSON.parse(msg.toString());
-          if (data?.type === 'NN_LAN_OFFER' && data.offer) {
-            onOffer(data.offer as LanRoomOffer);
+          const offer = data?.offer as LanRoomOffer | undefined;
+          if (
+            data?.type === 'NN_LAN_OFFER' &&
+            offer &&
+            typeof offer.hostIp === 'string' &&
+            (!rinfo?.address || rinfo.address === offer.hostIp) &&
+            offer.tcpPort === LAN_TCP_PORT &&
+            /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(offer.hostIp)
+          ) {
+            onOffer(offer);
           }
         } catch {}
       });
@@ -189,8 +224,14 @@ class LanMultiplayerService {
       );
       this.activeClient = client;
 
+      const MAX_LINE_BYTES = 16 * 1024;
       client.on('data', (chunk: any) => {
         buffer += chunk.toString();
+        if (buffer.length > MAX_LINE_BYTES) {
+          buffer = '';
+          try { client.destroy(); } catch {}
+          return;
+        }
         const lines = buffer.split('\n');
         buffer = lines.pop() ?? '';
         for (const line of lines) {

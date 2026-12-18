@@ -119,9 +119,20 @@ object AppBlockerPrefs {
       .apply()
   }
 
+  private fun currentBootCount(context: Context): Int {
+    return try {
+      android.provider.Settings.Global.getInt(context.contentResolver, android.provider.Settings.Global.BOOT_COUNT, 0)
+    } catch (_: Exception) {
+      0
+    }
+  }
+
   fun setTransitionGrace(context: Context, durationMs: Long = 15_000L) {
     val until = SystemClock.elapsedRealtime() + durationMs
-    get(context).edit().putLong(KEY_TRANSITION_GRACE_UNTIL, until).commit()
+    get(context).edit()
+      .putLong(KEY_TRANSITION_GRACE_UNTIL, until)
+      .putInt("unlock_boot_count", currentBootCount(context))
+      .commit()
   }
 
   fun grantPackageUnlock(context: Context, packageName: String, durationMinutes: Int) {
@@ -132,6 +143,7 @@ object AppBlockerPrefs {
       .putLong(KEY_PKG_BUDGET_REMAINING_MS + packageName, budgetMs)
       .putLong(KEY_PKG_UNLOCK_PREFIX + packageName, until)
       .putLong(KEY_TRANSITION_GRACE_UNTIL, SystemClock.elapsedRealtime() + 15_000L)
+      .putInt("unlock_boot_count", currentBootCount(context))
       .commit()
   }
 
@@ -147,8 +159,12 @@ object AppBlockerPrefs {
   }
 
   fun isPackageTemporarilyAllowed(context: Context, packageName: String): Boolean {
-    val now = SystemClock.elapsedRealtime()
     val prefs = get(context)
+    val savedBoot = prefs.getInt("unlock_boot_count", -1)
+    if (savedBoot != currentBootCount(context)) {
+      return false
+    }
+    val now = SystemClock.elapsedRealtime()
     val graceUntil = prefs.getLong(KEY_TRANSITION_GRACE_UNTIL, 0L)
     if (now < graceUntil) return true
 

@@ -1,6 +1,7 @@
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
 import { getDatabase } from '../database/database';
+import { deleteSecureItem, generateRandomHex, getSecureItem, setSecureItem } from '../security/secure-store';
 import { parseGmailReceipt } from './parsers/gmail-receipt-parser';
 import { financeIngestionEngine } from './finance-ingestion-engine';
 
@@ -18,16 +19,27 @@ class GmailSyncService {
    * Store OAuth access token locally (never sent to external telemetry).
    */
   async saveAccessToken(token: string, email?: string): Promise<void> {
-    const db = await getDatabase();
     const now = new Date().toISOString();
-    await db.runAsync(
-      "INSERT OR REPLACE INTO lifeos_state (key, value_json, updated_at) VALUES (?, ?, ?)",
-      [GMAIL_TOKEN_KEY, JSON.stringify({ token, email, savedAt: now }), now]
-    );
+    await setSecureItem(GMAIL_TOKEN_KEY, JSON.stringify({ token, email, savedAt: now }));
+    try {
+      const db = await getDatabase();
+      await db.runAsync('DELETE FROM lifeos_state WHERE key = ?', [GMAIL_TOKEN_KEY]);
+    } catch {
+      // ignore
+    }
     await financeIngestionEngine.setSyncSourceState('gmail_oauth', true, email || 'Connected');
   }
 
   async getStoredToken(): Promise<{ token: string; email?: string } | null> {
+    const secureRaw = await getSecureItem(GMAIL_TOKEN_KEY);
+    if (secureRaw) {
+      try {
+        return JSON.parse(secureRaw);
+      } catch {
+        return null;
+      }
+    }
+    // Migrate legacy SQLite token if present
     const db = await getDatabase();
     const row = await db.getFirstAsync<{ value_json: string }>(
       'SELECT value_json FROM lifeos_state WHERE key = ?',
@@ -35,13 +47,19 @@ class GmailSyncService {
     );
     if (!row) return null;
     try {
-      return JSON.parse(row.value_json);
+      const parsed = JSON.parse(row.value_json);
+      if (parsed?.token) {
+        await setSecureItem(GMAIL_TOKEN_KEY, row.value_json);
+        await db.runAsync('DELETE FROM lifeos_state WHERE key = ?', [GMAIL_TOKEN_KEY]);
+      }
+      return parsed;
     } catch {
       return null;
     }
   }
 
   async disconnect(): Promise<void> {
+    await deleteSecureItem(GMAIL_TOKEN_KEY);
     const db = await getDatabase();
     await db.runAsync('DELETE FROM lifeos_state WHERE key = ?', [GMAIL_TOKEN_KEY]);
     await financeIngestionEngine.setSyncSourceState('gmail_oauth', false, undefined);
@@ -59,16 +77,21 @@ class GmailSyncService {
     }
 
     const redirectUri = Linking.createURL('auth/gmail');
+    const oauthState = await generateRandomHex(16);
     const scope = encodeURIComponent('https://www.googleapis.com/auth/gmail.readonly email');
     const authUrl =
       `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(googleClientId)}` +
       `&redirect_uri=${encodeURIComponent(redirectUri)}` +
+      `&state=${encodeURIComponent(oauthState)}` +
       `&response_type=token&scope=${scope}&prompt=consent`;
 
     const res = await WebBrowser.openAuthSessionAsync(authUrl, redirectUri);
     if (res.type === 'success' && res.url) {
       const hash = res.url.split('#')[1] || '';
       const params = new URLSearchParams(hash);
+      if (params.get('state') !== oauthState) {
+        return { success: false, error: 'Gmail OAuth state mismatch rejected.' };
+      }
       const token = params.get('access_token');
       if (token) {
         let email: string | undefined;

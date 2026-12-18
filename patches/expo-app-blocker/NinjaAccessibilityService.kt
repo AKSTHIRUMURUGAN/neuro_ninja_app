@@ -127,7 +127,7 @@ class NinjaAccessibilityService : AccessibilityService() {
     val pkg = event.packageName?.toString() ?: return
 
     // 0. Intercept our own app: ONLY hide floating HUD if user actually opened our full MainActivity screen
-    if (pkg == packageName || pkg.contains("neuroninja") || pkg == "com.neuroninja.app") {
+    if (pkg == packageName || pkg == "com.neuroninja.app") {
       val isRealActivity = event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
         (event.className?.toString()?.contains("MainActivity") == true || AppForegroundTracker.isMainActivityResumed)
       if (isRealActivity) {

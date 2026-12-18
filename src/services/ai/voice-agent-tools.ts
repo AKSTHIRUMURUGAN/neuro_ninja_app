@@ -316,12 +316,22 @@ export async function executeVoiceAgentTool(intent: NinjaVoiceIntent): Promise<V
         launchAppName: intent.appName,
       };
 
-    case 'NAVIGATE':
+    case 'NAVIGATE': {
+      const safeRoutePattern =
+        /^\/(\(tabs\)|habits|alarms|focus|reminders|notifications|settings|lifeos|social|realm|family|guardian|dojo-games|analytics)(\/|$)/;
+      const route = typeof intent.route === 'string' ? intent.route.trim() : '';
+      if (!route || !safeRoutePattern.test(route) || route.includes('..') || route.includes('://')) {
+        return {
+          ok: false,
+          spokenReply: 'Blocked navigation to an untrusted or external route.',
+        };
+      }
       return {
-        ok: Boolean(intent.route),
+        ok: true,
         spokenReply: intent.reply || 'Opening screen.',
-        navigateTo: intent.route,
+        navigateTo: route,
       };
+    }
 
     case 'START_FOCUS': {
       const mins = Math.max(1, Math.min(180, intent.minutes || 25));

@@ -10,6 +10,7 @@ import {
   TextInput,
   Switch,
   ActivityIndicator,
+  AppState,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
@@ -90,14 +91,30 @@ export default function BlocklistScreen() {
       }
     });
     void blockerEngine.isDeviceAdminActive().then((activeAdmin) => {
-      if (activeAdmin) {
-        setStrictProtections((prev) => ({ ...prev, blockUninstall: true }));
-      }
+      setStrictProtections((prev) => {
+        if (prev.blockUninstall === activeAdmin) return prev;
+        const next = { ...prev, blockUninstall: activeAdmin };
+        void AsyncStorage.setItem('@neuro_ninja_strict_protections_v1', JSON.stringify(next));
+        return next;
+      });
     }).catch(() => {});
+    const appSub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        void blockerEngine.isDeviceAdminActive().then((activeAdmin) => {
+          setStrictProtections((prev) => {
+            if (prev.blockUninstall === activeAdmin) return prev;
+            const next = { ...prev, blockUninstall: activeAdmin };
+            void AsyncStorage.setItem('@neuro_ninja_strict_protections_v1', JSON.stringify(next));
+            return next;
+          });
+        }).catch(() => {});
+      }
+    });
     void getHabits().then((habits) => {
       const best = habits.reduce((max, h) => Math.max(max, h.streak || 0), 0);
       setStreakDays(best);
     }).catch(() => {});
+    return () => appSub.remove();
   }, []);
 
   const handleUnlock5Min = async (pkg: string, methodLabel: string) => {
@@ -117,11 +134,34 @@ export default function BlocklistScreen() {
   };
 
   const toggleStrictProtection = async (key: 'blockUninstall' | 'blockSplitScreen' | 'blockFloatingWindow') => {
-    if (key === 'blockUninstall' && !strictProtections.blockUninstall) {
-      const granted = await blockerEngine.requestDeviceAdmin();
-      const next = { ...strictProtections, blockUninstall: granted };
-      setStrictProtections(next);
-      void AsyncStorage.setItem('@neuro_ninja_strict_protections_v1', JSON.stringify(next));
+    if (key === 'blockUninstall') {
+      const currentlyActive = await blockerEngine.isDeviceAdminActive();
+      if (!currentlyActive) {
+        showToast({
+          title: 'Android Device Admin',
+          message: 'Tap "Activate" on the Android screen to prevent uninstall.',
+          type: 'shield',
+          icon: 'shield-lock',
+        });
+        const opened = await blockerEngine.requestDeviceAdmin();
+        if (!opened) {
+          showToast({
+            title: 'Could Not Open Settings',
+            message: 'Enable NeuroNinja under Settings → Security → Device Admin.',
+            type: 'warning',
+            icon: 'alert-circle-outline',
+          });
+        }
+        return;
+      }
+      // Already active — sync real status from Android
+      setStrictProtections((prev) => ({ ...prev, blockUninstall: true }));
+      showToast({
+        title: 'Uninstall Protection Active',
+        message: 'Disable it in Android Device Admin settings if needed.',
+        type: 'info',
+        icon: 'shield-check',
+      });
       return;
     }
     const next = { ...strictProtections, [key]: !strictProtections[key] };

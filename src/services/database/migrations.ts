@@ -2466,5 +2466,25 @@ export async function runMigrations(db: SQLite.SQLiteDatabase): Promise<void> {
     `);
     await db.execAsync('PRAGMA user_version = 31');
   }
+
+  if (currentVersion < 32) {
+    const goalCols = [
+      'ALTER TABLE goals ADD COLUMN why_text TEXT',
+      "ALTER TABLE goals ADD COLUMN measure_type TEXT NOT NULL DEFAULT 'milestones'",
+      'ALTER TABLE goals ADD COLUMN target_value REAL NOT NULL DEFAULT 100',
+      'ALTER TABLE goals ADD COLUMN current_value REAL NOT NULL DEFAULT 0',
+      'ALTER TABLE goals ADD COLUMN unit TEXT',
+      'ALTER TABLE goals ADD COLUMN milestones_json TEXT',
+      'ALTER TABLE goals ADD COLUMN is_active_boss INTEGER NOT NULL DEFAULT 0',
+    ];
+    for (const stmt of goalCols) {
+      try {
+        await db.execAsync(stmt);
+      } catch {
+        // column already exists
+      }
+    }
+    await db.execAsync('PRAGMA user_version = 32');
+  }
 }
 

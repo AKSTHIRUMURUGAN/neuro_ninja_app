@@ -6,6 +6,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -14,7 +15,12 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { NinjaMascotStage, type NinjaStageMode } from '../voice/NinjaMascotStage';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
+import { usePersonalityLanguage } from '../../context/language-context';
+import {
+  detectDefaultOnboardingLanguage,
+  type AppPersonalityLanguage,
+} from '../../services/i18n/personality-strings';
 
 const WIDGET_CARD_IMG = require('../../../assets/onboarding/ninja_goal_widget.png');
 const STRICT_LOCK_IMG = require('../../../assets/onboarding/strict_lock_dial.png');
@@ -83,8 +89,15 @@ const MOCK_NOTIFICATIONS = [
 ];
 
 export function NinjaJourneyFlow({ onComplete }: Props) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
+  const { setLanguage, setUserName } = usePersonalityLanguage();
   const [step, setStep] = useState(0);
+  const [vibePhase, setVibePhase] = useState<'none' | 'name' | 'vibe'>('none');
+  const [nameInput, setNameInput] = useState('');
+  const [selectedVibe, setSelectedVibe] = useState<AppPersonalityLanguage>(() =>
+    detectDefaultOnboardingLanguage()
+  );
   const [examPrep, setExamPrep] = useState<boolean | null>(null);
   const [dailyGoalHours, setDailyGoalHours] = useState<number>(2);
   const [studySource, setStudySource] = useState<string | null>(null);
@@ -130,6 +143,19 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
 
   const goNext = () => {
     void Haptics.selectionAsync();
+    if (step === 1 && vibePhase === 'none') {
+      setVibePhase('name');
+      return;
+    }
+    if (step === 1 && vibePhase === 'name') {
+      void setUserName(nameInput.trim() || 'Ninja');
+      setVibePhase('vibe');
+      return;
+    }
+    if (step === 1 && vibePhase === 'vibe') {
+      void setLanguage(selectedVibe);
+      setVibePhase('none');
+    }
     if (step >= TOTAL_STEPS - 1) {
       onComplete({ examPrep, dailyGoalHours, studySource, painPoints });
       return;
@@ -144,6 +170,16 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
   };
 
   const goBack = () => {
+    if (step === 1 && vibePhase === 'vibe') {
+      void Haptics.selectionAsync();
+      setVibePhase('name');
+      return;
+    }
+    if (step === 1 && vibePhase === 'name') {
+      void Haptics.selectionAsync();
+      setVibePhase('none');
+      return;
+    }
     if (step <= 0) return;
     void Haptics.selectionAsync();
     setStep((s) => Math.max(0, s - 1));
@@ -245,8 +281,8 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
           </View>
         )}
 
-        {/* STEP 1: MEET KAGE */}
-        {step === 1 && (
+        {/* STEP 1: MEET KAGE / NAME / CHOOSE YOUR VIBE */}
+        {step === 1 && vibePhase === 'none' && (
           <View style={styles.centerScreen}>
             <View style={styles.centerSpeechBubble}>
               <Text style={styles.centerSpeechText}>
@@ -256,6 +292,82 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
               <View style={styles.bubbleTail} />
             </View>
             <NinjaMascotStage mode="speaking" size={112} />
+          </View>
+        )}
+
+        {step === 1 && vibePhase === 'name' && (
+          <View style={styles.quizScreen}>
+            {renderCoachHeader('What should Kage call you?', 'speaking')}
+            <TextInput
+              value={nameInput}
+              onChangeText={setNameInput}
+              placeholder="Enter your name (e.g. Arjun)"
+              placeholderTextColor={theme.textMuted}
+              autoFocus
+              style={{
+                backgroundColor: theme.surface,
+                borderRadius: 18,
+                borderWidth: 1.5,
+                borderColor: theme.cardBorder,
+                paddingHorizontal: 18,
+                height: 56,
+                fontSize: 16,
+                fontWeight: '700',
+                color: theme.textPrimary,
+                marginTop: 12,
+              }}
+            />
+          </View>
+        )}
+
+        {step === 1 && vibePhase === 'vibe' && (
+          <View style={styles.quizScreen}>
+            {renderCoachHeader('Choose your vibe', 'speaking')}
+            <View style={styles.optionList}>
+              {(
+                [
+                  {
+                    id: 'en',
+                    title: 'English',
+                    bubble: 'Tell me, what should I add?',
+                  },
+                  {
+                    id: 'tanglish',
+                    title: 'Tanglish',
+                    bubble: 'Sollu bro, enna add pannanum?',
+                  },
+                  {
+                    id: 'ta',
+                    title: 'Tamil',
+                    bubble: 'சொல்லுங்க, என்ன add பண்ணனும்?',
+                  },
+                ] as const
+              ).map((opt) => {
+                const selected = selectedVibe === opt.id;
+                return (
+                  <TouchableOpacity
+                    key={opt.id}
+                    style={[styles.optionCard, selected && styles.optionCardSelected]}
+                    onPress={() => {
+                      void Haptics.selectionAsync();
+                      setSelectedVibe(opt.id);
+                    }}
+                  >
+                    <View style={{ flex: 1, paddingRight: 10 }}>
+                      <Text style={styles.optionText}>{opt.title}</Text>
+                      <Text style={{ fontSize: 13, color: theme.textSecondary, marginTop: 4 }}>
+                        &ldquo;{opt.bubble}&rdquo;
+                      </Text>
+                    </View>
+                    <Ionicons
+                      name={selected ? 'checkmark-circle' : 'ellipse-outline'}
+                      size={22}
+                      color={selected ? theme.primary : theme.textMuted}
+                    />
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
           </View>
         )}
 

@@ -161,7 +161,7 @@ class FinanceIngestionEngine {
     const now = new Date().toISOString();
     const queueId = generateUuid('ing');
 
-    if (matchedTx) {
+    if (matchedTx && candidate.confidence >= 0.88) {
       // Enrich existing transaction with richer receipt/description if available
       const nextReceipt = matchedTx.receipt_url || candidate.receiptImageUri || null;
       const nextDesc =
@@ -461,15 +461,7 @@ class FinanceIngestionEngine {
         ? await mod.consumeFinanceNotificationQueue()
         : [];
 
-      const suppressed = await blockerEngine.getSuppressedNotifications().catch(() => []);
-      const fromSuppressed = (suppressed || []).slice(0, 60).map((s) => ({
-        packageName: s.packageName,
-        title: s.title,
-        text: s.body,
-        timestampMs: s.postTime,
-      }));
-
-      for (const entry of [...(queued || []), ...fromSuppressed]) {
+      for (const entry of queued || []) {
         const outcome = await this.ingestNotificationEntry(entry);
         if (outcome === 'auto_posted') {
           added++;

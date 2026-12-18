@@ -136,7 +136,10 @@ export function getIntentModule(intent: NinjaIntentType | string): AiModuleKey {
     case 'TOGGLE_APP_BLOCK':
     case 'START_FOCUS':
     case 'QUERY_FOCUS':
+    case 'OPEN_APP':
       return 'blocker';
+    case 'SAVE_KNOWLEDGE':
+      return 'notes';
     case 'TOGGLE_EYE_PROTECTION':
     case 'SCHEDULE_EYE_COMFORT':
       return 'eye_protection';
@@ -244,7 +247,7 @@ export async function evaluateIntentPermission(
   const map = accessMap || (await getModuleAccessMap());
   const level = map[mod] ?? 'write';
 
-  const textToCheck = `${intent.title || ''} ${intent.reply || ''}`;
+  const textToCheck = `${intent.title || ''} ${intent.reply || ''} ${intent.appName || ''} ${intent.route || ''} ${intent.category || ''} ${intent.filter || ''}`;
   const forbidden = detectForbiddenPrompt(textToCheck);
   if (forbidden.blocked) {
     return {

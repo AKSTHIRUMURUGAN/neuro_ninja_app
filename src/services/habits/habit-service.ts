@@ -376,6 +376,15 @@ export async function cycleHabitStatus(
     habitId
   );
 
+  if (nextStatus === 'completed') {
+    try {
+      const { goalService } = await import('../goals/goal-service');
+      await goalService.incrementLinkedGoalsForHabit(habitId, 1);
+    } catch {
+      // non-fatal
+    }
+  }
+
   return {
     newStatus: nextStatus,
     streak: stats.currentStreak,
@@ -725,6 +734,52 @@ export async function toggleHabitToday(habitId: string): Promise<HabitItemV3[]> 
   const today = getTodayKey();
   await cycleHabitStatus(habitId, today);
   return getHabits();
+}
+
+export async function getTodayCompletedHabitCount(): Promise<number> {
+  const today = getTodayKey();
+  const db = await getDatabase();
+  const row = await db.getFirstAsync<{ cnt: number }>(
+    "SELECT COUNT(DISTINCT habit_id) as cnt FROM habit_checkins WHERE date = ? AND status = 'completed'",
+    today
+  );
+  return Number(row?.cnt ?? 0);
+}
+
+export async function completeHabitToday(habitId: string): Promise<boolean> {
+  const today = getTodayKey();
+  const db = await getDatabase();
+  const existing = await db.getFirstAsync<{ checkin_id: string; status: string }>(
+    'SELECT checkin_id, status FROM habit_checkins WHERE habit_id = ? AND date = ?',
+    habitId,
+    today
+  );
+  if (existing?.status === 'completed') {
+    return false;
+  }
+  const now = new Date().toISOString();
+  if (existing) {
+    await db.runAsync(
+      "UPDATE habit_checkins SET status = 'completed', sync_status = 'pending' WHERE checkin_id = ?",
+      existing.checkin_id
+    );
+  } else {
+    await db.runAsync(
+      `INSERT INTO habit_checkins (checkin_id, habit_id, date, status, created_at, sync_status)
+       VALUES (?, ?, ?, 'completed', ?, 'pending')`,
+      generateUuid('chk'),
+      habitId,
+      today,
+      now
+    );
+  }
+  try {
+    const { goalService } = await import('../goals/goal-service');
+    await goalService.incrementLinkedGoalsForHabit(habitId, 1);
+  } catch {
+    // non-fatal
+  }
+  return true;
 }
 
 export async function recoverYesterdayHabit(habitId: string): Promise<HabitItemV3[]> {

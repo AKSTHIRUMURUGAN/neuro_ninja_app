@@ -163,6 +163,7 @@ export default function ParentalControlsScreen() {
         });
         setShowEmergencyModal(false);
         setEmergencyInputCode('');
+        setIsUnlocked(true);
       } else {
         await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
         Alert.alert('Invalid Emergency Code', res.message);
@@ -301,7 +302,7 @@ export default function ParentalControlsScreen() {
           </View>
           <Text style={styles.authTitle}>Enter Master PIN</Text>
           <Text style={styles.authSub}>
-            Parental controls enforce hard bedtime curfews and app quotas. Enter your 4-digit master PIN. (Default: 0000)
+            Parental controls enforce hard bedtime curfews and app quotas. Enter your 4-digit master PIN.
           </Text>
 
           <TextInput
@@ -322,10 +323,12 @@ export default function ParentalControlsScreen() {
             <Text style={styles.unlockBtnText}>Unlock Controls</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.biometricBtn} onPress={handleBiometricUnlock} activeOpacity={0.8}>
-            <MaterialCommunityIcons name="fingerprint" size={22} color="#00E699" />
-            <Text style={styles.biometricBtnText}>Unlock with Biometrics / FaceID</Text>
-          </TouchableOpacity>
+          {config?.biometricsEnabled ? (
+            <TouchableOpacity style={styles.biometricBtn} onPress={handleBiometricUnlock} activeOpacity={0.8}>
+              <MaterialCommunityIcons name="fingerprint" size={22} color="#00E699" />
+              <Text style={styles.biometricBtnText}>Unlock with Biometrics / FaceID</Text>
+            </TouchableOpacity>
+          ) : null}
 
           <TouchableOpacity
             style={styles.emergencyCodeBtn}

@@ -7,9 +7,12 @@ import {
   ScrollView,
   Platform,
   BackHandler,
+  AppState,
+  LayoutAnimation,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
 
 import { useNinja } from '../../context/ninja-context';
@@ -21,12 +24,28 @@ import { ModuleGridCell } from '../../components/ui/ModuleGridCell';
 import { CozyScreenBackdrop } from '../../components/ui/CozyScreenBackdrop';
 import { CozyGlassCard, CozyPrimaryButton, getCozyCardStyle } from '../../components/ui/CozyGlassKit';
 import { NinjaPalette, type NinjaThemeTokens } from '../../constants/theme';
-import { NinjaCompanion } from '../../components/ninja-companion';
+import { LivingDojoScene } from '../../components/dojo/LivingDojoScene';
+import {
+  GhostHomeActivationCard,
+  type GhostCardMode,
+} from '../../components/dojo/GhostHomeActivationCard';
+import { MoodWeatherBar } from '../../components/dojo/MoodWeatherBar';
+import {
+  checkLauncherStatus,
+  promptSetDefaultLauncher,
+} from '../../services/launcher/launcher-service';
 import { LifeOSTodayBrief } from '../../components/lifeos/today-brief';
 import { NinjaHudBar } from '../../components/ui/ninja-hud-bar';
-import { NinjaPressable } from '../../components/ui/ninja-pressable';
 import { unifiedGamificationEngine } from '../../services/gamification/unified-gamification-engine';
 import { walletService } from '../../services/wallet/wallet-service';
+import { getHabits, getTodayCompletedHabitCount } from '../../services/habits/habit-service';
+import { goalService } from '../../services/goals/goal-service';
+import type { GoalItem } from '../../services/goals/goal-types';
+import { useQuickAdd } from '../../context/quickadd-context';
+import {
+  getKageQuickAddCount,
+  subscribeDojoQuickAddRefresh,
+} from '../../services/quickadd/quick-add-executor';
 import {
   ALL_NINJA_MODULES,
   DEFAULT_DOJO_FAVORITES,
@@ -36,6 +55,8 @@ import {
 import { CustomizeDojoModal } from '../../components/lifeos/CustomizeDojoModal';
 import { PermissionHealthBanner } from '../../components/ui/PermissionHealthBanner';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
+
+const GHOST_WAS_EVER_ACTIVE_KEY = '@nn_ghost_was_ever_active_v1';
 
 export default function DojoScreen() {
   const router = useRouter();
@@ -51,7 +72,7 @@ export default function DojoScreen() {
     relockNow,
   } = useNinja();
 
-  const [rpgUnified, setRpgUnified] = React.useState<{
+  const [, setRpgUnified] = React.useState<{
     level: number;
     belt: string;
     coins: number;
@@ -60,30 +81,99 @@ export default function DojoScreen() {
   } | null>(null);
   const [favoriteIds, setFavoriteIds] = React.useState<string[]>(DEFAULT_DOJO_FAVORITES);
   const [customizeOpen, setCustomizeOpen] = React.useState(false);
+  const [habitsDoneToday, setHabitsDoneToday] = React.useState(0);
+  const [habitsTotalToday, setHabitsTotalToday] = React.useState(8);
+  const [kageAddCount, setKageAddCount] = React.useState(0);
+  const [activeBossGoal, setActiveBossGoal] = React.useState<GoalItem | null>(null);
+  const [isUserInteracting, setIsUserInteracting] = React.useState(false);
+  const [ghostMode, setGhostMode] = React.useState<GhostCardMode>('first_time');
+  const [pickerDismissedHelper, setPickerDismissedHelper] = React.useState(false);
+  const awaitingPickerReturnRef = React.useRef(false);
+  const { openQuickAdd, dojoBubbleOverride } = useQuickAdd();
+
+  const refreshGhostStatus = React.useCallback(async () => {
+    try {
+      const [status, everActive] = await Promise.all([
+        checkLauncherStatus(),
+        AsyncStorage.getItem(GHOST_WAS_EVER_ACTIVE_KEY),
+      ]);
+      const isDefault = status.isDefault;
+      if (isDefault) {
+        await AsyncStorage.setItem(GHOST_WAS_EVER_ACTIVE_KEY, '1').catch(() => {});
+        setPickerDismissedHelper(false);
+        awaitingPickerReturnRef.current = false;
+      } else if (awaitingPickerReturnRef.current) {
+        setPickerDismissedHelper(true);
+        awaitingPickerReturnRef.current = false;
+      }
+
+      const nextMode: GhostCardMode = isDefault
+        ? 'active'
+        : everActive === '1'
+          ? 'turned_off'
+          : 'first_time';
+
+      setGhostMode((prev) => {
+        if (prev !== nextMode) {
+          LayoutAnimation.configureNext(LayoutAnimation.Presets.spring);
+        }
+        return nextMode;
+      });
+    } catch {
+      // non-fatal
+    }
+  }, []);
+
+  const loadDojoData = React.useCallback(async () => {
+    const [rpg, bal, favs, habits, doneCount, addCount, bossGoal] = await Promise.all([
+      unifiedGamificationEngine.getPlayerRpgState(),
+      walletService.getBalance(),
+      getDojoFavorites(),
+      getHabits().catch(() => []),
+      getTodayCompletedHabitCount().catch(() => 0),
+      getKageQuickAddCount(),
+      goalService.getActiveBossGoal().catch(() => null),
+    ]);
+    setRpgUnified({
+      level: rpg.playerLevel,
+      belt: rpg.ninjaBelt,
+      coins: bal.coins,
+      stamina: rpg.stamina,
+      maxStamina: rpg.maxStamina,
+    });
+    setFavoriteIds(favs);
+    setHabitsDoneToday(doneCount);
+    setHabitsTotalToday(habits.length > 0 ? habits.length : 8);
+    setKageAddCount(addCount);
+    setActiveBossGoal(bossGoal);
+  }, []);
 
   useFocusEffect(
     React.useCallback(() => {
-      let active = true;
-      void Promise.all([
-        unifiedGamificationEngine.getPlayerRpgState(),
-        walletService.getBalance(),
-        getDojoFavorites(),
-      ]).then(([rpg, bal, favs]) => {
-        if (!active) return;
-        setRpgUnified({
-          level: rpg.playerLevel,
-          belt: rpg.ninjaBelt,
-          coins: bal.coins,
-          stamina: rpg.stamina,
-          maxStamina: rpg.maxStamina,
-        });
-        setFavoriteIds(favs);
+      void loadDojoData();
+      void refreshGhostStatus();
+      const unsub = subscribeDojoQuickAddRefresh(() => {
+        void loadDojoData();
+      });
+      const appSub = AppState.addEventListener('change', (state) => {
+        if (state === 'active') {
+          void refreshGhostStatus();
+        }
       });
       return () => {
-        active = false;
+        unsub();
+        appSub.remove();
       };
-    }, [])
+    }, [loadDojoData, refreshGhostStatus])
   );
+
+  const handlePressSetDefaultGhost = React.useCallback(() => {
+    awaitingPickerReturnRef.current = true;
+    const launched = promptSetDefaultLauncher();
+    if (!launched) {
+      setPickerDismissedHelper(true);
+    }
+  }, []);
 
   const favoriteModules = React.useMemo(
     () =>
@@ -184,6 +274,8 @@ export default function DojoScreen() {
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
+        onScrollBeginDrag={() => setIsUserInteracting(true)}
+        onScrollEndDrag={() => setIsUserInteracting(false)}
       >
         {/* Clean Cardless Header: Big Original Logo Left, Title & Subtitle Only */}
         <View style={styles.header}>
@@ -192,7 +284,7 @@ export default function DojoScreen() {
               onPress={() => router.replace('/focus/ghost-launcher' as any)}
               activeOpacity={0.7}
             >
-              <BrandLogo size={54} borderColor="transparent" />
+              <BrandLogo size={46} borderColor="transparent" />
             </TouchableOpacity>
             <View style={{ flex: 1 }}>
               <Text style={styles.appTitle}>The Dojo</Text>
@@ -208,6 +300,61 @@ export default function DojoScreen() {
 
         {/* Live 4-Permission Health Pill (hidden when all healthy) */}
         <PermissionHealthBanner />
+
+        {/* 2. Kage Hero (Living Dojo Scene <= 240px) */}
+        <LivingDojoScene
+          completedHabitsToday={habitsDoneToday}
+          totalHabitsToday={habitsTotalToday}
+          kageAddCount={kageAddCount}
+          dojoBubbleOverride={dojoBubbleOverride}
+          isUserInteracting={isUserInteracting}
+          onOpenQuickAdd={(mode, viaMascot) => openQuickAdd(mode, viaMascot)}
+        />
+
+        {/* 3. Shield Strip (Compact 1-row toggle + saved time) */}
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={handleToggleShield}
+          style={[
+            getCozyCardStyle(theme),
+            {
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingHorizontal: 14,
+              paddingVertical: 12,
+              marginBottom: 14,
+            },
+          ]}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+            <MaterialCommunityIcons
+              name={isArmed ? 'shield-check' : 'shield-off-outline'}
+              size={22}
+              color={isArmed ? theme.primary : theme.warning}
+            />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 14, fontWeight: '800', color: theme.textPrimary }}>
+                {isArmed ? 'Shield Armed' : 'Shield Paused'}
+              </Text>
+              <Text style={{ fontSize: 11.5, color: theme.textSecondary }} numberOfLines={1}>
+                {totalAppsCount} apps guarded · ~{estimatedSavedMinutes}m reclaimed
+              </Text>
+            </View>
+          </View>
+          <View
+            style={{
+              paddingHorizontal: 12,
+              paddingVertical: 6,
+              borderRadius: 999,
+              backgroundColor: isArmed ? `${theme.primary}20` : `${theme.warning}22`,
+            }}
+          >
+            <Text style={{ fontSize: 12, fontWeight: '800', color: isArmed ? theme.primary : theme.warning }}>
+              {isArmed ? 'ON' : 'OFF'}
+            </Text>
+          </View>
+        </TouchableOpacity>
 
         {/* Temporary Unlock Active Banner */}
         {isUnlocked && (
@@ -227,18 +374,116 @@ export default function DojoScreen() {
           </View>
         )}
 
-        {/* Regain Parity: Kage Sensei Digital Companion (Unified RPG State) */}
-        <NinjaCompanion
-          interceptsCount={settings.totalInterceptsCount}
-          totalFocusCoins={rpgUnified?.coins ?? settings.focusCoins ?? 0}
-          playerLevel={rpgUnified?.level}
-          ninjaBelt={rpgUnified?.belt}
-          stamina={rpgUnified?.stamina}
-          maxStamina={rpgUnified?.maxStamina}
-        />
+        {/* 4. Ghost Card (State 1 or State 3 when NOT default home) */}
+        {ghostMode !== 'active' && (
+          <GhostHomeActivationCard
+            mode={ghostMode}
+            pickerDismissedHelper={pickerDismissedHelper}
+            onPressSetDefault={handlePressSetDefaultGhost}
+            onPressOpenGhostSettings={() => router.push('/focus/ghost-launcher' as any)}
+          />
+        )}
+
+        {/* 5. My Favourites */}
+        <View style={[styles.sectionHeader, { marginTop: 4, marginBottom: 4 }]}>
+          <Text style={styles.sectionTitle}>Your Dojo Favorites</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <TouchableOpacity onPress={() => setCustomizeOpen(true)}>
+              <Text style={{ color: theme.primary, fontSize: 12, fontWeight: '800' }}>Customize</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => router.push('/(tabs)/lifeos' as any)}>
+              <Text style={{ color: theme.accent, fontSize: 12, fontWeight: '800' }}>All in LifeOS →</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        <View style={{ paddingHorizontal: 8, paddingVertical: 6, rowGap: 20, marginBottom: 14 }}>
+          {Array.from({ length: Math.ceil(Math.min(6, favoriteModules.length) / 3) }, (_, rowIdx) => {
+            const rowItems = favoriteModules.slice(0, 6).slice(rowIdx * 3, rowIdx * 3 + 3);
+            return (
+              <View key={rowIdx} style={{ flexDirection: 'row', columnGap: 12 }}>
+                {rowItems.map((mod) => (
+                  <ModuleGridCell
+                    key={mod.id}
+                    item={{
+                      id: mod.id,
+                      title: mod.title,
+                      statusText: mod.subtitle,
+                      clayIcon: mod.clayIcon,
+                      route: mod.route,
+                    }}
+                    titleColor={theme.textPrimary}
+                    subtitleColor={theme.textMuted}
+                    placeholderColor={theme.surfaceElevated}
+                    onPress={(route) => router.push(route as any)}
+                    onLongPress={handleRemoveFavourite}
+                  />
+                ))}
+                {rowItems.length < 3
+                  ? Array.from({ length: 3 - rowItems.length }, (__, padIdx) => (
+                      <View key={`pad-${padIdx}`} style={{ flex: 1 }} />
+                    ))
+                  : null}
+              </View>
+            );
+          })}
+        </View>
+
+        {/* 6. Ghost Active Strip (State 2: slim strip BELOW My Favourites) */}
+        {ghostMode === 'active' && (
+          <GhostHomeActivationCard
+            mode="active"
+            onPressSetDefault={handlePressSetDefaultGhost}
+            onPressOpenGhostSettings={() => router.push('/focus/ghost-launcher' as any)}
+          />
+        )}
+
+        {/* 7. Today (Mood Weather + LifeOS Today Brief) */}
+        <MoodWeatherBar />
 
         {/* LifeOS Today Dashboard Brief */}
         <LifeOSTodayBrief />
+
+        {/* 8. Boss Quest (linked to Active Goal With Why) */}
+        <CozyGlassCard
+          onPress={() => router.push('/lifeos/goals' as any)}
+          style={{ marginBottom: 16 }}
+        >
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+            <Text style={{ color: theme.danger, fontSize: 11, fontWeight: '800', letterSpacing: 0.8 }}>
+              DOJO BOSS QUEST
+            </Text>
+            <Text style={{ color: theme.textPrimary, fontSize: 12, fontWeight: '800' }}>
+              {activeBossGoal ? `${Math.max(0, 100 - activeBossGoal.progress)}% HP Left` : 'Set a Goal'}
+            </Text>
+          </View>
+          <Text style={{ color: theme.textPrimary, fontSize: 16, fontWeight: '800' }}>
+            {activeBossGoal ? activeBossGoal.title : 'Create your first Goal with Why'}
+          </Text>
+          {activeBossGoal?.whyText ? (
+            <Text style={{ color: theme.textSecondary, fontSize: 12.5, fontStyle: 'italic', marginTop: 2 }}>
+              {activeBossGoal.whyText}
+            </Text>
+          ) : null}
+          <View
+            style={{
+              height: 10,
+              borderRadius: 999,
+              backgroundColor: theme.bg,
+              overflow: 'hidden',
+              marginTop: 10,
+            }}
+          >
+            <View
+              style={{
+                height: '100%',
+                width: `${activeBossGoal ? Math.max(0, 100 - activeBossGoal.progress) : 100}%`,
+                backgroundColor: theme.danger,
+                borderRadius: 999,
+              }}
+            />
+          </View>
+        </CozyGlassCard>
 
         {/* Master Shield Activation Center */}
         <CozyGlassCard blurred style={{ alignItems: 'center', marginBottom: 16 }}>
@@ -356,65 +601,6 @@ export default function DojoScreen() {
           </View>
           <MaterialCommunityIcons name="chevron-right" size={20} color={NinjaPalette.textMuted} />
         </TouchableOpacity>
-
-        {/* Customizable Dojo Favorites */}
-        <View style={[styles.sectionHeader, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}>
-          <Text style={styles.sectionTitle}>Your Dojo Favorites</Text>
-          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-            <TouchableOpacity
-              onPress={() => setCustomizeOpen(true)}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 4,
-                backgroundColor: 'rgba(16, 185, 129, 0.14)',
-                borderWidth: 1,
-                borderColor: 'rgba(16, 185, 129, 0.4)',
-                paddingHorizontal: 10,
-                paddingVertical: 5,
-                borderRadius: 9,
-              }}
-            >
-              <Ionicons name="star" size={12} color="#10B981" />
-              <Text style={{ color: '#10B981', fontSize: 11.5, fontWeight: '800' }}>Customize</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => router.push('/(tabs)/lifeos' as any)}>
-              <Text style={{ color: '#60A5FA', fontSize: 11.5, fontWeight: '800' }}>All in LifeOS →</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        <View style={{ paddingHorizontal: 8, paddingVertical: 8, rowGap: 28 }}>
-          {Array.from({ length: Math.ceil(Math.min(6, favoriteModules.length) / 3) }, (_, rowIdx) => {
-            const rowItems = favoriteModules.slice(0, 6).slice(rowIdx * 3, rowIdx * 3 + 3);
-            return (
-              <View key={rowIdx} style={{ flexDirection: 'row', columnGap: 12 }}>
-                {rowItems.map((mod) => (
-                  <ModuleGridCell
-                    key={mod.id}
-                    item={{
-                      id: mod.id,
-                      title: mod.title,
-                      statusText: mod.subtitle,
-                      clayIcon: mod.clayIcon,
-                      route: mod.route,
-                    }}
-                    titleColor={theme.textPrimary}
-                    subtitleColor={theme.textMuted}
-                    placeholderColor={theme.surfaceElevated}
-                    onPress={(route) => router.push(route as any)}
-                    onLongPress={handleRemoveFavourite}
-                  />
-                ))}
-                {rowItems.length < 3
-                  ? Array.from({ length: 3 - rowItems.length }, (__, padIdx) => (
-                      <View key={`pad-${padIdx}`} style={{ flex: 1 }} />
-                    ))
-                  : null}
-              </View>
-            );
-          })}
-        </View>
 
         <CozyGlassCard
           onPress={() => router.push('/(tabs)/lifeos' as any)}

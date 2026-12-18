@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getSecureItem, setSecureItem } from '../security/secure-store';
 import { recordAiActivity, markAiActivityUndone, type AiActivityEntry } from './ai-activity-log';
 import { formatMemoryForPrompt, getScopedPreferenceMemory } from './ai-memory';
 import { addKnowledgeEntry, formatKnowledgePromptBlock } from './ai-knowledge-store';
@@ -53,7 +53,7 @@ export const DEFAULT_AI_PROVIDER_CONFIG: AiProviderConfig = {
 
 export async function getAiProviderConfig(): Promise<AiProviderConfig> {
   try {
-    const raw = await AsyncStorage.getItem(PROVIDER_CONFIG_KEY);
+    const raw = await getSecureItem(PROVIDER_CONFIG_KEY);
     if (!raw) return DEFAULT_AI_PROVIDER_CONFIG;
     return { ...DEFAULT_AI_PROVIDER_CONFIG, ...JSON.parse(raw) };
   } catch {
@@ -66,7 +66,7 @@ export async function saveAiProviderConfig(
 ): Promise<AiProviderConfig> {
   const current = await getAiProviderConfig();
   const next = { ...current, ...patch };
-  await AsyncStorage.setItem(PROVIDER_CONFIG_KEY, JSON.stringify(next)).catch(() => {});
+  await setSecureItem(PROVIDER_CONFIG_KEY, JSON.stringify(next)).catch(() => {});
   return next;
 }
 
@@ -330,9 +330,15 @@ export async function executePermissionCheckedIntent(
 }
 
 export async function approvePendingToolCall(intentObj: NinjaVoiceIntent): Promise<VoiceToolResult> {
+  const decision = await evaluateIntentPermission(intentObj);
+  if (!decision.allowed) {
+    return {
+      ok: false,
+      spokenReply: decision.reason || 'Permission denied by NeuroAI module access rules.',
+    };
+  }
   const res = await executeVoiceAgentTool(intentObj);
   if (res.ok) {
-    const decision = await evaluateIntentPermission(intentObj);
     await recordAiActivity({
       module: decision.module,
       category: decision.category,
@@ -518,6 +524,15 @@ export async function runNeuroAiCommand(
       for (const tc of parsed.toolCalls) {
         if (!tc.intent || tc.intent === 'CHAT') continue;
         if (String(tc.intent) === 'SAVE_KNOWLEDGE' && (tc.title || tc.reply)) {
+          const decision = await evaluateIntentPermission({
+            intent: 'SAVE_KNOWLEDGE' as NinjaIntentType,
+            title: String(tc.title || ''),
+            reply: String(tc.reply || ''),
+          });
+          if (!decision.allowed) {
+            blockedNotes.push(decision.reason || 'Notes write access is disabled.');
+            continue;
+          }
           await addKnowledgeEntry({
             category: 'fact',
             title: String(tc.title || 'Saved Memory'),
@@ -565,16 +580,17 @@ export async function runNeuroAiCommand(
   // Offline fast-match for Mascot Popup & Screen Time commands
   const mascotMatch = userPrompt.match(/(?:schedule|pop\s*up|popup).*mascot.*?(?:at|for)\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)\s+(?:for\s+)?(.+)/i);
   if (mascotMatch) {
-    const res = await executeVoiceAgentTool({
+    const outcome = await executePermissionCheckedIntent({
       intent: 'SCHEDULE_MASCOT_POPUP',
       timeText: mascotMatch[1],
       title: mascotMatch[2].trim(),
       reply: '',
     });
     return {
-      reply: res.spokenReply,
+      reply: outcome.executed?.spokenReply || outcome.blockedMessage || 'Mascot popup request handled.',
       providerUsed: 'Offline Engine',
-      executedActions: [res],
+      executedActions: outcome.executed ? [outcome.executed] : [],
+      pendingApprovals: outcome.pendingApproval ? [outcome.pendingApproval] : undefined,
       snapshot,
       error: lastError,
     };

@@ -5,27 +5,15 @@ import * as Haptics from 'expo-haptics';
 import * as Linking from 'expo-linking';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { authService } from '../services/auth/auth-service';
+import { verifyAndConsumeOAuthState } from '../services/auth/oauth-state';
 import { syncEngine } from '../services/sync/sync-engine';
 import { useNinjaAlert } from '../context/ninja-alert-context';
 import type { NinjaThemeTokens } from '../constants/theme';
 import { useThemedStyles } from '../context/theme-context';
 
-function parseUserParam(rawUser: string): any | null {
-  if (!rawUser) return null;
-  try {
-    return JSON.parse(decodeURIComponent(rawUser));
-  } catch {
-    try {
-      return JSON.parse(rawUser);
-    } catch {
-      return null;
-    }
-  }
-}
-
 export default function AuthCallbackScreen() {
   const styles = useThemedStyles(createStyles);
-  const params = useLocalSearchParams<{ token?: string | string[]; user?: string | string[] }>();
+  const params = useLocalSearchParams<{ token?: string | string[]; state?: string | string[] }>();
   const router = useRouter();
   const { showToast } = useNinjaAlert();
   const handledRef = useRef(false);
@@ -36,14 +24,14 @@ export default function AuthCallbackScreen() {
     setErrorMessage(null);
     try {
       let token = Array.isArray(params.token) ? params.token[0] : params.token || '';
-      let rawUser = Array.isArray(params.user) ? params.user[0] : params.user || '';
+      let returnedState = Array.isArray(params.state) ? params.state[0] : params.state || '';
 
-      if (!token) {
+      if (!token || !returnedState) {
         const initialUrl = await Linking.getInitialURL();
         if (initialUrl) {
           const parsed = Linking.parse(initialUrl);
-          token = (parsed.queryParams?.token as string) || '';
-          rawUser = rawUser || ((parsed.queryParams?.user as string) || '');
+          token = token || ((parsed.queryParams?.token as string) || '');
+          returnedState = returnedState || ((parsed.queryParams?.state as string) || '');
         }
       }
 
@@ -52,21 +40,21 @@ export default function AuthCallbackScreen() {
         return;
       }
 
-      let user = parseUserParam(rawUser);
-
-      if (!user) {
-        await authService.setExternalSession(token, { id: '', email: '', name: 'Ninja' });
-        await syncEngine.refreshProfile();
-        const status = await syncEngine.getStatus();
-        if (!status.isAuthenticated || !status.user) {
-          await syncEngine.logout();
-          setErrorMessage('Received token, but could not load your Ninja profile. Please sign in again.');
-          return;
-        }
-        user = status.user;
-      } else {
-        await authService.setExternalSession(token, user);
+      const stateOk = await verifyAndConsumeOAuthState(returnedState);
+      if (!stateOk) {
+        setErrorMessage('Security check failed: unsolicited or expired authentication callback rejected.');
+        return;
       }
+
+      await authService.setExternalSession(token, { id: '', email: '', name: 'Ninja' });
+      await syncEngine.refreshProfile();
+      const status = await syncEngine.getStatus();
+      if (!status.isAuthenticated || !status.user) {
+        await syncEngine.logout();
+        setErrorMessage('Received token, but could not verify your Ninja profile. Please sign in again.');
+        return;
+      }
+      const user = status.user;
 
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       showToast({
@@ -83,7 +71,7 @@ export default function AuthCallbackScreen() {
     } finally {
       setRetrying(false);
     }
-  }, [params.token, params.user, router, showToast]);
+  }, [params.token, params.state, router, showToast]);
 
   useEffect(() => {
     if (handledRef.current) return;

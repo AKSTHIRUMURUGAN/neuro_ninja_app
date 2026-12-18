@@ -16,6 +16,7 @@ import * as Haptics from 'expo-haptics';
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
 import { authService } from '../../services/auth/auth-service';
+import { issueOAuthState, verifyAndConsumeOAuthState } from '../../services/auth/oauth-state';
 import { syncEngine } from '../../services/sync/sync-engine';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
 import type { NinjaThemeTokens } from '../../constants/theme';
@@ -69,8 +70,10 @@ export function SyncAuthModal({ visible, onClose, onSuccess }: SyncAuthModalProp
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
     try {
-      const authUrl = 'https://neuroninja.vercel.app/auth/mobile-connect?returnUrl=neuroninja://auth-callback';
+      const oauthState = await issueOAuthState();
+      const baseUrl = await syncEngine.getApiUrl();
       const redirectUrl = 'neuroninja://auth-callback';
+      const authUrl = `${baseUrl}/auth/mobile-connect?returnUrl=${encodeURIComponent(redirectUrl)}&state=${encodeURIComponent(oauthState)}`;
 
       // Open real Google OAuth popup via Chrome Custom Tabs
       const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectUrl);
@@ -78,23 +81,23 @@ export function SyncAuthModal({ visible, onClose, onSuccess }: SyncAuthModalProp
       if (result.type === 'success' && result.url) {
         const parsed = Linking.parse(result.url);
         const token = (parsed.queryParams?.token as string) || '';
-        const rawUser = (parsed.queryParams?.user as string) || '';
-        let user = parseUserJson(rawUser);
+        const returnedState = (parsed.queryParams?.state as string) || '';
+        const stateOk = await verifyAndConsumeOAuthState(returnedState);
+        if (!stateOk) {
+          setInlineError('Security check failed: OAuth state mismatch or expired. Please try again.');
+          return;
+        }
 
         if (token) {
-          if (!user) {
-            await authService.setExternalSession(token, { id: '', email: '', name: 'Ninja' });
-            await syncEngine.refreshProfile();
-            const status = await syncEngine.getStatus();
-            if (!status.isAuthenticated || !status.user) {
-              await syncEngine.logout();
-              setInlineError('Signed in with Google, but failed to load your Ninja profile. Please try again.');
-              return;
-            }
-            user = status.user;
-          } else {
-            await authService.setExternalSession(token, user);
+          await authService.setExternalSession(token, { id: '', email: '', name: 'Ninja' });
+          await syncEngine.refreshProfile();
+          const status = await syncEngine.getStatus();
+          if (!status.isAuthenticated || !status.user) {
+            await syncEngine.logout();
+            setInlineError('Signed in with Google, but failed to verify your Ninja profile. Please try again.');
+            return;
           }
+          const user = status.user;
 
           await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           showToast({

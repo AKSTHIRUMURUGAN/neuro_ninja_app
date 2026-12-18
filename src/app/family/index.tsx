@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
+  Modal,
   ScrollView,
   StyleSheet,
   Switch,
@@ -42,6 +44,8 @@ export default function FamilySafetyScreen() {
   const [state, setState] = useState<FamilyLinkState | null>(null);
   const [parentTab, setParentTab] = useState<ParentTab>('dashboard');
   const [scannerOpen, setScannerOpen] = useState(false);
+  const [parentPinModalOpen, setParentPinModalOpen] = useState(false);
+  const [parentPinInput, setParentPinInput] = useState('');
   const [syncing, setSyncing] = useState(false);
   const [customStudyPkg, setCustomStudyPkg] = useState('');
   const [customStudyLabel, setCustomStudyLabel] = useState('');
@@ -121,7 +125,11 @@ export default function FamilySafetyScreen() {
         <View style={styles.roleTabs}>
           <TouchableOpacity
             style={[styles.roleTab, state.role === 'parent' && styles.roleTabActive]}
-            onPress={async () => setState(await familyRemoteService.setRole('parent'))}
+            onPress={() => {
+              if (state.role === 'parent') return;
+              setParentPinInput('');
+              setParentPinModalOpen(true);
+            }}
           >
             <Ionicons name="shield-checkmark" size={16} color={state.role === 'parent' ? '#00E699' : '#64748B'} />
             <Text style={[styles.roleText, state.role === 'parent' && styles.roleTextActive]}>
@@ -590,7 +598,16 @@ export default function FamilySafetyScreen() {
               </Text>
               <TouchableOpacity
                 style={[styles.primaryBtn, { marginTop: 12 }]}
-                onPress={() => setScannerOpen(true)}
+                onPress={() => {
+                  if (state.roomId) {
+                    Alert.alert(
+                      'Parent Authorization Required',
+                      'This device is already paired with a Parent Guardian. Ask your parent to unpair or re-pair from Parental Controls.'
+                    );
+                    return;
+                  }
+                  setScannerOpen(true);
+                }}
               >
                 <Ionicons name="qr-code-outline" size={18} color="#070A11" />
                 <Text style={styles.primaryBtnText}>Scan Parent QR Code</Text>
@@ -648,16 +665,73 @@ export default function FamilySafetyScreen() {
         onClose={() => setScannerOpen(false)}
         onScanned={async (raw) => {
           setScannerOpen(false);
-          const next = await familyRemoteService.joinAsChild(raw);
-          setState(next);
-          showToast({
-            title: 'Paired as Child Device',
-            message: `Linked with code ${next.pairCode}`,
-            type: 'success',
-            icon: 'shield-checkmark',
-          });
+          try {
+            const next = await familyRemoteService.joinAsChild(raw);
+            setState(next);
+            showToast({
+              title: 'Paired as Child Device',
+              message: `Linked with code ${next.pairCode}`,
+              type: 'success',
+              icon: 'shield-checkmark',
+            });
+          } catch (err: any) {
+            Alert.alert('Pairing Denied', err?.message || 'Could not pair device.');
+          }
         }}
       />
+
+      <Modal visible={parentPinModalOpen} transparent animationType="fade" onRequestClose={() => setParentPinModalOpen(false)}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'center', padding: 24 }}>
+          <View style={[styles.card, { padding: 20 }]}>
+            <Text style={styles.cardHeading}>PARENT GUARDIAN PIN</Text>
+            <Text style={styles.rowSub}>Enter your Master Parental PIN to switch to Parent Guardian mode.</Text>
+            <TextInput
+              style={{
+                borderWidth: 1,
+                borderColor: '#334155',
+                borderRadius: 12,
+                paddingHorizontal: 14,
+                paddingVertical: 10,
+                fontSize: 18,
+                fontWeight: '800',
+                letterSpacing: 6,
+                textAlign: 'center',
+                marginVertical: 14,
+                color: '#F8FAFC',
+              }}
+              value={parentPinInput}
+              onChangeText={setParentPinInput}
+              keyboardType="number-pad"
+              maxLength={4}
+              secureTextEntry
+              placeholder="••••"
+              placeholderTextColor="#64748B"
+            />
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <TouchableOpacity
+                style={[styles.primaryBtn, { flex: 1, opacity: 0.7 }]}
+                onPress={() => setParentPinModalOpen(false)}
+              >
+                <Text style={styles.primaryBtnText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.primaryBtn, { flex: 1 }]}
+                onPress={async () => {
+                  try {
+                    const next = await familyRemoteService.setRole('parent', parentPinInput);
+                    setState(next);
+                    setParentPinModalOpen(false);
+                  } catch (err: any) {
+                    Alert.alert('Access Denied', err?.message || 'Invalid Parent PIN.');
+                  }
+                }}
+              >
+                <Text style={styles.primaryBtnText}>Verify</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }

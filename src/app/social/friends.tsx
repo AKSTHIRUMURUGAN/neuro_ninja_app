@@ -197,9 +197,15 @@ export default function SocialFriendsScreen() {
                   value={editingFriend?.permissions?.[key] !== false}
                   onValueChange={async (val) => {
                     if (!editingFriend) return;
-                    const nextPerms = { ...editingFriend.permissions, [key]: val };
+                    const prevPerms = editingFriend.permissions;
+                    const nextPerms = { ...prevPerms, [key]: val };
                     setEditingFriend({ ...editingFriend, permissions: nextPerms });
-                    await socialService.updateFriendPermissions(editingFriend.friendId, nextPerms);
+                    const res = await socialService.updateFriendPermissions(editingFriend.friendId, nextPerms);
+                    if (!res.ok) {
+                      setEditingFriend({ ...editingFriend, permissions: prevPerms });
+                      Alert.alert('Update Failed', res.error || 'Could not save permission changes.');
+                      return;
+                    }
                     await load();
                   }}
                 />

@@ -208,9 +208,19 @@ class FamilyRemoteService {
     return next;
   }
 
-  async joinAsChild(rawQrOrCode: string): Promise<FamilyLinkState> {
-    const parsed = this.parseQrOrCode(rawQrOrCode);
+  async joinAsChild(rawQrOrCode: string, parentPin?: string): Promise<FamilyLinkState> {
     const cur = await this.loadState();
+    if (cur.role === 'child' && cur.roomId) {
+      if (!parentPin) {
+        throw new Error('Parent PIN required to re-pair a supervised child device.');
+      }
+      const { parentalControlService } = await import('./parental-control-service');
+      const ok = await parentalControlService.verifyParentPin(parentPin);
+      if (!ok) {
+        throw new Error('Invalid Parent PIN. Re-pairing denied.');
+      }
+    }
+    const parsed = this.parseQrOrCode(rawQrOrCode);
     const deviceName = Device.modelName || `${Platform.OS.toUpperCase()} Child Device`;
     const roomId = parsed.roomId || `fam_${parsed.pairCode.replace(/[^A-Z0-9]/gi, '')}`;
 
@@ -221,6 +231,10 @@ class FamilyRemoteService {
       deviceName,
       platform: Platform.OS,
     });
+
+    if (cur.role === 'child' && cur.roomId && !serverRes.ok) {
+      throw new Error('Could not verify new pairing with server. Existing pairing preserved.');
+    }
 
     const next: FamilyLinkState = {
       ...cur,
@@ -237,8 +251,18 @@ class FamilyRemoteService {
     return next;
   }
 
-  async setRole(role: 'parent' | 'child'): Promise<FamilyLinkState> {
+  async setRole(role: 'parent' | 'child', parentPin?: string): Promise<FamilyLinkState> {
     const cur = await this.loadState();
+    if (cur.role === 'child' && role === 'parent') {
+      if (!parentPin) {
+        throw new Error('Parent Guardian PIN required to switch to Parent mode.');
+      }
+      const { parentalControlService } = await import('./parental-control-service');
+      const ok = await parentalControlService.verifyParentPin(parentPin);
+      if (!ok) {
+        throw new Error('Invalid Parent Guardian PIN.');
+      }
+    }
     const next: FamilyLinkState = { ...cur, role };
     await this.saveState(next);
     return next;
@@ -426,13 +450,27 @@ class FamilyRemoteService {
     if (lockedPkgs.length > 0) {
       setBlockedApps(lockedPkgs);
     }
-    // Apply approved extensions
+    // Apply approved extensions idempotently (at most once per requestId)
+    const REDEEMED_EXT_KEY = '@nn_family_redeemed_extensions_v1';
+    let redeemedIds: string[] = [];
+    try {
+      const rawRedeemed = await AsyncStorage.getItem(REDEEMED_EXT_KEY);
+      if (rawRedeemed) redeemedIds = JSON.parse(rawRedeemed);
+    } catch {}
+    const redeemedSet = new Set<string>(Array.isArray(redeemedIds) ? redeemedIds : []);
+    let changed = false;
     for (const ext of policy.extensions) {
-      if (ext.status === 'approved') {
+      if (ext.status === 'approved' && !redeemedSet.has(ext.requestId)) {
         try {
           await blockerEngine.grantTemporaryUnlock(ext.extraMinutes, ext.packageName);
+          redeemedSet.add(ext.requestId);
+          changed = true;
         } catch {}
       }
+    }
+    if (changed) {
+      const bounded = Array.from(redeemedSet).slice(-100);
+      await AsyncStorage.setItem(REDEEMED_EXT_KEY, JSON.stringify(bounded)).catch(() => {});
     }
   }
 

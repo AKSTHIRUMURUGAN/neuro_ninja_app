@@ -43,12 +43,17 @@ export function parseGmailReceipt(params: {
   let merchant = 'Email Receipt';
   let suggestedCategory = 'Shopping';
   let suggestedGroup: 'personal' | 'household' | 'other' = 'personal';
+  let verifiedSenderMatch = false;
+
+  const fromMatch = params.from.match(/[a-zA-Z0-9._%+-]+@([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
+  const fromDomain = (fromMatch?.[1] || '').toLowerCase();
 
   for (const s of GMAIL_KNOWN_SENDERS) {
-    if (s.pattern.test(combined)) {
+    if (fromDomain && s.pattern.test(fromDomain)) {
       merchant = s.merchant;
       suggestedCategory = s.category;
       suggestedGroup = s.group;
+      verifiedSenderMatch = true;
       break;
     }
   }
@@ -73,7 +78,7 @@ export function parseGmailReceipt(params: {
     suggestedGroup: isCredit ? 'other' : suggestedGroup,
     suggestedMember: 'personal',
     description: `${merchant}: ${params.subject.slice(0, 60)}`,
-    confidence: merchant !== 'Email Receipt' ? 0.9 : 0.68,
+    confidence: verifiedSenderMatch ? 0.9 : 0.68,
     billDueDate: dueMatch ? dueMatch[1] : undefined,
   };
 }

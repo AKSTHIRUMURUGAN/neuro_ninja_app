@@ -16,6 +16,9 @@ import { syncAllActiveReminders } from '../services/reminders/reminder-service';
 import { NinjaProvider } from '../context/ninja-context';
 import { NinjaAlertProvider } from '../context/ninja-alert-context';
 import { NinjaThemeProvider, useNinjaTheme } from '../context/theme-context';
+import { PersonalityLanguageProvider } from '../context/language-context';
+import { QuickAddProvider } from '../context/quickadd-context';
+import { QuickAddSheet } from '../components/quickadd/QuickAddSheet';
 import { blockerEngine } from '../services/blocker/blocker-engine';
 import { NinjaAssistantOverlay } from '../components/voice/NinjaAssistantOverlay';
 import { CozyScreenBackdrop } from '../components/ui/CozyScreenBackdrop';
@@ -138,6 +141,7 @@ function RootNavigator() {
         />
       </Stack>
       <NinjaAssistantOverlay />
+      <QuickAddSheet />
     </ThemeProvider>
   );
 }
@@ -162,11 +166,15 @@ function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <RootErrorBoundary>
         <NinjaThemeProvider>
-          <NinjaProvider>
-            <NinjaAlertProvider>
-              <RootNavigator />
-            </NinjaAlertProvider>
-          </NinjaProvider>
+          <PersonalityLanguageProvider>
+            <QuickAddProvider>
+              <NinjaProvider>
+                <NinjaAlertProvider>
+                  <RootNavigator />
+                </NinjaAlertProvider>
+              </NinjaProvider>
+            </QuickAddProvider>
+          </PersonalityLanguageProvider>
         </NinjaThemeProvider>
       </RootErrorBoundary>
     </GestureHandlerRootView>

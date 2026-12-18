@@ -35,16 +35,6 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
     category: 'focus',
   },
   {
-    id: 'ghost_mode',
-    title: 'Ghost Mode',
-    subtitle: 'Minimal Home',
-    icon: 'ghost-outline',
-    clayIcon: 'ghost',
-    color: '#94A3B8',
-    route: '/focus/ghost-launcher',
-    category: 'focus',
-  },
-  {
     id: 'notif_filter',
     title: 'Notif Filter',
     subtitle: 'Quiet Inbox',

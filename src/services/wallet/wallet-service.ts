@@ -60,6 +60,15 @@ export class WalletService {
     referenceId?: string
   ): Promise<WalletBalance> {
     const db = await getDatabase();
+    if (referenceId) {
+      const existing = await db.getFirstAsync<{ tx_id: string }>(
+        'SELECT tx_id FROM wallet_transactions WHERE reference_id = ? AND category = ? LIMIT 1',
+        [referenceId, category]
+      );
+      if (existing) {
+        return this.getBalance();
+      }
+    }
     const current = await this.getBalance();
     const newCoins = current.coins + coinsAmount;
     const newXp = current.karmaXp + xpAmount;
@@ -186,6 +195,15 @@ export class WalletService {
    */
   async releaseEscrow(escrowAmount: number, bonusCoins: number, referenceId: string, description: string): Promise<boolean> {
     const db = await getDatabase();
+    if (referenceId) {
+      const existing = await db.getFirstAsync<{ tx_id: string }>(
+        "SELECT tx_id FROM wallet_transactions WHERE reference_id = ? AND category = 'escrow' AND type = 'release' LIMIT 1",
+        [referenceId]
+      );
+      if (existing) {
+        return false;
+      }
+    }
     const current = await this.getBalance();
     const deductedEscrow = Math.max(0, current.escrowCoins - escrowAmount);
     const newCoins = current.coins + escrowAmount + bonusCoins;

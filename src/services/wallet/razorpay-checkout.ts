@@ -20,11 +20,33 @@ export async function openRazorpayDeposit(amountRupees: number): Promise<Deposit
     const token = await syncEngine.getAuthToken();
 
     const redirectUri = Linking.createURL('wallet/callback');
-    const checkoutUrl = `${baseUrl}/checkout?amount=${amountRupees}&redirect=${encodeURIComponent(redirectUri)}${
-      token ? `&token=${encodeURIComponent(token)}` : ''
-    }`;
+    let checkoutUrl = `${baseUrl}/checkout?amount=${amountRupees}&redirect=${encodeURIComponent(redirectUri)}`;
 
-    console.log('[RazorpayCheckout] Launching checkout URL:', checkoutUrl);
+    if (token) {
+      const handshakeRes = await fetch(`${baseUrl}/api/wallet/checkout-session`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ amountRupees, redirectUri }),
+      }).catch(() => null);
+
+      if (!handshakeRes || !handshakeRes.ok) {
+        return {
+          success: false,
+          error: 'Could not initialize a secure checkout session. Please try again.',
+        };
+      }
+      const data = await handshakeRes.json().catch(() => null);
+      if (!data?.checkoutUrl || typeof data.checkoutUrl !== 'string' || !data.checkoutUrl.startsWith('https://')) {
+        return {
+          success: false,
+          error: 'Invalid checkout session URL returned by server.',
+        };
+      }
+      checkoutUrl = data.checkoutUrl;
+    }
 
     // Open in secure browser session with automatic redirect handling
     const result = await WebBrowser.openAuthSessionAsync(checkoutUrl, redirectUri);

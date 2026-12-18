@@ -1,3 +1,4 @@
+import { deleteSecureItem, getSecureItem, setSecureItem } from '../security/secure-store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getDatabase } from '../database/database';
 import {
@@ -73,12 +74,29 @@ class SyncEngine {
 
   public async setApiUrl(url: string): Promise<void> {
     const cleanUrl = url.trim().replace(/\/+$/, '');
+    let parsed: URL;
+    try {
+      parsed = new URL(cleanUrl);
+    } catch {
+      throw new Error('Invalid API URL.');
+    }
+    const isLocalDevHost =
+      __DEV__ &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.hostname === '10.0.2.2');
+    const isAllowedProdHost = parsed.protocol === 'https:' && parsed.hostname === 'neuroninja.vercel.app';
+    if (!isAllowedProdHost && !isLocalDevHost) {
+      throw new Error('API URL must use https://neuroninja.vercel.app (or local dev host in __DEV__).');
+    }
+    const previousUrl = await this.getApiUrl();
+    if (previousUrl !== cleanUrl) {
+      await this.logout();
+    }
     await AsyncStorage.setItem(STORAGE_KEYS.API_URL, cleanUrl);
     this.notify();
   }
 
   public async getAuthToken(): Promise<string | null> {
-    return await AsyncStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+    return await getSecureItem(STORAGE_KEYS.AUTH_TOKEN);
   }
 
   public async getUserProfile(): Promise<CloudUserProfile | null> {
@@ -176,8 +194,10 @@ class SyncEngine {
         throw new Error(data.error || 'Login failed. Check your credentials.');
       }
 
-      const token = data.token || res.headers.get('set-cookie') || 'session_token';
-      await AsyncStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, token);
+      if (!data.token) {
+        throw new Error('Authentication server did not return a session token.');
+      }
+      await setSecureItem(STORAGE_KEYS.AUTH_TOKEN, data.token);
       if (data.user) {
         await AsyncStorage.setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(data.user));
       }
@@ -250,8 +270,10 @@ class SyncEngine {
         throw new Error(data.error || 'OAuth Sign-In failed');
       }
 
-      const token = data.token || 'oauth_session_token';
-      await AsyncStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, token);
+      if (!data.token) {
+        throw new Error('OAuth server did not return a session token.');
+      }
+      await setSecureItem(STORAGE_KEYS.AUTH_TOKEN, data.token);
       const profile: CloudUserProfile = {
         id: data.user?.id || user.uid,
         email: data.user?.email || user.email,
@@ -287,8 +309,9 @@ class SyncEngine {
       photoURL: user.photoURL,
       provider: user.provider || 'google',
     };
-    await AsyncStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, token);
+    await setSecureItem(STORAGE_KEYS.AUTH_TOKEN, token);
     await AsyncStorage.setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(profile));
+    this.authExpiredFlag = false;
     this.currentState = 'synced';
     this.lastErrorMessage = undefined;
     this.notify();
@@ -341,12 +364,24 @@ class SyncEngine {
     return null;
   }
 
-  public async logout(): Promise<void> {
+  private async clearLocalCredentialsAndOutbox(): Promise<void> {
+    await deleteSecureItem(STORAGE_KEYS.AUTH_TOKEN);
     await AsyncStorage.multiRemove([
-      STORAGE_KEYS.AUTH_TOKEN,
       STORAGE_KEYS.USER_PROFILE,
       STORAGE_KEYS.LAST_SYNCED_AT,
     ]);
+    await deleteSecureItem('neuroninja_ai_provider_config_v1').catch(() => {});
+    try {
+      const db = await getDatabase();
+      await db.runAsync('DELETE FROM sync_outbox');
+      await db.runAsync("DELETE FROM lifeos_state WHERE key = 'finance_gmail_oauth_token'");
+    } catch {
+      // Ignore if DB not initialized
+    }
+  }
+
+  public async logout(): Promise<void> {
+    await this.clearLocalCredentialsAndOutbox();
     this.authExpiredFlag = false;
     this.currentState = 'idle';
     this.lastErrorMessage = undefined;
@@ -354,7 +389,7 @@ class SyncEngine {
   }
 
   public async deleteAccount(): Promise<{ success: boolean; error?: string }> {
-    const token = await AsyncStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+    const token = await this.getAuthToken();
     const apiUrl = await this.getApiUrl();
     let serverDeleted = false;
     let errorMsg: string | undefined;
@@ -377,11 +412,8 @@ class SyncEngine {
       }
     }
 
-    await AsyncStorage.multiRemove([
-      STORAGE_KEYS.AUTH_TOKEN,
-      STORAGE_KEYS.USER_PROFILE,
-      STORAGE_KEYS.LAST_SYNCED_AT,
-    ]);
+    await this.clearLocalCredentialsAndOutbox();
+    this.authExpiredFlag = false;
     this.currentState = 'idle';
     this.lastErrorMessage = undefined;
     this.notify();

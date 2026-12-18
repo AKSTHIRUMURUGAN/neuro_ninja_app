@@ -7,6 +7,16 @@ const MIGRATED_FLAG_KEY = '@nn_migrated_to_sqlite_v1';
 
 let dbInstance: SQLite.SQLiteDatabase | null = null;
 let initPromise: Promise<SQLite.SQLiteDatabase> | null = null;
+let txQueue: Promise<unknown> = Promise.resolve();
+
+function serializeTransactions(db: SQLite.SQLiteDatabase): void {
+  const rawWithTx = db.withTransactionAsync.bind(db);
+  db.withTransactionAsync = (async (task: () => Promise<void>): Promise<void> => {
+    const run = txQueue.then(() => rawWithTx(task), () => rawWithTx(task));
+    txQueue = run.catch(() => {});
+    return run;
+  }) as typeof db.withTransactionAsync;
+}
 
 export function getLocalTimezoneId(): string {
   try {
@@ -28,6 +38,7 @@ export async function getDatabase(): Promise<SQLite.SQLiteDatabase> {
 
   initPromise = (async () => {
     const db = await SQLite.openDatabaseAsync(DB_NAME);
+    serializeTransactions(db);
     await runMigrations(db);
     await seedAndMigrateLegacyData(db);
     dbInstance = db;

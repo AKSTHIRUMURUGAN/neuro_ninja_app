@@ -11,6 +11,8 @@ class BootReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
       val appCtx = context.applicationContext
+      // Clear monotonic elapsedRealtime() unlock/grace deadlines from prior boot
+      AppBlockerPrefs.clearPackageUnlocks(appCtx)
       if (AppBlockerPrefs.shouldRunForegroundService(appCtx)) {
         Log.d(TAG, "BootReceiver: BOOT_COMPLETED received, shield active -> starting service")
         AppBlockerService.start(appCtx)

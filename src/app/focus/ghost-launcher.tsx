@@ -581,13 +581,13 @@ export default function GhostLauncherScreen() {
       return list;
     }
 
-    // In Minimal Home mode, display curated favorites (Minimalist Phone Home Desktop) when NOT searching
+    // In Minimal Home mode, display curated favorites (max 5 rows) when NOT searching
     if (profile === 'minimal' && !searchQuery.trim() && selectedCategory === 'All') {
       const favs = list.filter((a) => a.isFavorite);
       if (favs.length > 0) {
-        return favs;
+        return favs.slice(0, 5);
       }
-      return list.slice(0, 8);
+      return list.slice(0, 5);
     }
 
     // When NOT searching, filter by selected category
@@ -767,73 +767,14 @@ export default function GhostLauncherScreen() {
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: themeStyles.bg }]}>
       <View style={styles.container}>
-        {/* Brand & Default Launcher Header */}
+        {/* Brand & Gear Header (Gear icon only top-right; status moved below search) */}
         <View style={styles.brandRow}>
           <View style={styles.brandLeft}>
             <BrandLogo size={38} />
-            <View>
-              <Text style={[styles.brandTitle, { color: themeStyles.text }]}>NeuroNinja Ghost</Text>
-              <TouchableOpacity
-                style={styles.statusPillRow}
-                onPress={handleStartSetDefault}
-                activeOpacity={0.7}
-              >
-                <View
-                  style={[
-                    styles.statusDot,
-                    { backgroundColor: isDefaultLauncher ? '#10B981' : '#F59E0B' },
-                  ]}
-                />
-                <Text style={[styles.statusText, { color: themeStyles.subtext }]}>
-                  {isDefaultLauncher ? 'Default Home: Active' : 'Default Home: Tap to Enable'}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.statusPillRow}
-                onPress={() => router.push('/notifications' as never)}
-                activeOpacity={0.7}
-              >
-                <View
-                  style={[
-                    styles.statusDot,
-                    {
-                      backgroundColor: !notifFilterStatus.granted
-                        ? '#F59E0B'
-                        : notifFilterStatus.connected
-                          ? '#00E699'
-                          : '#38BDF8',
-                    },
-                  ]}
-                />
-                <Text style={[styles.statusText, { color: themeStyles.subtext }]}>
-                  {!notifFilterStatus.granted
-                    ? 'Notif Filter: Tap to Turn On'
-                    : notifFilterStatus.connected
-                      ? `Notif Filter: Working (${notifFilterStatus.count})`
-                      : 'Notif Filter: Connecting…'}
-                </Text>
-              </TouchableOpacity>
-            </View>
+            <Text style={[styles.brandTitle, { color: themeStyles.text }]}>NeuroNinja Ghost</Text>
           </View>
 
           <View style={styles.brandRight}>
-            <TouchableOpacity
-              style={[
-                styles.settingsIconBtn,
-                {
-                  borderColor: eyeShieldActive ? themeStyles.accent : themeStyles.border,
-                  backgroundColor: eyeShieldActive ? `${themeStyles.accent}22` : 'transparent',
-                },
-              ]}
-              onPress={handleToggleEyeShield}
-              accessibilityLabel={eyeShieldActive ? 'Disable Eye Protection' : 'Enable Eye Protection'}
-            >
-              <Ionicons
-                name={eyeShieldActive ? 'eye' : 'eye-outline'}
-                size={18}
-                color={eyeShieldActive ? themeStyles.accent : themeStyles.subtext}
-              />
-            </TouchableOpacity>
             <TouchableOpacity
               style={[styles.settingsIconBtn, { borderColor: themeStyles.border }]}
               onPress={() => setShowSettingsModal(true)}
@@ -1023,6 +964,59 @@ export default function GhostLauncherScreen() {
             </TouchableOpacity>
           </View>
         )}
+
+        {/* Single Compact Status Row Below Search (12px) */}
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 10,
+            marginBottom: 10,
+            paddingHorizontal: 4,
+          }}
+        >
+          <TouchableOpacity
+            onPress={handleStartSetDefault}
+            activeOpacity={0.7}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}
+          >
+            <View
+              style={[
+                styles.statusDot,
+                { backgroundColor: isDefaultLauncher ? '#10B981' : '#F59E0B' },
+              ]}
+            />
+            <Text style={{ fontSize: 12, fontWeight: '600', color: themeStyles.subtext }}>
+              {isDefaultLauncher ? 'Default Home: Active' : 'Default Home: Off'}
+            </Text>
+          </TouchableOpacity>
+          <Text style={{ fontSize: 12, color: themeStyles.subtext }}>·</Text>
+          <TouchableOpacity
+            onPress={() => router.push('/notifications' as never)}
+            activeOpacity={0.7}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}
+          >
+            <View
+              style={[
+                styles.statusDot,
+                {
+                  backgroundColor: !notifFilterStatus.granted
+                    ? '#F59E0B'
+                    : notifFilterStatus.connected
+                      ? '#00E699'
+                      : '#38BDF8',
+                },
+              ]}
+            />
+            <Text style={{ fontSize: 12, fontWeight: '600', color: themeStyles.subtext }}>
+              {!notifFilterStatus.granted
+                ? 'Notif Filter: Off'
+                : notifFilterStatus.connected
+                  ? `Notif Filter: Working (${notifFilterStatus.count})`
+                  : 'Notif Filter: Connecting…'}
+            </Text>
+          </TouchableOpacity>
+        </View>
 
         {/* Category Filter Pills */}
         {profile === 'minimal' && !searchQuery && (
@@ -1313,13 +1307,26 @@ export default function GhostLauncherScreen() {
           )}
         </ScrollView>
 
-        {/* Access NeuroNinja Focus Suite */}
+        {/* Access NeuroNinja Focus Suite (52px Glass Pill above Gesture Bar) */}
         <TouchableOpacity
-          style={[styles.exitBtn, { borderTopColor: themeStyles.border }]}
+          style={[
+            styles.exitBtn,
+            {
+              height: 52,
+              marginHorizontal: 16,
+              marginBottom: 14,
+              borderRadius: 999,
+              borderWidth: 1,
+              borderColor: themeStyles.border,
+              backgroundColor: themeStyles.cardBg,
+              justifyContent: 'center',
+              paddingHorizontal: 18,
+            },
+          ]}
           onPress={() => router.push('/(tabs)' as any)}
         >
           <MaterialCommunityIcons name="shield-half-full" size={18} color={themeStyles.accent} />
-          <Text style={[styles.exitText, { color: themeStyles.subtext }]}>
+          <Text style={[styles.exitText, { color: themeStyles.text, fontWeight: '700' }]}>
             NeuroNinja Dojo & App Blocker
           </Text>
           <Ionicons name="chevron-forward" size={14} color={themeStyles.subtext} />
@@ -1468,6 +1475,31 @@ export default function GhostLauncherScreen() {
             </View>
 
             <ScrollView style={{ maxHeight: 420 }} showsVerticalScrollIndicator={false}>
+              {/* Eye Protection (moved from top header) */}
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  paddingVertical: 12,
+                  borderBottomWidth: StyleSheet.hairlineWidth,
+                  borderBottomColor: themeStyles.border,
+                  marginBottom: 10,
+                }}
+              >
+                <View style={{ flex: 1, paddingRight: 12 }}>
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: themeStyles.text }}>
+                    Eye Protection Shield
+                  </Text>
+                  <Text style={{ fontSize: 12, color: themeStyles.subtext, marginTop: 2 }}>
+                    Warm low-dopamine screen tint
+                  </Text>
+                </View>
+                <Switch
+                  value={eyeShieldActive}
+                  onValueChange={handleToggleEyeShield}
+                />
+              </View>
               {/* Default Launcher Status */}
               <View style={[styles.settingSection, { borderColor: themeStyles.border }]}>
                 <Text style={[styles.settingSectionTitle, { color: themeStyles.accent }]}>

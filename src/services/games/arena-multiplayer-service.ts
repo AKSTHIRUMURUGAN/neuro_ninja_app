@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Device from 'expo-device';
+import { generateSecureUuid } from '../security/secure-store';
 import { syncEngine } from '../sync/sync-engine';
 import { randomSeed } from './seeded-rng';
 import { resolveMobileSlug, toWebSlug } from './arena-engine';
@@ -86,7 +87,7 @@ class ArenaMultiplayerService {
   async getGuestIdentity(): Promise<{ guestId: string; guestName: string }> {
     let guestId = await AsyncStorage.getItem(ARENA_GUEST_KEY).catch(() => null);
     if (!guestId) {
-      guestId = `guest_${Math.random().toString(36).substring(2, 10)}`;
+      guestId = `guest_${generateSecureUuid().replace(/-/g, '').slice(0, 12)}`;
       await AsyncStorage.setItem(ARENA_GUEST_KEY, guestId).catch(() => {});
     }
     const guestName = Device.modelName || 'Mobile Ninja';

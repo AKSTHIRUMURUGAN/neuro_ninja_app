@@ -138,7 +138,11 @@ export default function SafeSearchScreen() {
                   <TouchableOpacity
                     key={`${src.url}_${idx}`}
                     style={styles.sourceCard}
-                    onPress={() => void Linking.openURL(src.url)}
+                    onPress={() => {
+                      if (/^https?:\/\//i.test(src.url || '')) {
+                        void Linking.openURL(src.url);
+                      }
+                    }}
                   >
                     <Text style={styles.sourceTitle}>{src.title}</Text>
                     <Text style={styles.sourceUrl} numberOfLines={1}>

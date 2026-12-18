@@ -1,5 +1,14 @@
+import * as Crypto from 'expo-crypto';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { getDatabase } from '../database/database';
+import { blockerEngine } from '../blocker/blocker-engine';
+import {
+  generateRandomHex,
+  getSecureItem,
+  hashSecretWithSalt,
+  setSecureItem,
+  verifySecretHash,
+} from '../security/secure-store';
 import {
   setCurfewConfig,
   isCurfewActive,
@@ -102,8 +111,16 @@ class ParentalControlService {
   /**
    * Biometric Authentication (FaceID / Fingerprint) via expo-local-authentication
    */
+  private failedAttempts = 0;
+  private lockoutUntilMs = 0;
+
   async authenticateWithBiometrics(): Promise<boolean> {
     try {
+      const config = await this.getConfig();
+      if (!config.biometricsEnabled) {
+        return false;
+      }
+
       const hasHardware = await LocalAuthentication.hasHardwareAsync();
       const isEnrolled = await LocalAuthentication.isEnrolledAsync();
 
@@ -115,10 +132,12 @@ class ParentalControlService {
         promptMessage: 'Unlock NeuroNinja Guardian Controls',
         fallbackLabel: 'Use Master PIN',
         cancelLabel: 'Cancel',
-        disableDeviceFallback: false,
+        disableDeviceFallback: true,
       });
 
       if (res.success) {
+        this.failedAttempts = 0;
+        this.lockoutUntilMs = 0;
         await this.logAuditEvent('biometric_unlock', undefined, 'Parental controls unlocked via Biometrics');
       }
       return res.success;
@@ -129,38 +148,49 @@ class ParentalControlService {
   }
 
   /**
-   * Verify master parent PIN
+   * Verify master parent PIN with salted hash & exponential lockout
    */
   async verifyParentPin(enteredPin: string): Promise<boolean> {
-    const config = await this.getConfig();
-    let nativeHash = '';
-    try {
-      nativeHash = getParentalPinHash();
-    } catch {}
-
-    const clean = enteredPin.trim();
-    const valid = clean === config.pinHash || clean === nativeHash;
-    if (!valid) {
-      await this.logAuditEvent('settings_tamper_attempt', undefined, 'Invalid master PIN attempt recorded');
+    if (Date.now() < this.lockoutUntilMs) {
+      return false;
     }
-    return valid;
+    const config = await this.getConfig();
+    const clean = enteredPin.trim();
+    const valid = await verifySecretHash(clean, config.pinHash);
+    if (!valid) {
+      this.failedAttempts += 1;
+      if (this.failedAttempts >= 5) {
+        const backoffMs = Math.min(5 * 60_000, 15_000 * Math.pow(2, this.failedAttempts - 5));
+        this.lockoutUntilMs = Date.now() + backoffMs;
+      }
+      await this.logAuditEvent('settings_tamper_attempt', undefined, 'Invalid master PIN attempt recorded');
+      return false;
+    }
+    this.failedAttempts = 0;
+    this.lockoutUntilMs = 0;
+    // Upgrade legacy plaintext PIN to salted SHA-256 on first valid verify
+    if (!config.pinHash.startsWith('sha256$')) {
+      await this.updateParentPin(clean).catch(() => {});
+    }
+    return true;
   }
 
   /**
-   * Update master parent PIN
+   * Update master parent PIN (stored as salted SHA-256 hash)
    */
   async updateParentPin(newPin: string): Promise<void> {
     const db = await getDatabase();
     const now = new Date().toISOString();
     const cleanPin = newPin.trim();
+    const hashed = await hashSecretWithSalt(cleanPin);
 
     await db.runAsync(
       'UPDATE parental_controls SET pin_hash = ?, updated_at = ? WHERE id = 1',
-      [cleanPin, now]
+      [hashed, now]
     );
 
     try {
-      setParentalPinHash(cleanPin);
+      setParentalPinHash(hashed);
     } catch {}
 
     await this.logAuditEvent('parent_override', undefined, 'Master Parent PIN was updated');
@@ -178,21 +208,28 @@ class ParentalControlService {
     );
   }
 
+  private async getOrCreateEmergencySecret(): Promise<string> {
+    const KEY = '@nn_guardian_emergency_hmac_key_v1';
+    const existing = await getSecureItem(KEY);
+    if (existing) return existing;
+    const created = await generateRandomHex(32);
+    await setSecureItem(KEY, created);
+    return created;
+  }
+
   /**
-   * Generate today's deterministic 4-digit Emergency Override Code
+   * Generate today's 4-digit Emergency Override Code keyed by per-install secret
    */
   async getEmergencyOverrideCode(): Promise<string> {
     const config = await this.getConfig();
+    const secret = await this.getOrCreateEmergencySecret();
     const today = new Date().toISOString().split('T')[0].replace(/-/g, '');
-    const seed = today + '_GUARDIAN_' + config.pinHash;
-
-    let hash = 0;
-    for (let i = 0; i < seed.length; i++) {
-      hash = (hash << 5) - hash + seed.charCodeAt(i);
-      hash |= 0;
-    }
-
-    const codeNum = Math.abs(hash % 9000) + 1000;
+    const digest = await Crypto.digestStringAsync(
+      Crypto.CryptoDigestAlgorithm.SHA256,
+      `${secret}:${today}:${config.pinHash}`
+    );
+    const num = parseInt(digest.slice(0, 8), 16);
+    const codeNum = (num % 9000) + 1000;
     return codeNum.toString();
   }
 
@@ -200,8 +237,19 @@ class ParentalControlService {
    * Redeem a 15-minute emergency focus pass using the parent's daily emergency override code
    */
   async redeemEmergencyPass(enteredCode: string): Promise<EmergencyPassResult> {
+    if (Date.now() < this.lockoutUntilMs) {
+      return {
+        success: false,
+        message: 'Too many invalid attempts. Wait before trying again.',
+        durationMinutes: 0,
+      };
+    }
     const expected = await this.getEmergencyOverrideCode();
     if (enteredCode.trim() !== expected) {
+      this.failedAttempts += 1;
+      if (this.failedAttempts >= 5) {
+        this.lockoutUntilMs = Date.now() + 30_000;
+      }
       await this.logAuditEvent('settings_tamper_attempt', undefined, 'Invalid emergency override code attempt');
       return {
         success: false,
@@ -210,6 +258,9 @@ class ParentalControlService {
       };
     }
 
+    this.failedAttempts = 0;
+    this.lockoutUntilMs = 0;
+    await blockerEngine.grantTemporaryUnlock(15).catch(() => {});
     await this.logAuditEvent('emergency_pass_granted', undefined, '15-minute emergency pass granted via Daily Code');
     return {
       success: true,

@@ -26,6 +26,7 @@ import { FocusProgressPanel } from '../../components/focus/FocusProgressPanel';
 import { upsertWellbeingDays } from '../../services/database/wellbeing-store';
 import { syncEngine } from '../../services/sync/sync-engine';
 import BattleArenaSection from '../../components/challenges/BattleArenaSection';
+import { GlassMedalsShowcase } from '../../components/gamification/GlassMedalsShowcase';
 import { CozyScreenBackdrop } from '../../components/ui/CozyScreenBackdrop';
 import type { NinjaThemeTokens } from '../../constants/theme';
 
@@ -830,6 +831,9 @@ export default function StatsScreen() {
         <View style={{ marginBottom: 20 }}>
           <BattleArenaSection />
         </View>
+
+        {/* 5-Tier Cozy Glass Medals */}
+        <GlassMedalsShowcase />
       </ScrollView>
 
       {/* App Quota & Curfew Setup Modal */}

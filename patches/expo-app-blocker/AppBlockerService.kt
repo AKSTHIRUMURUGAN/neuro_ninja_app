@@ -77,7 +77,7 @@ class AppBlockerService : Service() {
     val foreground = currentForeground
     val hudEnabled = AppBlockerPrefs.isFloatingHudEnabled(this)
 
-    if (foreground == packageName || foreground == "com.neuroninja.app" || foreground?.contains("neuroninja") == true) {
+    if (foreground == packageName || foreground == "com.neuroninja.app") {
       floatingHudManager.hide()
       EyeProtectionOverlayManager.syncForForegroundPackage(this, foreground)
       clearBlock()
@@ -251,8 +251,41 @@ class AppBlockerService : Service() {
     lastForegroundPackage = packageName
   }
 
-  private fun isBlocked(packageName: String): Boolean =
-    packageName in AppBlockerPrefs.getBlockedPackages(this)
+  private fun isBlocked(packageName: String): Boolean {
+    if (packageName == this.packageName || packageName == "com.neuroninja.app") return false
+
+    // 1. Enforce Strict Focus Lock (ninja_focus_lock)
+    try {
+      val focusPrefs = getSharedPreferences("ninja_focus_lock", android.content.Context.MODE_PRIVATE)
+      val focusActive = focusPrefs.getBoolean("focus_active", false)
+      val focusStrict = focusPrefs.getBoolean("focus_strict", false)
+      val focusEndsAt = focusPrefs.getLong("focus_ends_at_ms", 0L)
+      if (focusActive && focusStrict && System.currentTimeMillis() < focusEndsAt) {
+        if (packageName == "com.android.packageinstaller" || packageName == "com.google.android.packageinstaller") {
+          return true
+        }
+        val rawFocusPkgs = focusPrefs.getString("focus_packages", "[]") ?: "[]"
+        if (rawFocusPkgs.contains("\"$packageName\"")) {
+          return true
+        }
+      }
+    } catch (_: Exception) {}
+
+    // 2. Enforce Parental Study Lock allowlist
+    if (AppBlockerPrefs.isStudyLockActive(this)) {
+      val allowed = AppBlockerPrefs.getStudyLockAllowedPackages(this)
+      if (packageName !in allowed &&
+        packageName != "com.android.systemui" &&
+        packageName != "android" &&
+        packageName != "com.android.dialer" &&
+        packageName != "com.google.android.dialer"
+      ) {
+        return true
+      }
+    }
+
+    return packageName in AppBlockerPrefs.getBlockedPackages(this)
+  }
 
   fun enforceBlock(packageName: String, reason: BlockReason) {
     overlayManager.show(packageName, reason)

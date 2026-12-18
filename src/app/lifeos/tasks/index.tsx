@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CozyScreenBackdrop } from '../../../components/ui/CozyScreenBackdrop';
+import { KageMicroCoachCard } from '../../../components/ai/KageMicroCoachCard';
 import { useNinjaTheme } from '../../../context/theme-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
@@ -403,6 +404,7 @@ export default function TasksScreen() {
           </ScrollView>
 
           <ScrollView contentContainerStyle={styles.listScroll}>
+            <KageMicroCoachCard domain="tasks" />
             {filteredTasks.length === 0 ? (
               <View style={styles.emptyBox}>
                 <Ionicons name="checkmark-done-circle-outline" size={44} color="#334155" />

@@ -156,7 +156,7 @@ class SocialService {
   async updateFriendPermissions(friendId: string, permissions: Record<string, boolean>) {
     return realmApiClient.request(
       'PATCH',
-      `/api/realm/friends/${encodeURIComponent(friendId)}/block`,
+      `/api/realm/friends/${encodeURIComponent(friendId)}/permissions`,
       { permissions }
     );
   }

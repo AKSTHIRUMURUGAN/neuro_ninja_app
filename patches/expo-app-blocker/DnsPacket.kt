@@ -52,23 +52,31 @@ object DnsPacket {
       val domainBuilder = StringBuilder()
       var jumped = false
       var jumpOffset = -1
+      var jumps = 0
+      val visitedOffsets = HashSet<Int>()
 
       while (buffer.hasRemaining()) {
+        val labelPos = buffer.position()
         val len = buffer.get().toInt() and 0xFF
         if (len == 0) break
 
         if ((len and 0xC0) == 0xC0) {
-          // Compression pointer
+          if (!buffer.hasRemaining()) return null
           val b2 = buffer.get().toInt() and 0xFF
           val offset = ((len and 0x3F) shl 8) or b2
+          val targetPos = startPos + offset
+          if (targetPos < startPos || targetPos >= buffer.limit()) return null
+          if (!visitedOffsets.add(labelPos) || ++jumps > 16) return null
           if (!jumped) {
             jumpOffset = buffer.position()
             jumped = true
           }
-          buffer.position(startPos + offset)
+          buffer.position(targetPos)
           continue
         }
 
+        // Reject reserved/extended DNS label types (0x40, 0x80)
+        if ((len and 0xC0) != 0) return null
         if (len > buffer.remaining()) return null
 
         val labelBytes = ByteArray(len)

@@ -1,7 +1,8 @@
 import { useCallback } from 'react';
 import { Tabs, useRouter, usePathname, useFocusEffect } from 'expo-router';
-import { BackHandler, Platform } from 'react-native';
+import { BackHandler, Platform, View } from 'react-native';
 import { MagicTabBar } from '../../components/navigation/MagicTabBar';
+import { QuickAddFloatingPill } from '../../components/quickadd/QuickAddFloatingPill';
 
 export default function TabLayout() {
   const router = useRouter();
@@ -51,21 +52,24 @@ export default function TabLayout() {
   );
 
   return (
-    <Tabs
-      tabBar={(props) => <MagicTabBar {...props} />}
-      screenOptions={{
-        headerShown: false,
-        animation: 'fade',
-        sceneStyle: { backgroundColor: 'transparent' },
-      }}
-    >
-      <Tabs.Screen name="lifeos" options={{ title: 'LifeOS' }} />
-      <Tabs.Screen name="blocklist" options={{ title: 'Armory' }} />
-      <Tabs.Screen name="index" options={{ title: 'Dojo' }} />
-      <Tabs.Screen name="stats" options={{ title: 'Analytics' }} />
-      <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
-      {/* Gates tab removed from navbar; integrated into Armory, Wallet & Analytics */}
-      <Tabs.Screen name="challenges" options={{ href: null }} />
-    </Tabs>
+    <View style={{ flex: 1 }}>
+      <Tabs
+        tabBar={(props) => <MagicTabBar {...props} />}
+        screenOptions={{
+          headerShown: false,
+          animation: 'fade',
+          sceneStyle: { backgroundColor: 'transparent' },
+        }}
+      >
+        <Tabs.Screen name="lifeos" options={{ title: 'LifeOS' }} />
+        <Tabs.Screen name="blocklist" options={{ title: 'Armory' }} />
+        <Tabs.Screen name="index" options={{ title: 'Dojo' }} />
+        <Tabs.Screen name="stats" options={{ title: 'Analytics' }} />
+        <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
+        {/* Gates tab removed from navbar; integrated into Armory, Wallet & Analytics */}
+        <Tabs.Screen name="challenges" options={{ href: null }} />
+      </Tabs>
+      <QuickAddFloatingPill />
+    </View>
   );
 }

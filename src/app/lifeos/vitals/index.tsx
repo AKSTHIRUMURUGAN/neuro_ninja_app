@@ -11,6 +11,7 @@ import { VitalsNutritionView } from '../../../components/vitals/VitalsNutritionV
 import { VitalsRecoveryView } from '../../../components/vitals/VitalsRecoveryView';
 import { VitalsCareVaultView } from '../../../components/vitals/VitalsCareVaultView';
 import { VitalsAiBuddyView } from '../../../components/vitals/VitalsAiBuddyView';
+import { KageMicroCoachCard } from '../../../components/ai/KageMicroCoachCard';
 import type { NinjaThemeTokens } from '../../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
@@ -53,6 +54,10 @@ export default function NeuroVitalsMasterScreen() {
         >
           <MaterialCommunityIcons name="heart-pulse" size={18} color="#38BDF8" />
         </TouchableOpacity>
+      </View>
+
+      <View style={{ paddingHorizontal: 16, paddingTop: 6 }}>
+        <KageMicroCoachCard domain="water" />
       </View>
 
       <ScrollView

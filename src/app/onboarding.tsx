@@ -1,6 +1,12 @@
-import React, { useState, useEffect } from 'react';
-import { Platform, AppState, View, type AppStateStatus } from 'react-native';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Platform, AppState, Text, TouchableOpacity, View, type AppStateStatus } from 'react-native';
 import { CozyScreenBackdrop } from '../components/ui/CozyScreenBackdrop';
+import { GhostHomeActivationCard } from '../components/dojo/GhostHomeActivationCard';
+import {
+  checkLauncherStatus,
+  promptSetDefaultLauncher,
+} from '../services/launcher/launcher-service';
+import { useNinjaTheme } from '../context/theme-context';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 
@@ -16,9 +22,22 @@ import { FriendlyPermissionsFlow } from '../components/onboarding/FriendlyPermis
 
 export default function OnboardingScreen() {
   const router = useRouter();
+  const { theme } = useNinjaTheme();
   const { permissions, refreshPermissions, completeOnboarding } = useNinja();
   const [showDisclosureModal, setShowDisclosureModal] = useState(false);
-  const [phase, setPhase] = useState<'journey' | 'permissions'>('journey');
+  const [phase, setPhase] = useState<'journey' | 'permissions' | 'ghost'>('journey');
+  const [ghostPickerDismissed, setGhostPickerDismissed] = useState(false);
+  const awaitingGhostPickerRef = useRef(false);
+
+  const handleFinish = useCallback(async () => {
+    try {
+      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    } catch {}
+    await completeOnboarding();
+    telemetry.trackEvent('onboarding_completed', { platform: Platform.OS });
+    telemetry.setUserProperties({ onboarding_completed: true });
+    router.replace('/(tabs)' as any);
+  }, [completeOnboarding, router]);
 
   useEffect(() => {
     refreshPermissions();
@@ -31,11 +50,20 @@ export default function OnboardingScreen() {
             await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           } catch {}
         }
+        if (phase === 'ghost' && awaitingGhostPickerRef.current) {
+          awaitingGhostPickerRef.current = false;
+          const launcher = await checkLauncherStatus();
+          if (launcher.isDefault) {
+            void handleFinish();
+          } else {
+            setGhostPickerDismissed(true);
+          }
+        }
       }
     });
 
     return () => sub.remove();
-  }, [refreshPermissions]);
+  }, [handleFinish, phase, refreshPermissions]);
 
   const androidDetails = permissions?.details?.platform === 'android' ? permissions.details : null;
   const overlayGranted = androidDetails?.overlay ?? false;
@@ -74,14 +102,12 @@ export default function OnboardingScreen() {
     setPhase('permissions');
   };
 
-  const handleFinish = async () => {
-    try {
-      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    } catch {}
-    await completeOnboarding();
-    telemetry.trackEvent('onboarding_completed', { platform: Platform.OS });
-    telemetry.setUserProperties({ onboarding_completed: true });
-    router.replace('/(tabs)' as any);
+  const handlePermissionsNext = async () => {
+    if (Platform.OS === 'android') {
+      setPhase('ghost');
+    } else {
+      await handleFinish();
+    }
   };
 
   if (phase === 'journey') {
@@ -89,6 +115,34 @@ export default function OnboardingScreen() {
       <View style={{ flex: 1 }}>
         <CozyScreenBackdrop />
         <NinjaJourneyFlow onComplete={handleJourneyComplete} />
+      </View>
+    );
+  }
+
+  if (phase === 'ghost') {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 20 }}>
+        <CozyScreenBackdrop />
+        <GhostHomeActivationCard
+          mode="first_time"
+          pickerDismissedHelper={ghostPickerDismissed}
+          onPressSetDefault={() => {
+            awaitingGhostPickerRef.current = true;
+            const launched = promptSetDefaultLauncher();
+            if (!launched) {
+              setGhostPickerDismissed(true);
+            }
+          }}
+          onPressOpenGhostSettings={() => void handleFinish()}
+        />
+        <TouchableOpacity
+          onPress={() => void handleFinish()}
+          style={{ alignSelf: 'center', paddingVertical: 14, paddingHorizontal: 24 }}
+        >
+          <Text style={{ fontSize: 14, fontWeight: '700', color: theme.textSecondary }}>
+            Skip for now
+          </Text>
+        </TouchableOpacity>
       </View>
     );
   }
@@ -105,7 +159,7 @@ export default function OnboardingScreen() {
         iosGranted={iosGranted}
         onRequestIOS={handleRequestIOS}
         onOpenAccessibilityDisclosure={handleAccessibilityClick}
-        onFinish={handleFinish}
+        onFinish={handlePermissionsNext}
       />
       <ProminentDisclosureModal
         visible={showDisclosureModal}

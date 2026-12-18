@@ -58,6 +58,11 @@ class MainActivity : ReactActivity() {
     super.onStop()
     try {
       expo.modules.appblocker.AppForegroundTracker.isMainActivityResumed = false
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1 && intent?.data?.host == "alarms") {
+        setShowWhenLocked(false)
+        setTurnScreenOn(false)
+        intent?.data = null
+      }
     } catch (_: Exception) {}
   }
 

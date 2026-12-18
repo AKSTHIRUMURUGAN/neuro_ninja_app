@@ -222,12 +222,19 @@ class GuardianVpnService : VpnService() {
           protect(this)
         }
         val upstreamAddr = InetAddress.getByName(upstreamIp)
+        tempSocket.connect(upstreamAddr, UPSTREAM_DNS_PORT)
         val queryPacket = DatagramPacket(dnsQueryPayload, dnsQueryPayload.size, upstreamAddr, UPSTREAM_DNS_PORT)
         tempSocket.send(queryPacket)
 
         val responseBuf = ByteArray(2048)
         val responsePacket = DatagramPacket(responseBuf, responseBuf.size)
         tempSocket.receive(responsePacket)
+
+        if (responsePacket.length < 12 || dnsQueryPayload.size < 2 ||
+          responseBuf[0] != dnsQueryPayload[0] || responseBuf[1] != dnsQueryPayload[1]
+        ) {
+          continue
+        }
 
         val responseDnsPayload = ByteArray(responsePacket.length)
         System.arraycopy(responseBuf, 0, responseDnsPayload, 0, responsePacket.length)

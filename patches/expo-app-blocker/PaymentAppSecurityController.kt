@@ -36,22 +36,7 @@ object PaymentAppSecurityController {
 
   fun isBankingApp(packageName: String?): Boolean {
     if (packageName == null) return false
-    if (packageName in AppBlockerPrefs.BANKING_PACKAGES) return true
-
-    val lower = packageName.lowercase()
-    return lower.contains("paisa.user") ||
-      lower.contains("walletnfcrel") ||
-      lower.contains("phonepe") ||
-      lower.contains("paytm") ||
-      lower.contains("upi") ||
-      lower.contains("cred.app") ||
-      lower.contains("slice") ||
-      lower.contains("groww") ||
-      lower.contains("zerodha") ||
-      lower.contains("bhim") ||
-      lower.contains("railone") ||
-      lower.contains("cris") ||
-      lower.contains("irctc")
+    return packageName in AppBlockerPrefs.BANKING_PACKAGES
   }
 
   fun hasWriteSecureSettings(context: Context): Boolean {

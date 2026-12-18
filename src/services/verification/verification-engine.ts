@@ -101,12 +101,15 @@ class VerificationEngine {
     const coinsReward = 100;
     const xpReward = 250;
 
-    await db.runAsync(
+    const res = await db.runAsync(
       `UPDATE verification_proofs 
        SET status = 'verified', reviewed_at = ?, coins_awarded = ?
-       WHERE id = ?`,
+       WHERE id = ? AND status = 'pending'`,
       [now, coinsReward, proofId]
     );
+    if (!res.changes) {
+      return;
+    }
 
     // Single canonical reward & villain damage (deduplicated by proofId)
     try {
@@ -119,7 +122,7 @@ class VerificationEngine {
         actionLabel: `Verified Social Proof (${verifierName})`,
         baseAmount: 75,
         domain: 'discipline',
-        verification: 'peer',
+        verification: 'self',
       });
     } catch (e) {
       console.warn('[VerificationEngine] realm event error:', e);

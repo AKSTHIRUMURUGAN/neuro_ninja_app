@@ -96,6 +96,42 @@ export const CozyGlassCard = memo(function CozyGlassCard({
   const glossEnd = theme.cardGlossEnd ?? (theme.isDark ? 'rgba(255, 255, 255, 0.02)' : 'rgba(255, 255, 255, 0.06)');
   const topRim = theme.cardTopRim ?? (theme.isDark ? 'rgba(255, 255, 255, 0.28)' : 'rgba(255, 255, 255, 0.85)');
 
+  const flatStyle = StyleSheet.flatten(style) ?? {};
+  const {
+    flexDirection,
+    alignItems,
+    justifyContent,
+    flexWrap,
+    gap,
+    rowGap,
+    columnGap,
+    padding,
+    paddingHorizontal,
+    paddingVertical,
+    paddingTop,
+    paddingBottom,
+    paddingLeft,
+    paddingRight,
+    ...outerStyle
+  } = flatStyle;
+
+  const innerLayoutStyle: ViewStyle = {
+    ...(flexDirection !== undefined ? { flexDirection } : {}),
+    ...(alignItems !== undefined ? { alignItems } : {}),
+    ...(justifyContent !== undefined ? { justifyContent } : {}),
+    ...(flexWrap !== undefined ? { flexWrap } : {}),
+    ...(gap !== undefined ? { gap } : {}),
+    ...(rowGap !== undefined ? { rowGap } : {}),
+    ...(columnGap !== undefined ? { columnGap } : {}),
+    ...(padding !== undefined ? { padding } : {}),
+    ...(paddingHorizontal !== undefined ? { paddingHorizontal } : {}),
+    ...(paddingVertical !== undefined ? { paddingVertical } : {}),
+    ...(paddingTop !== undefined ? { paddingTop } : {}),
+    ...(paddingBottom !== undefined ? { paddingBottom } : {}),
+    ...(paddingLeft !== undefined ? { paddingLeft } : {}),
+    ...(paddingRight !== undefined ? { paddingRight } : {}),
+  };
+
   const inner = (
     <View
       style={[
@@ -105,7 +141,7 @@ export const CozyGlassCard = memo(function CozyGlassCard({
           shadowColor: glowColor,
           elevation: theme.isDark ? 6 : 4,
         },
-        style,
+        outerStyle,
       ]}
     >
       <View
@@ -119,13 +155,13 @@ export const CozyGlassCard = memo(function CozyGlassCard({
             borderRightColor: theme.cardBorder,
             borderBottomColor: theme.cardBorder,
           },
+          innerLayoutStyle,
         ]}
       >
-        {blurred ? (
+        {blurred && Platform.OS === 'ios' ? (
           <BlurView
             intensity={20}
             tint={blurTint}
-            experimentalBlurMethod={Platform.OS === 'android' ? 'dimezisBlurView' : undefined}
             style={StyleSheet.absoluteFill}
           />
         ) : null}

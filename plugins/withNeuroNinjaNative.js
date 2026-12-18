@@ -179,7 +179,7 @@ module.exports = function withNeuroNinjaNative(config) {
     }
 
     if (!contents.includes("signingConfigs.release") && contents.includes('signingConfigs {')) {
-      const releaseSigning = `        release {\n            def ksPropsFile = rootProject.file('keystore.properties')\n            if (ksPropsFile.exists()) {\n                def ksProps = new Properties()\n                ksProps.load(new FileInputStream(ksPropsFile))\n                storeFile file(ksProps['storeFile'])\n                storePassword ksProps['storePassword']\n                keyAlias ksProps['keyAlias']\n                keyPassword ksProps['keyPassword']\n            } else {\n                storeFile file('debug.keystore')\n                storePassword 'android'\n                keyAlias 'androiddebugkey'\n                keyPassword 'android'\n            }\n        }`;
+      const releaseSigning = `        release {\n            def ksPropsFile = rootProject.file('keystore.properties')\n            if (ksPropsFile.exists()) {\n                def ksProps = new Properties()\n                ksProps.load(new FileInputStream(ksPropsFile))\n                storeFile file(ksProps['storeFile'])\n                storePassword ksProps['storePassword']\n                keyAlias ksProps['keyAlias']\n                keyPassword ksProps['keyPassword']\n            } else if (project.hasProperty('allowDebugReleaseSign')) {\n                storeFile file('debug.keystore')\n                storePassword 'android'\n                keyAlias 'androiddebugkey'\n                keyPassword 'android'\n            } else {\n                throw new GradleException("Missing keystore.properties for release signing.")\n            }\n        }`;
       contents = contents.replace('    signingConfigs {', `    signingConfigs {\n${releaseSigning}`);
       contents = contents.replace(
         /(buildTypes\s*\{[\s\S]*?release\s*\{[\s\S]*?)signingConfig\s+signingConfigs\.debug/,
@@ -194,6 +194,9 @@ module.exports = function withNeuroNinjaNative(config) {
   // 4. Patch AndroidManifest.xml (extra permissions, services, receivers, MainActivity HOME/configChanges)
   config = withAndroidManifest(config, (cfg) => {
     const manifest = cfg.modResults.manifest;
+    if (manifest.application?.[0]?.$) {
+      manifest.application[0].$['android:allowBackup'] = 'false';
+    }
 
     const extraPermissions = [
       'android.permission.FOREGROUND_SERVICE_MICROPHONE',

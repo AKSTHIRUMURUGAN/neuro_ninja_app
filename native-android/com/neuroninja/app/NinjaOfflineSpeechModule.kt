@@ -443,6 +443,23 @@ class NinjaOfflineSpeechModule(private val reactContext: ReactApplicationContext
    * Manifest-driven, HTTP Range-resumable downloader with StatFs disk guard,
    * per-file SHA-256 verification, atomic staging swap, and smoke test.
    */
+  private fun validatePackDownloadUrl(rawUrl: String): URL {
+    val parsed = URL(rawUrl)
+    if (!parsed.protocol.equals("https", ignoreCase = true)) {
+      throw SecurityException("Pack downloads require HTTPS: ${parsed.protocol}")
+    }
+    val host = parsed.host.lowercase()
+    val allowed = host == "huggingface.co" ||
+      host.endsWith(".huggingface.co") ||
+      host == "github.com" ||
+      host == "objects.githubusercontent.com" ||
+      host == "neuroninja.vercel.app"
+    if (!allowed) {
+      throw SecurityException("Untrusted pack download host: $host")
+    }
+    return parsed
+  }
+
   @ReactMethod
   fun downloadModularPack(
     packId: String,
@@ -453,7 +470,14 @@ class NinjaOfflineSpeechModule(private val reactContext: ReactApplicationContext
     promise: Promise
   ) {
     ioExecutor.execute {
-      val stagingDir = File(reactContext.filesDir, "voice_packs/.staging/$packId")
+      if (!Regex("^[a-zA-Z0-9_-]{1,80}$").matches(packId)) {
+        promise.reject("ERR_INVALID_PACK_ID", "Invalid packId")
+        return@execute
+      }
+      val packsRoot = File(reactContext.filesDir, "voice_packs")
+      val packsRootCanonical = packsRoot.canonicalPath
+      val stagingDir = File(packsRoot, ".staging/$packId")
+      val stagingCanonical = stagingDir.canonicalPath
       try {
         val stat = StatFs(reactContext.filesDir.absolutePath)
         val requiredBytes = (expectedTotalBytes.toLong().coerceAtLeast(10_000_000L) * 2.2).toLong()
@@ -481,24 +505,35 @@ class NinjaOfflineSpeechModule(private val reactContext: ReactApplicationContext
 
           val partFile = File(stagingDir, "$relName.part")
           val finalFile = File(stagingDir, relName)
+          if (!partFile.canonicalPath.startsWith(stagingCanonical + File.separator) ||
+            !finalFile.canonicalPath.startsWith(stagingCanonical + File.separator)
+          ) {
+            throw SecurityException("Blocked unsafe manifest path: $relName")
+          }
           finalFile.parentFile?.mkdirs()
 
-          if (finalFile.exists() && finalFile.length() > 0L && sha.isBlank()) {
-            accumulatedBytes += finalFile.length()
-            val pct = ((accumulatedBytes * 100L) / totalExpected).toInt().coerceIn(0, 100)
-            emitMap("NinjaVoicePackProgress", Arguments.createMap().apply {
-              putString("packId", packId)
-              putInt("progress", pct)
-            })
-            continue
+          if (sha.isNotBlank() && finalFile.exists() && finalFile.length() > 0L) {
+            val cachedSha = computeFileSha256(finalFile)
+            if (cachedSha.equals(sha.trim(), ignoreCase = true)) {
+              accumulatedBytes += finalFile.length()
+              val pct = ((accumulatedBytes * 100L) / totalExpected).toInt().coerceIn(0, 100)
+              emitMap("NinjaVoicePackProgress", Arguments.createMap().apply {
+                putString("packId", packId)
+                putInt("progress", pct)
+              })
+              continue
+            } else {
+              finalFile.delete()
+            }
           }
 
           val existingLen = if (partFile.exists()) partFile.length() else 0L
-          var currentUrl = url
+          var currentUrl = validatePackDownloadUrl(url).toString()
           var conn: HttpURLConnection? = null
           var hops = 0
           while (hops < 6) {
-            val c = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+            val validatedUrl = validatePackDownloadUrl(currentUrl)
+            val c = (validatedUrl.openConnection() as HttpURLConnection).apply {
               connectTimeout = 20_000
               readTimeout = 30_000
               instanceFollowRedirects = false
@@ -513,7 +548,7 @@ class NinjaOfflineSpeechModule(private val reactContext: ReactApplicationContext
               val loc = c.getHeaderField("Location")
               c.disconnect()
               if (loc.isNullOrBlank()) throw IllegalStateException("Empty redirect for $relName")
-              currentUrl = URL(URL(currentUrl), loc).toString()
+              currentUrl = validatePackDownloadUrl(URL(validatedUrl, loc).toString()).toString()
               hops++
             } else {
               conn = c
@@ -566,8 +601,11 @@ class NinjaOfflineSpeechModule(private val reactContext: ReactApplicationContext
           }
         }
 
-        // Atomic swap from staging to final destination
+        // Atomic swap from staging to final destination (confined to voice_packs)
         val targetDir = File(destDir)
+        if (!targetDir.canonicalPath.startsWith(packsRootCanonical + File.separator)) {
+          throw SecurityException("Blocked unsafe destDir outside voice_packs")
+        }
         if (targetDir.exists()) targetDir.deleteRecursively()
         targetDir.parentFile?.mkdirs()
         if (!stagingDir.renameTo(targetDir)) {
@@ -616,27 +654,46 @@ class NinjaOfflineSpeechModule(private val reactContext: ReactApplicationContext
 
         tempFile = File(reactContext.cacheDir, "voice_pack_${packId}.zip")
         val existingLen = if (tempFile.exists()) tempFile.length() else 0L
-        val conn = (URL(downloadUrl).openConnection() as HttpURLConnection).apply {
-          connectTimeout = 20_000
-          readTimeout = 30_000
-          instanceFollowRedirects = true
-          if (existingLen > 0L) {
-            setRequestProperty("Range", "bytes=$existingLen-")
+        var currentZipUrl = validatePackDownloadUrl(downloadUrl).toString()
+        var conn: HttpURLConnection? = null
+        var hops = 0
+        while (hops < 6) {
+          val validated = validatePackDownloadUrl(currentZipUrl)
+          val c = (validated.openConnection() as HttpURLConnection).apply {
+            connectTimeout = 20_000
+            readTimeout = 30_000
+            instanceFollowRedirects = false
+            if (existingLen > 0L && hops == 0) {
+              setRequestProperty("Range", "bytes=$existingLen-")
+            }
+          }
+          c.connect()
+          val status = c.responseCode
+          if (status in listOf(301, 302, 303, 307, 308)) {
+            val loc = c.getHeaderField("Location")
+            c.disconnect()
+            if (loc.isNullOrBlank()) throw IllegalStateException("Empty redirect for $packId")
+            currentZipUrl = validatePackDownloadUrl(URL(validated, loc).toString()).toString()
+            hops++
+          } else {
+            conn = c
+            break
           }
         }
-        conn.connect()
-        val code = conn.responseCode
+        val activeZipConn = conn ?: throw IllegalStateException("Too many redirects for $packId")
+        val code = activeZipConn.responseCode
         if (code !in 200..299 && code != 416) {
+          activeZipConn.disconnect()
           throw IllegalStateException("HTTP $code downloading pack")
         }
 
         val isAppend = code == 206 && existingLen > 0L
-        val totalBytes = (conn.contentLengthLong.coerceAtLeast(1L) + if (isAppend) existingLen else 0L)
+        val totalBytes = (activeZipConn.contentLengthLong.coerceAtLeast(1L) + if (isAppend) existingLen else 0L)
         var downloaded = if (isAppend) existingLen else 0L
         var lastPct = -1
 
         if (code != 416) {
-          BufferedInputStream(conn.inputStream).use { input ->
+          BufferedInputStream(activeZipConn.inputStream).use { input ->
             FileOutputStream(tempFile, isAppend).use { output ->
               val buf = ByteArray(16 * 1024)
               var read: Int
@@ -656,6 +713,7 @@ class NinjaOfflineSpeechModule(private val reactContext: ReactApplicationContext
             }
           }
         }
+        activeZipConn.disconnect()
 
         if (!expectedSha256.isNullOrBlank()) {
           val actualSha = computeFileSha256(tempFile)
