@@ -22,7 +22,7 @@ import {
   type FamilyLinkState,
 } from '../../services/guardian/family-remote-service';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 type ParentTab = 'dashboard' | 'controls' | 'study_lock';
 
@@ -34,6 +34,7 @@ const STUDY_PRESETS = [
 ];
 
 export default function FamilySafetyScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/(tabs)' });
   const { showToast } = useNinjaAlert();
@@ -98,7 +99,7 @@ export default function FamilySafetyScreen() {
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={handleSmartBack}>
-          <Ionicons name="arrow-back" size={22} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={22} color={theme.textPrimary} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={styles.badge}>

@@ -13,7 +13,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { socialService } from '@/services/social/social-service';
 import type { NinjaThemeTokens } from '../../../constants/theme';
-import { useThemedStyles } from '../../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
 const TEMPLATES = [
   { id: 'habit_war', label: 'Habit War', mode: 'competitive' as const },
@@ -25,6 +25,7 @@ const TEMPLATES = [
 ];
 
 export default function CreateSocialRoomScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [title, setTitle] = useState('7-Day Shinobi Discipline');
   const [template, setTemplate] = useState('habit_war');
@@ -62,7 +63,7 @@ export default function CreateSocialRoomScreen() {
       <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.header}>
           <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <MaterialCommunityIcons name="arrow-left" size={22} color="#F8FAFC" />
+            <MaterialCommunityIcons name="arrow-left" size={22} color={theme.textPrimary} />
           </Pressable>
           <View>
             <Text style={styles.eyebrow}>NEW CHALLENGE ROOM</Text>
@@ -139,13 +140,13 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   backBtn: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#131A2A', alignItems: 'center', justifyContent: 'center' },
   eyebrow: { color: theme.primary, fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
   title: { color: theme.textPrimary, fontSize: 20, fontWeight: '800' },
-  label: { color: '#E2E8F0', fontSize: 14, fontWeight: '700' },
-  input: { backgroundColor: '#111827', borderWidth: 1, borderColor: '#1F2937', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, color: theme.textPrimary, fontSize: 14 },
+  label: { color: theme.textPrimary, fontSize: 14, fontWeight: '700' },
+  input: { backgroundColor: theme.glassSurface ?? theme.surfaceElevated, borderWidth: 1, borderColor: '#1F2937', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, color: theme.textPrimary, fontSize: 14 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, backgroundColor: '#111827', borderWidth: 1, borderColor: '#1F2937' },
+  chip: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, backgroundColor: theme.glassSurface ?? theme.surfaceElevated, borderWidth: 1, borderColor: '#1F2937' },
   chipActive: { borderColor: theme.primary, backgroundColor: '#064E3B' },
   chipText: { color: theme.textPrimary, fontWeight: '700', fontSize: 13 },
-  privacyBox: { backgroundColor: '#0F172A', padding: 14, borderRadius: 14, borderWidth: 1, borderColor: theme.cardBorder, gap: 4 },
+  privacyBox: { backgroundColor: theme.glassSurface ?? theme.surfaceElevated, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: theme.cardBorder, gap: 4 },
   privTitle: { color: theme.info, fontWeight: '800', fontSize: 13 },
   privSub: { color: theme.textSecondary, fontSize: 12, lineHeight: 17 },
   submitBtn: { backgroundColor: theme.primary, paddingVertical: 14, borderRadius: 14, alignItems: 'center' },

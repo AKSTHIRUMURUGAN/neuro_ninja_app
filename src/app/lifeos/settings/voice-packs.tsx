@@ -26,7 +26,7 @@ import { assistantController } from '../../../services/voice/assistant-controlle
 import { voiceBridge } from '../../../services/finance/native-finance-bridge';
 import { localLlmService, type NinjaVoiceIntent } from '../../../services/ai/local-llm-service';
 import type { NinjaThemeTokens } from '../../../constants/theme';
-import { useThemedStyles } from '../../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
 const PLAYGROUND_LANGS = [
   { id: 'en-IN', label: 'English', sample: 'Hello! NeuroNinja offline voice engine is ready.' },
@@ -64,6 +64,7 @@ function formatMb(bytes: number): string {
 }
 
 export default function VoicePacksScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/(tabs)/settings' });
   const { showToast, showAlert } = useNinjaAlert();
@@ -456,7 +457,7 @@ export default function VoicePacksScreen() {
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
         <TouchableOpacity onPress={handleSmartBack} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={22} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={22} color={theme.textPrimary} />
         </TouchableOpacity>
         <View style={{ flex: 1, marginLeft: 12 }}>
           <Text style={styles.tag}>BHARATVOICE · 4-TIER FALLBACK</Text>
@@ -1270,7 +1271,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: theme.cardBorder,
   },
-  switchTitle: { color: '#E2E8F0', fontSize: 13, fontWeight: '700' },
+  switchTitle: { color: theme.textPrimary, fontSize: 13, fontWeight: '700' },
   switchSub: { color: theme.textMuted, fontSize: 11 },
   cdnLabel: { color: theme.textMuted, fontSize: 10, fontWeight: '700', marginTop: 12, marginBottom: 6 },
   cdnRow: { flexDirection: 'row', gap: 8 },
@@ -1345,7 +1346,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
-  useBtnText: { color: '#E2E8F0', fontSize: 11, fontWeight: '700' },
+  useBtnText: { color: theme.textPrimary, fontSize: 11, fontWeight: '700' },
   actionsRow: { flexDirection: 'row', gap: 8 },
   primaryBtn: {
     flex: 1.2,
@@ -1376,7 +1377,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     gap: 4,
   },
   activeBtn: { backgroundColor: theme.primary },
-  secondaryBtnText: { color: '#E2E8F0', fontSize: 11.5, fontWeight: '700' },
+  secondaryBtnText: { color: theme.textPrimary, fontSize: 11.5, fontWeight: '700' },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(2,6,23,0.82)', justifyContent: 'flex-end' },
   modalSheet: {
     backgroundColor: theme.tabBarBg,
@@ -1428,7 +1429,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     minHeight: 62,
     justifyContent: 'space-between',
   },
-  transcriptText: { color: '#E2E8F0', fontSize: 12.5, lineHeight: 18 },
+  transcriptText: { color: theme.textPrimary, fontSize: 12.5, lineHeight: 18 },
   latencyText: { color: theme.primary, fontSize: 10.5, fontWeight: '700', marginTop: 6 },
   stopBtn: { backgroundColor: '#F43F5E' },
   pgInput: {

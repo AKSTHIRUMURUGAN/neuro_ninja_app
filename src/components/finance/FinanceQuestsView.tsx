@@ -263,7 +263,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   feedbackText: { color: theme.primary, fontSize: 12, fontWeight: '800' },
   sectionTitle: { color: theme.textSecondary, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6, marginBottom: 8 },
   emptyRelics: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
@@ -273,7 +273,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   emptyRelicsText: { color: theme.textMuted, fontSize: 12 },
   relicCard: {
     width: 145,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
@@ -284,7 +284,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   relicName: { color: theme.textPrimary, fontSize: 12.5, fontWeight: '800' },
   relicBonus: { color: theme.warning, fontSize: 10.5, marginTop: 2 },
   questCard: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
@@ -314,7 +314,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   rewardLine: { color: theme.textSecondary, fontSize: 10.5, fontWeight: '700' },
   lessonCard: {
     width: 195,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
@@ -326,7 +326,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   lessonStatus: { color: theme.info, fontSize: 11, fontWeight: '700' },
   backdrop: { flex: 1, backgroundColor: 'rgba(2,6,23,0.82)', justifyContent: 'flex-end' },
   sheet: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
     padding: 20,

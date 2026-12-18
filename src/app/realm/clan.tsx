@@ -14,9 +14,10 @@ import { router } from 'expo-router';
 import { realmSyncService } from '@/services/shinobi-realm/realm-sync-service';
 import { realmEngine } from '@/services/shinobi-realm/realm-engine';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export default function RealmClanCapitalScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [loading, setLoading] = useState(true);
   const [clanId, setClanId] = useState<string | null>(null);
@@ -76,7 +77,7 @@ export default function RealmClanCapitalScreen() {
       <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.header}>
           <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <MaterialCommunityIcons name="arrow-left" size={22} color="#F8FAFC" />
+            <MaterialCommunityIcons name="arrow-left" size={22} color={theme.textPrimary} />
           </Pressable>
           <View>
             <Text style={styles.eyebrow}>CLAN REALM</Text>
@@ -168,7 +169,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   eyebrow: { color: '#06B6D4', fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
   title: { color: theme.textPrimary, fontSize: 20, fontWeight: '800' },
   emptyCard: {
-    backgroundColor: '#111827',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     padding: 20,
     borderRadius: 16,
     borderWidth: 1,
@@ -180,7 +181,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   joinBtn: { backgroundColor: '#0891B2', paddingVertical: 12, borderRadius: 12, alignItems: 'center' },
   joinText: { color: '#FFFFFF', fontWeight: '800' },
   banner: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     padding: 16,
     borderRadius: 16,
     borderWidth: 1,
@@ -188,11 +189,11 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   clanName: { color: theme.textPrimary, fontSize: 17, fontWeight: '800' },
   clanSub: { color: theme.info, fontSize: 12, marginTop: 4 },
-  section: { color: '#E2E8F0', fontSize: 15, fontWeight: '800' },
+  section: { color: theme.textPrimary, fontSize: 15, fontWeight: '800' },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#111827',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     padding: 14,
     borderRadius: 14,
     borderWidth: 1,

@@ -276,7 +276,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   addBtnText: { color: theme.bg, fontSize: 12, fontWeight: '800' },
   emptyCard: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 16,
     padding: 24,
     alignItems: 'center',
@@ -287,7 +287,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   emptyTitle: { color: theme.textPrimary, fontSize: 15, fontWeight: '800' },
   emptySub: { color: theme.textSecondary, fontSize: 12, textAlign: 'center', lineHeight: 17 },
   tripCard: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 16,
     padding: 14,
     gap: 12,
@@ -316,7 +316,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   logExpText: { color: theme.primary, fontSize: 12, fontWeight: '800' },
   backdrop: { flex: 1, backgroundColor: 'rgba(2,6,23,0.8)', justifyContent: 'flex-end' },
   sheet: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,

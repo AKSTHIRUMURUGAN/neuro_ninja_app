@@ -15,7 +15,7 @@ import * as Haptics from 'expo-haptics';
 import { goalService } from '../../../services/goals/goal-service';
 import type { GoalItem, GoalCategory, GoalType } from '../../../services/goals/goal-types';
 import type { NinjaThemeTokens } from '../../../constants/theme';
-import { useThemedStyles } from '../../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
 const CATEGORIES: { label: string; value: GoalCategory | 'all' }[] = [
   { label: 'All', value: 'all' },
@@ -27,6 +27,7 @@ const CATEGORIES: { label: string; value: GoalCategory | 'all' }[] = [
 ];
 
 export default function GoalsScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const [goals, setGoals] = useState<GoalItem[]>([]);
@@ -127,7 +128,7 @@ export default function GoalsScreen() {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
-          <Ionicons name="arrow-back" size={20} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={20} color={theme.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Goals & Objectives</Text>
         <TouchableOpacity

@@ -453,11 +453,11 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: theme.bg,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    backgroundColor: theme.glassSheetSurface ?? theme.surface,
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
     borderWidth: 1,
-    borderColor: 'rgba(0, 230, 153, 0.25)',
+    borderColor: theme.cardBorder,
     paddingHorizontal: 20,
     paddingTop: 18,
     paddingBottom: 32,
@@ -472,7 +472,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   headerBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 230, 153, 0.1)',
+    backgroundColor: theme.primarySoft,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -533,7 +533,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   benefitText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#E2E8F0',
+    color: theme.textPrimary,
   },
   modeTabs: {
     flexDirection: 'row',

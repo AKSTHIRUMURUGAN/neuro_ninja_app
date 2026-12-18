@@ -13,9 +13,10 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { socialService } from '@/services/social/social-service';
 import type { NinjaThemeTokens } from '../../../constants/theme';
-import { useThemedStyles } from '../../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
 export default function FriendProfileScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const { friendId } = useLocalSearchParams<{ friendId: string }>();
   const [loading, setLoading] = useState(true);
@@ -65,7 +66,7 @@ export default function FriendProfileScreen() {
       <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.header}>
           <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <MaterialCommunityIcons name="arrow-left" size={22} color="#F8FAFC" />
+            <MaterialCommunityIcons name="arrow-left" size={22} color={theme.textPrimary} />
           </Pressable>
           <View>
             <Text style={styles.eyebrow}>FRIEND PROFILE</Text>
@@ -128,7 +129,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   backBtn: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#131A2A', alignItems: 'center', justifyContent: 'center' },
   eyebrow: { color: theme.primary, fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
   title: { color: theme.textPrimary, fontSize: 20, fontWeight: '800' },
-  card: { backgroundColor: '#111827', padding: 18, borderRadius: 16, borderWidth: 1, borderColor: '#1F2937', gap: 6 },
+  card: { backgroundColor: theme.glassSurface ?? theme.surfaceElevated, padding: 18, borderRadius: 16, borderWidth: 1, borderColor: '#1F2937', gap: 6 },
   name: { color: theme.textPrimary, fontSize: 18, fontWeight: '800' },
   sub: { color: theme.textSecondary, fontSize: 13 },
   league: { color: theme.warning, fontSize: 13, fontWeight: '700' },

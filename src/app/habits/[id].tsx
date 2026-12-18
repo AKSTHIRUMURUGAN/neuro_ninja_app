@@ -33,11 +33,12 @@ import HabitEditView from '../../components/habits/HabitEditView';
 import { useNinja } from '../../context/ninja-context';
 import { useNinjaBack } from '../../hooks/use-ninja-back';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 type TabType = 'calendar' | 'statistics' | 'edit';
 
 export default function HabitDetailScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
@@ -171,7 +172,7 @@ export default function HabitDetailScreen() {
       {/* Top Header Bar */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={handleSmartBack}>
-          <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
 
         <View style={styles.headerTitleContainer}>
@@ -310,7 +311,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   tabBar: {
     flexDirection: 'row',
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     marginHorizontal: 16,
     marginTop: 12,
     marginBottom: 8,

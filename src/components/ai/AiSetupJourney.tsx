@@ -874,7 +874,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.cardBorder,
   },
-  blockTitle: { color: '#E2E8F0', fontSize: 13, fontWeight: '800', marginBottom: 10 },
+  blockTitle: { color: theme.textPrimary, fontSize: 13, fontWeight: '800', marginBottom: 10 },
   modeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   modeCard: {
     flexDirection: 'row',

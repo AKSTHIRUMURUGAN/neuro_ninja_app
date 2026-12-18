@@ -24,7 +24,7 @@ import {
   GROCERY_PRESETS,
 } from '../../../services/shopping/shopping-types';
 import type { NinjaThemeTokens } from '../../../constants/theme';
-import { useThemedStyles } from '../../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
 const CATEGORY_KEYS: (GroceryCategory | 'all')[] = [
   'all',
@@ -39,6 +39,7 @@ const CATEGORY_KEYS: (GroceryCategory | 'all')[] = [
 ];
 
 export default function ShoppingScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const [lists, setLists] = useState<ShoppingList[]>([]);
@@ -147,7 +148,7 @@ export default function ShoppingScreen() {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
         <TouchableOpacity style={styles.titleBox} onPress={() => setShowListModal(true)}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>

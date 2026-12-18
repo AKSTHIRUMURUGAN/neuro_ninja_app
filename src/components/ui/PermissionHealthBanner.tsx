@@ -10,7 +10,7 @@ import {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
-import type { NinjaThemeTokens } from '../../constants/theme';
+import { getReadableButtonTextColor, type NinjaThemeTokens } from '../../constants/theme';
 import { useThemedStyles } from '../../context/theme-context';
 
 interface MissingPermission {
@@ -146,12 +146,12 @@ export function PermissionHealthBanner() {
 
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
-    backgroundColor: 'rgba(245, 158, 11, 0.1)',
+    backgroundColor: theme.glassSurface ?? theme.card,
     borderWidth: 1,
-    borderColor: 'rgba(245, 158, 11, 0.4)',
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    borderColor: theme.warning,
+    borderRadius: 24,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     marginBottom: 14,
   },
   headerRow: {
@@ -171,24 +171,23 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     flex: 1,
   },
   title: {
-    color: '#FDE68A',
+    color: theme.textPrimary,
     fontSize: 12.5,
     fontWeight: '800',
   },
   subtitle: {
-    color: '#FCD34D',
+    color: theme.textSecondary,
     fontSize: 11,
     marginTop: 1,
-    opacity: 0.9,
   },
   fixPill: {
     backgroundColor: theme.warning,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 9,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
   },
   fixPillText: {
-    color: theme.bg,
+    color: getReadableButtonTextColor(theme.warning),
     fontSize: 11.5,
     fontWeight: '900',
   },

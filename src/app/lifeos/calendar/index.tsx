@@ -39,7 +39,7 @@ import { getAllTasks, updateTask, type LifeOSTask } from '../../../services/task
 import { useNinja } from '../../../context/ninja-context';
 import { TimeBlockEditorModal } from '../../../components/calendar/TimeBlockEditorModal';
 import type { NinjaThemeTokens } from '../../../constants/theme';
-import { useThemedStyles } from '../../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
 type CalendarView = 'day' | 'week' | 'month' | 'agenda';
 
@@ -60,6 +60,7 @@ function formatHHMM(d: Date): string {
 }
 
 export default function CalendarScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { notifyLifeOSChanged } = useNinja();
@@ -355,7 +356,7 @@ export default function CalendarScreen() {
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
-          <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
         <View style={{ flex: 1, marginLeft: 8 }}>
           <Text style={styles.kicker}>TIME BLOCKING · {getLocalTimezoneId()}</Text>

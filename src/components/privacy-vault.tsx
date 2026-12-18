@@ -201,7 +201,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginBottom: 20,
   },
   input: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 12,
     padding: 14,
     color: theme.textPrimary,

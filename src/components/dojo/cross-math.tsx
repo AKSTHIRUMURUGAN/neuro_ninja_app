@@ -364,7 +364,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     paddingHorizontal: 10,
   },
   gridContainer: {
-    backgroundColor: '#0B132B',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     padding: 20,
     borderRadius: 20,
     borderWidth: 1,
@@ -498,7 +498,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderColor: theme.primary,
   },
   trayTileUsed: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderColor: theme.cardBorder,
     opacity: 0.4,
   },

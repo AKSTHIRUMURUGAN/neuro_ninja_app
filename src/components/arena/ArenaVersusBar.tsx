@@ -113,7 +113,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   playerBoxRight: { justifyContent: 'flex-end' },
   dot: { width: 9, height: 9, borderRadius: 4.5 },
-  name: { fontSize: 11.5, fontWeight: '800', color: '#E2E8F0' },
+  name: { fontSize: 11.5, fontWeight: '800', color: theme.textPrimary },
   score: { fontSize: 12.5, fontWeight: '900' },
   centerPill: {
     flexDirection: 'row',

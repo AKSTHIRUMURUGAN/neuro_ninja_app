@@ -380,7 +380,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderColor: theme.cardBorder,
   },
   resultText: {
-    color: '#E2E8F0',
+    color: theme.textPrimary,
     fontSize: 12.5,
     lineHeight: 18,
   },

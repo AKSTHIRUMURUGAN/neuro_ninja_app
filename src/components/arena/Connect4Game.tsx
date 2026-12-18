@@ -249,7 +249,7 @@ export function Connect4Game({
 
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0A0D18', padding: 14, alignItems: 'center' },
-  turnBanner: { color: '#E2E8F0', fontSize: 15, fontWeight: '800', marginVertical: 12 },
+  turnBanner: { color: theme.textPrimary, fontSize: 15, fontWeight: '800', marginVertical: 12 },
   board: { backgroundColor: '#1E3A8A', padding: 10, borderRadius: 16, gap: 6 },
   row: { flexDirection: 'row', gap: 6 },
   slot: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#0A0D18', padding: 3 },

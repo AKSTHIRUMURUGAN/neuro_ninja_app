@@ -18,6 +18,7 @@ import { NinjaAlertProvider } from '../context/ninja-alert-context';
 import { NinjaThemeProvider, useNinjaTheme } from '../context/theme-context';
 import { blockerEngine } from '../services/blocker/blocker-engine';
 import { NinjaAssistantOverlay } from '../components/voice/NinjaAssistantOverlay';
+import { CozyScreenBackdrop } from '../components/ui/CozyScreenBackdrop';
 import { Sentry, telemetry } from '../services/telemetry/telemetry-service';
 import { fcmService } from '../services/telemetry/fcm-service';
 import { RootErrorBoundary } from '../components/telemetry/RootErrorBoundary';
@@ -103,11 +104,13 @@ function RootNavigator() {
   return (
     <ThemeProvider value={DarkTheme}>
       <StatusBar style={theme.statusBarStyle === 'dark' ? 'dark' : 'light'} />
+      <CozyScreenBackdrop />
       <Stack
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: theme.bg },
+          contentStyle: { backgroundColor: 'transparent' },
           animation: 'fade',
+          gestureEnabled: true,
         }}
       >
         <Stack.Screen name="index" options={{ headerShown: false }} />

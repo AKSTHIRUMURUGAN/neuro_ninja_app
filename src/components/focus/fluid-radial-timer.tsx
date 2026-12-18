@@ -302,7 +302,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     paddingVertical: 3,
   },
   tagSelectorText: {
-    color: '#E2E8F0',
+    color: theme.textPrimary,
     fontSize: 13.5,
     fontWeight: '700',
   },

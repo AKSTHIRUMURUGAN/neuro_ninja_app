@@ -10,6 +10,7 @@ import {
   Switch,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { CozyScreenBackdrop } from '../../components/ui/CozyScreenBackdrop';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -411,10 +412,11 @@ export default function PomodoroFocusScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.bg }]}>
+      <CozyScreenBackdrop moduleColor={theme.moduleColors?.focus} />
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={handleSmartBack}>
-          <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
           <Text style={styles.badge}>
@@ -1271,7 +1273,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   blockedChipText: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#E2E8F0',
+    color: theme.textPrimary,
   },
   blockEmptyHint: {
     fontSize: 11.5,
@@ -1329,7 +1331,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     width: '100%',
   },
   liveQuoteText: {
-    color: '#E2E8F0',
+    color: theme.textPrimary,
     fontSize: 12,
     textAlign: 'center',
     lineHeight: 17,

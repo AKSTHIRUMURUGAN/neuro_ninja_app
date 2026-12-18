@@ -19,9 +19,10 @@ import {
 } from '@/services/social/social-service';
 import { useRoomEventsPolling } from '@/hooks/use-room-events';
 import type { NinjaThemeTokens } from '../../../constants/theme';
-import { useThemedStyles } from '../../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
 export default function SocialRoomDetailScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const { roomId } = useLocalSearchParams<{ roomId: string }>();
   const [loading, setLoading] = useState(true);
@@ -71,7 +72,7 @@ export default function SocialRoomDetailScreen() {
       <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.header}>
           <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <MaterialCommunityIcons name="arrow-left" size={22} color="#F8FAFC" />
+            <MaterialCommunityIcons name="arrow-left" size={22} color={theme.textPrimary} />
           </Pressable>
           <View style={{ flex: 1 }}>
             <Text style={styles.eyebrow}>
@@ -164,12 +165,12 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   controls: { flexDirection: 'row', gap: 8 },
   ctrlBtn: { flex: 1, backgroundColor: '#2563EB', paddingVertical: 10, borderRadius: 10, alignItems: 'center' },
   ctrlText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12 },
-  secTitle: { color: '#E2E8F0', fontSize: 15, fontWeight: '800' },
-  rowCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#111827', padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#1F2937' },
+  secTitle: { color: theme.textPrimary, fontSize: 15, fontWeight: '800' },
+  rowCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: theme.glassSurface ?? theme.surfaceElevated, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#1F2937' },
   rank: { color: theme.warning, fontWeight: '900', fontSize: 16 },
   name: { color: theme.textPrimary, fontSize: 14, fontWeight: '800' },
   sub: { color: theme.textSecondary, fontSize: 12 },
   pts: { color: theme.primary, fontWeight: '800', fontSize: 15 },
-  timelineBox: { backgroundColor: '#0F172A', padding: 12, borderRadius: 12, gap: 4 },
+  timelineBox: { backgroundColor: theme.glassSurface ?? theme.surfaceElevated, padding: 12, borderRadius: 12, gap: 4 },
   evText: { color: theme.textSecondary, fontSize: 12 },
 });

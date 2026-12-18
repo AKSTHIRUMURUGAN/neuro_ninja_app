@@ -420,7 +420,7 @@ export function VitalsCareVaultView() {
 
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { padding: 16, paddingBottom: 40, gap: 12 },
-  card: { backgroundColor: '#0F172A', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: theme.cardBorder },
+  card: { backgroundColor: theme.surfaceElevated, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: theme.cardBorder },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   cardTitle: { color: theme.textSecondary, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6 },
   linkText: { color: theme.info, fontSize: 12, fontWeight: '800' },
@@ -429,11 +429,11 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   itemBox: { backgroundColor: theme.bg, borderRadius: 12, padding: 10, marginTop: 8, borderWidth: 1, borderColor: theme.cardBorder },
   itemTitle: { color: theme.textPrimary, fontSize: 13, fontWeight: '700' },
   itemSub: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
-  statusBtn: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, backgroundColor: '#0F172A', borderWidth: 1, borderColor: theme.cardBorder },
+  statusBtn: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, backgroundColor: theme.surfaceElevated, borderWidth: 1, borderColor: theme.cardBorder },
   statusBtnActive: { borderColor: theme.primary, backgroundColor: 'rgba(16,185,129,0.16)' },
   statusText: { color: theme.textMuted, fontSize: 10, fontWeight: '800' },
   backdrop: { flex: 1, backgroundColor: 'rgba(2,6,23,0.8)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: '#0F172A', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20 },
+  sheet: { backgroundColor: theme.surfaceElevated, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20 },
   modalTitle: { color: theme.textPrimary, fontSize: 16, fontWeight: '800', marginBottom: 10 },
   chip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: theme.bg, borderWidth: 1, borderColor: theme.cardBorder },
   chipActive: { borderColor: theme.primary, backgroundColor: 'rgba(16,185,129,0.16)' },

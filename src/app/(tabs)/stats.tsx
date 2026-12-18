@@ -25,11 +25,11 @@ import { FocusProgressPanel } from '../../components/focus/FocusProgressPanel';
 import { upsertWellbeingDays } from '../../services/database/wellbeing-store';
 import { syncEngine } from '../../services/sync/sync-engine';
 import BattleArenaSection from '../../components/challenges/BattleArenaSection';
-import { useScrollNavbar } from '../../context/scroll-navbar-context';
+import { CozyScreenBackdrop } from '../../components/ui/CozyScreenBackdrop';
 import type { NinjaThemeTokens } from '../../constants/theme';
 import { useThemedStyles } from '../../context/theme-context';
 
-function getNinjaRank(intercepts: number): { title: string; color: string; desc: string; tier: number } {
+function getNinjaRank(intercepts: number, theme: NinjaThemeTokens): { title: string; color: string; desc: string; tier: number } {
   if (intercepts >= 300) {
     return { title: 'Grandmaster Ninja', color: '#EF4444', desc: 'Supreme mental dominion over digital impulses.', tier: 6 };
   }
@@ -45,7 +45,7 @@ function getNinjaRank(intercepts: number): { title: string; color: string; desc:
   if (intercepts >= 10) {
     return { title: 'Yellow Belt Novice', color: '#FBBF24', desc: 'Beginning to conquer the autopilot scroll.', tier: 2 };
   }
-  return { title: 'White Belt Apprentice', color: '#E2E8F0', desc: 'Your focus training journey begins today.', tier: 1 };
+  return { title: 'White Belt Apprentice', color: theme.textSecondary, desc: 'Your focus training journey begins today.', tier: 1 };
 }
 
 interface CognitivePillar {
@@ -62,7 +62,6 @@ interface CognitivePillar {
 export default function StatsScreen() {
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
-  const { onScroll } = useScrollNavbar();
   const { theme } = useNinjaTheme();
   const { settings, isArmed, syncIntercepts, updateQuotaPolicy } = useNinja();
   const [syncing, setSyncing] = useState(false);
@@ -164,7 +163,7 @@ export default function StatsScreen() {
     [settings.dailyStats, todayKey]
   );
 
-  const rank = getNinjaRank(totalIntercepts);
+  const rank = getNinjaRank(totalIntercepts, theme);
 
   // Honest Local Readiness Score (0 - 100, starts at 0 when no activity yet)
   const cognitiveScore = useMemo(() => {
@@ -306,10 +305,9 @@ export default function StatsScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.bg }]}>
+      <CozyScreenBackdrop />
       <ScrollView
-        contentContainerStyle={[styles.scroll, { paddingBottom: 118 }]}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
+        contentContainerStyle={[styles.scroll, { paddingBottom: 110 }]}
         showsVerticalScrollIndicator={false}
       >
         {/* Header */}
@@ -372,72 +370,72 @@ export default function StatsScreen() {
               marginTop: 18,
               paddingTop: 14,
               borderTopWidth: 1,
-              borderTopColor: 'rgba(255,255,255,0.07)',
+              borderTopColor: theme.cardBorder,
             }}
           >
             <View style={{ flex: 1, alignItems: 'center' }}>
-              <Text style={{ color: '#F8FAFC', fontSize: 22, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
+              <Text style={{ color: theme.textPrimary, fontSize: 22, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
                 {activeDay?.unlocksCount ?? 0}
               </Text>
-              <Text style={{ color: '#94A3B8', fontSize: 12, fontWeight: '600', marginTop: 2 }}>
+              <Text style={{ color: theme.textMuted, fontSize: 12, fontWeight: '600', marginTop: 2 }}>
                 Unlocks
               </Text>
             </View>
-            <View style={{ width: 1, backgroundColor: 'rgba(255,255,255,0.07)' }} />
+            <View style={{ width: 1, backgroundColor: theme.cardBorder }} />
             <TouchableOpacity
               style={{ flex: 1, alignItems: 'center' }}
               disabled={notifListenerGranted}
               onPress={() => router.push('/notifications' as any)}
             >
-              <Text style={{ color: '#F8FAFC', fontSize: 22, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
+              <Text style={{ color: theme.textPrimary, fontSize: 22, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
                 {activeDay?.notificationsCount ?? 0}
               </Text>
-              <Text style={{ color: '#94A3B8', fontSize: 12, fontWeight: '600', marginTop: 2 }}>
+              <Text style={{ color: theme.textMuted, fontSize: 12, fontWeight: '600', marginTop: 2 }}>
                 {notifListenerGranted ? 'Notifications' : 'Enable Notifications →'}
               </Text>
             </TouchableOpacity>
           </View>
 
           {/* Digital Wellbeing Action Rows */}
-          <View style={{ marginTop: 14, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.07)' }}>
+          <View style={{ marginTop: 14, borderTopWidth: 1, borderTopColor: theme.cardBorder }}>
             <TouchableOpacity
               onPress={() => router.push('/analytics/activity' as any)}
               style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 13 }}
             >
-              <Text style={{ color: '#F8FAFC', fontSize: 14.5, fontWeight: '700' }}>
+              <Text style={{ color: theme.textPrimary, fontSize: 14.5, fontWeight: '700' }}>
                 View app activity details
               </Text>
-              <Ionicons name="chevron-forward" size={18} color="#64748B" />
+              <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
             </TouchableOpacity>
 
-            <View style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.05)' }} />
+            <View style={{ height: 1, backgroundColor: theme.cardBorder }} />
 
             <TouchableOpacity
               onPress={() => router.push('/analytics/activity' as any)}
               style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 13 }}
             >
               <View>
-                <Text style={{ color: '#F8FAFC', fontSize: 14.5, fontWeight: '700' }}>App timers</Text>
-                <Text style={{ color: '#94A3B8', fontSize: 12, marginTop: 1 }}>
+                <Text style={{ color: theme.textPrimary, fontSize: 14.5, fontWeight: '700' }}>App timers</Text>
+                <Text style={{ color: theme.textMuted, fontSize: 12, marginTop: 1 }}>
                   {Object.values(settings.appQuotaPolicies || {}).filter((p) => p.dailyLimitMinutes > 0).length > 0
                     ? `${Object.values(settings.appQuotaPolicies || {}).filter((p) => p.dailyLimitMinutes > 0).length} timers set`
                     : 'No timers set'}
                 </Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color="#64748B" />
+              <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
             </TouchableOpacity>
 
-            <View style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.05)' }} />
+            <View style={{ height: 1, backgroundColor: theme.cardBorder }} />
 
             <TouchableOpacity
               onPress={() => router.push('/lifeos/sleep' as any)}
               style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 13 }}
             >
               <View>
-                <Text style={{ color: '#F8FAFC', fontSize: 14.5, fontWeight: '700' }}>Bedtime mode</Text>
-                <Text style={{ color: '#94A3B8', fontSize: 12, marginTop: 1 }}>Wind-down &amp; sleep schedule</Text>
+                <Text style={{ color: theme.textPrimary, fontSize: 14.5, fontWeight: '700' }}>Bedtime mode</Text>
+                <Text style={{ color: theme.textMuted, fontSize: 12, marginTop: 1 }}>Wind-down &amp; sleep schedule</Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color="#64748B" />
+              <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
             </TouchableOpacity>
           </View>
         </View>
@@ -468,16 +466,16 @@ export default function StatsScreen() {
               </Text>
             </TouchableOpacity>
           </View>
-          <Text style={{ color: '#F8FAFC', fontSize: 14, fontWeight: '800', marginBottom: 4 }}>
+          <Text style={{ color: theme.textPrimary, fontSize: 14, fontWeight: '800', marginBottom: 4 }}>
             {todayReels} / {reelBudget} Reels & Shorts Today
           </Text>
-          <Text style={{ color: '#94A3B8', fontSize: 12, marginBottom: 12 }}>
+          <Text style={{ color: theme.textMuted, fontSize: 12, marginBottom: 12 }}>
             Keep long-form study videos open while blocking addictive vertical feeds.
           </Text>
 
           {activeDay?.apps && activeDay.apps.length > 0 && (
-            <View style={{ borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.07)', paddingTop: 10 }}>
-              <Text style={{ color: '#94A3B8', fontSize: 10.5, fontWeight: '800', letterSpacing: 1, marginBottom: 8 }}>
+            <View style={{ borderTopWidth: 1, borderTopColor: theme.cardBorder, paddingTop: 10 }}>
+              <Text style={{ color: theme.textMuted, fontSize: 10.5, fontWeight: '800', letterSpacing: 1, marginBottom: 8 }}>
                 TOP DISTRACTIONS · QUICK LIMITS
               </Text>
               {activeDay.apps.slice(0, 4).map((app) => {
@@ -493,10 +491,10 @@ export default function StatsScreen() {
                     }}
                   >
                     <View style={{ flex: 1, paddingRight: 8 }}>
-                      <Text style={{ color: '#F8FAFC', fontSize: 13, fontWeight: '700' }} numberOfLines={1}>
+                      <Text style={{ color: theme.textPrimary, fontSize: 13, fontWeight: '700' }} numberOfLines={1}>
                         {app.name}
                       </Text>
-                      <Text style={{ color: '#64748B', fontSize: 11 }}>
+                      <Text style={{ color: theme.textMuted, fontSize: 11 }}>
                         {Math.round(app.minutes)}m today{limit > 0 ? ` · ${limit}m limit` : ''}
                       </Text>
                     </View>
@@ -601,15 +599,15 @@ export default function StatsScreen() {
                 onPress={() => router.push(lnk.route as any)}
                 style={{
                   flex: 1,
-                  backgroundColor: '#162033',
-                  borderRadius: 10,
+                  backgroundColor: theme.glassChipBg ?? theme.surface,
+                  borderRadius: 999,
                   paddingVertical: 8,
                   alignItems: 'center',
                   borderWidth: 1,
-                  borderColor: 'rgba(255,255,255,0.08)',
+                  borderColor: theme.cardBorder,
                 }}
               >
-                <Text style={{ color: '#F8FAFC', fontSize: 11.5, fontWeight: '700' }}>{lnk.label}</Text>
+                <Text style={{ color: theme.textPrimary, fontSize: 11.5, fontWeight: '700' }}>{lnk.label}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -884,21 +882,25 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#0D111D',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderWidth: 1,
     borderColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
   mindPalHeroCard: {
-    backgroundColor: '#0D111D',
-    borderRadius: 24,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 28,
     borderWidth: 1,
     borderColor: theme.cardBorder,
-    padding: 22,
+    padding: 20,
     marginBottom: 20,
     overflow: 'hidden',
     position: 'relative',
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 1,
+    shadowRadius: 24,
   },
   heroGlowBackdrop: {
     position: 'absolute',
@@ -1020,8 +1022,8 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   filterTabsRow: {
     flexDirection: 'row',
-    backgroundColor: '#0D111D',
-    borderRadius: 14,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 999,
     padding: 4,
     borderWidth: 1,
     borderColor: theme.cardBorder,
@@ -1060,12 +1062,16 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginBottom: 12,
   },
   pillarCard: {
-    backgroundColor: '#0D111D',
-    borderRadius: 18,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 28,
     borderWidth: 1,
     borderColor: theme.cardBorder,
-    padding: 16,
+    padding: 18,
     marginBottom: 12,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
   },
   pillarTopRow: {
     flexDirection: 'row',
@@ -1126,12 +1132,16 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     fontWeight: '800',
   },
   waveChartCard: {
-    backgroundColor: '#0D111D',
-    borderRadius: 22,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 28,
     borderWidth: 1,
     borderColor: theme.cardBorder,
     padding: 20,
     marginBottom: 20,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 20,
   },
   chartTitleRow: {
     flexDirection: 'row',
@@ -1289,13 +1299,17 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     fontSize: 10,
   },
   rankCard: {
-    backgroundColor: '#0D111D',
-    borderRadius: 22,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 28,
     borderWidth: 1,
     borderColor: theme.cardBorder,
     padding: 20,
     alignItems: 'center',
     marginBottom: 20,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 20,
   },
   rankIconBox: {
     width: 64,

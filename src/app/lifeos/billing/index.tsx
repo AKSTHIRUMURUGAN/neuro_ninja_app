@@ -15,9 +15,10 @@ import * as Haptics from 'expo-haptics';
 import { guardianService } from '../../../services/guardian/guardian-service';
 import type { SubscriptionInfo, SubscriptionTier } from '../../../services/guardian/guardian-types';
 import type { NinjaThemeTokens } from '../../../constants/theme';
-import { useThemedStyles } from '../../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
 export default function BillingScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null);
@@ -108,7 +109,7 @@ export default function BillingScreen() {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
-          <Ionicons name="arrow-back" size={20} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={20} color={theme.textPrimary} />
         </TouchableOpacity>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <CozyIcon name="membership" size={28} bare />

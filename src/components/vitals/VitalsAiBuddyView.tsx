@@ -153,7 +153,7 @@ export function VitalsAiBuddyView() {
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { padding: 16, paddingBottom: 40, gap: 12 },
   heroCard: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
@@ -161,9 +161,9 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   heroTitle: { color: theme.textPrimary, fontSize: 15, fontWeight: '800' },
   providerBadge: { color: theme.primary, fontSize: 10.5, fontWeight: '800' },
-  replyText: { color: '#E2E8F0', fontSize: 13, lineHeight: 20, marginTop: 10 },
+  replyText: { color: theme.textPrimary, fontSize: 13, lineHeight: 20, marginTop: 10 },
   promptChip: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -175,7 +175,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   inputRow: { flexDirection: 'row', gap: 8 },
   input: {
     flex: 1,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderWidth: 1,
     borderColor: theme.cardBorder,
     borderRadius: 12,
@@ -187,7 +187,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   askBtn: { backgroundColor: theme.primary, borderRadius: 12, paddingHorizontal: 16, justifyContent: 'center' },
   askBtnText: { color: theme.bg, fontWeight: '900', fontSize: 13 },
   linkCard: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,

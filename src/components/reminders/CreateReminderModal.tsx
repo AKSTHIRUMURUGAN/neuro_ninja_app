@@ -288,7 +288,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 20,
@@ -349,7 +349,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     gap: 4,
   },
   segBtn: { flex: 1, paddingVertical: 8, borderRadius: 9, alignItems: 'center' },
-  segBtnActive: { backgroundColor: '#0F172A' },
+  segBtnActive: { backgroundColor: theme.glassSurface ?? theme.surfaceElevated },
   segText: { fontSize: 12.5, fontWeight: '700', color: theme.textSecondary },
   segTextActive: { color: theme.primary, fontWeight: '800' },
   pickerBox: {

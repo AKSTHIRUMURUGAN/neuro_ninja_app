@@ -267,7 +267,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   modalCard: {
     width: '100%',
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 22,
     borderWidth: 1.5,
     borderColor: theme.warning,

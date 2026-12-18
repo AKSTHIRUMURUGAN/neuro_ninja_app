@@ -21,9 +21,10 @@ import {
 } from '../../services/sync/sync-engine';
 import { SyncAuthModal } from '../../components/sync/SyncAuthModal';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export default function CloudSyncSettingsScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const { showToast, showAlert } = useNinjaAlert();
   const { handleSmartBack } = useNinjaBack({
@@ -160,7 +161,7 @@ export default function CloudSyncSettingsScreen() {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={handleSmartBack} accessibilityLabel="Back">
-          <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
         <View style={{ flex: 1, marginLeft: 12 }}>
           <Text style={styles.badge}>OFFLINE-FIRST CLOUD SYNC</Text>
@@ -510,7 +511,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   profilePillText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#E2E8F0',
+    color: theme.textPrimary,
   },
   providerPill: {
     borderColor: 'rgba(0, 230, 153, 0.3)',

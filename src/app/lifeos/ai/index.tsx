@@ -64,7 +64,7 @@ import {
   showMascotPopupNow,
 } from '../../../services/ai/mascot-scheduler';
 import type { NinjaThemeTokens } from '../../../constants/theme';
-import { useThemedStyles } from '../../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
 interface ChatMessage {
   id: string;
@@ -84,6 +84,7 @@ const QUICK_PROMPTS = [
 ];
 
 export default function NeuroAiCommandCenterScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/(tabs)/lifeos' });
   const params = useLocalSearchParams<{ tab?: string }>();
@@ -270,7 +271,7 @@ export default function NeuroAiCommandCenterScreen() {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.iconBtn} onPress={handleSmartBack}>
-          <Ionicons name="arrow-back" size={20} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={20} color={theme.textPrimary} />
         </TouchableOpacity>
         <NinjaMascotStage mode={busy ? 'thinking' : 'idle'} size={42} />
         <View style={{ flex: 1 }}>
@@ -791,7 +792,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderWidth: 1,
     borderColor: theme.cardBorder,
     alignItems: 'center',
@@ -831,7 +832,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   pulseStrip: { maxHeight: 58, marginBottom: 6 },
   pulseChip: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -843,7 +844,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   chatFeed: { flex: 1 },
   chatContent: { padding: 16, paddingBottom: 24, gap: 10 },
   quickChip: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 7,
@@ -854,9 +855,9 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   quickChipText: { color: theme.info, fontSize: 11.5, fontWeight: '700' },
   msgBubble: { borderRadius: 16, padding: 12, maxWidth: '88%' },
   userBubble: { alignSelf: 'flex-end', backgroundColor: theme.cardBorder },
-  aiBubble: { alignSelf: 'flex-start', backgroundColor: '#0F172A', borderWidth: 1, borderColor: theme.cardBorder },
+  aiBubble: { alignSelf: 'flex-start', backgroundColor: theme.glassSurface ?? theme.surfaceElevated, borderWidth: 1, borderColor: theme.cardBorder },
   providerBadge: { color: theme.textMuted, fontSize: 8.5, fontWeight: '600', marginTop: 4, textAlign: 'right' },
-  msgText: { color: '#E2E8F0', fontSize: 13.5, lineHeight: 19 },
+  msgText: { color: theme.textPrimary, fontSize: 13.5, lineHeight: 19 },
   actionPill: { color: theme.info, fontSize: 11.5, fontWeight: '700' },
   inputBar: {
     flexDirection: 'row',
@@ -888,7 +889,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(2,6,23,0.85)', justifyContent: 'flex-end' },
   modalSheet: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,
@@ -945,14 +946,14 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 10,
     paddingHorizontal: 11,
     paddingVertical: 7,
     borderWidth: 1,
     borderColor: theme.cardBorder,
   },
-  hubChipText: { color: '#E2E8F0', fontSize: 11.5, fontWeight: '700' },
+  hubChipText: { color: theme.textPrimary, fontSize: 11.5, fontWeight: '700' },
   briefingCard: {
     backgroundColor: '#0B1628',
     borderRadius: 14,
@@ -963,7 +964,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginBottom: 8,
   },
   briefingTitle: { color: '#93C5FD', fontSize: 13, fontWeight: '800' },
-  briefingBody: { color: '#E2E8F0', fontSize: 12.5, lineHeight: 18 },
+  briefingBody: { color: theme.textPrimary, fontSize: 12.5, lineHeight: 18 },
   briefingBtn: {
     alignSelf: 'flex-start',
     backgroundColor: theme.primary,
@@ -982,7 +983,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     gap: 6,
   },
   approvalLabel: { color: theme.warning, fontSize: 10, fontWeight: '800', letterSpacing: 0.6 },
-  approvalReason: { color: '#E2E8F0', fontSize: 12 },
+  approvalReason: { color: theme.textPrimary, fontSize: 12 },
   planTitle: { color: theme.textPrimary, fontSize: 13, fontWeight: '800' },
   planStep: { color: theme.textSecondary, fontSize: 11.5, lineHeight: 16 },
   approvalActions: { flexDirection: 'row', gap: 8, marginTop: 4 },

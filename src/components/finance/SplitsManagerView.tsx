@@ -498,7 +498,7 @@ export function SplitsManagerView({
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { padding: 16, paddingBottom: 40 },
   hero: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
@@ -510,7 +510,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   heroSub: { fontSize: 11, color: theme.textSecondary, marginTop: 4 },
   sectionTitle: { fontSize: 11, fontWeight: '800', color: theme.textMuted, marginBottom: 8, letterSpacing: 0.6 },
   emptyCard: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 16,
     padding: 20,
     alignItems: 'center',
@@ -522,7 +522,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   splitRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
@@ -544,7 +544,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   txRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
@@ -556,7 +556,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   txAmt: { color: theme.textPrimary, fontWeight: '800', fontSize: 13 },
   backdrop: { flex: 1, backgroundColor: 'rgba(2,6,23,0.8)', justifyContent: 'flex-end' },
   sheet: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
     padding: 20,
@@ -575,7 +575,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderColor: theme.cardBorder,
   },
   memberChipActive: { borderColor: theme.info, backgroundColor: 'rgba(56,189,248,0.15)' },
-  memberChipText: { color: '#E2E8F0', fontSize: 12, fontWeight: '700' },
+  memberChipText: { color: theme.textPrimary, fontSize: 12, fontWeight: '700' },
   previewText: { color: theme.primary, fontSize: 13, fontWeight: '800', marginTop: 12 },
   cancelBtn: {
     flex: 1,
@@ -594,7 +594,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   saveBtnText: { color: theme.bg, fontWeight: '800' },
   familyCard: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 16,
     padding: 14,
     marginBottom: 12,

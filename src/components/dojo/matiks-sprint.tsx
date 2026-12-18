@@ -347,7 +347,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     fontWeight: '900',
   },
   problemCard: {
-    backgroundColor: '#0B132B',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 20,
     borderWidth: 2,
     borderColor: theme.cardBorder,

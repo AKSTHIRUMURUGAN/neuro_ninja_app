@@ -16,9 +16,10 @@ import { useNinjaBack } from '../../hooks/use-ninja-back';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
 import { NinjaPalette } from '../../constants/theme';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export default function DopamineGuardianScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/(tabs)/settings' });
 
@@ -85,7 +86,7 @@ export default function DopamineGuardianScreen() {
     <SafeAreaView style={styles.root} edges={['top']}>
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={handleSmartBack}>
-          <Ionicons name="arrow-back" size={20} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={20} color={theme.textPrimary} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={styles.badge}>REGAIN &amp; BRAINPAL PARITY</Text>
@@ -359,7 +360,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',
   },

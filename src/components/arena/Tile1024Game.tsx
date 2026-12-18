@@ -9,7 +9,7 @@ import { useGameTimer } from '../../hooks/use-game-timer';
 import { arenaEngine } from '../../services/games/arena-engine';
 import { mulberry32 } from '../../services/games/seeded-rng';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 interface Tile1024GameProps {
   onBack: () => void;
@@ -114,6 +114,7 @@ export function Tile1024Game({
   playerLabel,
   onMatchFinish,
 }: Tile1024GameProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [grid, setGrid] = useState<number[][]>(() => buildInitialGrid(seed));
   const [moveStep, setMoveStep] = useState(1);
@@ -258,7 +259,7 @@ export function Tile1024Game({
       {/* Tap D-pad fallback */}
       <View style={styles.dpad}>
         <TouchableOpacity style={styles.dpadBtn} onPress={() => handleMove('left')}>
-          <Ionicons name="arrow-back" size={20} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={20} color={theme.textPrimary} />
         </TouchableOpacity>
         <TouchableOpacity style={styles.dpadBtn} onPress={() => handleMove('up')}>
           <Ionicons name="arrow-up" size={20} color="#F8FAFC" />
@@ -343,7 +344,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 10,
   },
-  toolText: { color: '#E2E8F0', fontSize: 13, fontWeight: '800' },
+  toolText: { color: theme.textPrimary, fontSize: 13, fontWeight: '800' },
   dpad: { flexDirection: 'row', gap: 10, marginTop: 12 },
   dpadBtn: {
     width: 54,

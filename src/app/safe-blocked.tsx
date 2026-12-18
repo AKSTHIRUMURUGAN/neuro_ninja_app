@@ -331,7 +331,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderWidth: 1,
     borderColor: 'rgba(248, 113, 113, 0.35)',
     paddingHorizontal: 14,
@@ -412,7 +412,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   modalCard: {
     width: '100%',
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 20,
     padding: 20,
     borderWidth: 1,

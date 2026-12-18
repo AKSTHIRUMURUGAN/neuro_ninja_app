@@ -23,9 +23,9 @@ import { BrandLogo } from '../../components/ui/brand-logo';
 import { PermissionHealthBanner } from '../../components/ui/PermissionHealthBanner';
 import { NinjaPalette } from '../../constants/theme';
 import { useNinjaTheme } from '../../context/theme-context';
-import { useScrollNavbar } from '../../context/scroll-navbar-context';
 import { NinjaThemePickerCard } from '../../components/common/NinjaThemePickerCard';
 import { CozyIcon } from '../../components/ui/CozyIcon';
+import { CozyScreenBackdrop } from '../../components/ui/CozyScreenBackdrop';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
 import { getIntruderLogs, clearIntruderLogs, type IntruderLogEntry } from '../../services/intruder-audit';
 import { PrivacyVault } from '../../components/privacy-vault';
@@ -48,7 +48,6 @@ import { useThemedStyles } from '../../context/theme-context';
 export default function SettingsScreen() {
   const styles = useThemedStyles(createStyles);
   const { theme } = useNinjaTheme();
-  const { onScroll } = useScrollNavbar();
   const router = useRouter();
   const { showAlert, showToast } = useNinjaAlert();
   const {
@@ -259,10 +258,9 @@ export default function SettingsScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.bg }]}>
+      <CozyScreenBackdrop />
       <ScrollView
         contentContainerStyle={styles.scroll}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
@@ -323,16 +321,16 @@ export default function SettingsScreen() {
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: 6,
-                backgroundColor: '#0E1523',
+                backgroundColor: theme.glassChipBg ?? theme.surface,
                 borderWidth: 1,
                 borderColor: `${pill.color}44`,
                 paddingHorizontal: 10,
                 paddingVertical: 6,
-                borderRadius: 10,
+                borderRadius: 999,
               }}
             >
               <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: pill.color }} />
-              <Text style={{ color: '#E2E8F0', fontSize: 11, fontWeight: '700' }}>{pill.label}</Text>
+              <Text style={{ color: theme.textPrimary, fontSize: 11, fontWeight: '700' }}>{pill.label}</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -849,15 +847,15 @@ export default function SettingsScreen() {
             onPress={() => setExpandedSection((prev) => (prev === 'disguise' ? null : 'disguise'))}
             activeOpacity={0.75}
           >
-            <Text style={[styles.cardHeading, { marginBottom: 0 }]}>VAULT CAMOUFLAGE &amp; DISGUISE</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text style={{ fontSize: 11, fontWeight: '700', color: '#94A3B8' }}>
+            <Text style={[styles.cardHeading, { marginBottom: 0, flex: 1, marginRight: 8 }]} numberOfLines={1}>VAULT CAMOUFLAGE &amp; DISGUISE</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+              <Text style={{ fontSize: 11, fontWeight: '700', color: theme.textMuted }}>
                 {DISGUISE_PROFILES[vaultConfig?.disguiseMode ?? 'none'].name}
               </Text>
               <Ionicons
                 name={expandedSection === 'disguise' ? 'chevron-up' : 'chevron-down'}
                 size={16}
-                color="#94A3B8"
+                color={theme.textMuted}
               />
             </View>
           </TouchableOpacity>
@@ -1029,7 +1027,7 @@ export default function SettingsScreen() {
                   }}
                 >
                   <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: tint.hex }} />
-                  <Text style={{ color: '#E2E8F0', fontSize: 11, fontWeight: '700' }}>{tint.label}</Text>
+                  <Text style={{ color: theme.textPrimary, fontSize: 11, fontWeight: '700' }}>{tint.label}</Text>
                 </TouchableOpacity>
               );
             })}
@@ -1037,29 +1035,29 @@ export default function SettingsScreen() {
 
           {/* Smooth Intensity Stepper & Presets */}
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
-            <Text style={{ color: '#94A3B8', fontSize: 11, fontWeight: '800' }}>
+            <Text style={{ color: theme.textMuted, fontSize: 11, fontWeight: '800' }}>
               OVERLAY OPACITY: {eyeShieldIntensity}%
             </Text>
             <View style={{ flexDirection: 'row', gap: 6 }}>
               <TouchableOpacity
-                style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, backgroundColor: '#0F172A' }}
+                style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: theme.surfaceElevated }}
                 onPress={() => {
                   const next = Math.max(5, eyeShieldIntensity - 5);
                   setEyeShieldIntensity(next);
                   applyEyeShield({ intensity: next });
                 }}
               >
-                <Text style={{ color: '#F8FAFC', fontSize: 12, fontWeight: '800' }}>-5%</Text>
+                <Text style={{ color: theme.textPrimary, fontSize: 12, fontWeight: '800' }}>-5%</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, backgroundColor: '#0F172A' }}
+                style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: theme.surfaceElevated }}
                 onPress={() => {
                   const next = Math.min(85, eyeShieldIntensity + 5);
                   setEyeShieldIntensity(next);
                   applyEyeShield({ intensity: next });
                 }}
               >
-                <Text style={{ color: '#F8FAFC', fontSize: 12, fontWeight: '800' }}>+5%</Text>
+                <Text style={{ color: theme.textPrimary, fontSize: 12, fontWeight: '800' }}>+5%</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -1070,9 +1068,9 @@ export default function SettingsScreen() {
                 style={{
                   flex: 1,
                   paddingVertical: 6,
-                  borderRadius: 8,
+                  borderRadius: 999,
                   alignItems: 'center',
-                  backgroundColor: eyeShieldIntensity === val ? '#00E699' : '#0F172A',
+                  backgroundColor: eyeShieldIntensity === val ? theme.primary : theme.surfaceElevated,
                 }}
                 onPress={() => {
                   setEyeShieldIntensity(val);
@@ -1081,7 +1079,7 @@ export default function SettingsScreen() {
               >
                 <Text
                   style={{
-                    color: eyeShieldIntensity === val ? '#070A11' : '#94A3B8',
+                    color: eyeShieldIntensity === val ? theme.primaryText : theme.textMuted,
                     fontSize: 11,
                     fontWeight: '800',
                   }}
@@ -1095,10 +1093,10 @@ export default function SettingsScreen() {
           {/* Child / Student All-App Toggle */}
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 }}>
             <View style={{ flex: 1, paddingRight: 10 }}>
-              <Text style={{ color: '#E2E8F0', fontSize: 12.5, fontWeight: '700' }}>
+              <Text style={{ color: theme.textPrimary, fontSize: 12.5, fontWeight: '700' }}>
                 All-App Child &amp; Student Eye Shield
               </Text>
-              <Text style={{ color: '#64748B', fontSize: 11 }}>
+              <Text style={{ color: theme.textMuted, fontSize: 11 }}>
                 Keep filter active across all apps (auto-pauses on banking/UPI)
               </Text>
             </View>
@@ -1109,18 +1107,18 @@ export default function SettingsScreen() {
                 applyEyeShield({ enabled: eyeShieldEnabled || val, allAppChildMode: val });
                 if (val) setEyeShieldEnabled(true);
               }}
-              thumbColor={allAppChildShield ? '#00E699' : '#64748B'}
-              trackColor={{ false: '#334155', true: '#0F291E' }}
+              thumbColor={allAppChildShield ? theme.primary : theme.textMuted}
+              trackColor={{ false: theme.surfaceElevated, true: theme.primarySoft }}
             />
           </View>
 
           {/* Auto-Activate on Scroll Limit */}
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
             <View style={{ flex: 1, paddingRight: 10 }}>
-              <Text style={{ color: '#E2E8F0', fontSize: 12.5, fontWeight: '700' }}>
+              <Text style={{ color: theme.textPrimary, fontSize: 12.5, fontWeight: '700' }}>
                 Auto-Grayscale After Scroll Limit
               </Text>
-              <Text style={{ color: '#64748B', fontSize: 11 }}>
+              <Text style={{ color: theme.textMuted, fontSize: 11 }}>
                 Automatically enables Low-Dopamine Shield after {autoShieldLimit} reels/shorts{' '}
                 {autoShieldLimitScope === 'daily' ? 'per day' : 'per session'}
               </Text>
@@ -1212,26 +1210,26 @@ export default function SettingsScreen() {
                   keyboardType="number-pad"
                   maxLength={3}
                   placeholder="Custom (1-500)"
-                  placeholderTextColor="#64748B"
+                  placeholderTextColor={theme.textMuted}
                   style={{
                     flex: 1,
-                    backgroundColor: '#0F172A',
-                    color: '#F8FAFC',
+                    backgroundColor: theme.surfaceElevated,
+                    color: theme.textPrimary,
                     fontSize: 12.5,
                     fontWeight: '700',
-                    paddingHorizontal: 12,
-                    paddingVertical: 7,
-                    borderRadius: 8,
+                    paddingHorizontal: 14,
+                    paddingVertical: 8,
+                    borderRadius: 20,
                     borderWidth: 1,
-                    borderColor: 'rgba(255,255,255,0.1)',
+                    borderColor: theme.cardBorder,
                   }}
                 />
                 <TouchableOpacity
                   style={{
-                    backgroundColor: '#00E699',
-                    paddingHorizontal: 14,
-                    paddingVertical: 8,
-                    borderRadius: 8,
+                    backgroundColor: theme.primary,
+                    paddingHorizontal: 16,
+                    paddingVertical: 9,
+                    borderRadius: 999,
                   }}
                   onPress={() => {
                     const parsed = parseInt(customLimitInput, 10);
@@ -1242,7 +1240,7 @@ export default function SettingsScreen() {
                     Keyboard.dismiss();
                   }}
                 >
-                  <Text style={{ color: '#070A11', fontSize: 12, fontWeight: '800' }}>Apply</Text>
+                  <Text style={{ color: theme.primaryText, fontSize: 12, fontWeight: '800' }}>Apply</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -1256,14 +1254,14 @@ export default function SettingsScreen() {
               style={{
                 width: 34,
                 height: 34,
-                borderRadius: 10,
+                borderRadius: 12,
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: '#1E293B',
+                backgroundColor: theme.surfaceElevated,
                 marginRight: 10,
               }}
             >
-              <MaterialCommunityIcons name="invert-colors" size={18} color="#CBD5E1" />
+              <MaterialCommunityIcons name="invert-colors" size={18} color={theme.textSecondary} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.actionRowTitle}>Open Android System Grayscale</Text>
@@ -1297,36 +1295,36 @@ export default function SettingsScreen() {
           <View style={{
             flexDirection: 'row',
             alignItems: 'center',
-            backgroundColor: '#070A11',
-            borderRadius: 12,
-            padding: 10,
+            backgroundColor: theme.surfaceElevated,
+            borderRadius: 20,
+            padding: 12,
             marginTop: 10,
             borderWidth: 1,
-            borderColor: 'rgba(255, 255, 255, 0.06)',
+            borderColor: theme.cardBorder,
             justifyContent: 'space-around'
           }}>
             <View style={{ alignItems: 'center' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                <Ionicons name="flame" size={15} color="#F59E0B" />
-                <Text style={{ fontSize: 16, fontWeight: '800', color: '#F59E0B' }}>{todayReels}</Text>
+                <Ionicons name="flame" size={15} color={theme.warning} />
+                <Text style={{ fontSize: 16, fontWeight: '800', color: theme.warning }}>{todayReels}</Text>
               </View>
-              <Text style={{ fontSize: 10, color: '#94A3B8', marginTop: 2 }}>Reels Today</Text>
+              <Text style={{ fontSize: 10, color: theme.textMuted, marginTop: 2 }}>Reels Today</Text>
             </View>
-            <View style={{ width: 1, height: 24, backgroundColor: 'rgba(255, 255, 255, 0.1)' }} />
+            <View style={{ width: 1, height: 24, backgroundColor: theme.cardBorder }} />
             <View style={{ alignItems: 'center' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                <Ionicons name="speedometer-outline" size={15} color="#38BDF8" />
-                <Text style={{ fontSize: 16, fontWeight: '800', color: '#38BDF8' }}>{brainStateScore}%</Text>
+                <Ionicons name="speedometer-outline" size={15} color={theme.info} />
+                <Text style={{ fontSize: 16, fontWeight: '800', color: theme.info }}>{brainStateScore}%</Text>
               </View>
-              <Text style={{ fontSize: 10, color: '#94A3B8', marginTop: 2 }}>Brain State</Text>
+              <Text style={{ fontSize: 10, color: theme.textMuted, marginTop: 2 }}>Brain State</Text>
             </View>
-            <View style={{ width: 1, height: 24, backgroundColor: 'rgba(255, 255, 255, 0.1)' }} />
+            <View style={{ width: 1, height: 24, backgroundColor: theme.cardBorder }} />
             <View style={{ alignItems: 'center' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                <Ionicons name="flag-outline" size={15} color="#00E699" />
-                <Text style={{ fontSize: 16, fontWeight: '800', color: '#00E699' }}>{reelDailyBudget}</Text>
+                <Ionicons name="flag-outline" size={15} color={theme.primary} />
+                <Text style={{ fontSize: 16, fontWeight: '800', color: theme.primary }}>{reelDailyBudget}</Text>
               </View>
-              <Text style={{ fontSize: 10, color: '#94A3B8', marginTop: 2 }}>Daily Target</Text>
+              <Text style={{ fontSize: 10, color: theme.textMuted, marginTop: 2 }}>Daily Target</Text>
             </View>
           </View>
 
@@ -1335,21 +1333,21 @@ export default function SettingsScreen() {
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
-            backgroundColor: '#0B132B',
-            borderRadius: 12,
+            backgroundColor: theme.surfaceElevated,
+            borderRadius: 20,
             padding: 12,
             marginTop: 12,
             borderWidth: 1,
-            borderColor: 'rgba(56, 189, 248, 0.2)'
+            borderColor: theme.cardBorder
           }}>
             <View style={{ flex: 1, paddingRight: 10 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <MaterialCommunityIcons name="movie-off-outline" size={16} color="#38BDF8" />
-                <Text style={{ fontSize: 13, fontWeight: '700', color: '#F8FAFC' }}>
+                <MaterialCommunityIcons name="movie-off-outline" size={16} color={theme.info} />
+                <Text style={{ fontSize: 13, fontWeight: '700', color: theme.textPrimary }}>
                   Surgically Block Reels & Shorts
                 </Text>
               </View>
-              <Text style={{ fontSize: 11, color: '#94A3B8', marginTop: 2 }}>
+              <Text style={{ fontSize: 11, color: theme.textMuted, marginTop: 2 }}>
                 Instantly exits Reels & Shorts into home feed. Instagram DMs, posts, and regular YouTube videos remain 100% accessible!
               </Text>
             </View>
@@ -1728,7 +1726,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   scroll: {
     padding: 20,
-    paddingBottom: 118,
+    paddingBottom: 110,
   },
   header: {
     marginBottom: 24,
@@ -1745,12 +1743,16 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     color: theme.textPrimary,
   },
   card: {
-    backgroundColor: theme.surface,
-    borderRadius: 20,
+    backgroundColor: theme.glassSurface ?? theme.surface,
+    borderRadius: 28,
     borderWidth: 1,
     borderColor: theme.cardBorder,
     padding: 20,
     marginBottom: 20,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 20,
   },
   cardHeading: {
     fontSize: 11,
@@ -1932,8 +1934,8 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   delayTabs: {
     flexDirection: 'row',
-    backgroundColor: '#0F172A',
-    borderRadius: 12,
+    backgroundColor: theme.surfaceElevated,
+    borderRadius: 999,
     padding: 3,
     borderWidth: 1,
     borderColor: theme.cardBorder,

@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, StyleProp, ViewStyle } from '
 import { Ionicons } from '@expo/vector-icons';
 import { useNinjaBack } from '../../hooks/use-ninja-back';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export interface NinjaScreenHeaderProps {
   title: string;
@@ -26,6 +26,7 @@ export function NinjaScreenHeader({
   style,
   showBackButton = true,
 }: NinjaScreenHeaderProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const { handleSmartBack } = useNinjaBack({
     onBackOverride: onBackPress,
@@ -42,7 +43,7 @@ export function NinjaScreenHeader({
           accessibilityLabel="Go back"
           accessibilityRole="button"
         >
-          <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
       )}
 

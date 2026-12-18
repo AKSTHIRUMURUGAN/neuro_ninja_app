@@ -562,7 +562,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
@@ -593,7 +593,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   focusScoreBarTrack: {
     height: 8,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 4,
     overflow: 'hidden',
     marginBottom: 8,
@@ -655,7 +655,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   barTrack: {
     width: 14,
     height: 100,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 7,
     justifyContent: 'flex-end',
     overflow: 'hidden',
@@ -679,7 +679,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     fontWeight: '800',
   },
   hourDetailBox: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 10,
     padding: 10,
     marginTop: 10,
@@ -691,7 +691,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   categoryBarTrack: {
     height: 12,
     borderRadius: 6,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     overflow: 'hidden',
     flexDirection: 'row',
     marginVertical: 14,
@@ -722,7 +722,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     fontSize: 11,
   },
   managePill: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
@@ -737,7 +737,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginTop: 8,
   },
   appCard: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,

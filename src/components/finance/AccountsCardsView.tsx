@@ -497,7 +497,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { padding: 16, paddingBottom: 40 },
   heroCard: {
     flexDirection: 'row',
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
@@ -532,7 +532,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   secondaryBtnText: { color: theme.info, fontWeight: '800', fontSize: 13 },
   emptyCard: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 16,
     padding: 24,
     alignItems: 'center',
@@ -542,7 +542,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   emptyTitle: { color: theme.textPrimary, fontWeight: '800', fontSize: 15, marginTop: 10 },
   emptySub: { color: theme.textMuted, fontSize: 12, textAlign: 'center', marginTop: 6, lineHeight: 18 },
   accCard: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
@@ -571,7 +571,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   utilFill: { height: 6, borderRadius: 3 },
   backdrop: { flex: 1, backgroundColor: 'rgba(2,6,23,0.8)', justifyContent: 'flex-end' },
   sheet: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
     padding: 20,

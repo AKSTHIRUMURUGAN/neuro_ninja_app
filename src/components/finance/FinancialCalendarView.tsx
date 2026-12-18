@@ -416,7 +416,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   dotRow: { flexDirection: 'row', gap: 2, height: 6 },
   eventDot: { width: 5, height: 5, borderRadius: 2.5 },
   agendaSection: { gap: 8 },
-  agendaTitle: { color: '#e2e8f0', fontSize: 14, fontWeight: '800' },
+  agendaTitle: { color: theme.textPrimary, fontSize: 14, fontWeight: '800' },
   emptyBox: {
     backgroundColor: 'rgba(15,23,42,0.65)',
     borderRadius: 14,

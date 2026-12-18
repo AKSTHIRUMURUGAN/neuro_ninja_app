@@ -23,9 +23,11 @@ import {
   type JournalType,
 } from '../../../services/journal/journal-service';
 import type { NinjaThemeTokens } from '../../../constants/theme';
-import { useThemedStyles } from '../../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
+import { CozyScreenBackdrop } from '../../../components/ui/CozyScreenBackdrop';
 
 export default function NeuroJournalScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { showToast, showAlert } = useNinjaAlert();
@@ -250,10 +252,11 @@ export default function NeuroJournalScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <CozyScreenBackdrop moduleColor={theme.moduleColors?.sleep} />
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
         <View style={{ flex: 1, marginLeft: 12 }}>
           <Text style={styles.badge}>HOLISTIC MENTAL CLARITY</Text>

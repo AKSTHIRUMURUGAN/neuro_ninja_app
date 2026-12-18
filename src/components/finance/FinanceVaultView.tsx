@@ -359,7 +359,7 @@ export function FinanceVaultView({ currencySymbol }: FinanceVaultViewProps) {
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { padding: 16, paddingBottom: 40 },
   questCard: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
@@ -382,7 +382,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   addBtnText: { color: theme.bg, fontSize: 12, fontWeight: '800' },
   emptyCard: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 16,
     padding: 22,
     alignItems: 'center',
@@ -394,7 +394,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   itemCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 14,
     padding: 13,
     borderWidth: 1,
@@ -406,7 +406,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   itemAmt: { color: theme.info, fontWeight: '900', fontSize: 14 },
   backdrop: { flex: 1, backgroundColor: 'rgba(2,6,23,0.8)', justifyContent: 'flex-end' },
   sheet: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
     padding: 20,
@@ -424,7 +424,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderColor: theme.cardBorder,
   },
   chipActive: { borderColor: theme.primary, backgroundColor: 'rgba(16,185,129,0.14)' },
-  chipText: { color: '#E2E8F0', fontSize: 11, fontWeight: '700' },
+  chipText: { color: theme.textPrimary, fontSize: 11, fontWeight: '700' },
   input: {
     backgroundColor: theme.bg,
     borderWidth: 1,
@@ -453,7 +453,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   saveText: { color: theme.bg, fontWeight: '800' },
   taxCard: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 16,
     padding: 14,
     marginBottom: 16,

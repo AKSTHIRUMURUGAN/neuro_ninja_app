@@ -258,7 +258,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginBottom: 12,
   },
   badgeText: { fontSize: 12, color: '#818CF8', fontWeight: '700' },
-  feedbackText: { fontSize: 14, color: '#E2E8F0', fontWeight: '600', marginBottom: 16, textAlign: 'center' },
+  feedbackText: { fontSize: 14, color: theme.textPrimary, fontWeight: '600', marginBottom: 16, textAlign: 'center' },
   grid: {
     width: 246,
     flexDirection: 'row',

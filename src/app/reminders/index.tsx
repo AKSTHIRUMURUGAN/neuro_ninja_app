@@ -43,11 +43,12 @@ import {
   requestMascotOverlayPermission,
 } from '../../services/ai/mascot-scheduler';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 type FilterTab = 'all' | 'active' | 'health' | 'custom';
 
 export default function RemindersScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { showToast } = useNinjaAlert();
@@ -221,7 +222,7 @@ export default function RemindersScreen() {
           style={styles.backBtn}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)' as any))}
         >
-          <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
         <View style={{ flex: 1, marginLeft: 8 }}>
           <Text style={styles.badge}>PROACTIVE NINJA ALERTS</Text>
@@ -648,7 +649,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderWidth: 1,
     borderColor: '#334155',
   },
-  testBtnText: { fontSize: 11, fontWeight: '700', color: '#E2E8F0' },
+  testBtnText: { fontSize: 11, fontWeight: '700', color: theme.textPrimary },
   iconActionBtn: {
     padding: 5,
     borderRadius: 8,
@@ -661,7 +662,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     padding: 20,
   },
   modalBox: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 20,
     padding: 20,
     borderWidth: 1,

@@ -137,7 +137,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     width: '100%',
     maxHeight: '80%',
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 24,
     borderWidth: 1.5,
     borderColor: 'rgba(96, 165, 250, 0.3)',

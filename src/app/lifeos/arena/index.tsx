@@ -21,7 +21,7 @@ import { randomSeed } from '../../../services/games/seeded-rng';
 import type { GameCategory, GameMetadata } from '../../../services/games/game-types';
 import { MatchModeSheet } from '../../../components/arena/MatchModeSheet';
 import type { NinjaThemeTokens } from '../../../constants/theme';
-import { useThemedStyles } from '../../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
 const DUAL_SUPPORTED_SLUGS = new Set([
   'sudoku',
@@ -42,6 +42,7 @@ const CATEGORIES: { label: string; value: GameCategory | 'all' }[] = [
 ];
 
 export default function ArenaIndexScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/(tabs)/lifeos' });
@@ -82,7 +83,7 @@ export default function ArenaIndexScreen() {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={handleSmartBack} activeOpacity={0.7}>
-          <Ionicons name="arrow-back" size={20} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={20} color={theme.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Neuro Arena</Text>
         <View style={styles.headerBadge}>

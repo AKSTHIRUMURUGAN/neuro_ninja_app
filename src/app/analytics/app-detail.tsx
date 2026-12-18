@@ -13,7 +13,7 @@ import { useNinja } from '../../context/ninja-context';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 type MetricType = 'time' | 'notifications' | 'opens';
 type GranularityType = 'daily' | 'hourly';
@@ -25,6 +25,7 @@ const METRIC_LABELS: Record<MetricType, string> = {
 };
 
 export default function AppDetailScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const params = useLocalSearchParams<{
@@ -131,7 +132,7 @@ export default function AppDetailScreen() {
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/analytics/activity' as any))}
           style={styles.backBtn}
         >
-          <Ionicons name="arrow-back" size={22} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={22} color={theme.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle} numberOfLines={1}>
           {appName}

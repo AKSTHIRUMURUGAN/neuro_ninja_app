@@ -175,7 +175,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.cardBorder,
   },
-  rewardText: { fontSize: 12.5, fontWeight: '800', color: '#E2E8F0' },
+  rewardText: { fontSize: 12.5, fontWeight: '800', color: theme.textPrimary },
   divider: { width: 1, height: 14, backgroundColor: '#334155' },
   rematchHint: { fontSize: 12, fontWeight: '800', color: theme.primary },
   btnRow: { flexDirection: 'row', gap: 8, width: '100%', marginTop: 4 },
@@ -195,7 +195,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  exitText: { fontSize: 13.5, fontWeight: '800', color: '#E2E8F0' },
+  exitText: { fontSize: 13.5, fontWeight: '800', color: theme.textPrimary },
   rematchBtn: {
     flex: 1,
     height: 46,

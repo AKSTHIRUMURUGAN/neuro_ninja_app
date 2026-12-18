@@ -294,11 +294,11 @@ export function DotsAndBoxesGame({
 
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0A0D18', padding: 14, alignItems: 'center' },
-  scoreLine: { color: '#E2E8F0', fontSize: 14, fontWeight: '800', marginVertical: 12 },
-  board: { padding: 16, borderRadius: 16, backgroundColor: '#111827' },
+  scoreLine: { color: theme.textPrimary, fontSize: 14, fontWeight: '800', marginVertical: 12 },
+  board: { padding: 16, borderRadius: 16, backgroundColor: theme.glassSurface ?? theme.surfaceElevated },
   hRow: { flexDirection: 'row', alignItems: 'center' },
   hCell: { flexDirection: 'row', alignItems: 'center' },
-  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: '#E2E8F0' },
+  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: theme.textPrimary },
   hEdge: { width: 52, height: 10, borderRadius: 5, backgroundColor: theme.cardBorder, marginHorizontal: 2 },
   vRow: { flexDirection: 'row', alignItems: 'center' },
   vCell: { flexDirection: 'row', alignItems: 'center' },

@@ -420,7 +420,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderColor: theme.cardBorder,
   },
   toolBtnActive: { backgroundColor: theme.primary, borderColor: theme.primary },
-  toolText: { color: '#E2E8F0', fontSize: 12, fontWeight: '800' },
+  toolText: { color: theme.textPrimary, fontSize: 12, fontWeight: '800' },
   numPad: {
     flexDirection: 'row',
     flexWrap: 'wrap',

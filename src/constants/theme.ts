@@ -173,6 +173,22 @@ export interface NinjaThemeTokens {
   inspiration?: string;
   typographyHint?: string;
   recommendedBadge?: string;
+  isDark?: boolean;
+  glassSurface?: string;
+  glassSheetSurface?: string;
+  glassChipBg?: string;
+  ambientGlow?: string;
+  buttonShadowDark?: string;
+  blobColors?: readonly [string, string, string];
+  moduleColors?: {
+    tasks: string;
+    habits: string;
+    water: string;
+    sleep: string;
+    focus: string;
+    wallet: string;
+    health: string;
+  };
 }
 
 export const THEME_PRESETS: Record<ThemePresetId, NinjaThemeTokens> = {
@@ -1003,19 +1019,133 @@ export const NinjaTypography = {
   },
 } as const;
 
+function parseHexRgb(hex: string): [number, number, number] | null {
+  const clean = hex.trim().replace('#', '');
+  if (!/^[0-9A-Fa-f]{6}$/.test(clean)) return null;
+  return [
+    parseInt(clean.slice(0, 2), 16),
+    parseInt(clean.slice(2, 4), 16),
+    parseInt(clean.slice(4, 6), 16),
+  ];
+}
+
+export function hexToRgba(color: string, alpha: number): string {
+  const rgb = parseHexRgb(color);
+  const a = Math.max(0, Math.min(1, alpha));
+  if (!rgb) return color;
+  return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${a.toFixed(3)})`;
+}
+
+export function mixColors(hexA: string, hexB: string, weightB: number): string {
+  const a = parseHexRgb(hexA);
+  const b = parseHexRgb(hexB);
+  if (!a || !b) return hexA;
+  const w = Math.max(0, Math.min(1, weightB));
+  const r = Math.round(a[0] * (1 - w) + b[0] * w);
+  const g = Math.round(a[1] * (1 - w) + b[1] * w);
+  const bl = Math.round(a[2] * (1 - w) + b[2] * w);
+  const toHex = (n: number) => n.toString(16).padStart(2, '0').toUpperCase();
+  return `#${toHex(r)}${toHex(g)}${toHex(bl)}`;
+}
+
+export function getRelativeLuminance(hex: string): number {
+  const rgb = parseHexRgb(hex);
+  if (!rgb) return 0.5;
+  const linear = rgb.map((c) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+}
+
+export function getContrastRatio(hexA: string, hexB: string): number {
+  const l1 = getRelativeLuminance(hexA);
+  const l2 = getRelativeLuminance(hexB);
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+export function ensureReadableText(
+  preferredHex: string,
+  surfaceHex: string,
+  targetHex: string,
+  minRatio = 4.5
+): string {
+  if (getContrastRatio(preferredHex, surfaceHex) >= minRatio) {
+    return preferredHex;
+  }
+  // Gradually blend preferredHex toward high-contrast targetHex until ratio >= minRatio
+  for (let w = 0.2; w <= 1.0; w += 0.2) {
+    const candidate = mixColors(preferredHex, targetHex, w);
+    if (getContrastRatio(candidate, surfaceHex) >= minRatio) {
+      return candidate;
+    }
+  }
+  return targetHex;
+}
+
+export function getReadableButtonTextColor(primaryHex: string): string {
+  return getContrastRatio('#FFFFFF', primaryHex) >= 4.5 ? '#FFFFFF' : '#141A22';
+}
+
+export function getVisibleGlowColor(primaryHex: string, isDark: boolean): string {
+  if (isDark && getRelativeLuminance(primaryHex) < 0.18) {
+    return mixColors(primaryHex, '#FFFFFF', 0.25);
+  }
+  return primaryHex;
+}
+
 export function buildThemeTokens(
   presetId: ThemePresetId = DEFAULT_THEME_ID,
   customPrimary?: string | null
 ): NinjaThemeTokens {
   const base = THEME_PRESETS[presetId] ?? THEME_PRESETS.shinobi_emerald;
-  if (!customPrimary || !/^#[0-9A-Fa-f]{6}$/.test(customPrimary)) {
-    return base;
-  }
+  const hasCustom = Boolean(customPrimary && /^#[0-9A-Fa-f]{6}$/.test(customPrimary));
+  const primary = hasCustom && customPrimary ? customPrimary : base.primary;
+  const isDark = base.statusBarStyle === 'light';
+  const secondary = base.secondary ?? base.accent;
+  const glowBase = getVisibleGlowColor(primary, isDark);
+  const tintedGlassHex = mixColors(base.surface, primary, 0.07);
+
+  const highContrastFallback = isDark ? '#F8FAFC' : '#141A22';
+  const safeTextPrimary = ensureReadableText(base.textPrimary, base.surface, highContrastFallback, 7.0);
+  const safeTextSecondary = ensureReadableText(base.textSecondary, base.surface, safeTextPrimary, 4.5);
+  const safeTextMuted = ensureReadableText(base.textMuted, base.surface, safeTextPrimary, 3.8);
+  const safePrimaryText =
+    getContrastRatio(base.primaryText, primary) >= 4.5
+      ? base.primaryText
+      : getReadableButtonTextColor(primary);
+
   return {
     ...base,
-    primary: customPrimary,
-    tabActive: customPrimary,
-    primarySoft: `${customPrimary}26`,
-    primaryGlow: `${customPrimary}59`,
+    isDark,
+    primary,
+    tabActive: primary,
+    textPrimary: safeTextPrimary,
+    textSecondary: safeTextSecondary,
+    textMuted: safeTextMuted,
+    primaryText: safePrimaryText,
+    primarySoft: hexToRgba(primary, isDark ? 0.18 : 0.15),
+    primaryGlow: hexToRgba(glowBase, isDark ? 0.52 : 0.32),
+    ambientGlow: hexToRgba(glowBase, isDark ? 0.22 : 0.14),
+    glassSurface: hexToRgba(tintedGlassHex, isDark ? 0.54 : 0.68),
+    glassSheetSurface: hexToRgba(tintedGlassHex, isDark ? 0.80 : 0.84),
+    glassChipBg: hexToRgba(tintedGlassHex, isDark ? 0.68 : 0.76),
+    buttonShadowDark: hasCustom ? mixColors(primary, '#000000', 0.28) : base.buttonShadowColor ?? base.primaryDark,
+    blobColors: [
+      hexToRgba(primary, isDark ? 0.10 : 0.16),
+      hexToRgba(secondary, isDark ? 0.09 : 0.14),
+      hexToRgba(base.accent, isDark ? 0.08 : 0.12),
+    ],
+    moduleColors: {
+      tasks: primary,
+      habits: base.warning,
+      water: base.info,
+      sleep: secondary,
+      focus: primary,
+      wallet: base.reward ?? base.warning,
+      health: base.success,
+    },
   };
 }

@@ -134,7 +134,7 @@ export default function HabitDonutChart({
 
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   card: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 20,
     padding: 20,
     borderWidth: 1,
@@ -222,7 +222,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   legendName: {
     fontSize: 14,
-    color: '#E2E8F0',
+    color: theme.textPrimary,
     fontWeight: '600',
   },
   legendValue: {

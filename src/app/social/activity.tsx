@@ -12,7 +12,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { socialService, type SocialFeedItem } from '@/services/social/social-service';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 const REACTIONS: { type: 'cheer' | 'clap' | 'fire'; label: string }[] = [
   { type: 'cheer', label: '🙌 Cheer' },
@@ -21,6 +21,7 @@ const REACTIONS: { type: 'cheer' | 'clap' | 'fire'; label: string }[] = [
 ];
 
 export default function SocialActivityFeedScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState<SocialFeedItem[]>([]);
@@ -48,7 +49,7 @@ export default function SocialActivityFeedScreen() {
       <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.header}>
           <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <MaterialCommunityIcons name="arrow-left" size={22} color="#F8FAFC" />
+            <MaterialCommunityIcons name="arrow-left" size={22} color={theme.textPrimary} />
           </Pressable>
           <View>
             <Text style={styles.eyebrow}>FRIEND ACTIVITY</Text>
@@ -96,10 +97,10 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   eyebrow: { color: theme.info, fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
   title: { color: theme.textPrimary, fontSize: 20, fontWeight: '800' },
   sub: { color: theme.textSecondary, fontSize: 13 },
-  card: { backgroundColor: '#111827', padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#1F2937', gap: 6 },
+  card: { backgroundColor: theme.glassSurface ?? theme.surfaceElevated, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#1F2937', gap: 6 },
   actor: { color: theme.textPrimary, fontSize: 15, fontWeight: '800' },
   event: { color: theme.textSecondary, fontSize: 13 },
   reactRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
   reactBtn: { backgroundColor: theme.cardBorder, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999 },
-  reactText: { color: '#E2E8F0', fontSize: 11, fontWeight: '700' },
+  reactText: { color: theme.textPrimary, fontSize: 11, fontWeight: '700' },
 });

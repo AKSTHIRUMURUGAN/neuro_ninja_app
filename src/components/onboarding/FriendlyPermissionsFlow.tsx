@@ -15,7 +15,7 @@ import * as Haptics from 'expo-haptics';
 import { NinjaMascotStage } from '../voice/NinjaMascotStage';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export type FriendlyPermStep = 'intro' | 'usage' | 'battery' | 'overlay' | 'optional' | 'celebration';
 
@@ -57,6 +57,7 @@ export function FriendlyPermissionsFlow({
   onOpenAccessibilityDisclosure,
   onFinish,
 }: Props) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const isIOS = Platform.OS === 'ios';
   const [step, setStep] = useState<FriendlyPermStep>('intro');
@@ -147,7 +148,7 @@ export function FriendlyPermissionsFlow({
                 style={[styles.allowBtn, iosGranted && styles.allowBtnDone]}
                 onPress={() => void onRequestIOS()}
               >
-                <Text style={[styles.allowBtnText, iosGranted && { color: '#070A11' }]}>
+                <Text style={[styles.allowBtnText, iosGranted && { color: theme.primaryText }]}>
                   {iosGranted ? 'Allowed ✓' : 'Allow'}
                 </Text>
               </TouchableOpacity>
@@ -184,7 +185,7 @@ export function FriendlyPermissionsFlow({
                   );
                 }}
               >
-                <Text style={[styles.allowBtnText, usageStatsGranted && { color: '#070A11' }]}>
+                <Text style={[styles.allowBtnText, usageStatsGranted && { color: theme.primaryText }]}>
                   {usageStatsGranted ? 'Allowed ✓' : 'Allow'}
                 </Text>
               </TouchableOpacity>
@@ -220,7 +221,7 @@ export function FriendlyPermissionsFlow({
                   if (!batteryOptimizationGranted) blockerEngine.requestIgnoreBatteryOptimization();
                 }}
               >
-                <Text style={[styles.allowBtnText, batteryOptimizationGranted && { color: '#070A11' }]}>
+                <Text style={[styles.allowBtnText, batteryOptimizationGranted && { color: theme.primaryText }]}>
                   {batteryOptimizationGranted ? 'Allowed ✓' : 'Allow'}
                 </Text>
               </TouchableOpacity>
@@ -250,7 +251,7 @@ export function FriendlyPermissionsFlow({
                   if (!overlayGranted) blockerEngine.openOverlaySettings();
                 }}
               >
-                <Text style={[styles.allowBtnText, overlayGranted && { color: '#070A11' }]}>
+                <Text style={[styles.allowBtnText, overlayGranted && { color: theme.primaryText }]}>
                   {overlayGranted ? 'Allowed ✓' : 'Allow'}
                 </Text>
               </TouchableOpacity>
@@ -292,7 +293,7 @@ export function FriendlyPermissionsFlow({
                     );
                   }}
                 >
-                  <Text style={[styles.allowBtnText, notificationListenerGranted && { color: '#070A11' }]}>
+                  <Text style={[styles.allowBtnText, notificationListenerGranted && { color: theme.primaryText }]}>
                     {notificationListenerGranted ? 'Active ✓' : 'Allow'}
                   </Text>
                 </TouchableOpacity>
@@ -309,7 +310,7 @@ export function FriendlyPermissionsFlow({
                     if (!accessibilityGranted) onOpenAccessibilityDisclosure();
                   }}
                 >
-                  <Text style={[styles.allowBtnText, accessibilityGranted && { color: '#070A11' }]}>
+                  <Text style={[styles.allowBtnText, accessibilityGranted && { color: theme.primaryText }]}>
                     {accessibilityGranted ? 'Active ✓' : 'Allow'}
                   </Text>
                 </TouchableOpacity>
@@ -379,13 +380,13 @@ export function FriendlyPermissionsFlow({
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>Why NeuroNinja Needs These Permissions</Text>
             <Text style={styles.modalItem}>
-              • <Text style={{ color: '#F8FAFC', fontWeight: '800' }}>Usage Access:</Text> Sees which distracting app is open so your timer &amp; limits work accurately.
+              • <Text style={{ color: theme.textPrimary, fontWeight: '800' }}>Usage Access:</Text> Sees which distracting app is open so your timer &amp; limits work accurately.
             </Text>
             <Text style={styles.modalItem}>
-              • <Text style={{ color: '#F8FAFC', fontWeight: '800' }}>Background Permission:</Text> Stops Android from killing your Pomodoro or Strict Lock timer in the background.
+              • <Text style={{ color: theme.textPrimary, fontWeight: '800' }}>Background Permission:</Text> Stops Android from killing your Pomodoro or Strict Lock timer in the background.
             </Text>
             <Text style={styles.modalItem}>
-              • <Text style={{ color: '#F8FAFC', fontWeight: '800' }}>Display Over Apps:</Text> Shows the Ninja shield screen when you open a blocked app.
+              • <Text style={{ color: theme.textPrimary, fontWeight: '800' }}>Display Over Apps:</Text> Shows the Ninja shield screen when you open a blocked app.
             </Text>
             <Text style={styles.modalItem}>
               • <Text style={{ color: '#00E699', fontWeight: '800' }}>100% On-Device:</Text> No keystrokes, personal chats, or banking data are ever collected or uploaded.
@@ -485,7 +486,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  celebQuote: { color: '#E2E8F0', fontSize: 13, textAlign: 'center', lineHeight: 19 },
+  celebQuote: { color: theme.textSecondary, fontSize: 13, textAlign: 'center', lineHeight: 19 },
   celebAuthor: { color: theme.textSecondary, fontSize: 12, fontWeight: '700' },
   footer: { paddingHorizontal: 22, paddingBottom: 20, gap: 10 },
   primaryPill: {

@@ -625,7 +625,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -636,7 +636,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   sealToggleCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     padding: 16,
     borderRadius: 14,
     borderWidth: 1,
@@ -668,7 +668,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   modeCard: {
     flex: 1,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     padding: 14,
     borderRadius: 14,
     borderWidth: 1.5,
@@ -695,7 +695,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     lineHeight: 15,
   },
   cardSection: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     padding: 16,
     borderRadius: 16,
     borderWidth: 1,

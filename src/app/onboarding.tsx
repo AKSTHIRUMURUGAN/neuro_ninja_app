@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Platform, AppState, type AppStateStatus } from 'react-native';
+import { Platform, AppState, View, type AppStateStatus } from 'react-native';
+import { CozyScreenBackdrop } from '../components/ui/CozyScreenBackdrop';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 
@@ -84,11 +85,17 @@ export default function OnboardingScreen() {
   };
 
   if (phase === 'journey') {
-    return <NinjaJourneyFlow onComplete={handleJourneyComplete} />;
+    return (
+      <View style={{ flex: 1 }}>
+        <CozyScreenBackdrop />
+        <NinjaJourneyFlow onComplete={handleJourneyComplete} />
+      </View>
+    );
   }
 
   return (
-    <>
+    <View style={{ flex: 1 }}>
+      <CozyScreenBackdrop />
       <FriendlyPermissionsFlow
         usageStatsGranted={usageStatsGranted}
         batteryOptimizationGranted={batteryOptimizationGranted}
@@ -105,6 +112,6 @@ export default function OnboardingScreen() {
         onAgree={handleDisclosureAgree}
         onDecline={handleDisclosureDecline}
       />
-    </>
+    </View>
   );
 }

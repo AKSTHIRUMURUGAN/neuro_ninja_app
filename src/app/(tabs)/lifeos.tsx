@@ -14,9 +14,10 @@ import { type NinjaThemeTokens } from '../../constants/theme';
 import { NinjaHudBar } from '../../components/ui/ninja-hud-bar';
 import { CozyIcon } from '../../components/ui/CozyIcon';
 import { ModuleGridCell, type GridModuleItem } from '../../components/ui/ModuleGridCell';
+import { CozyScreenBackdrop } from '../../components/ui/CozyScreenBackdrop';
+import { CozyGlassCard } from '../../components/ui/CozyGlassKit';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
-import { useScrollNavbar } from '../../context/scroll-navbar-context';
 import * as Haptics from 'expo-haptics';
 import { syncEngine, type SyncStatus } from '../../services/sync/sync-engine';
 import { SyncAuthModal } from '../../components/sync/SyncAuthModal';
@@ -44,7 +45,6 @@ export default function LifeOSHubScreen() {
   const { showToast } = useNinjaAlert();
   const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
-  const { onScroll } = useScrollNavbar();
   const { productivityMode, setProductivityMode, lifeOSRevision } = useNinja();
 
   const [syncStatus, setSyncStatus] = useState<SyncStatus | null>(null);
@@ -449,7 +449,7 @@ export default function LifeOSHubScreen() {
       </View>
 
       {/* Productivity Mode Selector */}
-      <View style={styles.sectionCard}>
+      <CozyGlassCard blurred>
         <Text style={styles.cardLabel}>ACTIVE PRODUCTIVITY MODE</Text>
         <Text style={styles.modeSubtitle}>{activeProfile.subtitle}</Text>
         <View style={styles.modeRow}>
@@ -465,14 +465,14 @@ export default function LifeOSHubScreen() {
                 ]}
                 onPress={() => void setProductivityMode(key)}
               >
-                <Text style={[styles.modeChipText, active && { color: '#070A11' }]}>
+                <Text style={[styles.modeChipText, active && { color: theme.primaryText }]}>
                   {key.charAt(0).toUpperCase() + key.slice(1)}
                 </Text>
               </TouchableOpacity>
             );
           })}
         </View>
-      </View>
+      </CozyGlassCard>
 
       {/* Milestone & Exam Countdowns */}
       {countdowns.length > 0 && (
@@ -561,14 +561,13 @@ export default function LifeOSHubScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <CozyScreenBackdrop />
       <FlatList
         data={listRows}
         keyExtractor={(row) => row.key}
         renderItem={renderRow}
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
         initialNumToRender={5}
         maxToRenderPerBatch={3}
         windowSize={5}

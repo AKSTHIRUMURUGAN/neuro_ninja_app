@@ -260,7 +260,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     letterSpacing: 0.5,
   },
   wordCard: {
-    backgroundColor: '#0B132B',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     width: '100%',
     paddingVertical: 36,
     borderRadius: 20,

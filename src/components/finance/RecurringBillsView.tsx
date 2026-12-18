@@ -331,7 +331,7 @@ export function RecurringBillsView({ currencySymbol }: RecurringBillsViewProps) 
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { padding: 16, paddingBottom: 40 },
   hero: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
@@ -367,7 +367,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   anomalyTitle: { color: theme.textPrimary, fontWeight: '800', fontSize: 13 },
   anomalySub: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
   emptyCard: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 16,
     padding: 20,
     alignItems: 'center',
@@ -379,7 +379,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   billCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 14,
     padding: 13,
     borderWidth: 1,
@@ -400,7 +400,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   paidBtnText: { color: theme.primary, fontWeight: '800', fontSize: 11 },
   backdrop: { flex: 1, backgroundColor: 'rgba(2,6,23,0.8)', justifyContent: 'flex-end' },
   sheet: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
     padding: 20,
@@ -418,7 +418,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderColor: theme.cardBorder,
   },
   catChipActive: { borderColor: theme.primary, backgroundColor: 'rgba(16,185,129,0.14)' },
-  catChipText: { color: '#E2E8F0', fontSize: 11, fontWeight: '700' },
+  catChipText: { color: theme.textPrimary, fontSize: 11, fontWeight: '700' },
   input: {
     backgroundColor: theme.bg,
     borderWidth: 1,

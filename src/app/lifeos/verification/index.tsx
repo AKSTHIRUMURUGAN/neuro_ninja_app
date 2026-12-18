@@ -19,9 +19,10 @@ import { verificationEngine } from '../../../services/verification/verification-
 import { useNinjaAlert } from '../../../context/ninja-alert-context';
 import type { VerificationProof, VerificationProofStatus } from '../../../services/verification/verification-types';
 import type { NinjaThemeTokens } from '../../../constants/theme';
-import { useThemedStyles } from '../../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
 export default function VerificationPortalScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { showToast } = useNinjaAlert();
@@ -101,7 +102,7 @@ export default function VerificationPortalScreen() {
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
         <View style={{ flex: 1, marginLeft: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <CozyIcon name="verification" size={30} bare />

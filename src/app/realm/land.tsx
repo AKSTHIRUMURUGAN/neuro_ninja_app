@@ -36,12 +36,13 @@ import {
   type VillageBuildingMeta,
 } from '../../components/realm/village-catalog';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 const COLLECT_STORAGE_KEY = '@neuroninja_village_collect_v1';
 const MIN_COLLECT_MS = 15 * 60 * 1000; // 15 minutes minimum
 
 export default function PersonalLandScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const params = useLocalSearchParams<{ landId?: string }>();
   const targetLandId = params.landId || 'land_me';
@@ -451,7 +452,7 @@ export default function PersonalLandScreen() {
       <SafeAreaView pointerEvents="box-none" style={styles.topOverlay}>
         <View style={styles.headerRow}>
           <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <MaterialCommunityIcons name="arrow-left" size={22} color="#F8FAFC" />
+            <MaterialCommunityIcons name="arrow-left" size={22} color={theme.textPrimary} />
           </Pressable>
           <View style={styles.villageBadge}>
             <Text style={styles.eyebrow}>KEEP LV.{tenshuLevel}</Text>

@@ -13,9 +13,10 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { realmEngine, type BattleMatchData } from '@/services/shinobi-realm/realm-engine';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export default function RealmBattleScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const { mode: initialMode, defenderId } = useLocalSearchParams<{ mode?: string; defenderId?: string }>();
   const [loading, setLoading] = useState(false);
@@ -84,7 +85,7 @@ export default function RealmBattleScreen() {
       <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.header}>
           <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <MaterialCommunityIcons name="arrow-left" size={22} color="#F8FAFC" />
+            <MaterialCommunityIcons name="arrow-left" size={22} color={theme.textPrimary} />
           </Pressable>
           <View>
             <Text style={styles.eyebrow}>TACTICAL COMBAT</Text>
@@ -227,7 +228,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   fighters: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   fighterCard: {
     flex: 1,
-    backgroundColor: '#111827',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     padding: 14,
     borderRadius: 14,
     borderWidth: 1,
@@ -246,7 +247,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   actText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13 },
   logBox: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 12,
     padding: 12,
     gap: 4,

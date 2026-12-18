@@ -23,7 +23,7 @@ import {
   type StudyRoomSummary,
 } from '../../services/focus/study-rooms-api';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export type FocusGroupItem = StudyRoomSummary;
 
@@ -44,6 +44,7 @@ const GROUP_CATEGORIES = [
 ];
 
 export default function StudyRoomsScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { showToast } = useNinjaAlert();
@@ -192,7 +193,7 @@ export default function StudyRoomsScreen() {
       <View style={styles.header}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-            <Ionicons name="arrow-back" size={22} color="#F8FAFC" />
+            <Ionicons name="arrow-back" size={22} color={theme.textPrimary} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Focus Groups</Text>
         </View>
@@ -358,7 +359,7 @@ export default function StudyRoomsScreen() {
           <View style={styles.header}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <TouchableOpacity onPress={() => setExploreOpen(false)} style={styles.backBtn}>
-                <Ionicons name="arrow-back" size={22} color="#F8FAFC" />
+                <Ionicons name="arrow-back" size={22} color={theme.textPrimary} />
               </TouchableOpacity>
               <Text style={styles.headerTitle}>Explore focus groups</Text>
             </View>
@@ -680,7 +681,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   segmentBarActive: { backgroundColor: theme.textPrimary },
   wizardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   wizardTitle: { color: theme.textPrimary, fontSize: 20, fontWeight: '900' },
-  wizardLabel: { color: '#E2E8F0', fontSize: 15, fontWeight: '800' },
+  wizardLabel: { color: theme.textPrimary, fontSize: 15, fontWeight: '800' },
   wizardInput: {
     backgroundColor: theme.bg,
     borderRadius: 14,

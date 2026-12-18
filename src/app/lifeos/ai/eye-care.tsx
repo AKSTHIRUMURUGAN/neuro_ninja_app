@@ -18,9 +18,10 @@ import {
   type EyeProtectionConfig,
 } from '../../../services/health/eye-protection-service';
 import type { NinjaThemeTokens } from '../../../constants/theme';
-import { useThemedStyles } from '../../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
 export default function EyeProtectionScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/lifeos/ai' });
   const [config, setConfig] = useState<EyeProtectionConfig | null>(null);
@@ -43,7 +44,7 @@ export default function EyeProtectionScreen() {
     <SafeAreaView style={styles.root} edges={['top']}>
       <View style={styles.header}>
         <TouchableOpacity style={styles.iconBtn} onPress={handleSmartBack}>
-          <Ionicons name="arrow-back" size={20} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={20} color={theme.textPrimary} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>Eye Protection &amp; Screen Comfort</Text>
@@ -185,7 +186,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: '#111827',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -193,7 +194,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   sub: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
   body: { padding: 16, gap: 12 },
   card: {
-    backgroundColor: '#111827',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,

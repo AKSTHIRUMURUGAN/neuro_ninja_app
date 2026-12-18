@@ -22,7 +22,7 @@ import {
   type StudyChamberMember,
 } from '../../services/focus/study-rooms-api';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 type ChamberMember = StudyChamberMember & { verified?: boolean };
 
@@ -34,6 +34,7 @@ function formatMins(mins: number): string {
 }
 
 export default function StudyChamberScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { showToast } = useNinjaAlert();
@@ -147,7 +148,7 @@ export default function StudyChamberScreen() {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={22} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={22} color={theme.textPrimary} />
         </TouchableOpacity>
         <View style={styles.headerMetaRow}>
           <View style={styles.groupEmblem}>

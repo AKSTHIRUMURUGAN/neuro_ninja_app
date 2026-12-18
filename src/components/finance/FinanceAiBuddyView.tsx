@@ -258,7 +258,7 @@ export function FinanceAiBuddyView({ currencySymbol }: FinanceAiBuddyViewProps) 
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { padding: 16, paddingBottom: 40 },
   briefCard: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
@@ -278,9 +278,9 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   langChipActive: { backgroundColor: theme.primary, borderColor: theme.primary },
   langText: { color: theme.textSecondary, fontSize: 11, fontWeight: '800' },
-  briefBody: { color: '#E2E8F0', fontSize: 13, lineHeight: 20 },
+  briefBody: { color: theme.textPrimary, fontSize: 13, lineHeight: 20 },
   card: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
@@ -326,7 +326,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.cardBorder,
   },
-  answerText: { color: '#E2E8F0', fontSize: 13, lineHeight: 19 },
+  answerText: { color: theme.textPrimary, fontSize: 13, lineHeight: 19 },
   checkBtn: {
     backgroundColor: theme.info,
     borderRadius: 11,

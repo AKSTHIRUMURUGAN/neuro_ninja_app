@@ -14,9 +14,10 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { socialService, type SocialRoom } from '@/services/social/social-service';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export default function SocialRealmHomeScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [loading, setLoading] = useState(true);
   const [rooms, setRooms] = useState<SocialRoom[]>([]);
@@ -57,7 +58,7 @@ export default function SocialRealmHomeScreen() {
       <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.header}>
           <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <MaterialCommunityIcons name="arrow-left" size={22} color="#F8FAFC" />
+            <MaterialCommunityIcons name="arrow-left" size={22} color={theme.textPrimary} />
           </Pressable>
           <View style={{ flex: 1 }}>
             <Text style={styles.eyebrow}>SOCIAL REALM</Text>
@@ -169,17 +170,17 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   createBtn: { backgroundColor: theme.primary, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
   createText: { color: '#052E16', fontWeight: '800', fontSize: 13 },
   navGrid: { flexDirection: 'row', gap: 8 },
-  navCard: { flex: 1, backgroundColor: '#111827', borderRadius: 14, paddingVertical: 12, alignItems: 'center', gap: 4, borderWidth: 1, borderColor: '#1F2937' },
-  navLabel: { color: '#E2E8F0', fontSize: 12, fontWeight: '700' },
+  navCard: { flex: 1, backgroundColor: theme.glassSurface ?? theme.surfaceElevated, borderRadius: 14, paddingVertical: 12, alignItems: 'center', gap: 4, borderWidth: 1, borderColor: '#1F2937' },
+  navLabel: { color: theme.textPrimary, fontSize: 12, fontWeight: '700' },
   joinRow: { flexDirection: 'row', gap: 8 },
-  input: { flex: 1, backgroundColor: '#111827', borderWidth: 1, borderColor: '#1F2937', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, color: theme.textPrimary, fontSize: 13 },
+  input: { flex: 1, backgroundColor: theme.glassSurface ?? theme.surfaceElevated, borderWidth: 1, borderColor: '#1F2937', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, color: theme.textPrimary, fontSize: 13 },
   joinBtn: { backgroundColor: '#2563EB', paddingHorizontal: 16, borderRadius: 12, justifyContent: 'center' },
   joinText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13 },
-  sectionTitle: { color: '#E2E8F0', fontSize: 15, fontWeight: '800' },
-  emptyCard: { backgroundColor: '#111827', padding: 18, borderRadius: 16, borderWidth: 1, borderColor: '#1F2937', gap: 6 },
+  sectionTitle: { color: theme.textPrimary, fontSize: 15, fontWeight: '800' },
+  emptyCard: { backgroundColor: theme.glassSurface ?? theme.surfaceElevated, padding: 18, borderRadius: 16, borderWidth: 1, borderColor: '#1F2937', gap: 6 },
   emptyTitle: { color: theme.textPrimary, fontSize: 15, fontWeight: '800' },
   emptySub: { color: theme.textSecondary, fontSize: 12, lineHeight: 18 },
-  roomCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#111827', padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#1F2937' },
+  roomCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.glassSurface ?? theme.surfaceElevated, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#1F2937' },
   roomTitle: { color: theme.textPrimary, fontSize: 15, fontWeight: '800' },
   roomMeta: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
   roomCount: { color: theme.info, fontWeight: '800', fontSize: 14 },

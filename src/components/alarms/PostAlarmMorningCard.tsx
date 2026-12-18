@@ -143,7 +143,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 360,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 22,
     padding: 20,
     borderWidth: 1,
@@ -202,5 +202,5 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     paddingVertical: 12,
     alignItems: 'center',
   },
-  secondaryBtnText: { color: '#E2E8F0', fontSize: 13, fontWeight: '800' },
+  secondaryBtnText: { color: theme.textPrimary, fontSize: 13, fontWeight: '800' },
 });

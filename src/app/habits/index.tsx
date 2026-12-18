@@ -10,6 +10,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CozyIcon } from '../../components/ui/CozyIcon';
+import { CozyScreenBackdrop } from '../../components/ui/CozyScreenBackdrop';
+import { useNinjaTheme } from '../../context/theme-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -385,8 +387,10 @@ export default function HabitsScreen() {
     }
   };
 
+  const { theme } = useNinjaTheme();
   return (
     <SafeAreaView style={styles.safeArea}>
+      <CozyScreenBackdrop moduleColor={theme.moduleColors?.habits} />
       {/* Header with smart back to Ghost Launcher */}
       <View style={styles.header}>
         <TouchableOpacity
@@ -394,7 +398,7 @@ export default function HabitsScreen() {
           onPress={handleSmartBack}
           accessibilityLabel="Back to Ghost Launcher"
         >
-          <Ionicons name="arrow-back" size={20} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={20} color={theme.textPrimary} />
         </TouchableOpacity>
 
         <View style={[styles.headerTitleBox, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>

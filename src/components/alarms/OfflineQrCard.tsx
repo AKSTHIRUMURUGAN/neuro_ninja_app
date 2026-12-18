@@ -96,7 +96,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 8,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderWidth: 1,
     borderColor: theme.info,
   },

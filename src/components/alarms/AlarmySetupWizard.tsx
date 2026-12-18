@@ -26,7 +26,7 @@ import {
 } from '../../services/alarms/alarm-engine';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 interface Props {
   visible: boolean;
@@ -58,6 +58,7 @@ const MISSIONS_LIST: {
 ];
 
 export function AlarmySetupWizard({ visible, onClose, onSaveAlarm }: Props) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [step, setStep] = useState<0 | 1 | 2 | 3 | 4>(0);
   const [hour24, setHour24] = useState(7);
@@ -299,7 +300,7 @@ export function AlarmySetupWizard({ visible, onClose, onSaveAlarm }: Props) {
                       void previewSound(c.soundId, false, volumePercent, gentleWakeSeconds);
                     }}
                   >
-                    <Text style={[styles.soundCatText, active && { color: '#070A11' }]}>{c.label}</Text>
+                    <Text style={[styles.soundCatText, active && { color: theme.primaryText }]}>{c.label}</Text>
                   </TouchableOpacity>
                 );
               })}
@@ -440,7 +441,7 @@ export function AlarmySetupWizard({ visible, onClose, onSaveAlarm }: Props) {
                       style={[styles.volPill, volumePercent === v && styles.volPillActive]}
                       onPress={() => setVolumePercent(v)}
                     >
-                      <Text style={[styles.volPillText, volumePercent === v && { color: '#070A11' }]}>
+                      <Text style={[styles.volPillText, volumePercent === v && { color: theme.primaryText }]}>
                         {v}%
                       </Text>
                     </TouchableOpacity>
@@ -470,7 +471,7 @@ export function AlarmySetupWizard({ visible, onClose, onSaveAlarm }: Props) {
                         style={[styles.volPill, gentleWakeSeconds === sec && styles.volPillActive]}
                         onPress={() => setGentleWakeSeconds(sec)}
                       >
-                        <Text style={[styles.volPillText, gentleWakeSeconds === sec && { color: '#070A11' }]}>
+                        <Text style={[styles.volPillText, gentleWakeSeconds === sec && { color: theme.primaryText }]}>
                           {sec}s
                         </Text>
                       </TouchableOpacity>
@@ -499,7 +500,7 @@ export function AlarmySetupWizard({ visible, onClose, onSaveAlarm }: Props) {
           <View style={styles.sheetBackdrop}>
             <View style={styles.bottomSheet}>
               <View style={styles.missionTagPill}>
-                <Text style={{ color: '#F8FAFC', fontSize: 12, fontWeight: '800' }}>{activeMissionObj.label}</Text>
+                <Text style={{ color: theme.textPrimary, fontSize: 12, fontWeight: '800' }}>{activeMissionObj.label}</Text>
               </View>
               <Text style={styles.sheetTitle}>{activeMissionObj.desc}</Text>
               <TouchableOpacity style={styles.crimsonBtn} onPress={() => setMissionPreviewOpen(false)}>
@@ -517,7 +518,7 @@ export function AlarmySetupWizard({ visible, onClose, onSaveAlarm }: Props) {
                 Permission 1 / 1
               </Text>
               <Text style={styles.sheetTitle}>Dismiss alarm without unlocking</Text>
-              <Text style={{ color: '#94A3B8', fontSize: 13, textAlign: 'center' }}>
+              <Text style={{ color: theme.textMuted, fontSize: 13, textAlign: 'center' }}>
                 Please allow Display over other apps permission so your alarm pops up reliably.
               </Text>
               <TouchableOpacity
@@ -558,7 +559,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   compareRow: { flexDirection: 'row', gap: 12, width: '100%' },
   compareCardDim: {
     flex: 1,
-    backgroundColor: '#111827',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 18,
     padding: 14,
     gap: 14,
@@ -577,7 +578,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   compareHeaderDim: { color: theme.textSecondary, fontSize: 13, fontWeight: '700', textAlign: 'center' },
   compareHeaderHero: { color: '#F43F5E', fontSize: 13, fontWeight: '900', textAlign: 'center' },
   compareTimeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  compareTimeDim: { color: '#E2E8F0', fontSize: 22, fontWeight: '700' },
+  compareTimeDim: { color: theme.textPrimary, fontSize: 22, fontWeight: '700' },
   compareTimeHero: { color: theme.textPrimary, fontSize: 24, fontWeight: '900' },
   compareHeroSub: { color: theme.textSecondary, fontSize: 11.5, lineHeight: 16, marginTop: 8 },
   mockSwitchGreen: { width: 38, height: 22, borderRadius: 11, backgroundColor: '#22C55E', padding: 2, alignItems: 'flex-end' },

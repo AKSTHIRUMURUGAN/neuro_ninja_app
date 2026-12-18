@@ -346,7 +346,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     fontWeight: '700',
   },
   moveCountBadge: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 10,

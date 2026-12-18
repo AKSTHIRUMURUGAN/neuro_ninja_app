@@ -24,11 +24,12 @@ import {
   type NoteItem,
 } from '../../../services/notes/notes-service';
 import type { NinjaThemeTokens } from '../../../constants/theme';
-import { useThemedStyles } from '../../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
 const CATEGORIES = ['All', 'Ideas', 'Meeting', 'Research', 'Personal', 'Project'];
 
 export default function NeuroNotesScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { showToast, showAlert } = useNinjaAlert();
@@ -185,7 +186,7 @@ export default function NeuroNotesScreen() {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.iconBtn} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={22} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={22} color={theme.textPrimary} />
         </TouchableOpacity>
         <View style={{ flex: 1, marginLeft: 12 }}>
           <Text style={styles.headerTitle}>Neuro Notes</Text>
@@ -479,7 +480,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 10,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
@@ -512,7 +513,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     marginHorizontal: 16,
     marginTop: 12,
     paddingHorizontal: 12,
@@ -542,7 +543,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 20,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderWidth: 1,
     borderColor: theme.cardBorder,
   },
@@ -594,7 +595,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   noteCardPinned: {
     borderColor: '#F59E0B44',
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
   },
   noteTopRow: {
     flexDirection: 'row',
@@ -722,7 +723,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 14,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderWidth: 1,
     borderColor: theme.cardBorder,
     marginRight: 8,

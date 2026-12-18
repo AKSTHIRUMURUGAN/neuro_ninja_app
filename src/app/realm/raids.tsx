@@ -13,9 +13,10 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { realmEngine, type RaidData } from '@/services/shinobi-realm/realm-engine';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export default function RealmRaidsScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [loading, setLoading] = useState(true);
   const [raids, setRaids] = useState<RaidData[]>([]);
@@ -67,7 +68,7 @@ export default function RealmRaidsScreen() {
       <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.header}>
           <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <MaterialCommunityIcons name="arrow-left" size={22} color="#F8FAFC" />
+            <MaterialCommunityIcons name="arrow-left" size={22} color={theme.textPrimary} />
           </Pressable>
           <View>
             <Text style={styles.eyebrow}>CO-OP SHADOW RAIDS</Text>
@@ -155,7 +156,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   title: { color: theme.textPrimary, fontSize: 20, fontWeight: '800' },
   errorText: { color: '#F87171', fontSize: 14 },
   card: {
-    backgroundColor: '#111827',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,

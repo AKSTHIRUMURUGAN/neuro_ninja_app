@@ -368,7 +368,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 18,
@@ -410,7 +410,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderWidth: 1,
     borderColor: '#334155',
   },
-  presetText: { fontSize: 11.5, fontWeight: '700', color: '#E2E8F0' },
+  presetText: { fontSize: 11.5, fontWeight: '700', color: theme.textPrimary },
   label: {
     fontSize: 10.5,
     fontWeight: '800',

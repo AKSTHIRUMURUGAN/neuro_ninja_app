@@ -182,7 +182,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     alignItems: 'center',
   },
   secondaryBtnText: {
-    color: '#E2E8F0',
+    color: theme.textPrimary,
     fontWeight: '700',
     fontSize: 13,
   },

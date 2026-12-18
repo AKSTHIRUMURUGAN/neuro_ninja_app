@@ -610,7 +610,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 12,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderWidth: 1,
     borderColor: theme.cardBorder,
   },
@@ -697,7 +697,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   metaText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#E2E8F0',
+    color: theme.textPrimary,
   },
   metaRowSecondary: {
     flexDirection: 'row',
@@ -836,7 +836,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   taskItemText: {
     fontSize: 12,
-    color: '#E2E8F0',
+    color: theme.textPrimary,
   },
   inputLabel: {
     fontSize: 11,

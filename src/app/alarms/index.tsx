@@ -128,7 +128,7 @@ export default function AlarmsScreen() {
           style={styles.backBtn}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)' as any))}
         >
-          <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
         <View>
           <Text style={styles.badge}>SMART MISSION ALARMS</Text>

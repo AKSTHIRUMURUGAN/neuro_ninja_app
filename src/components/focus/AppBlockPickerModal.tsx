@@ -298,7 +298,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderWidth: 1,
     borderColor: '#26354F',
   },
-  presetText: { fontSize: 11.5, fontWeight: '800', color: '#E2E8F0' },
+  presetText: { fontSize: 11.5, fontWeight: '800', color: theme.textPrimary },
   listContent: { gap: 6, paddingBottom: 14 },
   appRow: {
     flexDirection: 'row',

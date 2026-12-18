@@ -26,9 +26,10 @@ import {
 } from '../../../services/routines/routine-engine';
 import { useNinja } from '../../../context/ninja-context';
 import type { NinjaThemeTokens } from '../../../constants/theme';
-import { useThemedStyles } from '../../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
 export default function RoutinesScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { notifyLifeOSChanged } = useNinja();
@@ -77,7 +78,7 @@ export default function RoutinesScreen() {
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
-          <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
         <View>
           <Text style={styles.kicker}>STEP-BY-STEP RITUALS</Text>
@@ -363,7 +364,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   stepsList: { gap: 6, backgroundColor: theme.surfaceElevated, borderRadius: 12, padding: 10 },
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   stepIndex: { color: theme.textMuted, fontSize: 12, fontWeight: '800', width: 18 },
-  stepTitle: { flex: 1, color: '#E2E8F0', fontSize: 13 },
+  stepTitle: { flex: 1, color: theme.textPrimary, fontSize: 13 },
   stepDur: { color: theme.textSecondary, fontSize: 11, fontWeight: '700' },
   deleteLink: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end' },
   deleteText: { color: theme.danger, fontSize: 11, fontWeight: '700' },

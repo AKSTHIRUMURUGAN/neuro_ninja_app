@@ -180,7 +180,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     paddingVertical: 9,
     borderRadius: 12,
   },
-  controlText: { color: '#E2E8F0', fontSize: 12, fontWeight: '600' },
+  controlText: { color: theme.textPrimary, fontSize: 12, fontWeight: '600' },
   primaryBtn: {
     backgroundColor: theme.primary,
     paddingHorizontal: 20,

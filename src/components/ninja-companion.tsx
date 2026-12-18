@@ -45,7 +45,7 @@ export function NinjaCompanion({
     if (count >= 75) return { title: 'Brown Belt Master', color: '#F59E0B', icon: 'shield-sword', level: 'Lv. 7' };
     if (count >= 30) return { title: 'Blue Belt Guardian', color: '#06B6D4', icon: 'shield-sun', level: 'Lv. 4' };
     if (count >= 10) return { title: 'Yellow Belt Adept', color: '#FBBF24', icon: 'shield-half-full', level: 'Lv. 2' };
-    return { title: 'White Belt Apprentice', color: '#E2E8F0', icon: 'shield-outline', level: 'Lv. 1' };
+    return { title: 'White Belt Apprentice', color: '#94A3B8', icon: 'shield-outline', level: 'Lv. 1' };
   };
 
   const rank = getCompanionRank(playerLevel, ninjaBelt, interceptsCount);

@@ -8,11 +8,12 @@ import {
   type AlarmHistoryStats,
 } from '../../services/alarms/alarm-engine';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
 export default function AlarmHistoryScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/alarms' });
   const [stats, setStats] = useState<AlarmHistoryStats | null>(null);
@@ -31,7 +32,7 @@ export default function AlarmHistoryScreen() {
     <SafeAreaView style={styles.root} edges={['top']}>
       <View style={styles.header}>
         <TouchableOpacity style={styles.iconBtn} onPress={handleSmartBack}>
-          <Ionicons name="arrow-back" size={20} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={20} color={theme.textPrimary} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>Wake-Up Report &amp; Streaks</Text>
@@ -123,7 +124,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: '#111827',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -133,7 +134,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   kpiGrid: { flexDirection: 'row', gap: 10 },
   kpiCard: {
     flex: 1,
-    backgroundColor: '#111827',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
@@ -144,7 +145,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   kpiValue: { color: theme.textPrimary, fontSize: 20, fontWeight: '900' },
   kpiSub: { color: theme.textMuted, fontSize: 11 },
   calendarCard: {
-    backgroundColor: '#111827',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
@@ -162,7 +163,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dayNum: { color: '#E2E8F0', fontSize: 12, fontWeight: '700' },
+  dayNum: { color: theme.textPrimary, fontSize: 12, fontWeight: '700' },
   legendRow: { flexDirection: 'row', justifyContent: 'space-around', marginTop: 6 },
   legendItem: { color: theme.textSecondary, fontSize: 11, fontWeight: '600' },
 });

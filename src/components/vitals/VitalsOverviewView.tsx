@@ -396,7 +396,7 @@ export function VitalsOverviewView({ onNavigateTab }: VitalsOverviewViewProps) {
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { padding: 16, paddingBottom: 40, gap: 12 },
   heroCard: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
@@ -409,7 +409,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   tile: {
     width: '48.3%',
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
@@ -419,7 +419,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   tileVal: { color: theme.textPrimary, fontSize: 18, fontWeight: '900', marginTop: 4 },
   tileLabel: { color: theme.textMuted, fontSize: 11, fontWeight: '600' },
   card: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
@@ -439,13 +439,13 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 14,
     padding: 13,
     borderWidth: 1,
     borderColor: theme.cardBorder,
   },
-  quickText: { color: '#E2E8F0', fontSize: 12, fontWeight: '800' },
+  quickText: { color: theme.textPrimary, fontSize: 12, fontWeight: '800' },
   questRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -463,7 +463,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   pendingText: { color: theme.textMuted, fontSize: 11, fontWeight: '700' },
   backdrop: { flex: 1, backgroundColor: 'rgba(2,6,23,0.8)', justifyContent: 'flex-end' },
   sheet: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,

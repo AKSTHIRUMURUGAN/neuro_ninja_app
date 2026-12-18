@@ -368,7 +368,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 7,
   },
-  editGoalText: { color: '#E2E8F0', fontSize: 12.5, fontWeight: '700' },
+  editGoalText: { color: theme.textPrimary, fontSize: 12.5, fontWeight: '700' },
   subCard: {
     width: '100%',
     backgroundColor: theme.surface,

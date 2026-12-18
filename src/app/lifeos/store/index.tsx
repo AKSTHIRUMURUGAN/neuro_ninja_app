@@ -23,7 +23,7 @@ import type {
 } from '../../../services/store/store-types';
 import type { WalletBalance } from '../../../services/wallet/wallet-types';
 import type { NinjaThemeTokens } from '../../../constants/theme';
-import { useThemedStyles } from '../../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 import { CozyIcon } from '../../../components/ui/CozyIcon';
 
 type TabType = 'all' | 'impact' | 'goodies' | 'digital' | 'orders';
@@ -37,6 +37,7 @@ const TABS: { label: string; value: TabType }[] = [
 ];
 
 export default function StoreScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabType>('all');
@@ -148,7 +149,7 @@ export default function StoreScreen() {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
         <View style={{ flex: 1, marginLeft: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <CozyIcon name="store" size={32} bare />

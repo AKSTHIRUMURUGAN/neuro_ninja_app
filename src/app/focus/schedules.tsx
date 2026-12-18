@@ -32,7 +32,7 @@ import {
 import { blockerEngine } from '../../services/blocker/blocker-engine';
 import { loadNinjaSettings } from '../../services/storage';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 const DAY_PILLS = [
   { label: 'M', day: 1 },
@@ -111,6 +111,7 @@ function fmtDaysSummary(days: number[]): string {
 }
 
 export default function FocusSchedulesScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const [schedules, setSchedules] = useState<FocusScheduleRule[]>([]);
@@ -242,7 +243,7 @@ export default function FocusSchedulesScreen() {
       <View style={styles.header}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-            <Ionicons name="arrow-back" size={22} color="#F8FAFC" />
+            <Ionicons name="arrow-back" size={22} color={theme.textPrimary} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Focus Schedules</Text>
         </View>
@@ -1308,7 +1309,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     paddingTop: 10,
   },
   previewTime: { color: '#FFF', fontSize: 22, fontWeight: '900' },
-  previewName: { color: '#E2E8F0', fontSize: 15, fontWeight: '700', marginTop: 4 },
+  previewName: { color: theme.textPrimary, fontSize: 15, fontWeight: '700', marginTop: 4 },
   previewQuote: {
     color: '#FFF',
     fontSize: 28,

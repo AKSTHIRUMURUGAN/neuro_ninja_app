@@ -36,9 +36,10 @@ import VerifierSelectModal from '../../../components/verification/VerifierSelect
 import type { VerifierType } from '../../../services/habits/habit-types';
 import { dareService, type EntityStakeInfo } from '../../../services/wallet/dare-service';
 import type { NinjaThemeTokens } from '../../../constants/theme';
-import { useThemedStyles } from '../../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
 export default function TaskDetailScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -206,7 +207,7 @@ export default function TaskDetailScreen() {
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.header}>
           <TouchableOpacity onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
+            <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Task Details</Text>
           <View style={{ width: 40 }} />
@@ -219,7 +220,7 @@ export default function TaskDetailScreen() {
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
-          <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Task Detail</Text>
         <TouchableOpacity onPress={() => void handleSave()} style={styles.saveBtn}>

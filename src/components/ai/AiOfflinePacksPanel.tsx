@@ -485,7 +485,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderTopColor: theme.cardBorder,
   },
   toggleLabel: {
-    color: '#E2E8F0',
+    color: theme.textPrimary,
     fontSize: 13,
     fontWeight: '700',
   },
@@ -552,7 +552,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderColor: theme.primaryGlow,
   },
   packChipText: {
-    color: '#E2E8F0',
+    color: theme.textPrimary,
     fontSize: 11.5,
     fontWeight: '700',
   },
@@ -587,7 +587,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginTop: 10,
   },
   saveCdnBtnText: {
-    color: '#E2E8F0',
+    color: theme.textPrimary,
     fontSize: 12,
     fontWeight: '800',
   },

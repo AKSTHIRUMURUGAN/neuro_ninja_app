@@ -42,9 +42,10 @@ import {
 import { AppNotificationGroupCard } from '../../components/notifications/app-notification-group-card';
 import type { SuppressedNotification, AndroidBlockableApp } from 'expo-app-blocker';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export default function NotificationIntelligenceScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const { handleSmartBack } = useNinjaBack({
     fallbackRoute: '/focus/ghost-launcher',
@@ -384,7 +385,7 @@ export default function NotificationIntelligenceScreen() {
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
           accessibilityLabel="Go back"
         >
-          <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
         <View style={{ flex: 1, marginLeft: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <CozyIcon name="notification" size={30} bare />
@@ -1667,5 +1668,5 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 4,
   },
-  appSummaryChipText: { fontSize: 11, fontWeight: '700', color: '#E2E8F0' },
+  appSummaryChipText: { fontSize: 11, fontWeight: '700', color: theme.textPrimary },
 });

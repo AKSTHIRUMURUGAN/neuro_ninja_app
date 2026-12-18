@@ -220,7 +220,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: theme.cardBorder,

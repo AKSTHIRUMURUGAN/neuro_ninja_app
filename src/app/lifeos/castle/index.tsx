@@ -28,7 +28,7 @@ import type {
 } from '../../../services/gamification/gamification-types';
 import type { WalletBalance } from '../../../services/wallet/wallet-types';
 import type { NinjaThemeTokens } from '../../../constants/theme';
-import { useThemedStyles } from '../../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
 const CHEST_SPRITES: Record<string, any> = {
   bamboo: getChestSpriteForTier('bamboo'),
@@ -38,6 +38,7 @@ const CHEST_SPRITES: Record<string, any> = {
 };
 
 export default function NinjaCastleScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/lifeos/villains' });
@@ -133,7 +134,7 @@ export default function NinjaCastleScreen() {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={handleSmartBack} activeOpacity={0.7}>
-          <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
         <View style={{ flex: 1, marginLeft: 12 }}>
           <Text style={styles.badge}>NINJA CITADEL DOMAIN</Text>
@@ -328,7 +329,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -352,7 +353,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 16,
@@ -369,7 +370,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     paddingBottom: 40,
   },
   citadelHero: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 20,
     borderWidth: 1,
     borderColor: theme.cardBorder,
@@ -453,7 +454,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginTop: 2,
   },
   emptyChestBox: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 16,
     padding: 20,
     alignItems: 'center',
@@ -477,7 +478,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   chestCard: {
     width: 120,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: theme.cardBorder,
@@ -515,7 +516,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   quickTile: {
     flex: 1,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: theme.cardBorder,
@@ -536,7 +537,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginBottom: 12,
   },
   districtCard: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: theme.cardBorder,

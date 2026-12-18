@@ -476,7 +476,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   checkText: {
     fontSize: 13,
-    color: '#E2E8F0',
+    color: theme.textPrimary,
     fontWeight: '500',
     flex: 1,
   },

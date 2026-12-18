@@ -78,7 +78,7 @@ export function CamouflageDecoy({
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 24,
@@ -133,14 +133,14 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     gap: 8,
     paddingVertical: 12,
     borderRadius: 12,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderWidth: 1,
     borderColor: '#334155',
   },
   actionBtnText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#E2E8F0',
+    color: theme.textPrimary,
   },
   decoyHint: {
     marginTop: 24,

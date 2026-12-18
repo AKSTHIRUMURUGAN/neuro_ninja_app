@@ -24,7 +24,7 @@ import {
   DojoStats,
 } from '../../services/dojo/dojo-stats';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 type GameId =
   | 'matiks_sprint'
@@ -130,6 +130,7 @@ const ARCADE_GAMES: GameMetadata[] = [
 ];
 
 export default function DojoGamesScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [activeGame, setActiveGame] = useState<GameId | null>(null);
   const [gameRunKey, setGameRunKey] = useState(0);
@@ -275,7 +276,7 @@ export default function DojoGamesScreen() {
       {/* Top Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={handleSmartBack}>
-          <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
         <View style={{ alignItems: 'center' }}>
           <Text style={styles.badge}>NEURO DOJO ARCADE</Text>
@@ -477,7 +478,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   heroStatsCard: {
     flexDirection: 'row',
-    backgroundColor: '#0B132B',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 20,
     borderWidth: 1,
     borderColor: theme.cardBorder,

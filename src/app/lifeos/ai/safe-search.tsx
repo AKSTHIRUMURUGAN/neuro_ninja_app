@@ -23,9 +23,10 @@ import {
   type SafeSearchResponse,
 } from '../../../services/ai/safe-search-service';
 import type { NinjaThemeTokens } from '../../../constants/theme';
-import { useThemedStyles } from '../../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
 export default function SafeSearchScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/lifeos/ai' });
   const [mode, setMode] = useState<SafeSearchMode>('strict');
@@ -70,7 +71,7 @@ export default function SafeSearchScreen() {
     <SafeAreaView style={styles.root} edges={['top']}>
       <View style={styles.header}>
         <TouchableOpacity style={styles.iconBtn} onPress={handleSmartBack}>
-          <Ionicons name="arrow-back" size={20} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={20} color={theme.textPrimary} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>Safe Search &amp; Research</Text>
@@ -188,7 +189,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: '#111827',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -201,7 +202,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     flex: 1,
     paddingVertical: 9,
     borderRadius: 10,
-    backgroundColor: '#111827',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderWidth: 1,
     borderColor: '#1F2937',
     alignItems: 'center',
@@ -211,7 +212,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   searchBar: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   searchInput: {
     flex: 1,
-    backgroundColor: '#111827',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 11,
@@ -228,7 +229,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     justifyContent: 'center',
   },
   card: {
-    backgroundColor: '#111827',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
@@ -248,7 +249,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     backgroundColor: '#064E3B',
   },
   saveBtnText: { color: theme.primary, fontSize: 11, fontWeight: '700' },
-  summaryText: { color: '#E2E8F0', fontSize: 13, lineHeight: 20 },
+  summaryText: { color: theme.textPrimary, fontSize: 13, lineHeight: 20 },
   sourceCard: {
     backgroundColor: theme.tabBarBg,
     borderRadius: 10,

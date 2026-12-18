@@ -306,7 +306,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderWidth: 1,
     borderColor: '#334155',
   },
-  linkedBtnText: { color: '#E2E8F0', fontSize: 13, fontWeight: '700' },
+  linkedBtnText: { color: theme.textPrimary, fontSize: 13, fontWeight: '700' },
   progressBarTrack: {
     width: '100%',
     height: 8,

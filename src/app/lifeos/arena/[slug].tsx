@@ -49,9 +49,10 @@ import { arenaMultiplayerService, type ArenaRoomState } from '../../../services/
 import { useBotOpponent, type BotTier } from '../../../services/games/bot-opponent-engine';
 import { lanMultiplayerService } from '../../../services/games/lan-multiplayer-service';
 import type { NinjaThemeTokens } from '../../../constants/theme';
-import { useThemedStyles } from '../../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
 export default function GamePlayerScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/lifeos/arena' });
   const { slug, seed: seedParam, mode: modeParam, roomId, roomCode, botTier, p1Name: p1Param, p2Name: p2Param } =
@@ -391,7 +392,7 @@ export default function GamePlayerScreen() {
     <View style={styles.container}>
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={handleSmartBack} activeOpacity={0.7}>
-          <Ionicons name="arrow-back" size={20} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={20} color={theme.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.titleText}>
           {playMode === '2p_local'

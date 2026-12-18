@@ -224,7 +224,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   stopwatchCard: {
     flex: 1,
-    backgroundColor: '#0B132B',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderWidth: 1,
     borderColor: theme.cardBorder,
     paddingVertical: 10,
@@ -244,7 +244,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   errorsCard: {
     flex: 1,
-    backgroundColor: '#0B132B',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderWidth: 1,
     borderColor: theme.cardBorder,
     paddingVertical: 10,
@@ -285,7 +285,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     backgroundColor: '#0C2B22',
   },
   cellPassed: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderColor: theme.cardBorder,
     opacity: 0.35,
   },

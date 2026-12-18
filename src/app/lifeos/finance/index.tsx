@@ -9,6 +9,8 @@ import {
   StatusBar,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { CozyScreenBackdrop } from '../../../components/ui/CozyScreenBackdrop';
+import { useNinjaTheme } from '../../../context/theme-context';
 import { useFocusEffect } from 'expo-router';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -350,8 +352,10 @@ export default function NeuroFinanceMasterScreen() {
     await loadAllData();
   };
 
+  const { theme } = useNinjaTheme();
   return (
     <SafeAreaView style={styles.safeArea}>
+      <CozyScreenBackdrop moduleColor={theme.moduleColors?.wallet} />
       <StatusBar barStyle="light-content" />
 
       {/* Screen Header */}
@@ -362,7 +366,7 @@ export default function NeuroFinanceMasterScreen() {
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
           accessibilityLabel="Go back"
         >
-          <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
 
         <View style={{ flex: 1, marginLeft: 12 }}>
@@ -843,7 +847,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     backgroundColor: 'rgba(245, 158, 11, 0.1)',
   },
   captureChipText: {
-    color: '#E2E8F0',
+    color: theme.textPrimary,
     fontSize: 11.5,
     fontWeight: '700',
   },
@@ -870,7 +874,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   dailyLimitTitle: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#E2E8F0',
+    color: theme.textPrimary,
   },
   dailyStreakRow: {
     flexDirection: 'row',

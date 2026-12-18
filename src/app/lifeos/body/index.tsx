@@ -13,6 +13,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CozyIcon } from '../../../components/ui/CozyIcon';
+import { CozyScreenBackdrop } from '../../../components/ui/CozyScreenBackdrop';
+import { useNinjaTheme } from '../../../context/theme-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useNinjaBack } from '../../../hooks/use-ninja-back';
@@ -376,6 +378,7 @@ export default function NeuroBodyScreen() {
     }
   };
 
+  const { theme } = useNinjaTheme();
   if (!summary) {
     return (
       <SafeAreaView style={styles.safeArea}>
@@ -390,13 +393,14 @@ export default function NeuroBodyScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <CozyScreenBackdrop moduleColor={theme.moduleColors?.water} />
       {/* ────────── Top Bar ────────── */}
       <View style={styles.topBar}>
         <TouchableOpacity
           onPress={handleSmartBack}
           style={styles.backButton}
         >
-          <Ionicons name="arrow-back" size={24} color="#FFF" />
+          <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
         <View style={[styles.titleContainer, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
           <CozyIcon name="body" size={30} bare />

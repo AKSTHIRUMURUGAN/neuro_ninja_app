@@ -161,7 +161,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   progressTrack: {
     width: '100%',
     height: 10,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 5,
     overflow: 'hidden',
   },

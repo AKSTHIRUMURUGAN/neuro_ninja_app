@@ -5,11 +5,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 const SOCIAL_PRIVACY_KEY = '@nn_social_privacy_v1';
 
 export default function SocialSettingsScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [friendsOnly, setFriendsOnly] = useState(true);
   const [shareFeedEvents, setShareFeedEvents] = useState(true);
@@ -40,7 +41,7 @@ export default function SocialSettingsScreen() {
       <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.header}>
           <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <MaterialCommunityIcons name="arrow-left" size={22} color="#F8FAFC" />
+            <MaterialCommunityIcons name="arrow-left" size={22} color={theme.textPrimary} />
           </Pressable>
           <View>
             <Text style={styles.eyebrow}>PRIVACY & CONSENT</Text>
@@ -115,7 +116,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   backBtn: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#131A2A', alignItems: 'center', justifyContent: 'center' },
   eyebrow: { color: theme.info, fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
   title: { color: theme.textPrimary, fontSize: 20, fontWeight: '800' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#111827', padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#1F2937' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: theme.glassSurface ?? theme.surfaceElevated, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#1F2937' },
   label: { color: theme.textPrimary, fontSize: 14, fontWeight: '800' },
   sub: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
 });

@@ -21,9 +21,10 @@ import {
   type NotificationIntelligenceSettings,
 } from '../../../services/notifications/notification-intelligence';
 import type { NinjaThemeTokens } from '../../../constants/theme';
-import { useThemedStyles } from '../../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
 export default function NotificationIntelligenceScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/lifeos/ai' });
   const [settings, setSettings] = useState<NotificationIntelligenceSettings | null>(null);
@@ -78,7 +79,7 @@ export default function NotificationIntelligenceScreen() {
     <SafeAreaView style={styles.root} edges={['top']}>
       <View style={styles.header}>
         <TouchableOpacity style={styles.iconBtn} onPress={handleSmartBack}>
-          <Ionicons name="arrow-back" size={20} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={20} color={theme.textPrimary} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>Notification Intelligence</Text>
@@ -185,7 +186,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: '#111827',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -204,7 +205,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   safetyText: { color: '#ECFDF5', fontSize: 12, flex: 1, lineHeight: 18 },
   card: {
-    backgroundColor: '#111827',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
@@ -214,10 +215,10 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   cardTitle: { color: theme.textPrimary, fontSize: 14, fontWeight: '800' },
   cardBody: { color: theme.textSecondary, fontSize: 13, lineHeight: 19 },
   switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  switchLabel: { color: '#E2E8F0', fontSize: 13, flex: 1 },
+  switchLabel: { color: theme.textPrimary, fontSize: 13, flex: 1 },
   sectionLabel: { color: theme.textSecondary, fontSize: 11, fontWeight: '800', letterSpacing: 0.8, marginTop: 4 },
   itemCard: {
-    backgroundColor: '#111827',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
@@ -230,7 +231,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     color: theme.info,
     fontSize: 10,
     fontWeight: '800',
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 6,

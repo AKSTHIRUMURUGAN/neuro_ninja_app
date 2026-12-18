@@ -298,5 +298,5 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   closedCell: { backgroundColor: '#334155' },
   openCell: { backgroundColor: '#0E1117', borderWidth: 1, borderColor: theme.cardBorder },
   mineCell: { backgroundColor: '#991B1B' },
-  cellText: { color: '#E2E8F0', fontWeight: '900', fontSize: 13 },
+  cellText: { color: theme.textPrimary, fontWeight: '900', fontSize: 13 },
 });

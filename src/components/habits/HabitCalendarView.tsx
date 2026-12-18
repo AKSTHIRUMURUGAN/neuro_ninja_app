@@ -310,7 +310,7 @@ export default function HabitCalendarView({
 
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   card: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 20,
     padding: 18,
     borderWidth: 1,

@@ -15,10 +15,11 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { useNinja } from '../../context/ninja-context';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
-import { useScrollNavbar } from '../../context/scroll-navbar-context';
 import * as Haptics from 'expo-haptics';
 import { BrandLogo } from '../../components/ui/brand-logo';
 import { ModuleGridCell } from '../../components/ui/ModuleGridCell';
+import { CozyScreenBackdrop } from '../../components/ui/CozyScreenBackdrop';
+import { CozyGlassCard, CozyPrimaryButton } from '../../components/ui/CozyGlassKit';
 import { NinjaPalette, type NinjaThemeTokens } from '../../constants/theme';
 import { NinjaCompanion } from '../../components/ninja-companion';
 import { LifeOSTodayBrief } from '../../components/lifeos/today-brief';
@@ -41,7 +42,6 @@ export default function DojoScreen() {
   const { showToast } = useNinjaAlert();
   const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
-  const { onScroll } = useScrollNavbar();
   const {
     settings,
     isArmed,
@@ -180,10 +180,9 @@ export default function DojoScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.bg }]}>
+      <CozyScreenBackdrop />
       <ScrollView
         contentContainerStyle={styles.scroll}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
       >
         {/* Clean Cardless Header: Big Original Logo Left, Title & Subtitle Only */}
@@ -242,7 +241,7 @@ export default function DojoScreen() {
         <LifeOSTodayBrief />
 
         {/* Master Shield Activation Center */}
-        <View style={[styles.shieldHeroCard, isArmed && styles.shieldHeroCardArmed]}>
+        <CozyGlassCard blurred style={{ alignItems: 'center', marginBottom: 16 }}>
           <TouchableOpacity
             activeOpacity={0.85}
             onPress={handleToggleShield}
@@ -251,7 +250,7 @@ export default function DojoScreen() {
             <MaterialCommunityIcons
               name={isArmed ? 'shield-check' : 'shield-off-outline'}
               size={64}
-              color={isArmed ? '#070A11' : NinjaPalette.amber}
+              color={isArmed ? theme.primaryText : theme.warning}
             />
           </TouchableOpacity>
 
@@ -264,26 +263,15 @@ export default function DojoScreen() {
               : 'Tap the shield orb to engage focus protection.'}
           </Text>
 
-          <TouchableOpacity
-            style={[
-              styles.toggleActionBtn,
-              isArmed ? styles.toggleActionBtnDisarm : styles.toggleActionBtnArm,
-            ]}
+          <CozyPrimaryButton
+            label={isArmed ? 'Disarm Shield' : 'Engage Shield'}
             onPress={handleToggleShield}
-          >
-            <Text
-              style={[
-                styles.toggleActionBtnText,
-                isArmed ? styles.toggleActionBtnTextDisarm : styles.toggleActionBtnTextArm,
-              ]}
-            >
-              {isArmed ? 'Disarm Shield' : 'Engage Shield'}
-            </Text>
-          </TouchableOpacity>
+            style={{ width: '100%', marginTop: 14 }}
+          />
 
           {/* Today's Reclaimed Time & Intercepts Strip */}
           <View style={styles.reclaimedStrip}>
-            <MaterialCommunityIcons name="clock-check-outline" size={14} color={NinjaPalette.emerald} />
+            <MaterialCommunityIcons name="clock-check-outline" size={14} color={theme.primary} />
             <Text style={styles.reclaimedStripText}>
               {settings.totalInterceptsCount} Urges Resisted · ~{estimatedSavedMinutes}m Reclaimed
             </Text>
@@ -295,25 +283,25 @@ export default function DojoScreen() {
               style={styles.quickFocusPill}
               onPress={() => void handleQuickFocus(25, '25m Sprint', false)}
             >
-              <MaterialCommunityIcons name="lightning-bolt" size={13} color={NinjaPalette.emerald} />
+              <MaterialCommunityIcons name="lightning-bolt" size={13} color={theme.primary} />
               <Text style={styles.quickFocusPillText}>25m Sprint</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.quickFocusPill}
               onPress={() => void handleQuickFocus(50, '50m Deep Focus', true)}
             >
-              <MaterialCommunityIcons name="shield-lock" size={13} color={NinjaPalette.cyan} />
+              <MaterialCommunityIcons name="shield-lock" size={13} color={theme.info} />
               <Text style={styles.quickFocusPillText}>50m Deep</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.quickFocusPill}
               onPress={() => router.push('/focus/curfew' as any)}
             >
-              <MaterialCommunityIcons name="weather-night" size={13} color="#A78BFA" />
+              <MaterialCommunityIcons name="weather-night" size={13} color={theme.accent} />
               <Text style={styles.quickFocusPillText}>Sleep Shield</Text>
             </TouchableOpacity>
           </View>
-        </View>
+        </CozyGlassCard>
 
         {/* Quick Config Cards */}
         <View style={styles.sectionHeader}>
@@ -428,44 +416,34 @@ export default function DojoScreen() {
           })}
         </View>
 
-        <NinjaPressable
+        <CozyGlassCard
           onPress={() => router.push('/(tabs)/lifeos' as any)}
           style={{
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
-            backgroundColor: '#0E1523',
-            borderRadius: 14,
-            padding: 14,
             marginTop: 12,
-            borderWidth: 1,
-            borderColor: 'rgba(96, 165, 250, 0.28)',
           }}
         >
-          <View>
-            <Text style={{ color: '#F8FAFC', fontSize: 13.5, fontWeight: '800' }}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: theme.textPrimary, fontSize: 14, fontWeight: '800' }}>
               Explore All Modules in LifeOS
             </Text>
-            <Text style={{ color: '#94A3B8', fontSize: 11.5, marginTop: 2 }}>
+            <Text style={{ color: theme.textMuted, fontSize: 11.5, marginTop: 2 }}>
               {ALL_NINJA_MODULES.length} tools available — pin only what you need to Dojo
             </Text>
           </View>
-          <MaterialCommunityIcons name="chevron-right" size={22} color="#60A5FA" />
-        </NinjaPressable>
+          <MaterialCommunityIcons name="chevron-right" size={22} color={theme.primary} />
+        </CozyGlassCard>
 
         {/* Arenas Leaderboard Mini Card */}
-        <TouchableOpacity
+        <CozyGlassCard
           onPress={() => router.push('/(tabs)/stats' as any)}
           style={{
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
-            backgroundColor: theme.card,
-            borderRadius: 16,
-            padding: 14,
             marginTop: 12,
-            borderWidth: 1,
-            borderColor: theme.cardBorder,
           }}
         >
           <View style={{ flex: 1 }}>
@@ -480,7 +458,7 @@ export default function DojoScreen() {
             </Text>
           </View>
           <MaterialCommunityIcons name="trophy-outline" size={24} color={theme.warning} />
-        </TouchableOpacity>
+        </CozyGlassCard>
       </ScrollView>
 
       <CustomizeDojoModal
@@ -504,7 +482,7 @@ const createStyles = (theme: NinjaThemeTokens) =>
     },
     scroll: {
       padding: 20,
-      paddingBottom: 118,
+      paddingBottom: 110,
     },
     header: {
       flexDirection: 'row',

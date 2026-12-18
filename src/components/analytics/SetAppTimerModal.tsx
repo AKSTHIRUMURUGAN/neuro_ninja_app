@@ -5,7 +5,7 @@ import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { AppIcon } from '../ui/app-icon';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 interface SetAppTimerModalProps {
   visible: boolean;
@@ -26,6 +26,7 @@ export function SetAppTimerModal({
   onSave,
   onRemove,
 }: SetAppTimerModalProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const startTotal = initialMinutes > 0 ? initialMinutes : 30;
   const [hours, setHours] = useState<number>(Math.floor(startTotal / 60));
@@ -55,7 +56,7 @@ export function SetAppTimerModal({
           {/* Top Bar */}
           <View style={styles.topBar}>
             <TouchableOpacity onPress={onClose} style={styles.iconBtn}>
-              <Ionicons name="arrow-back" size={22} color="#F8FAFC" />
+              <Ionicons name="arrow-back" size={22} color={theme.textPrimary} />
             </TouchableOpacity>
             <Text style={styles.headerTitle}>Set app timer</Text>
             <TouchableOpacity

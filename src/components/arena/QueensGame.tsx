@@ -419,7 +419,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
     borderColor: '#334155',
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
   },
   autoXBtnActive: {
     borderColor: theme.primary,

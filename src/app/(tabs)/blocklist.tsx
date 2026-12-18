@@ -25,13 +25,14 @@ import {
 import { useNinja } from '../../context/ninja-context';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
-import { useScrollNavbar } from '../../context/scroll-navbar-context';
 import { NinjaPalette, type NinjaThemeTokens } from '../../constants/theme';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
 import { AppIcon } from '../../components/ui/app-icon';
 import { AppConfigModal } from '../../components/armory/app-config-modal';
 import { FocusSchedulesModal } from '../../components/armory/FocusSchedulesModal';
 import { InlineGateUnlockPanel } from '../../components/armory/InlineGateUnlockPanel';
+import { CozyScreenBackdrop } from '../../components/ui/CozyScreenBackdrop';
+import { CozyGlassCard } from '../../components/ui/CozyGlassKit';
 import { AppBlockPickerModal } from '../../components/focus/AppBlockPickerModal';
 import { syncActiveFocusSchedules } from '../../services/blocker/focus-schedule-service';
 import { getHabits } from '../../services/habits/habit-service';
@@ -50,7 +51,6 @@ export default function BlocklistScreen() {
   const styles = useThemedStyles(createStyles);
   const { theme } = useNinjaTheme();
   const { showToast } = useNinjaAlert();
-  const { onScroll } = useScrollNavbar();
   const {
     settings,
     isArmed,
@@ -212,6 +212,7 @@ export default function BlocklistScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.bg }]}>
+      <CozyScreenBackdrop />
       <View style={styles.header}>
         <View>
           <Text style={styles.badge}>REGAIN SHIELD · ARMORY</Text>
@@ -238,13 +239,15 @@ export default function BlocklistScreen() {
       </View>
 
       {/* Top Armory Status Strip: Shield ON/OFF, Time Saved, Streak */}
-      <View
+      <CozyGlassCard
+        blurred
         style={{
+          marginHorizontal: 16,
+          marginBottom: 10,
+          padding: 12,
           flexDirection: 'row',
           alignItems: 'center',
           gap: 8,
-          marginHorizontal: 16,
-          marginBottom: 10,
         }}
       >
         <TouchableOpacity
@@ -256,18 +259,16 @@ export default function BlocklistScreen() {
             justifyContent: 'center',
             gap: 6,
             paddingVertical: 10,
-            borderRadius: 14,
-            backgroundColor: isArmed ? theme.primarySoft : theme.surface,
-            borderWidth: 1,
-            borderColor: isArmed ? theme.primary : theme.cardBorder,
+            borderRadius: 999,
+            backgroundColor: isArmed ? theme.primary : theme.glassChipBg ?? theme.surface,
           }}
         >
           <MaterialCommunityIcons
             name={isArmed ? 'shield-check' : 'shield-off-outline'}
             size={16}
-            color={isArmed ? theme.primary : theme.textMuted}
+            color={isArmed ? theme.primaryText : theme.textMuted}
           />
-          <Text style={{ fontSize: 12.5, fontWeight: '800', color: isArmed ? theme.primary : theme.textSecondary }}>
+          <Text style={{ fontSize: 12.5, fontWeight: '800', color: isArmed ? theme.primaryText : theme.textSecondary }}>
             {isArmed ? 'Shield ON' : 'Shield OFF'}
           </Text>
         </TouchableOpacity>
@@ -275,10 +276,8 @@ export default function BlocklistScreen() {
           style={{
             flex: 1,
             paddingVertical: 10,
-            borderRadius: 14,
-            backgroundColor: theme.surface,
-            borderWidth: 1,
-            borderColor: theme.cardBorder,
+            borderRadius: 999,
+            backgroundColor: theme.glassChipBg ?? theme.surface,
             alignItems: 'center',
           }}
         >
@@ -290,10 +289,8 @@ export default function BlocklistScreen() {
           style={{
             flex: 1,
             paddingVertical: 10,
-            borderRadius: 14,
-            backgroundColor: theme.surface,
-            borderWidth: 1,
-            borderColor: theme.cardBorder,
+            borderRadius: 999,
+            backgroundColor: theme.glassChipBg ?? theme.surface,
             alignItems: 'center',
           }}
         >
@@ -301,7 +298,7 @@ export default function BlocklistScreen() {
             {streakDays}d Streak
           </Text>
         </View>
-      </View>
+      </CozyGlassCard>
 
       {/* iOS View: Native Screen Time Family Activity Picker */}
       {Platform.OS === 'ios' ? (
@@ -348,9 +345,7 @@ export default function BlocklistScreen() {
               initialNumToRender={14}
               maxToRenderPerBatch={12}
               windowSize={7}
-              onScroll={onScroll}
-              scrollEventThrottle={16}
-              contentContainerStyle={{ paddingBottom: 118 }}
+              contentContainerStyle={{ paddingBottom: 110 }}
               ListHeaderComponent={
                 <View style={styles.regainBlocksDeck}>
                   {/* App Limits */}
@@ -410,7 +405,7 @@ export default function BlocklistScreen() {
                           style={[styles.regainAddPill, active && styles.regainAddPillActive]}
                           onPress={() => void toggleAndroidPackage(s.pkg)}
                         >
-                          <Text style={[styles.regainAddPillText, active && { color: '#070A11' }]}>
+                          <Text style={[styles.regainAddPillText, active && { color: theme.primaryText }]}>
                             {active ? 'Blocked ✓' : '+ Add'}
                           </Text>
                         </TouchableOpacity>
@@ -714,7 +709,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     paddingHorizontal: 6,
   },
   bundleText: {
-    color: '#E2E8F0',
+    color: theme.textPrimary,
     fontSize: 11,
     fontWeight: '700',
   },
@@ -920,8 +915,8 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   gearBtn: {
     padding: 6,
-    borderRadius: 8,
-    backgroundColor: '#0F172A',
+    borderRadius: 10,
+    backgroundColor: theme.surfaceElevated,
   },
   appIconCircle: {
     width: 38,
@@ -1012,7 +1007,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderColor: theme.primary,
   },
   regainAddPillText: {
-    color: '#E2E8F0',
+    color: theme.textPrimary,
     fontSize: 12,
     fontWeight: '800',
   },

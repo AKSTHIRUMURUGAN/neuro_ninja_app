@@ -14,9 +14,10 @@ import { router } from 'expo-router';
 import { realmEngine, type TrainingResponse } from '@/services/shinobi-realm/realm-engine';
 import { FIGHTING_STYLES, REALM_ATTRIBUTE_META } from '@/services/shinobi-realm/realm-config';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export default function RealmTrainingScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [loading, setLoading] = useState(true);
   const [state, setState] = useState<TrainingResponse | null>(null);
@@ -67,7 +68,7 @@ export default function RealmTrainingScreen() {
       <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.header}>
           <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <MaterialCommunityIcons name="arrow-left" size={22} color="#F8FAFC" />
+            <MaterialCommunityIcons name="arrow-left" size={22} color={theme.textPrimary} />
           </Pressable>
           <View>
             <Text style={styles.eyebrow}>TRAINING REALM</Text>
@@ -185,11 +186,11 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   eyebrow: { color: '#3B82F6', fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
   title: { color: theme.textPrimary, fontSize: 20, fontWeight: '800' },
-  sectionTitle: { color: '#E2E8F0', fontSize: 15, fontWeight: '800', marginTop: 4 },
+  sectionTitle: { color: theme.textPrimary, fontSize: 15, fontWeight: '800', marginTop: 4 },
   attrGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   attrCard: {
     width: '48%',
-    backgroundColor: '#111827',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
@@ -205,7 +206,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   styleRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   styleChip: {
     width: '48%',
-    backgroundColor: '#111827',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 12,
     padding: 10,
     borderWidth: 1,
@@ -217,7 +218,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: '#111827',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     padding: 14,
     borderRadius: 14,
     borderWidth: 1,

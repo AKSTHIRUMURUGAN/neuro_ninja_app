@@ -30,9 +30,11 @@ import {
   type SleepSoundOptInResearchState,
 } from '../../../services/sleep/sleep-engine';
 import type { NinjaThemeTokens } from '../../../constants/theme';
-import { useThemedStyles } from '../../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
+import { CozyScreenBackdrop } from '../../../components/ui/CozyScreenBackdrop';
 
 export default function SleepScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const [entries, setEntries] = useState<SleepDiaryEntry[]>([]);
@@ -107,9 +109,10 @@ export default function SleepScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <CozyScreenBackdrop moduleColor={theme.moduleColors?.sleep} />
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
-          <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
         <View>
           <Text style={styles.kicker}>REST & RECOVERY</Text>

@@ -16,7 +16,7 @@ import { unifiedGamificationEngine } from '@/services/gamification/unified-gamif
 import { walletService } from '@/services/wallet/wallet-service';
 import { realmSyncService, type RealmBootstrapResponse } from '@/services/shinobi-realm/realm-sync-service';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 const REALM_PORTALS = [
   {
@@ -71,6 +71,7 @@ const REALM_PORTALS = [
 ];
 
 export default function ShinobiRealmHomeScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -130,7 +131,7 @@ export default function ShinobiRealmHomeScreen() {
       >
         <View style={styles.header}>
           <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <MaterialCommunityIcons name="arrow-left" size={22} color="#F8FAFC" />
+            <MaterialCommunityIcons name="arrow-left" size={22} color={theme.textPrimary} />
           </Pressable>
           <View style={{ flex: 1 }}>
             <Text style={styles.eyebrow}>SHINOBI REALM</Text>
@@ -232,9 +233,9 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderRadius: 10,
     backgroundColor: theme.cardBorder,
   },
-  lifeosBtnText: { color: '#E2E8F0', fontWeight: '700', fontSize: 12 },
+  lifeosBtnText: { color: theme.textPrimary, fontWeight: '700', fontSize: 12 },
   heroCard: {
-    backgroundColor: '#111827',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
@@ -256,7 +257,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderWidth: 1,
     borderColor: '#334155',
   },
@@ -264,7 +265,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   resourceRow: { flexDirection: 'row', gap: 8 },
   resChip: {
     flex: 1,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 12,
     padding: 10,
     alignItems: 'center',
@@ -274,7 +275,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   portalCard: {
     width: '48%',
-    backgroundColor: '#111827',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,

@@ -677,7 +677,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     paddingVertical: 7,
   },
   userBelowText: {
-    color: '#E2E8F0',
+    color: theme.textPrimary,
     fontSize: 13,
     fontWeight: '600',
   },

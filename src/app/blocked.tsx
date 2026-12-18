@@ -1028,7 +1028,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 12,
     borderRadius: 20,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderWidth: 1,
     borderColor: theme.cardBorder,
   },
@@ -1155,7 +1155,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   cooldownBox: {
     alignItems: 'center',
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 20,
     borderWidth: 1,
     borderColor: 'rgba(239, 68, 68, 0.3)',
@@ -1233,7 +1233,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   passcodeAuthBox: {
     width: '100%',
     maxWidth: 320,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     padding: 20,
     borderRadius: 16,
     borderWidth: 1,

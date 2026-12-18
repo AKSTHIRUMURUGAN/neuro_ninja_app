@@ -18,7 +18,7 @@ import { AppIcon } from '../../components/ui/app-icon';
 import { useNinja } from '../../context/ninja-context';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 type MetricType = 'time' | 'notifications' | 'opens';
 
@@ -29,6 +29,7 @@ const METRIC_LABELS: Record<MetricType, string> = {
 };
 
 export default function AppActivityDetailsScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { settings } = useNinja();
@@ -145,7 +146,7 @@ export default function AppActivityDetailsScreen() {
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/stats' as any))}
           style={styles.backBtn}
         >
-          <Ionicons name="arrow-back" size={22} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={22} color={theme.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>App activity details</Text>
         <View style={{ width: 32 }} />

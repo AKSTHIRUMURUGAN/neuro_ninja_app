@@ -20,9 +20,10 @@ import {
   type SocialFriendRequest,
 } from '@/services/social/social-service';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export default function SocialFriendsScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [loading, setLoading] = useState(true);
   const [friends, setFriends] = useState<SocialFriend[]>([]);
@@ -83,7 +84,7 @@ export default function SocialFriendsScreen() {
       <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.header}>
           <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <MaterialCommunityIcons name="arrow-left" size={22} color="#F8FAFC" />
+            <MaterialCommunityIcons name="arrow-left" size={22} color={theme.textPrimary} />
           </Pressable>
           <View>
             <Text style={styles.eyebrow}>FRIENDS & PRIVACY</Text>
@@ -225,16 +226,16 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   eyebrow: { color: theme.primary, fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
   title: { color: theme.textPrimary, fontSize: 20, fontWeight: '800' },
   addRow: { flexDirection: 'row', gap: 8 },
-  input: { flex: 1, backgroundColor: '#111827', borderWidth: 1, borderColor: '#1F2937', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, color: theme.textPrimary, fontSize: 13 },
+  input: { flex: 1, backgroundColor: theme.glassSurface ?? theme.surfaceElevated, borderWidth: 1, borderColor: '#1F2937', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, color: theme.textPrimary, fontSize: 13 },
   addBtn: { backgroundColor: theme.primary, paddingHorizontal: 16, borderRadius: 12, justifyContent: 'center' },
   btnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 12 },
   section: { gap: 8 },
-  secTitle: { color: '#E2E8F0', fontSize: 15, fontWeight: '800' },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#111827', padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#1F2937' },
+  secTitle: { color: theme.textPrimary, fontSize: 15, fontWeight: '800' },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: theme.glassSurface ?? theme.surfaceElevated, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#1F2937' },
   name: { color: theme.textPrimary, fontSize: 15, fontWeight: '800' },
   sub: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
   smallBtn: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 9 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', padding: 20 },
-  modalCard: { backgroundColor: '#111827', borderRadius: 16, padding: 18, borderWidth: 1, borderColor: '#1F2937', gap: 12 },
+  modalCard: { backgroundColor: theme.glassSurface ?? theme.surfaceElevated, borderRadius: 16, padding: 18, borderWidth: 1, borderColor: '#1F2937', gap: 12 },
   permRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
 });

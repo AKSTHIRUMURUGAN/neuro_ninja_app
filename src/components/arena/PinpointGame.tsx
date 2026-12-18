@@ -139,7 +139,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0A0D18', padding: 14 },
   sub: { color: theme.textSecondary, fontWeight: '700', textAlign: 'center', marginVertical: 10 },
   clues: { gap: 8, marginVertical: 10 },
-  clueCard: { backgroundColor: '#111827', borderRadius: 12, padding: 12, flexDirection: 'row', justifyContent: 'space-between', borderWidth: 1, borderColor: theme.cardBorder },
+  clueCard: { backgroundColor: theme.glassSurface ?? theme.surfaceElevated, borderRadius: 12, padding: 12, flexDirection: 'row', justifyContent: 'space-between', borderWidth: 1, borderColor: theme.cardBorder },
   clueIndex: { color: theme.info, fontWeight: '800', fontSize: 12 },
   clueText: { color: '#FFFFFF', fontWeight: '800', fontSize: 16 },
   inputRow: { flexDirection: 'row', gap: 8, marginTop: 12 },

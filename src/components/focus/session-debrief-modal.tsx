@@ -308,7 +308,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   rewardText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#E2E8F0',
+    color: theme.textPrimary,
   },
   distractionsNote: {
     fontSize: 12,

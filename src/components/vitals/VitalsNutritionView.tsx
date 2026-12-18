@@ -321,7 +321,7 @@ export function VitalsNutritionView() {
 
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { padding: 16, paddingBottom: 40, gap: 12 },
-  card: { backgroundColor: '#0F172A', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: theme.cardBorder },
+  card: { backgroundColor: theme.glassSurface ?? theme.surfaceElevated, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: theme.cardBorder },
   cardTitle: { color: theme.textSecondary, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6, marginBottom: 8 },
   macroRow: { flexDirection: 'row', gap: 8 },
   macroBox: { flex: 1, backgroundColor: theme.bg, borderRadius: 12, padding: 10, alignItems: 'center' },

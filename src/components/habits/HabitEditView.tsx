@@ -352,7 +352,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     paddingBottom: 36,
   },
   card: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 20,
     padding: 18,
     borderWidth: 1,

@@ -26,7 +26,7 @@ import type { WalletBalance } from '../../../services/wallet/wallet-types';
 import { ShinobiRealmNav } from '../../../components/gamification/ShinobiRealmNav';
 import { NINJA_ANIMATIONS } from '../../../assets/game-asset-registry';
 import type { NinjaThemeTokens } from '../../../constants/theme';
-import { useThemedStyles } from '../../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
 const AVATAR_OPTIONS = [
   { id: 'ninja_master', label: 'Shadow Shinobi', source: NINJA_ANIMATIONS.master },
@@ -36,6 +36,7 @@ const AVATAR_OPTIONS = [
 ];
 
 export default function NinjaProfileScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/focus/ghost-launcher' });
@@ -146,7 +147,7 @@ export default function NinjaProfileScreen() {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={handleSmartBack} activeOpacity={0.7}>
-          <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
         <View style={{ flex: 1, marginLeft: 12 }}>
           <Text style={styles.badge}>NINJA PASSPORT</Text>
@@ -538,7 +539,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -557,7 +558,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
@@ -568,7 +569,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     paddingBottom: 40,
   },
   avatarCard: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 24,
     borderWidth: 1.5,
     borderColor: theme.cardBorder,
@@ -672,7 +673,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   navTile: {
     flex: 1,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: theme.cardBorder,
@@ -711,7 +712,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   recordCard: {
     width: '48%',
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: theme.cardBorder,

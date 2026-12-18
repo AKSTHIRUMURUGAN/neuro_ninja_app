@@ -13,7 +13,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { realmEngine, type InventoryResponse } from '@/services/shinobi-realm/realm-engine';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 const CRAFTABLE = [
   { itemId: 'wpn_kunai', name: 'Steel Kunai', cost: '20 Mat · 100c' },
@@ -23,6 +23,7 @@ const CRAFTABLE = [
 ];
 
 export default function RealmArmoryScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [loading, setLoading] = useState(true);
   const [inv, setInv] = useState<InventoryResponse | null>(null);
@@ -108,7 +109,7 @@ export default function RealmArmoryScreen() {
       <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.header}>
           <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <MaterialCommunityIcons name="arrow-left" size={22} color="#F8FAFC" />
+            <MaterialCommunityIcons name="arrow-left" size={22} color={theme.textPrimary} />
           </Pressable>
           <View style={{ flex: 1 }}>
             <Text style={styles.eyebrow}>ARMORY & LOOT</Text>
@@ -241,13 +242,13 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     backgroundColor: theme.cardBorder,
   },
   matText: { color: theme.warning, fontWeight: '800', fontSize: 12 },
-  section: { color: '#E2E8F0', fontSize: 15, fontWeight: '800', marginTop: 6 },
+  section: { color: theme.textPrimary, fontSize: 15, fontWeight: '800', marginTop: 6 },
   muted: { color: theme.textSecondary, fontSize: 13 },
   errorText: { color: '#F87171', fontSize: 14, marginTop: 12 },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#111827',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     padding: 14,
     borderRadius: 14,
     borderWidth: 1,

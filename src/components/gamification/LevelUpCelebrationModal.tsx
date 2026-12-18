@@ -156,7 +156,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   container: {
     width: width - 40,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 24,
     borderWidth: 2,
     borderColor: theme.warning,

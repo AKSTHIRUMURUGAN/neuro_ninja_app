@@ -678,7 +678,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalContainer: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     borderWidth: 1,
@@ -783,7 +783,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   stepperBox: {
     flex: 1,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 14,
     padding: 12,
     alignItems: 'center',
@@ -837,7 +837,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     gap: 8,
   },
   presetChip: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 10,
@@ -872,11 +872,11 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     fontWeight: '800',
   },
   toggleBtnTextActive: {
-    color: '#FFFFFF',
+    color: theme.textPrimary,
   },
   curfewConfigBox: {
     marginTop: 8,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
@@ -944,7 +944,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   lockModeCard: {
     flex: 1,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surfaceElevated,
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,

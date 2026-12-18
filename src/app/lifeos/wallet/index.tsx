@@ -20,9 +20,11 @@ import { ShinobiRealmNav } from '../../../components/gamification/ShinobiRealmNa
 import RealMoneyDareSection from '../../../components/RealMoneyDareSection';
 import { CozyIcon } from '../../../components/ui/CozyIcon';
 import type { NinjaThemeTokens } from '../../../constants/theme';
-import { useThemedStyles } from '../../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
+import { CozyScreenBackdrop } from '../../../components/ui/CozyScreenBackdrop';
 
 export default function WalletScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const [balance, setBalance] = useState<WalletBalance | null>(null);
@@ -86,10 +88,11 @@ export default function WalletScreen() {
 
   return (
     <View style={styles.container}>
+      <CozyScreenBackdrop moduleColor={theme.moduleColors?.wallet} />
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
-          <Ionicons name="arrow-back" size={20} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={20} color={theme.textPrimary} />
         </TouchableOpacity>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <CozyIcon name="wallet" size={28} bare />

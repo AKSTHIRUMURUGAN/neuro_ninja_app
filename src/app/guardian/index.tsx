@@ -25,10 +25,11 @@ import { TOP_10_DNS_PRESETS, type DnsPreset } from '../../constants/dns-presets'
 import { telemetry } from '../../services/telemetry/telemetry-service';
 import type { GuardianStats } from 'expo-app-blocker';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 import { CozyIcon } from '../../components/ui/CozyIcon';
 
 export default function SafeInternetGuardianScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { settings, setAndroidSelection } = useNinja();
@@ -329,7 +330,7 @@ export default function SafeInternetGuardianScreen() {
           }}
           accessibilityLabel="Back"
         >
-          <Ionicons name="arrow-back" size={20} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={20} color={theme.textPrimary} />
         </TouchableOpacity>
         <View style={{ flex: 1, marginLeft: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <CozyIcon name="safe_internet" size={32} bare />
@@ -941,7 +942,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     flex: 1,
     fontSize: 13,
     fontWeight: '600',
-    color: '#E2E8F0',
+    color: theme.textPrimary,
   },
   engineStatus: {
     fontSize: 11,
@@ -1068,6 +1069,6 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   domainText: {
     fontSize: 13,
-    color: '#E2E8F0',
+    color: theme.textPrimary,
   },
 });

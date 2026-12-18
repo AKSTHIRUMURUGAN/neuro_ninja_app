@@ -358,7 +358,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderColor: 'rgba(16,185,129,0.25)',
   },
   domainName: { color: theme.primary, fontSize: 10, fontWeight: '800' },
-  domainVal: { color: '#E2E8F0', fontSize: 11, fontWeight: '600', marginTop: 1 },
+  domainVal: { color: theme.textPrimary, fontSize: 11, fontWeight: '600', marginTop: 1 },
   outcomeBox: {
     backgroundColor: theme.primarySoft,
     borderRadius: 14,

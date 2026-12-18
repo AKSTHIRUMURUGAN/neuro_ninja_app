@@ -24,7 +24,8 @@ import {
   BREATHING_PATTERNS,
 } from '../../../services/health/health-types';
 import type { NinjaThemeTokens } from '../../../constants/theme';
-import { useThemedStyles } from '../../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
+import { CozyScreenBackdrop } from '../../../components/ui/CozyScreenBackdrop';
 
 type HealthTab = 'checkin' | 'breathwork' | 'meditation';
 
@@ -202,6 +203,7 @@ export default function NeuroHealthScreen() {
     }
   };
 
+  const { theme } = useNinjaTheme();
   const formatTimer = (totalSec: number) => {
     const mins = Math.floor(totalSec / 60);
     const secs = totalSec % 60;
@@ -210,10 +212,11 @@ export default function NeuroHealthScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <CozyScreenBackdrop moduleColor={theme.moduleColors?.health} />
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
         <View style={{ flex: 1, marginLeft: 12 }}>
           <Text style={styles.badge}>MIND & NEURO-COGNITIVE OS</Text>

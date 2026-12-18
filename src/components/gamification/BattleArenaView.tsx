@@ -769,7 +769,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     letterSpacing: 0.8,
   },
   healthDigits: {
-    color: '#E2E8F0',
+    color: theme.textPrimary,
     fontSize: 11,
     fontWeight: '700',
   },

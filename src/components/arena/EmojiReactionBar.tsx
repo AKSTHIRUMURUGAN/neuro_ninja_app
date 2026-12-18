@@ -109,7 +109,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     paddingVertical: 5,
   },
   bubbleEmoji: { fontSize: 18 },
-  bubbleSender: { fontSize: 10.5, fontWeight: '800', color: '#E2E8F0' },
+  bubbleSender: { fontSize: 10.5, fontWeight: '800', color: theme.textPrimary },
   tray: { flexDirection: 'row', gap: 10 },
   emojiBtn: {
     width: 38,

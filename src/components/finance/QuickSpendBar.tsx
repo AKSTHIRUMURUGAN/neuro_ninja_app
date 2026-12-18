@@ -119,7 +119,7 @@ export function QuickSpendBar({ currencySymbol, onQuickLog }: QuickSpendBarProps
 
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   card: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 14,
     padding: 10,
     borderWidth: 1,

@@ -10,6 +10,8 @@ import {
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { CozyScreenBackdrop } from '../../../components/ui/CozyScreenBackdrop';
+import { useNinjaTheme } from '../../../context/theme-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -207,6 +209,7 @@ export default function TasksScreen() {
     });
   }, [tasks, searchQuery, listFilter, priorityFilter]);
 
+  const { theme } = useNinjaTheme();
   const activeTasks = useMemo(
     () => tasks.filter((t) => t.status !== 'completed' && t.status !== 'cancelled'),
     [tasks]
@@ -214,10 +217,11 @@ export default function TasksScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <CozyScreenBackdrop moduleColor={theme.moduleColors?.tasks} />
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
-          <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
         <View>
           <Text style={styles.kicker}>NINJA LIFEOS</Text>
@@ -906,7 +910,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     padding: 10,
   },
   nlpHeader: { color: theme.primary, fontSize: 11, fontWeight: '800' },
-  nlpDetails: { color: '#E2E8F0', fontSize: 11 },
+  nlpDetails: { color: theme.textPrimary, fontSize: 11 },
   nlpToggle: {
     paddingHorizontal: 10,
     paddingVertical: 6,
@@ -1040,7 +1044,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   quadTitle: { fontSize: 13, fontWeight: '900' },
   quadItem: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
-  quadItemText: { color: '#E2E8F0', fontSize: 13, fontWeight: '600', flex: 1 },
+  quadItemText: { color: theme.textPrimary, fontSize: 13, fontWeight: '600', flex: 1 },
   statsScroll: { padding: 16, gap: 14 },
   statsHero: {
     backgroundColor: theme.card,

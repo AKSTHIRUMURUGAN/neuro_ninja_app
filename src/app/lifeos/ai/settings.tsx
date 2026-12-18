@@ -37,9 +37,10 @@ import {
 import { CHARACTER_MODE_META, saveMascotPersonaConfig } from '../../../services/ai/neuro-ai-persona';
 import { undoAiActivityEntry } from '../../../services/ai/neuro-ai-router';
 import type { NinjaThemeTokens } from '../../../constants/theme';
-import { useThemedStyles } from '../../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
 export default function NeuroAiSettingsScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/lifeos/ai' });
   const [accessMap, setAccessMap] = useState<ModuleAccessMap | null>(null);
@@ -93,7 +94,7 @@ export default function NeuroAiSettingsScreen() {
     <SafeAreaView style={styles.root} edges={['top']}>
       <View style={styles.header}>
         <TouchableOpacity style={styles.iconBtn} onPress={handleSmartBack}>
-          <Ionicons name="arrow-back" size={20} color="#F8FAFC" />
+          <Ionicons name="arrow-back" size={20} color={theme.textPrimary} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>Neuro AI Privacy &amp; Controls</Text>
@@ -270,7 +271,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: '#111827',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -278,7 +279,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   sub: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
   body: { padding: 16, gap: 14 },
   card: {
-    backgroundColor: '#111827',
+    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
@@ -301,7 +302,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   modeTitle: { color: theme.textPrimary, fontSize: 13, fontWeight: '800' },
   modeDesc: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
   switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
-  switchLabel: { color: '#E2E8F0', fontSize: 13, fontWeight: '600' },
+  switchLabel: { color: theme.textPrimary, fontSize: 13, fontWeight: '600' },
   addRow: { flexDirection: 'row', gap: 8 },
   input: {
     flex: 1,
@@ -322,7 +323,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   addBtnText: { color: theme.bg, fontSize: 12, fontWeight: '800' },
   prefRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  prefText: { color: '#E2E8F0', fontSize: 12, flex: 1 },
+  prefText: { color: theme.textPrimary, fontSize: 12, flex: 1 },
   moduleRow: {
     paddingVertical: 8,
     borderBottomWidth: 1,
