@@ -312,7 +312,7 @@ export function FlashAnzanArenaGame({ onBack, seed, level = 15, playerLabel, onM
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { flex: 1, padding: 14, alignItems: 'center' },
   sub: { color: '#8B949E', fontSize: 13, fontWeight: '700', marginVertical: 10, textAlign: 'center' },
-  card: { backgroundColor: '#161B22', padding: 14, borderRadius: 14, gap: 8, borderWidth: 1, borderColor: '#262C36' },
+  card: { backgroundColor: '#161B22', padding: 14, borderRadius: 24, gap: 8, borderWidth: 1, borderColor: '#262C36' },
   row: { flexDirection: 'row', gap: 8 },
   tile: { width: 56, height: 56, borderRadius: 10 },
   btn: { backgroundColor: theme.primary, paddingHorizontal: 24, paddingVertical: 14, borderRadius: 12, marginTop: 16 },

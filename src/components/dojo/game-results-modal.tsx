@@ -85,7 +85,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     padding: 24,
   },
   card: {
-    backgroundColor: theme.surface,
+    backgroundColor: theme.glassSurface ?? theme.card,
     borderRadius: 24,
     borderWidth: 2,
     borderColor: theme.primary,
@@ -133,7 +133,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderColor: theme.primary,
     paddingHorizontal: 20,
     paddingVertical: 10,
-    borderRadius: 16,
+    borderRadius: 24,
   },
   xpText: {
     color: theme.primary,

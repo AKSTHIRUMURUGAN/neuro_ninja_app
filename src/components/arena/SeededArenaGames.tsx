@@ -422,7 +422,7 @@ export function UniversalArenaDrill({ slug, onBack, seed, level = 15, playerLabe
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0A0D18', padding: 14, alignItems: 'center' },
   sub: { color: theme.textSecondary, fontSize: 13, fontWeight: '700', marginVertical: 10, textAlign: 'center' },
-  card: { backgroundColor: theme.surfaceElevated, padding: 14, borderRadius: 16, gap: 8, marginVertical: 10 },
+  card: { backgroundColor: theme.surfaceElevated, padding: 14, borderRadius: 24, gap: 8, marginVertical: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   numInput: { width: 48, height: 48, borderRadius: 10, backgroundColor: theme.cardBorder, color: '#FFFFFF', textAlign: 'center', fontWeight: '900', fontSize: 18 },
   givenInput: { backgroundColor: theme.surfaceElevated, color: theme.info },

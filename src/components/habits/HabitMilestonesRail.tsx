@@ -161,7 +161,14 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     padding: 18,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     marginBottom: 16,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   headerRow: {
     flexDirection: 'row',
@@ -295,7 +302,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginTop: 16,
     padding: 12,
     backgroundColor: 'rgba(255, 255, 255, 0.03)',
-    borderRadius: 12,
+    borderRadius: 24,
     gap: 8,
   },
   nextTargetHeader: {

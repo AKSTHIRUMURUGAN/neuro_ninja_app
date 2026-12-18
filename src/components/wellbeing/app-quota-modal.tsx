@@ -732,7 +732,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   sectionCard: {
     backgroundColor: theme.cardBorder,
-    borderRadius: 18,
+    borderRadius: 24,
     padding: 16,
     marginBottom: 14,
     borderWidth: 1,
@@ -945,7 +945,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   lockModeCard: {
     flex: 1,
     backgroundColor: theme.surfaceElevated,
-    borderRadius: 14,
+    borderRadius: 20,
     padding: 12,
     borderWidth: 1,
     borderColor: '#334155',

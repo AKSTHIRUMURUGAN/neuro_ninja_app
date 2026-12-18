@@ -157,9 +157,11 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     backgroundColor: theme.bg,
     paddingVertical: 12,
     paddingHorizontal: 10,
-    borderRadius: 14,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
   },
   tagCardActive: {
     backgroundColor: '#F59E0B15',

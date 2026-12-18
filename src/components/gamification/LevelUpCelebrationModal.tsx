@@ -259,7 +259,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     backgroundColor: theme.primarySoft,
     borderWidth: 1,
     borderColor: theme.primaryGlow,
-    borderRadius: 14,
+    borderRadius: 24,
     padding: 12,
     width: '100%',
     marginBottom: 18,

@@ -19,7 +19,7 @@ import * as Haptics from 'expo-haptics';
 import { BrandLogo } from '../../components/ui/brand-logo';
 import { ModuleGridCell } from '../../components/ui/ModuleGridCell';
 import { CozyScreenBackdrop } from '../../components/ui/CozyScreenBackdrop';
-import { CozyGlassCard, CozyPrimaryButton } from '../../components/ui/CozyGlassKit';
+import { CozyGlassCard, CozyPrimaryButton, getCozyCardStyle } from '../../components/ui/CozyGlassKit';
 import { NinjaPalette, type NinjaThemeTokens } from '../../constants/theme';
 import { NinjaCompanion } from '../../components/ninja-companion';
 import { LifeOSTodayBrief } from '../../components/lifeos/today-brief';
@@ -569,18 +569,14 @@ const createStyles = (theme: NinjaThemeTokens) =>
       fontSize: 12,
     },
     shieldHeroCard: {
-      backgroundColor: theme.surface,
-      borderRadius: 28,
-      borderWidth: 1,
-      borderColor: theme.cardBorder,
+      ...getCozyCardStyle(theme, { radius: 28, padding: 24 }),
       paddingVertical: 36,
-      paddingHorizontal: 24,
       alignItems: 'center',
       marginBottom: 28,
     },
     shieldHeroCardArmed: {
       borderColor: theme.primaryGlow,
-      backgroundColor: theme.surfaceElevated,
+      backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
     },
     shieldOrb: {
       width: 130,
@@ -703,24 +699,16 @@ const createStyles = (theme: NinjaThemeTokens) =>
     },
     arsenalCard: {
       width: '48%',
-      backgroundColor: theme.card,
-      borderRadius: 14,
-      borderWidth: 1,
-      borderColor: theme.cardBorder,
-      padding: 15,
+      ...getCozyCardStyle(theme, { radius: 24, padding: 15 }),
     },
     card: {
       flex: 1,
-      backgroundColor: theme.card,
-      borderRadius: 14,
-      borderWidth: 1,
-      borderColor: theme.cardBorder,
-      padding: 15,
+      ...getCozyCardStyle(theme, { radius: 24, padding: 15 }),
     },
     cardIconBox: {
       width: 38,
       height: 38,
-      borderRadius: 10,
+      borderRadius: 14,
       backgroundColor: theme.primarySoft,
       alignItems: 'center',
       justifyContent: 'center',

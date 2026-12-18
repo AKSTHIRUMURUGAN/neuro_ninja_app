@@ -511,11 +511,13 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   sectionTitle: { fontSize: 11, fontWeight: '800', color: theme.textMuted, marginBottom: 8, letterSpacing: 0.6 },
   emptyCard: {
     backgroundColor: theme.surfaceElevated,
-    borderRadius: 16,
+    borderRadius: 24,
     padding: 20,
     alignItems: 'center',
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
   },
   emptyTitle: { color: theme.textPrimary, fontWeight: '800', fontSize: 14, marginTop: 8 },
   emptySub: { color: theme.textMuted, fontSize: 12, textAlign: 'center', marginTop: 4 },
@@ -595,7 +597,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   saveBtnText: { color: theme.bg, fontWeight: '800' },
   familyCard: {
     backgroundColor: theme.surfaceElevated,
-    borderRadius: 16,
+    borderRadius: 24,
     padding: 14,
     marginBottom: 12,
     borderWidth: 1,

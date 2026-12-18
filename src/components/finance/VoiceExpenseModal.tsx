@@ -376,7 +376,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   micCard: {
     backgroundColor: '#111C30',
-    borderRadius: 18,
+    borderRadius: 24,
     padding: 18,
     alignItems: 'center',
     borderWidth: 1,
@@ -460,7 +460,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   previewCard: {
     backgroundColor: '#111C30',
-    borderRadius: 16,
+    borderRadius: 24,
     padding: 14,
     borderWidth: 1,
     borderColor: 'rgba(0, 230, 153, 0.28)',

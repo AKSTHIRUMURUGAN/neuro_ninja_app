@@ -76,10 +76,12 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   card: {
     alignItems: 'center',
     backgroundColor: theme.bg,
-    borderRadius: 14,
+    borderRadius: 24,
     padding: 14,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     gap: 8,
   },
   qrFrame: {

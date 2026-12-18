@@ -239,7 +239,7 @@ export function FinanceQuestsView() {
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   bossCard: {
     backgroundColor: 'rgba(244, 63, 94, 0.08)',
-    borderRadius: 16,
+    borderRadius: 24,
     padding: 14,
     borderWidth: 1,
     borderColor: 'rgba(244, 63, 94, 0.35)',
@@ -274,7 +274,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   relicCard: {
     width: 145,
     backgroundColor: theme.surfaceElevated,
-    borderRadius: 14,
+    borderRadius: 24,
     padding: 12,
     borderWidth: 1,
     borderColor: 'rgba(245, 158, 11, 0.35)',
@@ -285,10 +285,12 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   relicBonus: { color: theme.warning, fontSize: 10.5, marginTop: 2 },
   questCard: {
     backgroundColor: theme.surfaceElevated,
-    borderRadius: 14,
+    borderRadius: 24,
     padding: 12,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     marginBottom: 8,
   },
   questTop: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
@@ -315,10 +317,12 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   lessonCard: {
     width: 195,
     backgroundColor: theme.surfaceElevated,
-    borderRadius: 14,
+    borderRadius: 24,
     padding: 12,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     marginRight: 10,
   },
   lessonCardDone: { borderColor: theme.primary },

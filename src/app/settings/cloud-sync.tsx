@@ -598,6 +598,8 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderRadius: 20,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     padding: 16,
     gap: 10,
   },
@@ -704,7 +706,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   guaranteeCard: {
     backgroundColor: theme.tabBarBg,
-    borderRadius: 18,
+    borderRadius: 24,
     padding: 16,
     gap: 10,
     borderWidth: 1,

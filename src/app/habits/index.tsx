@@ -992,7 +992,7 @@ export default function HabitsScreen() {
                     style={[styles.chip, targetType === m.id && styles.chipActive]}
                     onPress={() => setTargetType(m.id)}
                   >
-                    <Text style={[styles.chipText, targetType === m.id && { color: '#070A11' }]}>
+                    <Text style={[styles.chipText, targetType === m.id && { color: theme.primaryText }]}>
                       {m.label}
                     </Text>
                   </TouchableOpacity>
@@ -1277,13 +1277,20 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   heroCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: theme.surface,
-    borderRadius: 16,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 16,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     marginBottom: 14,
     gap: 16,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   scoreCircle: {
     width: 64,
@@ -1451,12 +1458,19 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     color: theme.textMuted,
   },
   habitCard: {
-    backgroundColor: theme.surface,
-    borderRadius: 16,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     marginBottom: 10,
     padding: 14,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   habitCardDone: {
     borderColor: theme.primaryGlow,
@@ -1632,7 +1646,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalBox: {
-    backgroundColor: theme.card,
+    backgroundColor: theme.glassSurface ?? theme.card,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 20,

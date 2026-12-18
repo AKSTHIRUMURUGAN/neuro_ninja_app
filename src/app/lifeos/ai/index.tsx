@@ -814,7 +814,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     gap: 4,
     paddingVertical: 8,
     borderRadius: 10,
-    backgroundColor: theme.card,
+    backgroundColor: theme.glassSurface ?? theme.card,
     borderWidth: 1,
     borderColor: theme.cardBorder,
   },
@@ -956,7 +956,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   hubChipText: { color: theme.textPrimary, fontSize: 11.5, fontWeight: '700' },
   briefingCard: {
     backgroundColor: '#0B1628',
-    borderRadius: 14,
+    borderRadius: 24,
     padding: 12,
     borderWidth: 1,
     borderColor: '#1D4ED8',

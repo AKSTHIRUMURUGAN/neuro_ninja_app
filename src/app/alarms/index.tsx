@@ -244,7 +244,7 @@ export default function AlarmsScreen() {
                 <Switch
                   value={alarm.isEnabled}
                   onValueChange={() => void handleToggle(alarm.id)}
-                  thumbColor={alarm.isEnabled ? '#F8FAFC' : '#64748B'}
+                  thumbColor={alarm.isEnabled  ? theme.primary : theme.textMuted}
                   trackColor={{ false: '#334155', true: '#38BDF8' }}
                 />
                 <TouchableOpacity
@@ -473,14 +473,21 @@ const createStyles = (theme: NinjaThemeTokens) =>
     permSub: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
     quickRow: { flexDirection: 'row', gap: 10 },
     subTabCard: {
-      backgroundColor: theme.surface,
+      backgroundColor: theme.glassSurface ?? theme.card,
       borderRadius: 20,
       padding: 20,
       borderWidth: 1,
       borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
       alignItems: 'center',
       gap: 12,
-    },
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
+  },
     subTabHero: {
       color: theme.textPrimary,
       fontSize: 20,
@@ -576,7 +583,7 @@ const createStyles = (theme: NinjaThemeTokens) =>
       alignItems: 'center',
       justifyContent: 'center',
       gap: 8,
-      backgroundColor: theme.card,
+      backgroundColor: theme.glassSurface ?? theme.card,
       borderRadius: 12,
       paddingVertical: 12,
       borderWidth: 1,
@@ -587,12 +594,19 @@ const createStyles = (theme: NinjaThemeTokens) =>
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
-      backgroundColor: theme.card,
-      borderRadius: 16,
+      backgroundColor: theme.glassSurface ?? theme.card,
+      borderRadius: 24,
       padding: 16,
       borderWidth: 1,
       borderColor: theme.cardBorder,
-    },
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
+  },
     alarmMeta: { flex: 1 },
     alarmTime: {
       fontSize: 32,

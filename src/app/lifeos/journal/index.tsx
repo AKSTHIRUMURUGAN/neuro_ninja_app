@@ -692,7 +692,7 @@ export default function NeuroJournalScreen() {
                 style={styles.modalCloseBtn}
                 onPress={() => setSelectedEntry(null)}
               >
-                <Ionicons name="close" size={22} color="#F8FAFC" />
+                <Ionicons name="close" size={22} color={theme.textPrimary} />
               </TouchableOpacity>
             </View>
 
@@ -807,12 +807,19 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     paddingBottom: 40,
   },
   metricCard: {
-    backgroundColor: theme.surface,
-    borderRadius: 18,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 16,
     marginBottom: 16,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   metricRow: {
     flexDirection: 'row',
@@ -903,7 +910,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(239, 68, 68, 0.1)',
-    borderRadius: 16,
+    borderRadius: 24,
     padding: 14,
     borderWidth: 1,
     borderColor: 'rgba(239, 68, 68, 0.25)',
@@ -967,11 +974,18 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     gap: 12,
   },
   entryCard: {
-    backgroundColor: theme.surface,
-    borderRadius: 16,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 16,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   entryTop: {
     flexDirection: 'row',
@@ -1018,10 +1032,15 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     fontWeight: '600',
   },
   emptyCard: {
-    backgroundColor: theme.surface,
-    borderRadius: 18,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 30,
     alignItems: 'center',
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   emptyTitle: {
     fontSize: 16,
@@ -1081,12 +1100,17 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginBottom: 20,
   },
   clarityCard: {
-    backgroundColor: theme.surface,
-    borderRadius: 16,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 16,
     borderWidth: 1,
     borderColor: 'rgba(0, 230, 153, 0.2)',
     marginBottom: 20,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   clarityHeading: {
     fontSize: 10,

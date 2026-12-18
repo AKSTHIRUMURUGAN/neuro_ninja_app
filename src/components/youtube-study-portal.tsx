@@ -86,13 +86,18 @@ export function YouTubeStudyPortal() {
 
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   card: {
-    backgroundColor: theme.surface,
+    backgroundColor: theme.glassSurface ?? theme.card,
     borderRadius: 24,
     borderWidth: 1,
     borderColor: 'rgba(239, 68, 68, 0.25)',
     padding: 18,
     width: '100%',
     marginTop: 16,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   header: {
     flexDirection: 'row',

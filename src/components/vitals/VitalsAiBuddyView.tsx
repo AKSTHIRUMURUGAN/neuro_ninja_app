@@ -154,7 +154,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { padding: 16, paddingBottom: 40, gap: 12 },
   heroCard: {
     backgroundColor: theme.surfaceElevated,
-    borderRadius: 16,
+    borderRadius: 24,
     padding: 16,
     borderWidth: 1,
     borderColor: theme.primaryGlow,
@@ -188,10 +188,12 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   askBtnText: { color: theme.bg, fontWeight: '900', fontSize: 13 },
   linkCard: {
     backgroundColor: theme.surfaceElevated,
-    borderRadius: 12,
+    borderRadius: 20,
     padding: 12,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
   },
   linkText: { color: theme.info, fontSize: 12, fontWeight: '800', textAlign: 'center' },
 });

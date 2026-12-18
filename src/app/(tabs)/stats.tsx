@@ -13,7 +13,8 @@ import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 
 import { useNinja } from '../../context/ninja-context';
-import { useNinjaTheme } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
+import { getCozyCardStyle } from '../../components/ui/CozyGlassKit';
 import { NinjaPalette } from '../../constants/theme';
 import { getTodayKey } from '../../services/storage';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
@@ -27,7 +28,6 @@ import { syncEngine } from '../../services/sync/sync-engine';
 import BattleArenaSection from '../../components/challenges/BattleArenaSection';
 import { CozyScreenBackdrop } from '../../components/ui/CozyScreenBackdrop';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
 
 function getNinjaRank(intercepts: number, theme: NinjaThemeTokens): { title: string; color: string; desc: string; tier: number } {
   if (intercepts >= 300) {
@@ -779,7 +779,7 @@ export default function StatsScreen() {
             <View style={styles.percentileVisualCard}>
               <Text style={styles.percentileCardTitle}>Your Focus Cohort Distribution</Text>
               <View style={styles.cohortTrack}>
-                <View style={{ flex: 3, height: 8, backgroundColor: '#334155' }} />
+                <View style={{ flex: 3, height: 8, backgroundColor: theme.glassChipBg }} />
                 <View style={{ flex: 5, height: 8, backgroundColor: '#0EA5E9' }} />
                 <View style={{ flex: 2, height: 8, backgroundColor: '#00E699' }} />
               </View>
@@ -889,18 +889,10 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     justifyContent: 'center',
   },
   mindPalHeroCard: {
-    backgroundColor: theme.glassSurface ?? theme.card,
-    borderRadius: 28,
-    borderWidth: 1,
-    borderColor: theme.cardBorder,
-    padding: 20,
+    ...getCozyCardStyle(theme, { radius: 28, padding: 20 }),
     marginBottom: 20,
     overflow: 'hidden',
     position: 'relative',
-    shadowColor: theme.ambientGlow ?? theme.primarySoft,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 1,
-    shadowRadius: 24,
   },
   heroGlowBackdrop: {
     position: 'absolute',
@@ -937,7 +929,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(0, 230, 153, 0.3)',
+    borderColor: theme.primarySoft,
   },
   percentileText: {
     color: theme.primary,
@@ -1062,16 +1054,8 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginBottom: 12,
   },
   pillarCard: {
-    backgroundColor: theme.glassSurface ?? theme.card,
-    borderRadius: 28,
-    borderWidth: 1,
-    borderColor: theme.cardBorder,
-    padding: 18,
+    ...getCozyCardStyle(theme, { radius: 24, padding: 18 }),
     marginBottom: 12,
-    shadowColor: theme.ambientGlow ?? theme.primarySoft,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 1,
-    shadowRadius: 18,
   },
   pillarTopRow: {
     flexDirection: 'row',
@@ -1132,16 +1116,8 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     fontWeight: '800',
   },
   waveChartCard: {
-    backgroundColor: theme.glassSurface ?? theme.card,
-    borderRadius: 28,
-    borderWidth: 1,
-    borderColor: theme.cardBorder,
-    padding: 20,
+    ...getCozyCardStyle(theme, { radius: 28, padding: 20 }),
     marginBottom: 20,
-    shadowColor: theme.ambientGlow ?? theme.primarySoft,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 1,
-    shadowRadius: 20,
   },
   chartTitleRow: {
     flexDirection: 'row',
@@ -1224,11 +1200,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     lineHeight: 17,
   },
   benchmarkCard: {
-    backgroundColor: theme.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: theme.cardBorder,
-    padding: 18,
+    ...getCozyCardStyle(theme, { radius: 24, padding: 18 }),
     marginBottom: 18,
   },
   benchmarkHeader: {
@@ -1272,11 +1244,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     lineHeight: 15,
   },
   percentileVisualCard: {
-    backgroundColor: '#151B28',
-    borderRadius: 16,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: theme.cardBorder,
+    ...getCozyCardStyle(theme, { radius: 20, padding: 14, subCard: true }),
   },
   percentileCardTitle: {
     color: theme.textSecondary,
@@ -1299,17 +1267,9 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     fontSize: 10,
   },
   rankCard: {
-    backgroundColor: theme.glassSurface ?? theme.card,
-    borderRadius: 28,
-    borderWidth: 1,
-    borderColor: theme.cardBorder,
-    padding: 20,
+    ...getCozyCardStyle(theme, { radius: 28, padding: 20 }),
     alignItems: 'center',
     marginBottom: 20,
-    shadowColor: theme.ambientGlow ?? theme.primarySoft,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 1,
-    shadowRadius: 20,
   },
   rankIconBox: {
     width: 64,

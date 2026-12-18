@@ -200,7 +200,7 @@ export default function GuardianScreen() {
                 <Switch
                   value={link.remoteLockEnabled}
                   onValueChange={() => handleToggleLock(link)}
-                  trackColor={{ false: '#334155', true: '#00E699' }}
+                  trackColor={{ false: theme.glassChipBg, true: theme.primary }}
                   thumbColor="#F8FAFC"
                 />
               </View>
@@ -307,7 +307,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     paddingBottom: 60,
   },
   heroCard: {
-    backgroundColor: theme.surface,
+    backgroundColor: theme.glassSurface ?? theme.card,
     borderRadius: 20,
     padding: 20,
     flexDirection: 'row',
@@ -315,6 +315,11 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(0, 230, 153, 0.25)',
     marginBottom: 20,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   heroIconBox: {
     width: 48,
@@ -368,12 +373,19 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginBottom: 12,
   },
   memberCard: {
-    backgroundColor: theme.surface,
+    backgroundColor: theme.glassSurface ?? theme.card,
     borderRadius: 20,
     padding: 18,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     marginBottom: 16,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   memberHeader: {
     flexDirection: 'row',
@@ -468,13 +480,18 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginTop: 2,
   },
   emptyCard: {
-    backgroundColor: theme.surface,
-    borderRadius: 18,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 30,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: theme.surfaceElevated,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   emptyTitle: {
     color: theme.textPrimary,
@@ -494,12 +511,19 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalCard: {
-    backgroundColor: theme.surface,
+    backgroundColor: theme.glassSurface ?? theme.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 24,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   modalHeading: {
     color: theme.textPrimary,

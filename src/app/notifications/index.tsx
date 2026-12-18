@@ -523,7 +523,7 @@ export default function NotificationIntelligenceScreen() {
               value={filterEnabled}
               onValueChange={handleToggleFilter}
               thumbColor={filterEnabled ? '#00E699' : '#64748B'}
-              trackColor={{ false: '#334155', true: '#0F291E' }}
+              trackColor={{ false: theme.glassChipBg, true: theme.primarySoft }}
             />
           </View>
 
@@ -984,7 +984,7 @@ export default function NotificationIntelligenceScreen() {
                 style={styles.modalCloseBtn}
                 onPress={() => setShowVipModal(false)}
               >
-                <Ionicons name="close" size={22} color="#F8FAFC" />
+                <Ionicons name="close" size={22} color={theme.textPrimary} />
               </TouchableOpacity>
             </View>
 
@@ -1023,7 +1023,7 @@ export default function NotificationIntelligenceScreen() {
                         value={isVip}
                         onValueChange={() => handleToggleVip(app.packageName)}
                         thumbColor={isVip ? '#00E699' : '#64748B'}
-                        trackColor={{ false: '#334155', true: '#0F291E' }}
+                        trackColor={{ false: theme.glassChipBg, true: theme.primarySoft }}
                       />
                     </View>
                   );
@@ -1239,12 +1239,19 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     lineHeight: 15,
   },
   card: {
-    backgroundColor: theme.surface,
+    backgroundColor: theme.glassSurface ?? theme.card,
     borderRadius: 20,
     padding: 16,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     marginBottom: 16,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   cardHeading: {
     fontSize: 10,
@@ -1274,7 +1281,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   digestCard: {
     backgroundColor: 'rgba(0, 230, 153, 0.05)',
-    borderRadius: 16,
+    borderRadius: 24,
     padding: 14,
     borderWidth: 1,
     borderColor: 'rgba(0, 230, 153, 0.2)',
@@ -1401,27 +1408,41 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   skeletonCard: {
     height: 70,
-    backgroundColor: theme.surface,
-    borderRadius: 16,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
     gap: 10,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   skeletonText: {
     fontSize: 12,
     color: theme.textSecondary,
   },
   emptyCard: {
-    backgroundColor: theme.surface,
+    backgroundColor: theme.glassSurface ?? theme.card,
     borderRadius: 20,
     padding: 30,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   emptyTitle: {
     fontSize: 16,
@@ -1456,13 +1477,20 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   notifCard: {
     flexDirection: 'row',
-    backgroundColor: theme.surface,
-    borderRadius: 16,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 14,
     marginBottom: 10,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     alignItems: 'flex-start',
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   notifIconWrapper: {
     marginTop: 2,
@@ -1631,12 +1659,17 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginTop: 2,
   },
   analysisCard: {
-    backgroundColor: theme.surface,
-    borderRadius: 16,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: 'rgba(56, 189, 248, 0.28)',
     marginBottom: 14,
     overflow: 'hidden',
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   analysisHeader: {
     flexDirection: 'row',

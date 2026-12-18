@@ -213,7 +213,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   privacyCard: {
     backgroundColor: 'rgba(16, 185, 129, 0.08)',
-    borderRadius: 14,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: 'rgba(16, 185, 129, 0.25)',
     padding: 14,

@@ -22,7 +22,8 @@ import { useNinjaAlert } from '../../context/ninja-alert-context';
 import { BrandLogo } from '../../components/ui/brand-logo';
 import { PermissionHealthBanner } from '../../components/ui/PermissionHealthBanner';
 import { NinjaPalette } from '../../constants/theme';
-import { useNinjaTheme } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
+import { getCozyCardStyle } from '../../components/ui/CozyGlassKit';
 import { NinjaThemePickerCard } from '../../components/common/NinjaThemePickerCard';
 import { CozyIcon } from '../../components/ui/CozyIcon';
 import { CozyScreenBackdrop } from '../../components/ui/CozyScreenBackdrop';
@@ -43,7 +44,6 @@ import {
 } from '../../services/vault/vault-service';
 import type { LockType } from '../../services/storage';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
 
 export default function SettingsScreen() {
   const styles = useThemedStyles(createStyles);
@@ -646,8 +646,8 @@ export default function SettingsScreen() {
               <Switch
                 value={settings.patternVisible ?? true}
                 onValueChange={setPatternVisible}
-                thumbColor={settings.patternVisible ? NinjaPalette.emerald : '#64748B'}
-                trackColor={{ false: '#334155', true: '#0F291E' }}
+                thumbColor={settings.patternVisible  ? theme.primary : theme.textMuted}
+                trackColor={{ false: theme.glassChipBg, true: theme.primarySoft }}
               />
             </View>
 
@@ -659,8 +659,8 @@ export default function SettingsScreen() {
               <Switch
                 value={settings.patternHaptics ?? true}
                 onValueChange={setPatternHaptics}
-                thumbColor={settings.patternHaptics ? NinjaPalette.emerald : '#64748B'}
-                trackColor={{ false: '#334155', true: '#0F291E' }}
+                thumbColor={settings.patternHaptics  ? theme.primary : theme.textMuted}
+                trackColor={{ false: theme.glassChipBg, true: theme.primarySoft }}
               />
             </View>
           </View>
@@ -693,8 +693,8 @@ export default function SettingsScreen() {
               <Switch
                 value={settings.scramblePinKeypad ?? false}
                 onValueChange={setScramblePinKeypad}
-                thumbColor={settings.scramblePinKeypad ? '#60A5FA' : '#64748B'}
-                trackColor={{ false: '#334155', true: '#1E293B' }}
+                thumbColor={settings.scramblePinKeypad  ? theme.primary : theme.textMuted}
+                trackColor={{ false: theme.glassChipBg, true: theme.primarySoft }}
               />
             </View>
           </View>
@@ -709,8 +709,8 @@ export default function SettingsScreen() {
             <Switch
               value={settings.biometricsEnabled}
               onValueChange={setBiometricsEnabled}
-              thumbColor={settings.biometricsEnabled ? '#34D399' : '#64748B'}
-              trackColor={{ false: '#334155', true: '#064E3B' }}
+              thumbColor={settings.biometricsEnabled  ? theme.primary : theme.textMuted}
+              trackColor={{ false: theme.glassChipBg, true: theme.primarySoft }}
             />
           </View>
 
@@ -724,8 +724,8 @@ export default function SettingsScreen() {
             <Switch
               value={settings.decoyEnabled}
               onValueChange={setDecoyEnabled}
-              thumbColor={settings.decoyEnabled ? '#F59E0B' : '#64748B'}
-              trackColor={{ false: '#334155', true: '#292211' }}
+              thumbColor={settings.decoyEnabled  ? theme.primary : theme.textMuted}
+              trackColor={{ false: theme.glassChipBg, true: theme.primarySoft }}
             />
           </View>
 
@@ -924,8 +924,8 @@ export default function SettingsScreen() {
             <Switch
               value={floatingHudEnabled}
               onValueChange={handleToggleFloatingHud}
-              thumbColor={floatingHudEnabled ? NinjaPalette.emerald : '#64748B'}
-              trackColor={{ false: '#334155', true: '#0F291E' }}
+              thumbColor={floatingHudEnabled  ? theme.primary : theme.textMuted}
+              trackColor={{ false: theme.glassChipBg, true: theme.primarySoft }}
             />
           </View>
           <Text style={styles.delaySub}>
@@ -959,8 +959,8 @@ export default function SettingsScreen() {
                 setEyeShieldEnabled(val);
                 applyEyeShield({ enabled: val });
               }}
-              thumbColor={eyeShieldEnabled ? '#F59E0B' : '#64748B'}
-              trackColor={{ false: '#334155', true: '#451A03' }}
+              thumbColor={eyeShieldEnabled  ? theme.primary : theme.textMuted}
+              trackColor={{ false: theme.glassChipBg, true: theme.primarySoft }}
             />
           </View>
           <Text style={styles.delaySub}>
@@ -979,18 +979,18 @@ export default function SettingsScreen() {
                   flex: 1,
                   paddingVertical: 8,
                   paddingHorizontal: 10,
-                  borderRadius: 10,
+                  borderRadius: 999,
                   alignItems: 'center',
-                  backgroundColor: eyeShieldMode === m.id ? (m.id === 'EYE_SAFE' ? '#78350F' : '#334155') : '#0F172A',
+                  backgroundColor: eyeShieldMode === m.id ? theme.primary : theme.glassChipBg ?? theme.surfaceElevated,
                   borderWidth: 1,
-                  borderColor: eyeShieldMode === m.id ? '#F59E0B' : 'rgba(255,255,255,0.08)',
+                  borderColor: eyeShieldMode === m.id ? theme.primary : theme.cardBorder,
                 }}
                 onPress={() => {
                   setEyeShieldMode(m.id);
                   applyEyeShield({ mode: m.id });
                 }}
               >
-                <Text style={{ color: '#F8FAFC', fontSize: 12, fontWeight: '800' }}>{m.label}</Text>
+                <Text style={{ color: eyeShieldMode === m.id ? theme.primaryText : theme.textPrimary, fontSize: 12, fontWeight: '800' }}>{m.label}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -1014,10 +1014,10 @@ export default function SettingsScreen() {
                     gap: 6,
                     paddingVertical: 6,
                     paddingHorizontal: 10,
-                    borderRadius: 8,
-                    backgroundColor: active ? '#1E293B' : '#0F172A',
+                    borderRadius: 999,
+                    backgroundColor: active ? theme.primarySoft : theme.glassChipBg ?? theme.surfaceElevated,
                     borderWidth: 1,
-                    borderColor: active ? '#00E699' : 'rgba(255,255,255,0.08)',
+                    borderColor: active ? theme.primary : theme.cardBorder,
                   }}
                   onPress={() => {
                     setEyeShieldColorHex(tint.hex);
@@ -1129,8 +1129,8 @@ export default function SettingsScreen() {
                 setAutoShieldOnScroll(val);
                 applyEyeShield({ autoOnScrollLimit: val });
               }}
-              thumbColor={autoShieldOnScroll ? '#00E699' : '#64748B'}
-              trackColor={{ false: '#334155', true: '#0F291E' }}
+              thumbColor={autoShieldOnScroll  ? theme.primary : theme.textMuted}
+              trackColor={{ false: theme.glassChipBg, true: theme.primarySoft }}
             />
           </View>
 
@@ -1283,8 +1283,8 @@ export default function SettingsScreen() {
             <Switch
               value={floatingHudEnabled}
               onValueChange={handleToggleFloatingHud}
-              thumbColor={floatingHudEnabled ? NinjaPalette.emerald : '#64748B'}
-              trackColor={{ false: '#334155', true: '#0F291E' }}
+              thumbColor={floatingHudEnabled  ? theme.primary : theme.textMuted}
+              trackColor={{ false: theme.glassChipBg, true: theme.primarySoft }}
             />
           </View>
           <Text style={styles.delaySub}>
@@ -1354,8 +1354,8 @@ export default function SettingsScreen() {
             <Switch
               value={surgicalReelsBlockEnabled}
               onValueChange={handleToggleSurgicalReels}
-              thumbColor={surgicalReelsBlockEnabled ? '#38BDF8' : '#64748B'}
-              trackColor={{ false: '#334155', true: '#0C4A6E' }}
+              thumbColor={surgicalReelsBlockEnabled  ? theme.primary : theme.textMuted}
+              trackColor={{ false: theme.glassChipBg, true: theme.primarySoft }}
             />
           </View>
 
@@ -1743,16 +1743,8 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     color: theme.textPrimary,
   },
   card: {
-    backgroundColor: theme.glassSurface ?? theme.surface,
-    borderRadius: 28,
-    borderWidth: 1,
-    borderColor: theme.cardBorder,
-    padding: 20,
+    ...getCozyCardStyle(theme, { radius: 28, padding: 20 }),
     marginBottom: 20,
-    shadowColor: theme.ambientGlow ?? theme.primarySoft,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 1,
-    shadowRadius: 20,
   },
   cardHeading: {
     fontSize: 11,
@@ -1777,17 +1769,13 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   lockTypeCard: {
     width: '48.5%',
-    backgroundColor: '#070D19',
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: theme.cardBorder,
-    padding: 12,
+    ...getCozyCardStyle(theme, { radius: 20, padding: 12, subCard: true }),
     alignItems: 'flex-start',
     position: 'relative',
   },
   lockTypeCardActive: {
     borderColor: theme.primary,
-    backgroundColor: 'rgba(16, 185, 129, 0.08)',
+    backgroundColor: theme.primarySoft,
   },
   lockTypeLabel: {
     fontSize: 14,
@@ -1815,11 +1803,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     justifyContent: 'center',
   },
   configSubCard: {
-    backgroundColor: '#070D19',
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: theme.cardBorder,
-    padding: 14,
+    ...getCozyCardStyle(theme, { radius: 20, padding: 14, subCard: true }),
     marginBottom: 14,
   },
   configSubCardHeader: {

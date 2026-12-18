@@ -372,7 +372,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   flipCard: {
     width: 106,
     height: 124,
-    backgroundColor: theme.card,
+    backgroundColor: theme.glassSurface ?? theme.card,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: 'rgba(0, 230, 153, 0.28)',

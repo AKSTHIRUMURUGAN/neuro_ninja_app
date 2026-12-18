@@ -97,11 +97,13 @@ export default function HabitStreakCard({ stats, targetDays = 21 }: HabitStreakC
 
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   card: {
-    backgroundColor: theme.surface,
-    borderRadius: 16,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 16,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     marginBottom: 16,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },

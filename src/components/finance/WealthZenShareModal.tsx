@@ -117,7 +117,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     maxWidth: 380,
   },
   card: {
-    backgroundColor: theme.surface,
+    backgroundColor: theme.glassSurface ?? theme.card,
     borderRadius: 24,
     padding: 22,
     borderWidth: 1.5,

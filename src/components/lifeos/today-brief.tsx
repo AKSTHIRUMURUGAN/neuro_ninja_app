@@ -154,7 +154,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   miniCard: {
     flex: 1,
     backgroundColor: theme.surfaceElevated,
-    borderRadius: 12,
+    borderRadius: 20,
     padding: 10,
     gap: 4,
   },
@@ -162,7 +162,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   miniVal: { color: theme.textPrimary, fontSize: 12, fontWeight: '700' },
   listCard: {
     backgroundColor: theme.surfaceElevated,
-    borderRadius: 12,
+    borderRadius: 24,
     padding: 11,
     gap: 4,
   },

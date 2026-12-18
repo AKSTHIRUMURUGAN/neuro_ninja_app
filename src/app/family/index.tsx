@@ -409,7 +409,7 @@ export default function FamilySafetyScreen() {
                           })
                         );
                       }}
-                      thumbColor={policy.safeContentSearch.enabled ? '#10B981' : '#64748B'}
+                      thumbColor={policy.safeContentSearch.enabled  ? theme.primary : theme.textMuted}
                       trackColor={{ false: '#334155', true: '#064E3B' }}
                     />
                   </View>
@@ -686,7 +686,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   scroll: { padding: 16, paddingBottom: 40 },
   roleTabs: {
     flexDirection: 'row',
-    backgroundColor: theme.card,
+    backgroundColor: theme.glassSurface ?? theme.card,
     borderRadius: 12,
     padding: 4,
     marginBottom: 14,
@@ -707,12 +707,19 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   roleText: { color: theme.textMuted, fontSize: 13.5, fontWeight: '600' },
   roleTextActive: { color: theme.textPrimary, fontWeight: '700' },
   card: {
-    backgroundColor: theme.card,
-    borderRadius: 14,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 16,
     marginBottom: 14,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   cardHeaderRow: {
     flexDirection: 'row',
@@ -736,7 +743,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   subTabs: { flexDirection: 'row', gap: 6, marginBottom: 14 },
   subTab: {
     flex: 1,
-    backgroundColor: theme.card,
+    backgroundColor: theme.glassSurface ?? theme.card,
     paddingVertical: 9,
     borderRadius: 10,
     alignItems: 'center',

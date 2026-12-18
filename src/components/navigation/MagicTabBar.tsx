@@ -349,12 +349,12 @@ export function MagicTabBar({
   const notchedFillProps = useAnimatedProps(() => {
     const w = barWidth;
     if (w <= 0) return { d: '' };
-    const cx = Math.max(BAR_RADIUS + 46, Math.min(w - BAR_RADIUS - 46, bubbleX.value));
+    const cx = Math.max(BAR_RADIUS + 8, Math.min(w - BAR_RADIUS - 8, bubbleX.value));
     const d = [
       `M ${BAR_RADIUS} 0`,
-      `L ${cx - 44} 0`,
-      `C ${cx - 29} 0 ${cx - 25} ${NOTCH_DEPTH} ${cx} ${NOTCH_DEPTH}`,
-      `C ${cx + 25} ${NOTCH_DEPTH} ${cx + 29} 0 ${cx + 44} 0`,
+      `L ${cx - 34} 0`,
+      `C ${cx - 22} 0 ${cx - 19} ${NOTCH_DEPTH} ${cx} ${NOTCH_DEPTH}`,
+      `C ${cx + 19} ${NOTCH_DEPTH} ${cx + 22} 0 ${cx + 34} 0`,
       `L ${w - BAR_RADIUS} 0`,
       `A ${BAR_RADIUS} ${BAR_RADIUS} 0 0 1 ${w} ${BAR_RADIUS}`,
       `L ${w} ${BAR_HEIGHT - BAR_RADIUS}`,
@@ -371,12 +371,12 @@ export function MagicTabBar({
   const notchRimProps = useAnimatedProps(() => {
     const w = barWidth;
     if (w <= 0) return { d: '' };
-    const cx = Math.max(BAR_RADIUS + 46, Math.min(w - BAR_RADIUS - 46, bubbleX.value));
+    const cx = Math.max(BAR_RADIUS + 8, Math.min(w - BAR_RADIUS - 8, bubbleX.value));
     const d = [
       `M ${BAR_RADIUS} 0.75`,
-      `L ${cx - 44} 0.75`,
-      `C ${cx - 29} 0.75 ${cx - 25} ${NOTCH_DEPTH + 0.5} ${cx} ${NOTCH_DEPTH + 0.5}`,
-      `C ${cx + 25} ${NOTCH_DEPTH + 0.5} ${cx + 29} 0.75 ${cx + 44} 0.75`,
+      `L ${cx - 34} 0.75`,
+      `C ${cx - 22} 0.75 ${cx - 19} ${NOTCH_DEPTH + 0.5} ${cx} ${NOTCH_DEPTH + 0.5}`,
+      `C ${cx + 19} ${NOTCH_DEPTH + 0.5} ${cx + 22} 0.75 ${cx + 34} 0.75`,
       `L ${w - BAR_RADIUS} 0.75`,
     ].join(' ');
     return { d };

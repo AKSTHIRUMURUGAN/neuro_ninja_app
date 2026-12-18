@@ -177,6 +177,10 @@ export interface NinjaThemeTokens {
   glassSurface?: string;
   glassSheetSurface?: string;
   glassChipBg?: string;
+  cardGlossStart?: string;
+  cardGlossEnd?: string;
+  cardHighlightBorder?: string;
+  cardTopRim?: string;
   ambientGlow?: string;
   buttonShadowDark?: string;
   blobColors?: readonly [string, string, string];
@@ -1132,6 +1136,10 @@ export function buildThemeTokens(
     glassSurface: hexToRgba(tintedGlassHex, isDark ? 0.54 : 0.68),
     glassSheetSurface: hexToRgba(tintedGlassHex, isDark ? 0.80 : 0.84),
     glassChipBg: hexToRgba(tintedGlassHex, isDark ? 0.68 : 0.76),
+    cardGlossStart: isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.56)',
+    cardGlossEnd: isDark ? 'rgba(255, 255, 255, 0.02)' : 'rgba(255, 255, 255, 0.06)',
+    cardHighlightBorder: isDark ? 'rgba(255, 255, 255, 0.24)' : 'rgba(255, 255, 255, 0.78)',
+    cardTopRim: isDark ? 'rgba(255, 255, 255, 0.28)' : 'rgba(255, 255, 255, 0.85)',
     buttonShadowDark: hasCustom ? mixColors(primary, '#000000', 0.28) : base.buttonShadowColor ?? base.primaryDark,
     blobColors: [
       hexToRgba(primary, isDark ? 0.10 : 0.16),

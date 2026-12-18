@@ -141,12 +141,17 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   card: {
     width: '100%',
-    backgroundColor: theme.surface,
+    backgroundColor: theme.glassSurface ?? theme.card,
     borderRadius: 24,
     padding: 24,
     alignItems: 'center',
     borderWidth: 1,
     borderColor: 'rgba(0, 230, 153, 0.3)',
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   headerBadge: {
     width: 64,

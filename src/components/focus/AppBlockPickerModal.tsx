@@ -335,10 +335,12 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   doneBtnText: { color: '#06120E', fontSize: 15, fontWeight: '900' },
   specialCard: {
     backgroundColor: theme.bg,
-    borderRadius: 14,
+    borderRadius: 24,
     padding: 12,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     gap: 8,
     marginBottom: 4,
   },

@@ -345,10 +345,12 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   card: {
     backgroundColor: 'rgba(255, 255, 255, 0.03)',
-    borderRadius: 14,
+    borderRadius: 24,
     padding: 14,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     marginBottom: 12,
   },
   cardTop: {

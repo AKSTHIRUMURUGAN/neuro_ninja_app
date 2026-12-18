@@ -82,7 +82,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: theme.card,
+    backgroundColor: theme.glassSurface ?? theme.card,
     borderRadius: 10,
     paddingHorizontal: 11,
     paddingVertical: 6,

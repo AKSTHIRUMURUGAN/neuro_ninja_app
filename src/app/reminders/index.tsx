@@ -345,7 +345,7 @@ export default function RemindersScreen() {
                   value={item.isEnabled}
                   onValueChange={() => void handleToggle(item.id)}
                   thumbColor={item.isEnabled ? '#00E699' : '#64748B'}
-                  trackColor={{ false: '#334155', true: '#0F291E' }}
+                  trackColor={{ false: theme.glassChipBg, true: theme.primarySoft }}
                 />
               </View>
 
@@ -550,7 +550,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   overlayBannerSub: { fontSize: 11, color: theme.textSecondary, marginTop: 2 },
   waterCard: {
     backgroundColor: '#0F1E36',
-    borderRadius: 16,
+    borderRadius: 24,
     padding: 15,
     borderWidth: 1,
     borderColor: 'rgba(56, 189, 248, 0.3)',
@@ -599,12 +599,19 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   filterChipTextActive: { color: theme.bg },
   reminderCard: {
     flexDirection: 'row',
-    backgroundColor: theme.surface,
-    borderRadius: 18,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 15,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     gap: 12,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   iconCircle: {
     width: 44,

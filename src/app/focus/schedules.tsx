@@ -901,7 +901,7 @@ export default function FocusSchedulesScreen() {
                               },
                             })
                           }
-                          thumbColor={val ? '#00E699' : '#64748B'}
+                          thumbColor={val  ? theme.primary : theme.textMuted}
                           trackColor={{ false: '#1E293B', true: 'rgba(0, 230, 153, 0.35)' }}
                         />
                       </View>
@@ -954,7 +954,7 @@ export default function FocusSchedulesScreen() {
                               },
                             })
                           }
-                          thumbColor={val ? '#00E699' : '#64748B'}
+                          thumbColor={val  ? theme.primary : theme.textMuted}
                           trackColor={{ false: '#1E293B', true: 'rgba(0, 230, 153, 0.35)' }}
                         />
                       </View>
@@ -991,7 +991,7 @@ export default function FocusSchedulesScreen() {
                                   : [...editing.packages, app.packageName],
                               })
                             }
-                            thumbColor={active ? '#00E699' : '#64748B'}
+                            thumbColor={active  ? theme.primary : theme.textMuted}
                             trackColor={{ false: '#1E293B', true: 'rgba(0, 230, 153, 0.35)' }}
                           />
                         </View>
@@ -1051,12 +1051,19 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   scheduleCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: theme.surface,
-    borderRadius: 18,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 16,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     gap: 12,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   scheduleTitle: { color: theme.textPrimary, fontSize: 16, fontWeight: '800' },
   startsBadge: {
@@ -1075,12 +1082,19 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     width: 295,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: theme.surface,
-    borderRadius: 18,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 16,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     gap: 12,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   suggestedTitle: { color: theme.textPrimary, fontSize: 16, fontWeight: '800' },
   suggestedSub: { color: theme.textSecondary, fontSize: 12, marginTop: 3 },
@@ -1099,11 +1113,18 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: theme.surface,
-    borderRadius: 12,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     paddingVertical: 11,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   crossLinkText: { color: theme.textSecondary, fontSize: 12, fontWeight: '800' },
   bottomFooter: { paddingHorizontal: 22, paddingBottom: 20, paddingTop: 8 },
@@ -1127,7 +1148,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderTopWidth: 1,
     borderColor: theme.cardBorder,
   },
-  sheetHandle: { width: 38, height: 4, borderRadius: 2, backgroundColor: '#334155', marginBottom: 4 },
+  sheetHandle: { width: 38, height: 4, borderRadius: 2, backgroundColor: theme.cardBorder, marginBottom: 4 },
   summaryTitle: { color: theme.textPrimary, fontSize: 19, fontWeight: '900' },
   summaryTime: { color: theme.textSecondary, fontSize: 13.5 },
   summaryTable: {
@@ -1158,17 +1179,24 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   editWhiteText: { color: theme.bg, fontSize: 15, fontWeight: '900' },
   editorScroll: { paddingHorizontal: 18, paddingBottom: 30, gap: 12 },
   editorCard: {
-    backgroundColor: theme.surface,
-    borderRadius: 18,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 16,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     gap: 14,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   timeLineRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   timeNodeCol: { alignItems: 'center', gap: 4 },
   dotFilled: { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.textSecondary },
-  dashedLine: { width: 1, height: 26, backgroundColor: '#334155' },
+  dashedLine: { width: 1, height: 26, backgroundColor: theme.cardBorder },
   dotHollow: { width: 8, height: 8, borderRadius: 4, borderWidth: 1.5, borderColor: theme.textSecondary },
   timeLabelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   timeLabel: { color: theme.textSecondary, fontSize: 14, fontWeight: '700' },
@@ -1192,19 +1220,26 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dayCircleActive: { backgroundColor: '#14532D', borderWidth: 1, borderColor: theme.primary },
+  dayCircleActive: { backgroundColor: theme.primarySoft, borderWidth: 1, borderColor: theme.primary },
   dayCircleText: { color: theme.textSecondary, fontSize: 13, fontWeight: '800' },
   dayCircleTextActive: { color: '#86EFAC' },
   editorCardRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: theme.surface,
-    borderRadius: 16,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 22,
     padding: 14,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     gap: 12,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   alarmThumbBox: { width: 38, height: 50, borderRadius: 8, overflow: 'hidden' },
   alarmThumbImg: { width: '100%', height: '100%' },
@@ -1214,7 +1249,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   twoColGrid: { flexDirection: 'row', gap: 12 },
   blockedAppsTile: {
     flex: 1,
-    backgroundColor: '#0B1D16',
+    backgroundColor: theme.primarySoft,
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
@@ -1281,7 +1316,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   posterCard: {
     width: '48%',
     height: 220,
-    borderRadius: 16,
+    borderRadius: 24,
     overflow: 'hidden',
     position: 'relative',
     borderWidth: 2,
@@ -1335,12 +1370,19 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   searchInput: { flex: 1, color: theme.textPrimary, fontSize: 14 },
   surgicalCard: {
-    backgroundColor: theme.surface,
-    borderRadius: 16,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 14,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     gap: 10,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   surgicalRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   surgicalSubRow: {

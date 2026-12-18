@@ -149,7 +149,7 @@ export default function DopamineGuardianScreen() {
                 blockerEngine.setFloatingHudEnabled(v);
               }}
               thumbColor={hudEnabled ? NinjaPalette.emerald : '#64748B'}
-              trackColor={{ false: '#334155', true: '#0F291E' }}
+              trackColor={{ false: theme.glassChipBg, true: theme.primarySoft }}
             />
           </View>
 
@@ -190,8 +190,8 @@ export default function DopamineGuardianScreen() {
                 setSurgicalReels(v);
                 blockerEngine.setSurgicalReelsBlockEnabled(v);
               }}
-              thumbColor={surgicalReels ? '#10B981' : '#64748B'}
-              trackColor={{ false: '#334155', true: '#0F291E' }}
+              thumbColor={surgicalReels  ? theme.primary : theme.textMuted}
+              trackColor={{ false: theme.glassChipBg, true: theme.primarySoft }}
             />
           </View>
 
@@ -311,8 +311,8 @@ export default function DopamineGuardianScreen() {
                 setAutoOnScroll(v);
                 applyEye({ autoOnScrollLimit: v });
               }}
-              thumbColor={autoOnScroll ? '#10B981' : '#64748B'}
-              trackColor={{ false: '#334155', true: '#0F291E' }}
+              thumbColor={autoOnScroll  ? theme.primary : theme.textMuted}
+              trackColor={{ false: theme.glassChipBg, true: theme.primarySoft }}
             />
           </View>
 
@@ -368,12 +368,17 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   title: { color: theme.textPrimary, fontSize: 19, fontWeight: '900' },
   scroll: { padding: 16, paddingBottom: 40 },
   heroCard: {
-    backgroundColor: theme.card,
-    borderRadius: 18,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 16,
     marginBottom: 14,
     borderWidth: 1,
     borderColor: 'rgba(16,185,129,0.28)',
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   heroStatsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around' },
   heroStat: { alignItems: 'center' },
@@ -390,12 +395,19 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   fill: { height: '100%', borderRadius: 999 },
   heroSub: { color: theme.textSecondary, fontSize: 11.5, marginTop: 8, textAlign: 'center' },
   card: {
-    backgroundColor: theme.card,
-    borderRadius: 18,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 16,
     marginBottom: 14,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   cardHeading: {
     color: theme.primary,

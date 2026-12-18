@@ -129,7 +129,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginBottom: 28,
   },
   mathCard: {
-    backgroundColor: theme.surface,
+    backgroundColor: theme.glassSurface ?? theme.card,
     borderRadius: 20,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.1)',
@@ -138,6 +138,11 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginBottom: 24,
     alignItems: 'center',
     width: '100%',
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   questionText: {
     fontSize: 38,

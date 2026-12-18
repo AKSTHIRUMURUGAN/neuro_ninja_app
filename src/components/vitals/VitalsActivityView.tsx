@@ -569,7 +569,13 @@ export function VitalsActivityView() {
 
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { padding: 16, paddingBottom: 40, gap: 12 },
-  card: { backgroundColor: theme.glassSurface ?? theme.surfaceElevated, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: theme.cardBorder },
+  card: { backgroundColor: theme.glassSurface ?? theme.surfaceElevated, borderRadius: 24, padding: 14, borderWidth: 1, borderColor: theme.cardBorder,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
+  },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   cardTitle: { color: theme.textSecondary, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6 },
   linkText: { color: theme.info, fontSize: 12, fontWeight: '800' },

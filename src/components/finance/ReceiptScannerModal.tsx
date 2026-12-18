@@ -393,10 +393,12 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   formCard: {
     backgroundColor: '#111C30',
-    borderRadius: 16,
+    borderRadius: 24,
     padding: 14,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
   },
   fieldLabel: {
     color: theme.textSecondary,

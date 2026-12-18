@@ -15,7 +15,7 @@ import { NinjaHudBar } from '../../components/ui/ninja-hud-bar';
 import { CozyIcon } from '../../components/ui/CozyIcon';
 import { ModuleGridCell, type GridModuleItem } from '../../components/ui/ModuleGridCell';
 import { CozyScreenBackdrop } from '../../components/ui/CozyScreenBackdrop';
-import { CozyGlassCard } from '../../components/ui/CozyGlassKit';
+import { CozyGlassCard, getCozyCardStyle } from '../../components/ui/CozyGlassKit';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 import * as Haptics from 'expo-haptics';
@@ -373,24 +373,32 @@ export default function LifeOSHubScreen() {
       <NinjaHudBar compact />
 
       {/* Unified Focus Ecosystem Bar: Deep Focus <-> Blocks <-> Study Groups */}
-      <View style={{ flexDirection: 'row', gap: 8 }}>
+      <View style={{ flexDirection: 'row', gap: 6 }}>
         <TouchableOpacity
           style={{
             flex: 1,
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: 6,
-            backgroundColor: 'rgba(0, 230, 153, 0.12)',
-            borderRadius: 14,
-            paddingVertical: 11,
+            gap: 4,
+            backgroundColor: theme.glassChipBg ?? theme.surface,
+            borderRadius: 999,
+            paddingVertical: 10,
+            paddingHorizontal: 6,
             borderWidth: 1,
-            borderColor: 'rgba(0, 230, 153, 0.35)',
+            borderColor: theme.primary,
           }}
           onPress={() => router.push('/focus/pomodoro' as any)}
         >
-          <MaterialCommunityIcons name="timer-outline" size={16} color="#00E699" />
-          <Text style={{ color: '#00E699', fontSize: 12.5, fontWeight: '800' }}>Deep Focus</Text>
+          <MaterialCommunityIcons name="timer-outline" size={14} color={theme.primary} />
+          <Text
+            style={{ color: theme.primary, fontSize: 11.5, fontWeight: '800', flexShrink: 1 }}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+          >
+            Focus
+          </Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={{
@@ -398,17 +406,25 @@ export default function LifeOSHubScreen() {
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: 6,
-            backgroundColor: 'rgba(56, 189, 248, 0.12)',
-            borderRadius: 14,
-            paddingVertical: 11,
+            gap: 4,
+            backgroundColor: theme.glassChipBg ?? theme.surface,
+            borderRadius: 999,
+            paddingVertical: 10,
+            paddingHorizontal: 6,
             borderWidth: 1,
-            borderColor: 'rgba(56, 189, 248, 0.35)',
+            borderColor: theme.info,
           }}
           onPress={() => router.push('/focus/schedules' as any)}
         >
-          <MaterialCommunityIcons name="calendar-clock" size={16} color="#38BDF8" />
-          <Text style={{ color: '#38BDF8', fontSize: 12.5, fontWeight: '800' }}>Schedule</Text>
+          <MaterialCommunityIcons name="calendar-clock" size={14} color={theme.info} />
+          <Text
+            style={{ color: theme.info, fontSize: 11.5, fontWeight: '800', flexShrink: 1 }}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+          >
+            Schedule
+          </Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={{
@@ -416,17 +432,25 @@ export default function LifeOSHubScreen() {
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: 6,
-            backgroundColor: 'rgba(245, 158, 11, 0.12)',
-            borderRadius: 14,
-            paddingVertical: 11,
+            gap: 4,
+            backgroundColor: theme.glassChipBg ?? theme.surface,
+            borderRadius: 999,
+            paddingVertical: 10,
+            paddingHorizontal: 6,
             borderWidth: 1,
-            borderColor: 'rgba(245, 158, 11, 0.35)',
+            borderColor: theme.warning,
           }}
           onPress={() => router.push('/(tabs)/blocklist' as any)}
         >
-          <MaterialCommunityIcons name="shield-lock-outline" size={16} color="#F59E0B" />
-          <Text style={{ color: '#F59E0B', fontSize: 12.5, fontWeight: '800' }}>Blocks</Text>
+          <MaterialCommunityIcons name="shield-lock-outline" size={14} color={theme.warning} />
+          <Text
+            style={{ color: theme.warning, fontSize: 11.5, fontWeight: '800', flexShrink: 1 }}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+          >
+            Blocks
+          </Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={{
@@ -434,17 +458,25 @@ export default function LifeOSHubScreen() {
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: 6,
-            backgroundColor: 'rgba(167, 139, 250, 0.12)',
-            borderRadius: 14,
-            paddingVertical: 11,
+            gap: 4,
+            backgroundColor: theme.glassChipBg ?? theme.surface,
+            borderRadius: 999,
+            paddingVertical: 10,
+            paddingHorizontal: 6,
             borderWidth: 1,
-            borderColor: 'rgba(167, 139, 250, 0.35)',
+            borderColor: theme.accent,
           }}
           onPress={() => router.push('/focus/study-rooms' as any)}
         >
-          <MaterialCommunityIcons name="account-group-outline" size={16} color="#A78BFA" />
-          <Text style={{ color: '#A78BFA', fontSize: 12.5, fontWeight: '800' }}>Groups</Text>
+          <MaterialCommunityIcons name="account-group-outline" size={14} color={theme.accent} />
+          <Text
+            style={{ color: theme.accent, fontSize: 11.5, fontWeight: '800', flexShrink: 1 }}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+          >
+            Groups
+          </Text>
         </TouchableOpacity>
       </View>
 
@@ -673,11 +705,7 @@ const createStyles = (theme: NinjaThemeTokens) =>
     },
     modePillText: { fontSize: 11, fontWeight: '700' },
     sectionCard: {
-      backgroundColor: theme.card,
-      borderRadius: 14,
-      padding: 15,
-      borderWidth: 1,
-      borderColor: theme.cardBorder,
+      ...getCozyCardStyle(theme, { radius: 24, padding: 16 }),
     },
     cardLabel: { fontSize: 11, fontWeight: '700', color: theme.primary },
     modeSubtitle: { color: theme.textSecondary, fontSize: 12, marginTop: 4, marginBottom: 10 },
@@ -710,11 +738,7 @@ const createStyles = (theme: NinjaThemeTokens) =>
     },
     hubCard: {
       width: '48%',
-      backgroundColor: theme.card,
-      borderRadius: 14,
-      padding: 14,
-      borderWidth: 1,
-      borderColor: theme.cardBorder,
+      ...getCozyCardStyle(theme, { radius: 22, padding: 14, subCard: true }),
       gap: 6,
     },
     hubIcon: {

@@ -652,7 +652,7 @@ export default function NeuroBodyScreen() {
                     key={f.id}
                     style={[
                       styles.flowChip,
-                      selectedFlow === f.id && { borderColor: f.color, backgroundColor: '#1E293B' },
+                      selectedFlow === f.id && { borderColor: f.color, backgroundColor: theme.primarySoft },
                     ]}
                     onPress={() => {
                       void Haptics.selectionAsync();
@@ -699,7 +699,7 @@ export default function NeuroBodyScreen() {
                   return (
                     <TouchableOpacity
                       key={m.id}
-                      style={[styles.moodChip, isSelected && { borderColor: m.color, backgroundColor: '#1E293B' }]}
+                      style={[styles.moodChip, isSelected && { borderColor: m.color, backgroundColor: theme.primarySoft }]}
                       onPress={() => handleToggleMood(m.id)}
                     >
                       <Text style={styles.chipEmoji}>{m.emoji}</Text>
@@ -870,7 +870,7 @@ export default function NeuroBodyScreen() {
                   return (
                     <TouchableOpacity
                       key={f}
-                      style={[styles.fluidChip, isSelected && { borderColor: meta.color, backgroundColor: '#1E293B' }]}
+                      style={[styles.fluidChip, isSelected && { borderColor: meta.color, backgroundColor: theme.primarySoft }]}
                       onPress={() => {
                         void Haptics.selectionAsync();
                         setSelectedFluid(f);
@@ -1067,7 +1067,7 @@ export default function NeuroBodyScreen() {
                   return (
                     <TouchableOpacity
                       key={m}
-                      style={[styles.moodRatingBtn, isSelected && { borderColor: meta.color, backgroundColor: '#1E293B' }]}
+                      style={[styles.moodRatingBtn, isSelected && { borderColor: meta.color, backgroundColor: theme.primarySoft }]}
                       onPress={() => handleSaveMentalCheckin(m)}
                     >
                       <Text style={styles.moodRatingEmoji}>{meta.emoji}</Text>
@@ -1145,7 +1145,7 @@ export default function NeuroBodyScreen() {
             <View style={styles.modalHeaderRow}>
               <Text style={styles.modalTitle}>Select Life Stage Mode</Text>
               <TouchableOpacity onPress={() => setShowModeModal(false)}>
-                <Ionicons name="close" size={24} color="#FFF" />
+                <Ionicons name="close" size={24} color={theme.textPrimary} />
               </TouchableOpacity>
             </View>
             {HEALTH_MODES.map((mode) => (
@@ -1175,7 +1175,7 @@ export default function NeuroBodyScreen() {
             <View style={styles.modalHeaderRow}>
               <Text style={styles.modalTitle}>Choose Fasting Protocol</Text>
               <TouchableOpacity onPress={() => setShowFastModal(false)}>
-                <Ionicons name="close" size={24} color="#FFF" />
+                <Ionicons name="close" size={24} color={theme.textPrimary} />
               </TouchableOpacity>
             </View>
             {(Object.keys(FASTING_PROTOCOLS) as FastingProtocol[]).map((p) => {
@@ -1211,7 +1211,7 @@ export default function NeuroBodyScreen() {
             <View style={styles.modalHeaderRow}>
               <Text style={styles.modalTitle}>Log Nutritional Fuel</Text>
               <TouchableOpacity onPress={() => setShowMealModal(false)}>
-                <Ionicons name="close" size={24} color="#FFF" />
+                <Ionicons name="close" size={24} color={theme.textPrimary} />
               </TouchableOpacity>
             </View>
 
@@ -1279,7 +1279,7 @@ export default function NeuroBodyScreen() {
             <View style={styles.modalHeaderRow}>
               <Text style={styles.modalTitle}>Log Anthropometrics</Text>
               <TouchableOpacity onPress={() => setShowMetricModal(false)}>
-                <Ionicons name="close" size={24} color="#FFF" />
+                <Ionicons name="close" size={24} color={theme.textPrimary} />
               </TouchableOpacity>
             </View>
 
@@ -1406,12 +1406,19 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
 
   // Vitality Hero Card
   vitalityHeroCard: {
-    backgroundColor: theme.surface,
+    backgroundColor: theme.glassSurface ?? theme.card,
     borderRadius: 20,
     padding: 18,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     marginBottom: 16,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   vitalityTopRow: {
     flexDirection: 'row',
@@ -1539,10 +1546,15 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
 
   // Cycle Hub
   cycleHeroCard: {
-    backgroundColor: theme.surface,
-    borderRadius: 18,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 16,
     borderWidth: 1,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   cycleHeroHeader: {
     flexDirection: 'row',
@@ -1645,11 +1657,18 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
 
   // Action Cards
   actionCard: {
-    backgroundColor: theme.surface,
-    borderRadius: 18,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 16,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   sectionHeaderTitle: {
     color: '#FFF',
@@ -1813,11 +1832,18 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
 
   // Fasting Card
   fastingHeroCard: {
-    backgroundColor: theme.surface,
-    borderRadius: 18,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 16,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   fastingTopRow: {
     flexDirection: 'row',
@@ -1902,11 +1928,18 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
 
   // Hydration Card
   hydrationHeroCard: {
-    backgroundColor: theme.surface,
-    borderRadius: 18,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 16,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   hydrationHeaderRow: {
     flexDirection: 'row',
@@ -1982,11 +2015,18 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
 
   // Macro Card
   macroHeroCard: {
-    backgroundColor: theme.surface,
-    borderRadius: 18,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 16,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   macroHeaderRow: {
     flexDirection: 'row',
@@ -2071,11 +2111,18 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
 
   // Vitals Card
   vitalsHeroCard: {
-    backgroundColor: theme.surface,
-    borderRadius: 18,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 16,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   vitalsHeaderRow: {
     flexDirection: 'row',
@@ -2173,12 +2220,19 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     fontWeight: '600',
   },
   breathworkHeroCard: {
-    backgroundColor: theme.surface,
-    borderRadius: 18,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 16,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     alignItems: 'center',
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   breathworkTitle: {
     color: '#FFF',
@@ -2260,13 +2314,20 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalCard: {
-    backgroundColor: theme.surface,
+    backgroundColor: theme.glassSurface ?? theme.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     gap: 12,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   modalHeaderRow: {
     flexDirection: 'row',

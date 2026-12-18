@@ -475,7 +475,7 @@ export default function ParentalControlsScreen() {
               value={config?.biometricsEnabled ?? true}
               onValueChange={handleToggleBiometrics}
               thumbColor={config?.biometricsEnabled ? '#00E699' : '#64748B'}
-              trackColor={{ false: '#334155', true: '#0F261E' }}
+              trackColor={{ false: theme.glassChipBg, true: theme.primarySoft }}
             />
           </View>
         </View>
@@ -494,7 +494,7 @@ export default function ParentalControlsScreen() {
               value={config?.curfewEnabled ?? false}
               onValueChange={handleToggleCurfew}
               thumbColor={config?.curfewEnabled ? '#818CF8' : '#64748B'}
-              trackColor={{ false: '#334155', true: '#1E1B4B' }}
+              trackColor={{ false: theme.glassChipBg, true: theme.primarySoft }}
             />
           </View>
 
@@ -878,7 +878,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   emergencyCard: {
     backgroundColor: '#1E170A',
-    borderRadius: 18,
+    borderRadius: 24,
     padding: 16,
     borderWidth: 1,
     borderColor: 'rgba(245, 158, 11, 0.3)',
@@ -922,12 +922,19 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginTop: 10,
   },
   card: {
-    backgroundColor: theme.surface,
-    borderRadius: 18,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 16,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     marginBottom: 20,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -1025,12 +1032,17 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   quotaCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: theme.surface,
-    borderRadius: 14,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 14,
     borderWidth: 1,
     borderColor: theme.surfaceElevated,
     marginBottom: 8,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   quotaIconBox: {
     width: 38,
@@ -1057,10 +1069,15 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   emptyCard: {
     alignItems: 'center',
     padding: 24,
-    backgroundColor: theme.surface,
-    borderRadius: 14,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: theme.surfaceElevated,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   emptyTitle: {
     color: theme.textSecondary,
@@ -1075,11 +1092,16 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginTop: 4,
   },
   logsCard: {
-    backgroundColor: theme.surface,
-    borderRadius: 16,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 14,
     borderWidth: 1,
     borderColor: theme.surfaceElevated,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   logRow: {
     flexDirection: 'row',
@@ -1123,11 +1145,18 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   modalCard: {
     width: '100%',
-    backgroundColor: theme.card,
-    borderRadius: 16,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 20,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   modalHeader: {
     flexDirection: 'row',

@@ -757,7 +757,7 @@ export default function VoicePacksScreen() {
                 </View>
               </View>
               {mod.capability === 'kws' && installed ? (
-                <View style={{ marginTop: 8, backgroundColor: '#070A11', borderRadius: 10, padding: 10 }}>
+                <View style={{ marginTop: 8, backgroundColor: theme.glassChipBg, borderRadius: 10, padding: 10 }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
                     <Text style={{ color: '#94A3B8', fontSize: 11, fontWeight: '700' }}>
                       Mic ({kwsLevel}%) · Confidence ({kwsScore}%)
@@ -774,7 +774,7 @@ export default function VoicePacksScreen() {
                             : 'Say "Hi Ninja" / "Okay Computer"'}
                     </Text>
                   </View>
-                  <View style={{ height: 6, backgroundColor: '#1E293B', borderRadius: 3, overflow: 'hidden', marginBottom: 4 }}>
+                  <View style={{ height: 6, backgroundColor: theme.glassChipBg, borderRadius: 3, overflow: 'hidden', marginBottom: 4 }}>
                     <View
                       style={{
                         width: `${Math.min(100, Math.max(4, kwsLevel))}%`,
@@ -783,7 +783,7 @@ export default function VoicePacksScreen() {
                       }}
                     />
                   </View>
-                  <View style={{ height: 4, backgroundColor: '#1E293B', borderRadius: 2, overflow: 'hidden' }}>
+                  <View style={{ height: 4, backgroundColor: theme.glassChipBg, borderRadius: 2, overflow: 'hidden' }}>
                     <View
                       style={{
                         width: `${Math.min(100, Math.max(2, kwsScore))}%`,
@@ -1021,7 +1021,7 @@ export default function VoicePacksScreen() {
                         ) : null}
                       </View>
 
-                      <View style={{ marginTop: 10, backgroundColor: '#0B1220', borderRadius: 8, padding: 8 }}>
+                      <View style={{ marginTop: 10, backgroundColor: theme.glassChipBg, borderRadius: 8, padding: 8 }}>
                         <Text style={{ color: '#94A3B8', fontSize: 10.5, fontWeight: '800', marginBottom: 3 }}>
                           INSTANT OFFLINE COMMANDS (SAY AFTER WAKE CHIME)
                         </Text>
@@ -1253,12 +1253,17 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   scroll: { padding: 16, paddingBottom: 40 },
   statusCard: {
-    backgroundColor: theme.surface,
-    borderRadius: 16,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 14,
     marginBottom: 14,
     borderWidth: 1,
     borderColor: 'rgba(0,230,153,0.2)',
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   statusTitle: { color: theme.textPrimary, fontSize: 14, fontWeight: '800', flex: 1 },
@@ -1320,12 +1325,19 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginBottom: 8,
   },
   packCard: {
-    backgroundColor: theme.surface,
-    borderRadius: 16,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 14,
     marginBottom: 12,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   packCardActive: { borderColor: 'rgba(0,230,153,0.45)' },
   packTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginBottom: 10 },
@@ -1394,21 +1406,31 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   modalTitle: { color: theme.textPrimary, fontSize: 16, fontWeight: '800' },
   noticeCard: {
-    backgroundColor: '#111C30',
-    borderRadius: 12,
+    backgroundColor: theme.glassSurface,
+    borderRadius: 24,
     padding: 12,
     marginBottom: 10,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   noticeTitle: { color: theme.textPrimary, fontSize: 14, fontWeight: '800' },
   noticeLicence: { color: theme.primary, fontSize: 11, fontWeight: '700', marginTop: 2 },
   noticeBody: { color: theme.textSecondary, fontSize: 12, marginTop: 5, lineHeight: 17 },
   playgroundCard: {
-    backgroundColor: theme.surface,
-    borderRadius: 16,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 14,
     marginBottom: 14,
     borderWidth: 1,
     borderColor: 'rgba(56,189,248,0.28)',
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   tierBadge: {
     backgroundColor: 'rgba(56,189,248,0.14)',

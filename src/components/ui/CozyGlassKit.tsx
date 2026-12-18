@@ -21,7 +21,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { hexToRgba } from '../../constants/theme';
+import { hexToRgba, type NinjaThemeTokens } from '../../constants/theme';
 import { useNinjaTheme } from '../../context/theme-context';
 import { CozyIcon } from './CozyIcon';
 import type { CozyIconName } from '../../constants/cozy-icons';
@@ -40,6 +40,35 @@ interface CozyGlassCardProps {
   onPress?: () => void;
 }
 
+export function getCozyCardStyle(
+  theme: NinjaThemeTokens,
+  opts?: { radius?: number; padding?: number; subCard?: boolean; moduleColor?: string }
+): ViewStyle {
+  const isSub = Boolean(opts?.subCard);
+  const radius = opts?.radius ?? (isSub ? 20 : Math.max(24, theme.cardRadius ?? 28));
+  const glowColor = opts?.moduleColor
+    ? hexToRgba(opts.moduleColor, theme.isDark ? 0.26 : 0.16)
+    : theme.ambientGlow ?? theme.primarySoft;
+  const highlightBorder =
+    theme.cardHighlightBorder ?? (theme.isDark ? 'rgba(255, 255, 255, 0.22)' : 'rgba(255, 255, 255, 0.75)');
+
+  return {
+    backgroundColor: isSub ? theme.glassChipBg ?? theme.surfaceElevated : theme.glassSurface ?? theme.card,
+    borderRadius: radius,
+    padding: opts?.padding ?? (isSub ? 14 : 20),
+    borderWidth: 1.25,
+    borderTopColor: highlightBorder,
+    borderLeftColor: highlightBorder,
+    borderRightColor: theme.cardBorder,
+    borderBottomColor: theme.cardBorder,
+    shadowColor: glowColor,
+    shadowOffset: { width: 0, height: isSub ? 6 : 10 },
+    shadowOpacity: 1,
+    shadowRadius: isSub ? 14 : 24,
+    elevation: isSub ? 2 : theme.isDark ? 5 : 3,
+  };
+}
+
 export const CozyGlassCard = memo(function CozyGlassCard({
   children,
   style,
@@ -55,35 +84,58 @@ export const CozyGlassCard = memo(function CozyGlassCard({
   }));
 
   const glowColor = moduleColor
-    ? hexToRgba(moduleColor, theme.isDark ? 0.24 : 0.14)
+    ? hexToRgba(moduleColor, theme.isDark ? 0.26 : 0.16)
     : theme.ambientGlow ?? theme.primarySoft;
 
   const cardSurface = theme.glassSurface ?? theme.card;
   const blurTint = theme.isDark ? 'dark' : 'light';
+  const radius = Math.max(24, theme.cardRadius ?? 28);
+  const highlightBorder =
+    theme.cardHighlightBorder ?? (theme.isDark ? 'rgba(255, 255, 255, 0.24)' : 'rgba(255, 255, 255, 0.78)');
+  const glossStart = theme.cardGlossStart ?? (theme.isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.56)');
+  const glossEnd = theme.cardGlossEnd ?? (theme.isDark ? 'rgba(255, 255, 255, 0.02)' : 'rgba(255, 255, 255, 0.06)');
+  const topRim = theme.cardTopRim ?? (theme.isDark ? 'rgba(255, 255, 255, 0.28)' : 'rgba(255, 255, 255, 0.85)');
 
   const inner = (
     <View
       style={[
-        styles.glassCardShell,
+        styles.glassCardOuter,
         {
-          backgroundColor: cardSurface,
-          borderColor: theme.cardBorder,
+          borderRadius: radius,
           shadowColor: glowColor,
+          elevation: theme.isDark ? 6 : 4,
         },
         style,
       ]}
     >
-      {blurred ? (
-        <BlurView
-          intensity={20}
-          tint={blurTint}
-          experimentalBlurMethod={Platform.OS === 'android' ? 'dimezisBlurView' : undefined}
-          style={StyleSheet.absoluteFill}
-        />
-      ) : null}
-      {/* Specular top-left highlight */}
-      <View pointerEvents="none" style={styles.cardTopHighlight} />
-      {children}
+      <View
+        style={[
+          styles.glassCardShell,
+          {
+            borderRadius: radius,
+            backgroundColor: cardSurface,
+            borderTopColor: highlightBorder,
+            borderLeftColor: highlightBorder,
+            borderRightColor: theme.cardBorder,
+            borderBottomColor: theme.cardBorder,
+          },
+        ]}
+      >
+        {blurred ? (
+          <BlurView
+            intensity={20}
+            tint={blurTint}
+            experimentalBlurMethod={Platform.OS === 'android' ? 'dimezisBlurView' : undefined}
+            style={StyleSheet.absoluteFill}
+          />
+        ) : null}
+        {/* Soft glossy specular sheen */}
+        <View pointerEvents="none" style={[styles.cardGlossTopBand, { backgroundColor: glossStart }]} />
+        <View pointerEvents="none" style={[styles.cardGlossMidBand, { backgroundColor: glossEnd }]} />
+        {/* Specular top rim highlight */}
+        <View pointerEvents="none" style={[styles.cardTopHighlight, { backgroundColor: topRim }]} />
+        {children}
+      </View>
     </View>
   );
 
@@ -106,6 +158,38 @@ export const CozyGlassCard = memo(function CozyGlassCard({
         {inner}
       </Pressable>
     </Animated.View>
+  );
+});
+
+export const CozySubCard = memo(function CozySubCard({
+  children,
+  style,
+  moduleColor,
+  onPress,
+}: Omit<CozyGlassCardProps, 'blurred'>) {
+  const { theme } = useNinjaTheme();
+  const cardStyle = getCozyCardStyle(theme, { subCard: true, moduleColor });
+  const glossStart = theme.cardGlossStart ?? (theme.isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.42)');
+
+  const content = (
+    <View style={[cardStyle, { overflow: 'hidden' }, style]}>
+      <View pointerEvents="none" style={[styles.cardGlossTopBand, { backgroundColor: glossStart }]} />
+      {children}
+    </View>
+  );
+
+  if (!onPress) return content;
+
+  return (
+    <Pressable
+      onPress={() => {
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        onPress();
+      }}
+      style={({ pressed }) => [pressed && { transform: [{ scale: 0.98 }], opacity: 0.94 }]}
+    >
+      {content}
+    </Pressable>
   );
 });
 
@@ -603,22 +687,44 @@ export const CozyWinCard = memo(function CozyWinCard({
 });
 
 const styles = StyleSheet.create({
-  glassCardShell: {
+  glassCardOuter: {
     borderRadius: 28,
-    padding: 20,
-    borderWidth: 1,
-    overflow: 'hidden',
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 1,
     shadowRadius: 24,
   },
+  glassCardShell: {
+    borderRadius: 28,
+    padding: 20,
+    borderWidth: 1.25,
+    overflow: 'hidden',
+  },
+  cardGlossTopBand: {
+    position: 'absolute',
+    top: -18,
+    left: -20,
+    right: '22%',
+    height: 46,
+    borderRadius: 46,
+    opacity: 0.55,
+    transform: [{ rotate: '-6deg' }],
+  },
+  cardGlossMidBand: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: '45%',
+    opacity: 0.38,
+  },
   cardTopHighlight: {
     position: 'absolute',
     top: 0,
-    left: 16,
-    right: 16,
-    height: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.55)',
+    left: 18,
+    right: 18,
+    height: 1.5,
+    borderRadius: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.72)',
   },
   primaryBtn: {
     height: 56,

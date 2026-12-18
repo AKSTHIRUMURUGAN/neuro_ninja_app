@@ -243,26 +243,26 @@ export default function StudyRoomsScreen() {
           <TextInput
             style={{
               flex: 1,
-              backgroundColor: '#0F1829',
-              color: '#F8FAFC',
-              borderRadius: 12,
+              backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
+              color: theme.textPrimary,
+              borderRadius: 20,
               paddingHorizontal: 14,
               paddingVertical: 10,
               fontSize: 13.5,
               borderWidth: 1,
-              borderColor: '#1E293B',
+              borderColor: theme.cardBorder,
             }}
             placeholder="Enter invite code (e.g. NJ3A9F1B)"
-            placeholderTextColor="#64748B"
+            placeholderTextColor={theme.textMuted}
             autoCapitalize="characters"
             value={joinCodeInput}
             onChangeText={setJoinCodeInput}
           />
           <TouchableOpacity
             style={{
-              backgroundColor: '#00E699',
-              borderRadius: 12,
-              paddingHorizontal: 16,
+              backgroundColor: theme.primary,
+              borderRadius: 999,
+              paddingHorizontal: 18,
               justifyContent: 'center',
               opacity: joinCodeInput.trim() ? 1 : 0.5,
             }}
@@ -583,7 +583,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderWidth: 1.5,
     borderStyle: 'dashed',
     borderColor: '#334155',
-    borderRadius: 18,
+    borderRadius: 24,
     padding: 16,
     backgroundColor: theme.tabBarBg,
   },
@@ -611,11 +611,18 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: theme.surface,
-    borderRadius: 16,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 24,
     padding: 14,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   groupIconBox: {
     width: 44,

@@ -10,7 +10,7 @@ import {
   type VillageBuildingMeta,
 } from './village-catalog';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 interface VillageShopModalProps {
   visible: boolean;
@@ -36,6 +36,7 @@ export function VillageShopModal({
   stone,
   onBuyBuilding,
 }: VillageShopModalProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [tab, setTab] = useState<ShopCategory>('resources');
 
@@ -60,7 +61,7 @@ export function VillageShopModal({
                 <Text style={styles.pillText}>{stone}</Text>
               </View>
               <Pressable onPress={onClose} style={styles.closeBtn}>
-                <MaterialCommunityIcons name="close" size={20} color="#F8FAFC" />
+                <MaterialCommunityIcons name="close" size={20} color={theme.textPrimary} />
               </Pressable>
             </View>
           </View>
@@ -207,10 +208,15 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
-    borderRadius: 14,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: '#1F2937',
     padding: 10,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   sprite: { width: 56, height: 56 },
   cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

@@ -588,14 +588,21 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   noteCard: {
     backgroundColor: '#0B111E',
-    borderRadius: 12,
+    borderRadius: 24,
     padding: 14,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
   },
   noteCardPinned: {
     borderColor: '#F59E0B44',
     backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   noteTopRow: {
     flexDirection: 'row',

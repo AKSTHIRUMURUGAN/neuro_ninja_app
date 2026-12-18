@@ -397,7 +397,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { padding: 16, paddingBottom: 40, gap: 12 },
   heroCard: {
     backgroundColor: theme.surfaceElevated,
-    borderRadius: 18,
+    borderRadius: 24,
     padding: 16,
     borderWidth: 1,
     borderColor: 'rgba(16,185,129,0.28)',
@@ -420,10 +420,12 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   tileLabel: { color: theme.textMuted, fontSize: 11, fontWeight: '600' },
   card: {
     backgroundColor: theme.surfaceElevated,
-    borderRadius: 16,
+    borderRadius: 24,
     padding: 14,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
   },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   cardTitle: { color: theme.textSecondary, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6 },

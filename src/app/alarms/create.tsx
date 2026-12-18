@@ -39,7 +39,7 @@ import { QRMission } from '../../components/alarms/qr-mission';
 import { PhotoMission } from '../../components/alarms/photo-mission';
 import { useNinja } from '../../context/ninja-context';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -110,6 +110,7 @@ const MISSION_CATALOG: {
 ];
 
 export default function CreateAlarmScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string }>();
@@ -205,7 +206,7 @@ export default function CreateAlarmScreen() {
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
-          <Ionicons name="close" size={24} color="#F8FAFC" />
+          <Ionicons name="close" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{params.id ? 'Edit Alarm' : 'New Mission Alarm'}</Text>
         <TouchableOpacity onPress={() => void handleSave()} style={styles.saveBtn}>
@@ -250,13 +251,13 @@ export default function CreateAlarmScreen() {
                   paddingHorizontal: 10,
                   paddingVertical: 5,
                   borderRadius: 8,
-                  backgroundColor: '#0F172A',
+                  backgroundColor: theme.glassChipBg,
                   borderWidth: 1,
-                  borderColor: '#1E293B',
+                  borderColor: theme.cardBorder,
                 }}
                 onPress={() => setDays(preset.d)}
               >
-                <Text style={{ color: '#94A3B8', fontSize: 11, fontWeight: '700' }}>{preset.label}</Text>
+                <Text style={{ color: theme.textSecondary, fontSize: 11, fontWeight: '700' }}>{preset.label}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -322,7 +323,7 @@ export default function CreateAlarmScreen() {
               return (
                 <TouchableOpacity
                   key={m.type}
-                  style={[styles.missionCard, selected && { borderColor: m.color, backgroundColor: '#131F36' }]}
+                  style={[styles.missionCard, selected && { borderColor: m.color, backgroundColor: theme.primarySoft }]}
                   onPress={() => setMission(m.type)}
                 >
                   <Ionicons name={m.icon as any} size={22} color={m.color} />
@@ -491,7 +492,7 @@ export default function CreateAlarmScreen() {
                   : 'Tap "Test / Register Station" to scan a household QR, or generate an offline Wake-Up QR below.'}
               </Text>
               <TouchableOpacity
-                style={[styles.previewBtn, { backgroundColor: '#1E293B', borderWidth: 1, borderColor: '#38BDF8' }]}
+                style={[styles.previewBtn, { backgroundColor: theme.glassChipBg, borderWidth: 1, borderColor: theme.primary }]}
                 onPress={() => {
                   const code = `NEURONINJA_WAKE_QR_${Date.now().toString(36).toUpperCase()}`;
                   const hash = hashMissionCode(code);
@@ -691,7 +692,7 @@ export default function CreateAlarmScreen() {
         <SafeAreaView style={styles.safeArea}>
           <View style={styles.header}>
             <TouchableOpacity onPress={() => setPreviewModalOpen(false)} style={styles.iconBtn}>
-              <Ionicons name="close" size={24} color="#F8FAFC" />
+              <Ionicons name="close" size={24} color={theme.textPrimary} />
             </TouchableOpacity>
             <Text style={styles.headerTitle}>Mission Preview</Text>
             <View style={{ width: 40 }} />
@@ -798,12 +799,19 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   saveBtnText: { color: theme.bg, fontWeight: '900', fontSize: 14 },
   scroll: { padding: 16, gap: 14, paddingBottom: 40 },
   card: {
-    backgroundColor: theme.surface,
+    backgroundColor: theme.glassSurface ?? theme.card,
     borderRadius: 20,
     padding: 16,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     gap: 12,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   stepTag: { fontSize: 10, fontWeight: '800', color: theme.primary, letterSpacing: 1.4 },
   timePickerRow: {
@@ -819,7 +827,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderRadius: 10,
     backgroundColor: theme.cardBorder,
   },
-  timeDigit: { fontSize: 44, fontWeight: '900', color: '#FFFFFF', minWidth: 68, textAlign: 'center' },
+  timeDigit: { fontSize: 44, fontWeight: '900', color: theme.textPrimary, minWidth: 68, textAlign: 'center' },
   timeColon: { fontSize: 40, fontWeight: '900', color: theme.textMuted },
   daysRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 6 },
   dayChip: {
@@ -841,7 +849,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     color: theme.textPrimary,
     fontSize: 15,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: theme.cardBorder,
   },
   soundGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   soundChip: {
@@ -868,10 +876,12 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     padding: 12,
-    borderRadius: 14,
+    borderRadius: 22,
     backgroundColor: theme.surfaceElevated,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
   },
   missionTitle: { color: theme.textPrimary, fontSize: 14, fontWeight: '800' },
   missionDesc: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },

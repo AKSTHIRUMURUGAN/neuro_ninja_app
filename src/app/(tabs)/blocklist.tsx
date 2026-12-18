@@ -32,7 +32,7 @@ import { AppConfigModal } from '../../components/armory/app-config-modal';
 import { FocusSchedulesModal } from '../../components/armory/FocusSchedulesModal';
 import { InlineGateUnlockPanel } from '../../components/armory/InlineGateUnlockPanel';
 import { CozyScreenBackdrop } from '../../components/ui/CozyScreenBackdrop';
-import { CozyGlassCard } from '../../components/ui/CozyGlassKit';
+import { CozyGlassCard, getCozyCardStyle } from '../../components/ui/CozyGlassKit';
 import { AppBlockPickerModal } from '../../components/focus/AppBlockPickerModal';
 import { syncActiveFocusSchedules } from '../../services/blocker/focus-schedule-service';
 import { getHabits } from '../../services/habits/habit-service';
@@ -701,11 +701,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    backgroundColor: theme.card,
-    borderWidth: 1,
-    borderColor: theme.cardBorder,
-    borderRadius: 11,
-    paddingVertical: 8,
+    ...getCozyCardStyle(theme, { radius: 18, padding: 8, subCard: true }),
     paddingHorizontal: 6,
   },
   bundleText: {
@@ -977,12 +973,8 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: theme.surface,
-    borderRadius: 16,
-    paddingHorizontal: 14,
+    ...getCozyCardStyle(theme, { radius: 24, padding: 14 }),
     paddingVertical: 13,
-    borderWidth: 1,
-    borderColor: theme.cardBorder,
   },
   regainCardTitle: {
     color: theme.textPrimary,

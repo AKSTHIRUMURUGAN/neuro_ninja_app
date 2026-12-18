@@ -1541,7 +1541,7 @@ export default function GhostLauncherScreen() {
                         promptSetDefaultLauncher();
                       }
                     }}
-                    trackColor={{ false: '#334155', true: '#10B981' }}
+                    trackColor={{ false: globalTheme.glassChipBg, true: globalTheme.primary }}
                     thumbColor="#FFFFFF"
                   />
                 </View>
@@ -2027,7 +2027,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: 10,
-    borderRadius: 12,
+    borderRadius: 24,
     borderWidth: 1,
     gap: 10,
   },

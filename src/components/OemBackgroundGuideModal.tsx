@@ -181,9 +181,11 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   stepCard: {
     backgroundColor: 'rgba(255, 255, 255, 0.04)',
-    borderRadius: 12,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     padding: 12,
     marginBottom: 10,
   },

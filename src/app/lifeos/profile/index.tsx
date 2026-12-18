@@ -319,7 +319,7 @@ export default function NinjaProfileScreen() {
             <View
               key={d.domain}
               style={{
-                backgroundColor: '#0F1829',
+                backgroundColor: theme.glassChipBg,
                 borderRadius: 14,
                 padding: 12,
                 borderWidth: 1,
@@ -433,7 +433,7 @@ export default function NinjaProfileScreen() {
         >
           <View
             style={{
-              backgroundColor: '#0F1829',
+              backgroundColor: theme.glassChipBg,
               borderRadius: 20,
               padding: 20,
               borderWidth: 1,
@@ -450,7 +450,7 @@ export default function NinjaProfileScreen() {
               placeholder="Enter Ninja Name"
               placeholderTextColor="#64748B"
               style={{
-                backgroundColor: '#070A11',
+                backgroundColor: theme.glassSurface,
                 color: '#F8FAFC',
                 borderRadius: 12,
                 paddingHorizontal: 14,
@@ -492,7 +492,7 @@ export default function NinjaProfileScreen() {
                   flex: 1,
                   paddingVertical: 12,
                   borderRadius: 12,
-                  backgroundColor: '#1E293B',
+                  backgroundColor: theme.glassChipBg,
                   alignItems: 'center',
                 }}
               >
@@ -573,9 +573,16 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderRadius: 24,
     borderWidth: 1.5,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     padding: 20,
     alignItems: 'center',
     marginBottom: 16,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   avatarRing: {
     width: 90,
@@ -713,11 +720,18 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   recordCard: {
     width: '48%',
     backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
-    borderRadius: 16,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     padding: 14,
     alignItems: 'center',
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   recordVal: {
     fontSize: 18,

@@ -161,7 +161,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: theme.card,
+    backgroundColor: theme.glassSurface ?? theme.card,
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
     padding: 20,

@@ -283,11 +283,13 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   card: {
     backgroundColor: '#111C30',
-    borderRadius: 16,
+    borderRadius: 24,
     padding: 14,
     marginBottom: 12,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
   },
   cardTop: {
     flexDirection: 'row',
