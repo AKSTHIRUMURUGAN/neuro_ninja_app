@@ -17,6 +17,14 @@ import {
 } from './neuro-ai-context';
 import { PROMPT_INJECTION_GUARDRAIL } from './prompt-sanitizer';
 import {
+  buildRoastSystemPromptBlock,
+  detectDeescalationPhrase,
+  getEffectivePersonalityMode,
+  trigger24hSoftOverride,
+} from './roast-mode-service';
+import { matchJarvisCommand } from './jarvis-intent-matcher';
+import { executeJarvisMatch } from './jarvis-actions';
+import {
   executeVoiceAgentTool,
   type NinjaIntentType,
   type NinjaVoiceIntent,
@@ -385,6 +393,29 @@ export async function runNeuroAiCommand(
     };
   }
 
+  // 1b. Kage Roast Mode Instant De-escalation Safety Switch (24h Soft Override)
+  if (detectDeescalationPhrase(userPrompt)) {
+    await trigger24hSoftOverride();
+    return {
+      reply: 'Sorry bro, soft mode ku ponen.',
+      providerUsed: 'Safety Guard',
+      executedActions: [],
+    };
+  }
+
+  // 1c. Fast 0ms JARVIS Mobile Assistant Intents (Media, YouTube, Gmail, WhatsApp, OS Utilities)
+  const jarvisMatch = matchJarvisCommand(userPrompt);
+  if (jarvisMatch) {
+    const jRes = await executeJarvisMatch(jarvisMatch);
+    return {
+      reply: jRes.spokenReply,
+      providerUsed: 'Offline Engine',
+      executedActions: jRes.pendingDraft
+        ? []
+        : [{ ok: jRes.ok, displayTitle: jRes.displayTitle, spokenReply: jRes.spokenReply }],
+    };
+  }
+
   // 2. Multi-step Cross-Module Plan Detection (Preview + Approval)
   const proposedPlan = buildMultiModulePlanFromPrompt(userPrompt);
   if (proposedPlan) {
@@ -424,8 +455,11 @@ export async function runNeuroAiCommand(
       userPrompt
     );
 
+  const personalityMode = await getEffectivePersonalityMode();
+  const personalityBlock = buildRoastSystemPromptBlock(personalityMode);
+
   let snapshot: OmnipotentContextSnapshot | undefined;
-  let enrichedContext = 'Mode: concise voice assistant.';
+  let enrichedContext = `${personalityBlock}\nMode: concise voice assistant.`;
   if (needsFullContext || overrideConfig) {
     const [scopedCtx, memory, knowledgeBlock] = await Promise.all([
       overrideConfig
@@ -435,7 +469,7 @@ export async function runNeuroAiCommand(
       formatKnowledgePromptBlock(userPrompt),
     ]);
     snapshot = scopedCtx.snapshot;
-    enrichedContext = `${scopedCtx.promptSummary}\nPREFS: ${formatMemoryForPrompt(memory)}\n${knowledgeBlock}`;
+    enrichedContext = `${personalityBlock}\n${scopedCtx.promptSummary}\nPREFS: ${formatMemoryForPrompt(memory)}\n${knowledgeBlock}`;
   }
 
   const tryGemini = (config.mode === 'auto' || config.mode === 'gemini') && Boolean(config.geminiApiKey.trim());

@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CozyScreenBackdrop } from '../../../components/ui/CozyScreenBackdrop';
 import { KageMicroCoachCard } from '../../../components/ai/KageMicroCoachCard';
+import { FillTheJarCard } from '../../../components/cozy-widgets/FillTheJarCard';
 import { useNinjaTheme } from '../../../context/theme-context';
 import { useFocusEffect } from 'expo-router';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
@@ -575,6 +576,7 @@ export default function NeuroFinanceMasterScreen() {
       <View style={styles.body}>
         <View style={{ paddingHorizontal: 16, paddingTop: 6 }}>
           <KageMicroCoachCard domain="finance" />
+          <FillTheJarCard title="Savings & Dare Jar" currentAmount={350} targetAmount={500} stepAmount={50} />
         </View>
         {activeTab === 'overview' && (
           <MoneyHomeView currencySymbol={currencySymbol} onNavigateTab={setActiveTab} />

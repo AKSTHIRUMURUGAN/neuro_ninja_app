@@ -32,6 +32,7 @@ import { getAllRoutines, getActiveRoutineRun } from '../../services/routines/rou
 import { getNextEnabledAlarm } from '../../services/alarms/alarm-engine';
 import { getHabits, getWeeklyHabitReview } from '../../services/habits/habit-service';
 import { getSleepDiaryEntries } from '../../services/sleep/sleep-engine';
+import { getMedicineQuickSummary } from '../../services/medicine/medicine-service';
 import { getTodayKey } from '../../services/storage';
 import {
   DEFAULT_DOJO_FAVORITES,
@@ -84,6 +85,8 @@ export default function LifeOSHubScreen() {
   const [nextAlarmText, setNextAlarmText] = useState('No enabled alarms');
   const [habitSummary, setHabitSummary] = useState('0/0 today');
   const [sleepSummary, setSleepSummary] = useState('Log sleep & sounds');
+  const [medicineSummary, setMedicineSummary] = useState('Add meds');
+  const [medicinePending, setMedicinePending] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [favoriteIds, setFavoriteIds] = useState<string[]>(DEFAULT_DOJO_FAVORITES);
   const [customizeOpen, setCustomizeOpen] = useState(false);
@@ -93,6 +96,12 @@ export default function LifeOSHubScreen() {
       const currentMs = Date.now();
       setNowMs(currentMs);
       void getDojoFavorites().then(setFavoriteIds);
+      void getMedicineQuickSummary()
+        .then((m) => {
+          setMedicineSummary(m.subtitle);
+          setMedicinePending(m.hasPending);
+        })
+        .catch(() => {});
       const [tasks, cTasks, block, routines, activeRun, nextAlarm, habits, weeklyHab, sleep] =
         await Promise.all([
           getAllTasks(),
@@ -244,6 +253,14 @@ export default function LifeOSHubScreen() {
         title: 'Health, Habits & Mind',
         items: [
           { id: 'habits', title: 'Habits', statusText: habitSummary, clayIcon: 'habit', route: '/habits' },
+          {
+            id: 'medicine',
+            title: 'Medicine',
+            statusText: medicineSummary,
+            clayIcon: 'medicine',
+            route: '/lifeos/medicine',
+            hasPending: medicinePending,
+          },
           { id: 'sleep', title: 'Sleep', statusText: sleepSummary, clayIcon: 'sleep', route: '/lifeos/sleep' },
           { id: 'journal', title: 'Journal', statusText: 'Daily reflection', clayIcon: 'journal', route: '/lifeos/journal' },
           { id: 'notes', title: 'Notes', statusText: 'Quick capture', clayIcon: 'notes', route: '/lifeos/notes' },

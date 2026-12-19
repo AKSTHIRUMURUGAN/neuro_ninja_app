@@ -424,6 +424,7 @@ export function NinjaAssistantOverlay() {
           <View style={styles.sideRow}>
             <View style={styles.mascotCol}>
               <NinjaMascotStage
+                buddy={undefined}
                 mode={
                   (stage === 'done'
                     ? toolResult?.ok
@@ -446,7 +447,7 @@ export function NinjaAssistantOverlay() {
               {/* Ninja Speech Bubble (Next to Ninja) */}
               {stage === 'thinking' ? (
                 <View style={[styles.ninjaBubble, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
-                  <ActivityIndicator size="small" color="#00E699" />
+                  <ActivityIndicator size="small" color={theme.primary} />
                   <Text style={styles.dialogueTextMuted}>Thinking…</Text>
                 </View>
               ) : (

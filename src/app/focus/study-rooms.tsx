@@ -222,13 +222,13 @@ export default function StudyRoomsScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => void loadRooms(true)}
-            tintColor="#00E699"
+            tintColor={theme.primary}
           />
         }
       >
         {loading ? (
           <View style={{ paddingVertical: 20, alignItems: 'center' }}>
-            <ActivityIndicator color="#00E699" />
+            <ActivityIndicator color={theme.primary} />
           </View>
         ) : null}
 
@@ -269,7 +269,7 @@ export default function StudyRoomsScreen() {
             disabled={!joinCodeInput.trim() || joiningByCode}
             onPress={() => void handleJoinByCode()}
           >
-            <Text style={{ color: '#070A11', fontWeight: '800', fontSize: 13 }}>
+            <Text style={{ color: theme.primaryText, fontWeight: '800', fontSize: 13 }}>
               {joiningByCode ? '...' : 'Join'}
             </Text>
           </TouchableOpacity>

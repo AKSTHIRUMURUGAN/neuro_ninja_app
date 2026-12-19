@@ -8,14 +8,37 @@ import {
   Switch,
   TextInput,
   Modal,
+  Share,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
 import { CreateReminderModal } from '../../components/reminders/CreateReminderModal';
+import { BirthdayCard } from '../../components/reminders/BirthdayCard';
+import { AddBirthdaySheet } from '../../components/reminders/AddBirthdaySheet';
+import { CozyGlassCard } from '../../components/ui/CozyGlassKit';
+import { CozyIcon } from '../../components/ui/CozyIcon';
+import {
+  buildDefaultWishMessage,
+  deleteBirthday,
+  formatBirthdayDate,
+  getBirthdays,
+  getDaysUntilBirthday,
+  getTurningAge,
+  markBirthdayWished,
+  subscribeBirthdayChanges,
+  toggleBirthdayMidnightAlarm,
+  upsertBirthday,
+  type BirthdayEntry,
+  type UpsertBirthdayInput,
+} from '../../services/reminders/birthday-service';
+import {
+  cancelBirthdayNotifications,
+  scheduleBirthdayNotifications,
+} from '../../services/reminders/birthday-notifications';
 
 import {
   completeReminderNow,
@@ -45,15 +68,21 @@ import {
 import type { NinjaThemeTokens } from '../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
-type FilterTab = 'all' | 'active' | 'health' | 'custom';
+type FilterTab = 'all' | 'active' | 'health' | 'birthdays' | 'custom';
 
 export default function RemindersScreen() {
   const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
+  const params = useLocalSearchParams<{ tab?: string }>();
   const { showToast } = useNinjaAlert();
   const [reminders, setReminders] = useState<SmartReminder[]>([]);
-  const [filter, setFilter] = useState<FilterTab>('all');
+  const [filter, setFilter] = useState<FilterTab>(
+    params.tab === 'birthdays' ? 'birthdays' : 'all'
+  );
+  const [birthdays, setBirthdays] = useState<BirthdayEntry[]>([]);
+  const [bdaySheetOpen, setBdaySheetOpen] = useState(false);
+  const [editingBday, setEditingBday] = useState<BirthdayEntry | null>(null);
   const [quickInput, setQuickInput] = useState('');
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingReminder, setEditingReminder] = useState<SmartReminder | null>(null);
@@ -69,18 +98,87 @@ export default function RemindersScreen() {
 
   useEffect(() => {
     void (async () => {
-      const [list, wLog, canDraw, qh] = await Promise.all([
+      const [list, wLog, canDraw, qh, bdays] = await Promise.all([
         getReminders(),
         getTodayWaterLog(),
         canDrawMascotOverlay(),
         getQuietHoursConfig(),
+        getBirthdays(),
       ]);
       setReminders(list);
       setWaterLog(wLog);
       setOverlayAllowed(canDraw);
       setQuietHours(qh);
+      setBirthdays(bdays);
     })();
+    return subscribeBirthdayChanges(() => {
+      void getBirthdays().then(setBirthdays);
+    });
   }, []);
+
+  const nextBirthday = birthdays[0] ?? null;
+  const nextBdayDays = nextBirthday
+    ? getDaysUntilBirthday(nextBirthday.birthMonth, nextBirthday.birthDay)
+    : null;
+  const nextBdayAge = nextBirthday
+    ? getTurningAge(nextBirthday.birthYear, nextBirthday.birthMonth, nextBirthday.birthDay)
+    : null;
+
+  const handleSaveBirthday = async (input: UpsertBirthdayInput) => {
+    const saved = await upsertBirthday(input);
+    await scheduleBirthdayNotifications(saved);
+    showToast({
+      title: input.id ? 'Birthday Updated' : 'Birthday Saved 🎂',
+      message: saved.midnightAlarmEnabled
+        ? `${saved.name}'s 12:00 AM wish alarm is armed!`
+        : `We'll remind you 1 day before ${saved.name}'s birthday.`,
+      type: 'success',
+      icon: 'cake-variant',
+    });
+  };
+
+  const handleDeleteBirthday = async (id: string) => {
+    await cancelBirthdayNotifications(id);
+    await deleteBirthday(id);
+    showToast({
+      title: 'Birthday Removed',
+      message: 'Deleted birthday and cancelled alerts.',
+      type: 'info',
+      icon: 'delete-outline',
+    });
+  };
+
+  const handleToggleMidnight = async (entry: BirthdayEntry) => {
+    const nextVal = !entry.midnightAlarmEnabled;
+    const updated = await toggleBirthdayMidnightAlarm(entry.id, nextVal);
+    if (updated) {
+      await scheduleBirthdayNotifications(updated);
+    }
+    showToast({
+      title: nextVal ? '12:00 AM Alarm ON ⏰' : '12:00 AM Alarm OFF',
+      message: nextVal
+        ? `We'll ping you at midnight for ${entry.name}'s birthday!`
+        : `Midnight alarm turned off for ${entry.name}.`,
+      type: nextVal ? 'success' : 'info',
+      icon: nextVal ? 'alarm-check' : 'alarm-off',
+    });
+  };
+
+  const handleWish = async (entry: BirthdayEntry) => {
+    const msg = buildDefaultWishMessage(entry);
+    await Share.share({ message: msg, title: `Happy Birthday ${entry.name}!` });
+  };
+
+  const handleMarkWished = async (entry: BirthdayEntry) => {
+    await markBirthdayWished(entry.id);
+    await cancelBirthdayNotifications(entry.id);
+    showToast({
+      title: 'Wished! 🎉',
+      message: `Marked ${entry.name}'s birthday as wished for this year.`,
+      type: 'success',
+      icon: 'check-circle-outline',
+    });
+  };
 
   const filteredReminders = useMemo(() => {
     if (filter === 'active') return reminders.filter((r) => r.isEnabled);
@@ -312,9 +410,144 @@ export default function RemindersScreen() {
           </View>
         </View>
 
+        {/* Cozy Birthday Reminder Card */}
+        <CozyGlassCard
+          moduleColor={theme.accent}
+          onPress={() => {
+            if (!nextBirthday) {
+              setEditingBday(null);
+              setBdaySheetOpen(true);
+            } else {
+              setFilter('birthdays');
+            }
+          }}
+          style={{
+            padding: 14,
+            marginBottom: 14,
+            borderColor:
+              nextBdayDays === 0 ? theme.primary : theme.cardBorder,
+            borderWidth: nextBdayDays === 0 ? 1.5 : 1,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <CozyIcon name="birthday" size={50} bare />
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: theme.textPrimary, fontSize: 15, fontWeight: '800' }}>
+                {!nextBirthday
+                  ? 'Birthday Reminders 🎂'
+                  : nextBdayDays === 0
+                    ? `Today is ${nextBirthday.name}'s Birthday!`
+                    : nextBdayDays === 1
+                      ? `Tomorrow: ${nextBirthday.name}'s Birthday`
+                      : `Next: ${nextBirthday.name} · ${formatBirthdayDate(nextBirthday.birthMonth, nextBirthday.birthDay)}`}
+              </Text>
+              <Text style={{ color: theme.textSecondary, fontSize: 12, marginTop: 2 }}>
+                {!nextBirthday
+                  ? 'Add birthdays for 1-day-before nudge & 12 AM wish alarm.'
+                  : nextBdayDays === 0
+                    ? `${nextBdayAge != null && nextBdayAge > 0 ? `Turning ${nextBdayAge} · ` : ''}Send a warm wish right now!`
+                    : nextBdayDays === 1
+                      ? 'Set a 12:00 AM alarm to wish first tonight!'
+                      : `In ${nextBdayDays} days${nextBdayAge != null && nextBdayAge > 0 ? ` · Turns ${nextBdayAge}` : ''} · ${birthdays.length} saved`}
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={{
+                backgroundColor: theme.primarySoft,
+                borderWidth: 1,
+                borderColor: theme.primary,
+                borderRadius: 999,
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+              }}
+              onPress={() => {
+                setEditingBday(null);
+                setBdaySheetOpen(true);
+              }}
+            >
+              <Text style={{ color: theme.primary, fontSize: 11.5, fontWeight: '800' }}>+ Add</Text>
+            </TouchableOpacity>
+          </View>
+
+          {nextBirthday && nextBdayDays === 1 && (
+            <TouchableOpacity
+              style={{
+                marginTop: 10,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                backgroundColor: nextBirthday.midnightAlarmEnabled
+                  ? theme.primarySoft
+                  : theme.primary,
+                borderRadius: 999,
+                paddingVertical: 9,
+              }}
+              onPress={() => void handleToggleMidnight(nextBirthday)}
+            >
+              <MaterialCommunityIcons
+                name={nextBirthday.midnightAlarmEnabled ? 'alarm-check' : 'alarm-plus'}
+                size={16}
+                color={nextBirthday.midnightAlarmEnabled ? theme.primary : theme.primaryText}
+              />
+              <Text
+                style={{
+                  color: nextBirthday.midnightAlarmEnabled ? theme.primary : theme.primaryText,
+                  fontSize: 12.5,
+                  fontWeight: '800',
+                }}
+              >
+                {nextBirthday.midnightAlarmEnabled
+                  ? '12:00 AM Wish Alarm Armed ✓'
+                  : 'Set 12:00 AM Wish Alarm'}
+              </Text>
+            </TouchableOpacity>
+          )}
+
+          {nextBirthday && nextBdayDays === 0 && (
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+              <TouchableOpacity
+                style={{
+                  flex: 1,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                  backgroundColor: theme.primary,
+                  borderRadius: 999,
+                  paddingVertical: 9,
+                }}
+                onPress={() => void handleWish(nextBirthday)}
+              >
+                <MaterialCommunityIcons name="send-outline" size={15} color={theme.primaryText} />
+                <Text style={{ color: theme.primaryText, fontSize: 12.5, fontWeight: '800' }}>
+                  Send Wish
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 5,
+                  backgroundColor: theme.glassChipBg,
+                  borderRadius: 999,
+                  paddingHorizontal: 14,
+                  paddingVertical: 9,
+                }}
+                onPress={() => void handleMarkWished(nextBirthday)}
+              >
+                <Text style={{ color: theme.textPrimary, fontSize: 12, fontWeight: '700' }}>
+                  Wished ✓
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
+        </CozyGlassCard>
+
         {/* Filter Chips */}
-        <View style={styles.filterRow}>
-          {(['all', 'active', 'health', 'custom'] as FilterTab[]).map((tab) => {
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+          {(['all', 'active', 'health', 'birthdays', 'custom'] as FilterTab[]).map((tab) => {
             const active = filter === tab;
             return (
               <TouchableOpacity
@@ -323,14 +556,60 @@ export default function RemindersScreen() {
                 onPress={() => setFilter(tab)}
               >
                 <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
-                  {tab.toUpperCase()}
+                  {tab === 'birthdays' ? `BIRTHDAYS (${birthdays.length})` : tab.toUpperCase()}
                 </Text>
               </TouchableOpacity>
             );
           })}
-        </View>
+        </ScrollView>
 
-        {filteredReminders.map((item) => (
+        {filter === 'birthdays' && (
+          <View style={{ marginBottom: 8 }}>
+            {birthdays.length === 0 ? (
+              <CozyGlassCard style={{ alignItems: 'center', paddingVertical: 28, gap: 8 }}>
+                <CozyIcon name="birthday" size={76} variant="detail" bare />
+                <Text style={{ color: theme.textPrimary, fontSize: 16, fontWeight: '800' }}>
+                  No birthdays saved yet
+                </Text>
+                <Text style={{ color: theme.textSecondary, fontSize: 12.5, textAlign: 'center' }}>
+                  Add friends &amp; family for 1-day-before alerts and optional 12:00 AM wish alarms.
+                </Text>
+                <TouchableOpacity
+                  style={{
+                    marginTop: 6,
+                    backgroundColor: theme.primary,
+                    borderRadius: 999,
+                    paddingHorizontal: 20,
+                    paddingVertical: 11,
+                  }}
+                  onPress={() => {
+                    setEditingBday(null);
+                    setBdaySheetOpen(true);
+                  }}
+                >
+                  <Text style={{ color: theme.primaryText, fontSize: 13.5, fontWeight: '800' }}>
+                    + Add Birthday
+                  </Text>
+                </TouchableOpacity>
+              </CozyGlassCard>
+            ) : (
+              birthdays.map((b) => (
+                <BirthdayCard
+                  key={b.id}
+                  entry={b}
+                  onPress={(entry) => {
+                    setEditingBday(entry);
+                    setBdaySheetOpen(true);
+                  }}
+                  onToggleMidnight={(entry) => void handleToggleMidnight(entry)}
+                  onWish={(entry) => void handleWish(entry)}
+                />
+              ))
+            )}
+          </View>
+        )}
+
+        {filter !== 'birthdays' && filteredReminders.map((item) => (
           <View key={item.id} style={styles.reminderCard}>
             <View style={styles.iconCircle}>
               <Ionicons name={item.icon as any} size={22} color="#00E699" />
@@ -449,6 +728,14 @@ export default function RemindersScreen() {
           onDelete={handleDelete}
         />
       )}
+
+      <AddBirthdaySheet
+        visible={bdaySheetOpen}
+        initial={editingBday}
+        onClose={() => setBdaySheetOpen(false)}
+        onSave={handleSaveBirthday}
+        onDelete={handleDeleteBirthday}
+      />
 
       <Modal visible={quietModalOpen} transparent animationType="fade" onRequestClose={() => setQuietModalOpen(false)}>
         <View style={styles.modalBackdrop}>

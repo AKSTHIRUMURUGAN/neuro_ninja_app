@@ -179,6 +179,16 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
     category: 'health',
   },
   {
+    id: 'medicine',
+    title: 'Medicine',
+    subtitle: 'Meds & Pings',
+    icon: 'pill',
+    clayIcon: 'medicine',
+    color: '#18B98A',
+    route: '/lifeos/medicine',
+    category: 'health',
+  },
+  {
     id: 'habits',
     title: 'Habit Matrix',
     subtitle: 'Streaks',

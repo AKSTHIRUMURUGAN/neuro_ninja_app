@@ -317,6 +317,46 @@ export default function SettingsScreen() {
           <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
         </TouchableOpacity>
 
+        <TouchableOpacity
+          activeOpacity={0.82}
+          onPress={() => router.push('/settings/personality' as any)}
+          style={[
+            getCozyCardStyle(theme),
+            {
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingHorizontal: 16,
+              paddingVertical: 14,
+              marginBottom: 14,
+            },
+          ]}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 19,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: `${theme.warning}22`,
+              }}
+            >
+              <Ionicons name="flame-outline" size={20} color={theme.warning} />
+            </View>
+            <View>
+              <Text style={{ fontSize: 15, fontWeight: '700', color: theme.textPrimary }}>
+                Kage Personality
+              </Text>
+              <Text style={{ fontSize: 12, color: theme.textSecondary, marginTop: 2 }}>
+                Soft, Roast, or Savage (behavior only)
+              </Text>
+            </View>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
+        </TouchableOpacity>
+
         <PermissionHealthBanner />
 
         {/* Quick Status Summary Strip */}
@@ -977,14 +1017,14 @@ export default function SettingsScreen() {
             style={[styles.actionRow, { borderBottomWidth: 0, marginTop: 8 }]}
             onPress={() => router.push('/focus/dopamine-guardian' as any)}
           >
-            <MaterialCommunityIcons name="tune-variant" size={20} color={NinjaPalette.emerald} />
+            <MaterialCommunityIcons name="tune-variant" size={20} color={theme.primary} />
             <View style={{ flex: 1 }}>
               <Text style={styles.actionRowTitle}>Open Dopamine &amp; HUD Guardian Hub</Text>
               <Text style={styles.actionRowSub}>
                 Toggle HUD Scroll Counter, Block Reels Only, Daily Cap &amp; Grayscale Eye Shield
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#64748B" />
+            <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
           </TouchableOpacity>
         </View>
 
@@ -1518,7 +1558,7 @@ export default function SettingsScreen() {
                 Voice chat, local brain &amp; playground
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#64748B" />
+            <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -1532,7 +1572,7 @@ export default function SettingsScreen() {
                 Smart triage &amp; OTP guard
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#64748B" />
+            <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -1546,7 +1586,7 @@ export default function SettingsScreen() {
                 Held alerts &amp; VIP inbox
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#64748B" />
+            <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -1560,7 +1600,7 @@ export default function SettingsScreen() {
                 Warm tint &amp; 20-20-20 breaks
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#64748B" />
+            <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -1574,7 +1614,7 @@ export default function SettingsScreen() {
                 Filtered search &amp; quick notes
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#64748B" />
+            <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -1588,7 +1628,7 @@ export default function SettingsScreen() {
                 Room invites &amp; leaderboard privacy
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#64748B" />
+            <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -1602,7 +1642,7 @@ export default function SettingsScreen() {
                 Bedtime curfews &amp; app quotas
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#64748B" />
+            <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
           </TouchableOpacity>
         </View>
 
@@ -1621,7 +1661,7 @@ export default function SettingsScreen() {
                 System DNS shield &amp; threat filter
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#64748B" />
+            <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -1635,7 +1675,7 @@ export default function SettingsScreen() {
                 QR pairing &amp; study lock
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#64748B" />
+            <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -1649,7 +1689,7 @@ export default function SettingsScreen() {
                 1-tap local brain &amp; voice packs
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#64748B" />
+            <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -1663,7 +1703,7 @@ export default function SettingsScreen() {
                 Encrypted sync with web dashboard
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#64748B" />
+            <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -1677,7 +1717,7 @@ export default function SettingsScreen() {
                 Plans, coupons &amp; receipts
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#64748B" />
+            <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
           </TouchableOpacity>
         </View>
 
@@ -1729,7 +1769,7 @@ export default function SettingsScreen() {
               <Text style={styles.actionRowTitle}>Account &amp; Data Deletion</Text>
               <Text style={styles.actionRowSub}>Manage or permanently delete synced cloud data</Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#64748B" />
+            <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
           </TouchableOpacity>
         </View>
 

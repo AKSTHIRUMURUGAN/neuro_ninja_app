@@ -127,7 +127,7 @@ export function FriendlyPermissionsFlow({
               </Text>
               <View style={styles.bubbleTail} />
             </View>
-            <NinjaMascotStage mode="speaking" size={112} />
+            <NinjaMascotStage buddy="kaval" pose="kaval" mode="speaking" size={112} />
           </View>
         )}
 

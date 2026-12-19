@@ -83,7 +83,7 @@ export function GlassMedalModal({ medal, onDismiss }: GlassMedalModalProps) {
           <Text style={styles.desc}>{medal.description}</Text>
 
           <View style={{ marginTop: 10 }}>
-            <NinjaMascotStage mode="celebrate" size={64} />
+            <NinjaMascotStage buddy="kage" pose="celebrating" mode="celebrate" size={64} />
           </View>
 
           <TouchableOpacity onPress={onDismiss} activeOpacity={0.85} style={styles.btn}>

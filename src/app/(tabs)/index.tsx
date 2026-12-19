@@ -30,6 +30,8 @@ import {
   type GhostCardMode,
 } from '../../components/dojo/GhostHomeActivationCard';
 import { MoodWeatherBar } from '../../components/dojo/MoodWeatherBar';
+import { CircularDayDial } from '../../components/cozy-widgets/CircularDayDial';
+import { FlipTripPostcard } from '../../components/cozy-widgets/FlipTripPostcard';
 import {
   checkLauncherStatus,
   promptSetDefaultLauncher,
@@ -485,6 +487,17 @@ export default function DojoScreen() {
           </View>
         </CozyGlassCard>
 
+        {/* Cozy Interactive Day Dial & Flip Trip Postcard */}
+        <View style={{ alignItems: 'center', marginBottom: 14 }}>
+          <CircularDayDial
+            size={164}
+            currentTitle={isArmed ? 'Deep work' : 'Focus ready'}
+            remainingText={isUnlocked ? formatTime(unlockRemainingSeconds) : '20m left'}
+            onPress={() => router.push('/lifeos/calendar' as any)}
+          />
+        </View>
+        <FlipTripPostcard />
+
         {/* Master Shield Activation Center */}
         <CozyGlassCard blurred style={{ alignItems: 'center', marginBottom: 16 }}>
           <TouchableOpacity
@@ -560,7 +573,7 @@ export default function DojoScreen() {
             onPress={() => router.push('/(tabs)/blocklist' as any)}
           >
             <View style={styles.cardIconBox}>
-              <MaterialCommunityIcons name="apps" size={24} color={NinjaPalette.emerald} />
+              <MaterialCommunityIcons name="apps" size={24} color={theme.primary} />
             </View>
             <Text style={styles.cardNumber}>{totalAppsCount}</Text>
             <Text style={styles.cardLabel}>Sealed Apps</Text>
@@ -573,7 +586,7 @@ export default function DojoScreen() {
             onPress={() => router.push('/(tabs)/challenges' as any)}
           >
             <View style={styles.cardIconBox}>
-              <MaterialCommunityIcons name="brain" size={24} color={NinjaPalette.cyan} />
+              <MaterialCommunityIcons name="brain" size={24} color={theme.secondary} />
             </View>
             <Text style={styles.cardNumber}>
               {settings.activeChallenge === 'breathwork'
@@ -594,12 +607,12 @@ export default function DojoScreen() {
           style={styles.testGateBanner}
           onPress={() => router.push('/blocked?app=Instagram&reason=opened' as any)}
         >
-          <MaterialCommunityIcons name="sword-cross" size={20} color={NinjaPalette.emerald} />
+          <MaterialCommunityIcons name="sword-cross" size={20} color={theme.primary} />
           <View style={{ flex: 1 }}>
             <Text style={styles.testGateTitle}>Test Breach Simulation</Text>
             <Text style={styles.testGateSub}>Preview your active mindful barrier</Text>
           </View>
-          <MaterialCommunityIcons name="chevron-right" size={20} color={NinjaPalette.textMuted} />
+          <MaterialCommunityIcons name="chevron-right" size={20} color={theme.textMuted} />
         </TouchableOpacity>
 
         <CozyGlassCard

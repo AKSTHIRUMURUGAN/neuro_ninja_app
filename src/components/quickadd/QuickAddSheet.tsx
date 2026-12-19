@@ -380,7 +380,7 @@ export function QuickAddSheet() {
         <View style={styles.sheet}>
           <View style={styles.mascotHeaderRow}>
             <View style={styles.miniKageWrap}>
-              <NinjaMascotStage mode={stageMode} size={64} />
+              <NinjaMascotStage buddy="kage" mode={stageMode} size={64} />
             </View>
             <View style={styles.speechBubble}>
               <Text style={styles.speechText} numberOfLines={2}>

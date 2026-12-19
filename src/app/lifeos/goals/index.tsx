@@ -23,6 +23,7 @@ import type {
 import { getHabits, type HabitItemV3 } from '../../../services/habits/habit-service';
 import { usePersonalityLanguage } from '../../../context/language-context';
 import { useNinjaAlert } from '../../../context/ninja-alert-context';
+import { MountainGoalCard } from '../../../components/cozy-widgets/MountainGoalCard';
 import type { NinjaThemeTokens } from '../../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
@@ -223,6 +224,13 @@ export default function GoalsScreen() {
         </ScrollView>
 
         {/* Goal Items List */}
+        {goals.length > 0 && (
+          <MountainGoalCard
+            title={goals[0].title}
+            whyText={goals[0].whyText}
+            progress={goals[0].progress}
+          />
+        )}
         {goals.map(goal => {
           const isDone = goal.status === 'completed';
           const doneMs = goal.milestones.filter(m => m.done).length;

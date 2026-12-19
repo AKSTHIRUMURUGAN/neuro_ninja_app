@@ -12,6 +12,9 @@ import { VitalsRecoveryView } from '../../../components/vitals/VitalsRecoveryVie
 import { VitalsCareVaultView } from '../../../components/vitals/VitalsCareVaultView';
 import { VitalsAiBuddyView } from '../../../components/vitals/VitalsAiBuddyView';
 import { KageMicroCoachCard } from '../../../components/ai/KageMicroCoachCard';
+import { TapToLogBottle } from '../../../components/cozy-widgets/TapToLogBottle';
+import { StepsLighthousePath } from '../../../components/cozy-widgets/StepsLighthousePath';
+import { neuroBodyEngine } from '../../../services/body/neurobody-engine';
 import type { NinjaThemeTokens } from '../../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
@@ -31,6 +34,14 @@ export default function NeuroVitalsMasterScreen() {
   const styles = useThemedStyles(createStyles);
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/(tabs)/lifeos' });
   const [activeTab, setActiveTab] = useState<VitalsTab>('overview');
+  const [waterMl, setWaterMl] = useState(0);
+
+  React.useEffect(() => {
+    const today = new Date().toISOString().split('T')[0];
+    void neuroBodyEngine.getDaySummary(today).then((s) => {
+      setWaterMl(Number((s as { waterTotalMl?: number } | null)?.waterTotalMl ?? 0));
+    }).catch(() => {});
+  }, []);
 
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
@@ -58,6 +69,14 @@ export default function NeuroVitalsMasterScreen() {
 
       <View style={{ paddingHorizontal: 16, paddingTop: 6 }}>
         <KageMicroCoachCard domain="water" />
+        <TapToLogBottle
+          currentMl={waterMl}
+          onAddWater={(delta) => {
+            setWaterMl((prev) => prev + delta);
+            void neuroBodyEngine.addWater(delta, 'water');
+          }}
+        />
+        <StepsLighthousePath steps={3400} goalSteps={8000} />
       </View>
 
       <ScrollView

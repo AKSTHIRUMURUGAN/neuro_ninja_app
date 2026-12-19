@@ -337,7 +337,12 @@ export function LivingDojoScene({
                 justifyContent: 'center',
               }}
             >
-              <NinjaMascotStage mode={mascotMode} size={76} />
+              <NinjaMascotStage
+                buddy="kage"
+                pose={isAllDone ? 'celebrating' : isSleepyNight ? 'sleepy' : 'waving'}
+                mode={mascotMode}
+                size={76}
+              />
               {isSleepyNight && !isAllDone && (
                 <View style={styles.nightCapBadge}>
                   <Text style={styles.nightCapText}>zZ</Text>

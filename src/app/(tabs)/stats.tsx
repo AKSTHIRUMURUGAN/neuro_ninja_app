@@ -27,6 +27,8 @@ import { upsertWellbeingDays } from '../../services/database/wellbeing-store';
 import { syncEngine } from '../../services/sync/sync-engine';
 import BattleArenaSection from '../../components/challenges/BattleArenaSection';
 import { GlassMedalsShowcase } from '../../components/gamification/GlassMedalsShowcase';
+import { FocusFlowerGarden } from '../../components/cozy-widgets/FocusFlowerGarden';
+import { YearInPixelsCard } from '../../components/cozy-widgets/YearInPixelsCard';
 import { CozyScreenBackdrop } from '../../components/ui/CozyScreenBackdrop';
 import type { NinjaThemeTokens } from '../../constants/theme';
 
@@ -635,7 +637,7 @@ export default function StatsScreen() {
             <MaterialCommunityIcons
               name="view-dashboard-outline"
               size={16}
-              color={activeCognitiveTab === 'overview' ? '#070A11' : '#94A3B8'}
+              color={activeCognitiveTab === 'overview' ? theme.primaryText : theme.textSecondary}
             />
             <Text style={[styles.filterTabText, activeCognitiveTab === 'overview' && styles.filterTabTextActive]}>
               5 Pillars
@@ -649,7 +651,7 @@ export default function StatsScreen() {
             <MaterialCommunityIcons
               name="chart-timeline-variant-shimmer"
               size={16}
-              color={activeCognitiveTab === 'breakdown' ? '#070A11' : '#94A3B8'}
+              color={activeCognitiveTab === 'breakdown' ? theme.primaryText : theme.textSecondary}
             />
             <Text style={[styles.filterTabText, activeCognitiveTab === 'breakdown' && styles.filterTabTextActive]}>
               Wave Trends
@@ -663,7 +665,7 @@ export default function StatsScreen() {
             <MaterialCommunityIcons
               name="account-group-outline"
               size={16}
-              color={activeCognitiveTab === 'benchmark' ? '#070A11' : '#94A3B8'}
+              color={activeCognitiveTab === 'benchmark' ? theme.primaryText : theme.textSecondary}
             />
             <Text style={[styles.filterTabText, activeCognitiveTab === 'benchmark' && styles.filterTabTextActive]}>
               Benchmarks
@@ -834,6 +836,10 @@ export default function StatsScreen() {
 
         {/* 5-Tier Cozy Glass Medals */}
         <GlassMedalsShowcase />
+
+        {/* Focus Garden & Year in Pixels Heatmap */}
+        <FocusFlowerGarden sessionsThisWeek={Math.min(7, Math.max(1, totalIntercepts))} />
+        <YearInPixelsCard />
       </ScrollView>
 
       {/* App Quota & Curfew Setup Modal */}

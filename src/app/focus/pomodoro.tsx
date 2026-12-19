@@ -435,7 +435,7 @@ export default function PomodoroFocusScreen() {
             setShowClockStyleSheet(true);
           }}
         >
-          <MaterialCommunityIcons name="view-dashboard-outline" size={22} color="#94A3B8" />
+          <MaterialCommunityIcons name="view-dashboard-outline" size={22} color={theme.textSecondary} />
         </TouchableOpacity>
       </View>
 
@@ -491,6 +491,8 @@ export default function PomodoroFocusScreen() {
                 </TouchableOpacity>
 
                 <NinjaMascotStage
+                  buddy="padippu"
+                  pose="focused"
                   mode="listening"
                   size={44}
                   onPress={() =>
@@ -954,13 +956,13 @@ export default function PomodoroFocusScreen() {
               <View key={row.key} style={styles.menuSheetRow}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.menuSheetLabel}>{row.title}</Text>
-                  <Text style={{ color: '#64748B', fontSize: 11 }}>{row.sub}</Text>
+                  <Text style={{ color: theme.textMuted, fontSize: 11 }}>{row.sub}</Text>
                 </View>
                 <Switch
                   value={row.val}
                   onValueChange={row.toggle}
-                  thumbColor={row.val ? '#00E699' : '#94A3B8'}
-                  trackColor={{ false: '#1E293B', true: 'rgba(0, 230, 153, 0.35)' }}
+                  thumbColor={row.val ? theme.primary : theme.textMuted}
+                  trackColor={{ false: theme.glassChipBg, true: theme.primarySoft }}
                 />
               </View>
             ))}
@@ -1052,7 +1054,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderColor: theme.cardBorder,
   },
   presetChipActive: {
-    backgroundColor: 'rgba(16, 185, 129, 0.14)',
+    backgroundColor: theme.primarySoft,
     borderColor: theme.primary,
   },
   presetChipText: {
@@ -1071,7 +1073,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderRadius: 24,
     padding: 14,
     borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.25)',
+    borderColor: theme.primaryGlow,
     width: '100%',
     gap: 12,
     shadowColor: theme.ambientGlow ?? theme.primarySoft,
@@ -1129,7 +1131,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   mainBtnText: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#06120E',
+    color: theme.primaryText,
   },
   resetBtn: {
     width: 56,

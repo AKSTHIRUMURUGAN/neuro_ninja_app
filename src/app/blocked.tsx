@@ -499,7 +499,7 @@ export default function BlockedScreen() {
         {/* Content Body */}
         {reason === 'strict_uninstall' || (focusLock?.active && focusLock.strictMode) ? (
           <View style={[styles.challengeWrapper, { alignItems: 'center', justifyContent: 'center', paddingVertical: 24, gap: 14 }]}>
-            <NinjaMascotStage mode="thinking" size={114} />
+            <NinjaMascotStage buddy="kaval" pose="kaval" mode="thinking" size={114} />
             <View style={{ backgroundColor: 'rgba(239, 68, 68, 0.16)', borderWidth: 1, borderColor: '#EF4444', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 6 }}>
               <Text style={{ color: '#FCA5A5', fontSize: 11, fontWeight: '900', letterSpacing: 1.1 }}>
                 🔒 STRICT FOCUS LOCK ACTIVE

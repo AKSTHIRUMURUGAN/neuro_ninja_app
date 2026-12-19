@@ -288,7 +288,7 @@ export default function CreateAlarmScreen() {
             value={label}
             onChangeText={setLabel}
             placeholder="Alarm label..."
-            placeholderTextColor="#64748B"
+            placeholderTextColor={theme.textMuted}
           />
           <View style={styles.soundGrid}>
             {ALARM_SOUNDS.map((s) => {
@@ -302,7 +302,7 @@ export default function CreateAlarmScreen() {
                     void previewSound(s.id, false);
                   }}
                 >
-                  <Ionicons name="volume-high-outline" size={14} color={active ? '#070A11' : '#94A3B8'} />
+                  <Ionicons name="volume-high-outline" size={14} color={active ? theme.primaryText : theme.textSecondary} />
                   <Text style={[styles.soundText, active && styles.soundTextActive]}>{s.name}</Text>
                 </TouchableOpacity>
               );
@@ -310,7 +310,7 @@ export default function CreateAlarmScreen() {
           </View>
           <View style={styles.switchRow}>
             <Text style={styles.rowLabel}>Vibration Pattern</Text>
-            <Switch value={vibrate} onValueChange={setVibrate} thumbColor="#10B981" />
+            <Switch value={vibrate} onValueChange={setVibrate} thumbColor={vibrate ? theme.primary : theme.textMuted} trackColor={{ false: theme.glassChipBg, true: theme.primarySoft }} />
           </View>
         </View>
 
@@ -423,7 +423,7 @@ export default function CreateAlarmScreen() {
               value={config.typingPhrase}
               onChangeText={(txt) => setConfig((c) => ({ ...c, typingPhrase: txt }))}
               placeholder="Phrase to type when waking up..."
-              placeholderTextColor="#64748B"
+              placeholderTextColor={theme.textMuted}
             />
           )}
 

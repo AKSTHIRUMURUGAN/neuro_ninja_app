@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { KageMicroCoachCard } from '../../../components/ai/KageMicroCoachCard';
+import { SleepArcSlider } from '../../../components/cozy-widgets/SleepArcSlider';
 
 import {
   SLEEP_SOUND_TRACKS,
@@ -124,6 +125,7 @@ export default function SleepScreen() {
 
       <ScrollView contentContainerStyle={styles.scroll}>
         <KageMicroCoachCard domain="sleep" />
+        <SleepArcSlider bedtimeHour={23} wakeHour={7} />
         {/* Bedtime Schedule */}
         {schedule && (
           <View style={styles.card}>

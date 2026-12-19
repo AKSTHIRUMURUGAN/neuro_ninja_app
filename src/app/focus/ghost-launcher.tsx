@@ -22,6 +22,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandLogo } from '../../components/ui/brand-logo';
+import { SkyHeaderScene } from '../../components/cozy-widgets/SkyHeaderScene';
+import { TodayCozyWidget } from '../../components/launcher/TodayCozyWidget';
+import { CozyGlassCard } from '../../components/ui/CozyGlassKit';
+import { CozyIcon } from '../../components/ui/CozyIcon';
+import { hexToRgba } from '../../constants/theme';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
 import { useNinja } from '../../context/ninja-context';
 import { useNinjaTheme } from '../../context/theme-context';
@@ -765,170 +770,246 @@ export default function GhostLauncherScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: themeStyles.bg }]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: globalTheme.bg }]}>
       <View style={styles.container}>
-        {/* Brand & Gear Header (Gear icon only top-right; status moved below search) */}
-        <View style={styles.brandRow}>
-          <View style={styles.brandLeft}>
-            <BrandLogo size={38} />
-            <Text style={[styles.brandTitle, { color: themeStyles.text }]}>NeuroNinja Ghost</Text>
-          </View>
-
-          <View style={styles.brandRight}>
-            <TouchableOpacity
-              style={[styles.settingsIconBtn, { borderColor: themeStyles.border }]}
-              onPress={() => setShowSettingsModal(true)}
-              accessibilityLabel="Launcher Settings"
+        <ScrollView
+          contentContainerStyle={{ paddingBottom: 88, paddingTop: 4 }}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* 1. COMPACT SKY HEADER CARD (No app name text anywhere) */}
+          <SkyHeaderScene eyeShieldActive={eyeShieldActive} height={122}>
+            <View
+              style={{
+                flex: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                paddingHorizontal: 14,
+              }}
             >
-              <Ionicons name="settings-sharp" size={18} color={themeStyles.subtext} />
-            </TouchableOpacity>
-          </View>
-        </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
+                <CozyIcon name="ghost" size={62} variant="detail" bare />
+                <View style={{ flex: 1 }}>
+                  <Text
+                    style={{
+                      color: '#FFFFFF',
+                      fontSize: 32,
+                      fontWeight: '800',
+                      letterSpacing: 0.3,
+                      lineHeight: 36,
+                    }}
+                    numberOfLines={1}
+                  >
+                    {timeStr}
+                  </Text>
+                  <Text
+                    style={{
+                      color: 'rgba(255,255,255,0.88)',
+                      fontSize: 13,
+                      fontWeight: '600',
+                      marginTop: 1,
+                    }}
+                    numberOfLines={1}
+                  >
+                    {dateStr}
+                  </Text>
+                  <Text
+                    style={{
+                      color: 'rgba(255,255,255,0.72)',
+                      fontSize: 11,
+                      fontWeight: '500',
+                      marginTop: 1,
+                    }}
+                    numberOfLines={1}
+                  >
+                    {(() => {
+                      const hr = new Date().getHours();
+                      if (hr >= 5 && hr < 12) return 'Good morning, stay calm';
+                      if (hr >= 12 && hr < 17) return 'Stay focused this afternoon';
+                      if (hr >= 17 && hr < 21) return 'Unwind gently this evening';
+                      return 'Calm night, sleep well';
+                    })()}
+                  </Text>
+                </View>
+              </View>
 
-        {/* Default Launcher Setup Callout Banner (Minimalist Phone style) */}
-        {!isDefaultLauncher && !bannerDismissed && isLauncherSupported && (
-          <View
-            style={[
-              styles.defaultBanner,
-              { backgroundColor: themeStyles.cardBg, borderColor: '#F59E0B' },
-            ]}
-          >
-            <View style={styles.defaultBannerContent}>
-              <Ionicons name="sparkles" size={20} color="#F59E0B" />
-              <View style={{ flex: 1, marginLeft: 10 }}>
-                <Text style={[styles.defaultBannerTitle, { color: themeStyles.text }]}>
-                  Set as Default Launcher
+              {/* Top-Right: Eye, Bell (with status dot), Gear */}
+              <View
+                style={{
+                  position: 'absolute',
+                  top: 10,
+                  right: 12,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                }}
+              >
+                <TouchableOpacity
+                  style={{
+                    width: 30,
+                    height: 30,
+                    borderRadius: 999,
+                    backgroundColor: eyeShieldActive
+                      ? hexToRgba(globalTheme.primary, 0.35)
+                      : 'rgba(255,255,255,0.16)',
+                    borderWidth: 1,
+                    borderColor: 'rgba(255,255,255,0.28)',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                  onPress={handleToggleEyeShield}
+                  accessibilityLabel="Toggle Eye Protection"
+                >
+                  <Ionicons
+                    name={eyeShieldActive ? 'eye-off' : 'eye'}
+                    size={15}
+                    color="#FFFFFF"
+                  />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={{
+                    width: 30,
+                    height: 30,
+                    borderRadius: 999,
+                    backgroundColor: 'rgba(255,255,255,0.16)',
+                    borderWidth: 1,
+                    borderColor: 'rgba(255,255,255,0.28)',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                  onPress={() => router.push('/notifications' as never)}
+                  accessibilityLabel="Notification Filter"
+                >
+                  <Ionicons name="notifications-outline" size={15} color="#FFFFFF" />
+                  <View
+                    style={{
+                      position: 'absolute',
+                      top: 3,
+                      right: 3,
+                      width: 7,
+                      height: 7,
+                      borderRadius: 999,
+                      backgroundColor:
+                        notifFilterStatus.granted && notifFilterStatus.connected
+                          ? globalTheme.primary
+                          : globalTheme.danger,
+                    }}
+                  />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={{
+                    width: 30,
+                    height: 30,
+                    borderRadius: 999,
+                    backgroundColor: 'rgba(255,255,255,0.16)',
+                    borderWidth: 1,
+                    borderColor: 'rgba(255,255,255,0.28)',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                  onPress={() => setShowSettingsModal(true)}
+                  accessibilityLabel="Launcher Settings"
+                >
+                  <Ionicons name="settings-outline" size={15} color="#FFFFFF" />
+                </TouchableOpacity>
+              </View>
+            </View>
+          </SkyHeaderScene>
+
+          {/* 2. TODAY COZY 2x2 WIDGET CARD */}
+          <TodayCozyWidget dateLabel={dateStr} />
+
+          {/* 3. CONDITIONAL DEFAULT HOME CARD (Hidden cleanly when Default Home is ON) */}
+          {!isDefaultLauncher && isLauncherSupported && (
+            <CozyGlassCard
+              moduleColor={globalTheme.warning}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 10,
+                padding: 12,
+                marginBottom: 10,
+                borderColor: hexToRgba(globalTheme.warning, 0.45),
+                borderWidth: 1.25,
+              }}
+            >
+              <CozyIcon name="ghost" size={44} bare />
+              <View style={{ flex: 1 }}>
+                <Text
+                  style={{
+                    color: globalTheme.textPrimary,
+                    fontSize: 14,
+                    fontWeight: '800',
+                  }}
+                >
+                  Default Home is Off
                 </Text>
-                <Text style={[styles.defaultBannerSub, { color: themeStyles.subtext }]}>
-                  Turn your phone into a distraction-free sanctuary. Swiping up or pressing Home will return here.
+                <Text
+                  style={{
+                    color: globalTheme.textSecondary,
+                    fontSize: 11,
+                    lineHeight: 15,
+                    marginTop: 1,
+                  }}
+                  numberOfLines={2}
+                >
+                  Set NeuroNinja as your home for a distraction-free start.
                 </Text>
               </View>
-              <TouchableOpacity onPress={() => setBannerDismissed(true)}>
-                <Ionicons name="close" size={18} color={themeStyles.subtext} />
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.defaultBannerActions}>
               <TouchableOpacity
-                style={[styles.setDefBtn, { backgroundColor: themeStyles.accent }]}
+                style={{
+                  backgroundColor: globalTheme.primary,
+                  paddingHorizontal: 13,
+                  paddingVertical: 9,
+                  borderRadius: 999,
+                }}
                 onPress={handleStartSetDefault}
+                activeOpacity={0.85}
               >
                 <Text
-                  style={[
-                    styles.setDefBtnText,
-                    { color: theme === 'paper' ? '#FFFFFF' : '#070A11' },
-                  ]}
+                  style={{
+                    color: globalTheme.primaryText,
+                    fontSize: 11.5,
+                    fontWeight: '800',
+                  }}
                 >
-                  Set as Default Launcher
+                  Set as Default
                 </Text>
+                <View
+                  style={{
+                    position: 'absolute',
+                    top: -2,
+                    right: -1,
+                    width: 8,
+                    height: 8,
+                    borderRadius: 999,
+                    backgroundColor: globalTheme.danger,
+                  }}
+                />
               </TouchableOpacity>
-            </View>
-          </View>
-        )}
+            </CozyGlassCard>
+          )}
 
-        {/* Profile & Theme Switcher Bar */}
-        <View style={styles.topControlBar}>
-          <View style={styles.profileButtonGroup}>
-            <TouchableOpacity
-              style={[
-                styles.profileTab,
-                profile === 'minimal' && {
-                  backgroundColor: themeStyles.cardBg,
-                  borderColor: themeStyles.accent,
-                },
-              ]}
-              onPress={() => setProfile('minimal')}
-            >
-              <Text
-                style={[
-                  styles.profileTabText,
-                  { color: profile === 'minimal' ? themeStyles.text : themeStyles.subtext },
-                ]}
-              >
-                Minimal
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[
-                styles.profileTab,
-                profile === 'deep_focus' && {
-                  backgroundColor: themeStyles.cardBg,
-                  borderColor: '#EF4444',
-                },
-              ]}
-              onPress={() => setProfile('deep_focus')}
-            >
-              <Text
-                style={[
-                  styles.profileTabText,
-                  { color: profile === 'deep_focus' ? '#EF4444' : themeStyles.subtext },
-                ]}
-              >
-                Deep Focus (3)
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[
-                styles.profileTab,
-                profile === 'normal' && {
-                  backgroundColor: themeStyles.cardBg,
-                  borderColor: themeStyles.border,
-                },
-              ]}
-              onPress={() => setProfile('normal')}
-            >
-              <Text
-                style={[
-                  styles.profileTabText,
-                  { color: profile === 'normal' ? themeStyles.text : themeStyles.subtext },
-                ]}
-              >
-                All Apps
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* Theme Palette Switcher */}
-          <TouchableOpacity
-            style={styles.themeToggle}
-            onPress={() => {
-              setTheme((prev) => (prev === 'oled' ? 'slate' : prev === 'slate' ? 'paper' : 'oled'));
-            }}
-          >
-            <Ionicons
-              name={theme === 'oled' ? 'moon' : theme === 'slate' ? 'contrast' : 'sunny'}
-              size={16}
-              color={themeStyles.subtext}
-            />
-          </TouchableOpacity>
-        </View>
-
-        {/* Minimalist Clock & Intention */}
-        <View style={styles.clockHeader}>
-          <Text style={[styles.clockTime, { color: themeStyles.text }]}>{timeStr}</Text>
-          <Text style={[styles.clockDate, { color: themeStyles.subtext }]}>{dateStr}</Text>
-          <Text style={[styles.intentionQuote, { color: themeStyles.subtext }]}>
-            {profile === 'deep_focus'
-              ? 'Deep Work Active • Essential apps only'
-              : `${apps.filter((a) => !a.isHidden).length} applications installed`}
-          </Text>
-        </View>
-
-        {/* Search Input Bar */}
-        {profile !== 'deep_focus' && (
+          {/* 4. SINGLE SEARCH BAR */}
           <View
             style={[
               styles.searchBox,
-              { backgroundColor: themeStyles.cardBg, borderColor: themeStyles.border },
+              {
+                backgroundColor: globalTheme.glassSurface ?? globalTheme.card,
+                borderColor: globalTheme.cardBorder,
+                borderRadius: 16,
+                marginBottom: 6,
+                height: 44,
+              },
             ]}
           >
-            <Ionicons name="search" size={16} color={themeStyles.subtext} />
+            <Ionicons name="search" size={16} color={globalTheme.textMuted} />
             <TextInput
-              style={[styles.searchInput, { color: themeStyles.text }]}
+              style={[styles.searchInput, { color: globalTheme.textPrimary }]}
               placeholder="Search distraction-free apps..."
-              placeholderTextColor={themeStyles.subtext}
+              placeholderTextColor={globalTheme.textMuted}
               value={searchQuery}
               onChangeText={setSearchQuery}
               autoCapitalize="none"
@@ -936,7 +1017,7 @@ export default function GhostLauncherScreen() {
             />
             {searchQuery.length > 0 && (
               <TouchableOpacity onPress={() => setSearchQuery('')}>
-                <Ionicons name="close-circle" size={16} color={themeStyles.subtext} />
+                <Ionicons name="close-circle" size={16} color={globalTheme.textMuted} />
               </TouchableOpacity>
             )}
             <TouchableOpacity
@@ -949,150 +1030,94 @@ export default function GhostLauncherScreen() {
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: 4,
-                backgroundColor: wakeWordActive ? 'rgba(0,230,153,0.14)' : 'transparent',
+                backgroundColor: wakeWordActive ? globalTheme.primarySoft : 'transparent',
               }}
               accessibilityLabel="Voice Assistant"
             >
               <Ionicons
                 name="mic"
                 size={16}
-                color={wakeWordActive ? '#00E699' : themeStyles.subtext}
+                color={wakeWordActive ? globalTheme.primary : globalTheme.textSecondary}
               />
               {wakeWordActive ? (
-                <Text style={{ color: '#00E699', fontSize: 10, fontWeight: '800' }}>Hi Ninja</Text>
+                <Text style={{ color: globalTheme.primary, fontSize: 10, fontWeight: '800' }}>
+                  Hi Ninja
+                </Text>
               ) : null}
             </TouchableOpacity>
           </View>
-        )}
 
-        {/* Single Compact Status Row Below Search (12px) */}
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 10,
-            marginBottom: 10,
-            paddingHorizontal: 4,
-          }}
-        >
-          <TouchableOpacity
-            onPress={handleStartSetDefault}
-            activeOpacity={0.7}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}
-          >
-            <View
-              style={[
-                styles.statusDot,
-                { backgroundColor: isDefaultLauncher ? '#10B981' : '#F59E0B' },
-              ]}
-            />
-            <Text style={{ fontSize: 12, fontWeight: '600', color: themeStyles.subtext }}>
-              {isDefaultLauncher ? 'Default Home: Active' : 'Default Home: Off'}
-            </Text>
-          </TouchableOpacity>
-          <Text style={{ fontSize: 12, color: themeStyles.subtext }}>·</Text>
-          <TouchableOpacity
-            onPress={() => router.push('/notifications' as never)}
-            activeOpacity={0.7}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}
-          >
-            <View
-              style={[
-                styles.statusDot,
-                {
-                  backgroundColor: !notifFilterStatus.granted
-                    ? '#F59E0B'
-                    : notifFilterStatus.connected
-                      ? '#00E699'
-                      : '#38BDF8',
-                },
-              ]}
-            />
-            <Text style={{ fontSize: 12, fontWeight: '600', color: themeStyles.subtext }}>
-              {!notifFilterStatus.granted
-                ? 'Notif Filter: Off'
-                : notifFilterStatus.connected
-                  ? `Notif Filter: Working (${notifFilterStatus.count})`
-                  : 'Notif Filter: Connecting…'}
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Category Filter Pills */}
-        {profile === 'minimal' && !searchQuery && (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.categoryScroll}
-            contentContainerStyle={styles.categoryRow}
-          >
-            {['All', 'Favorites', 'Communication', 'Productivity', 'Study', 'Media', 'Utility'].map(
-              (cat) => (
-                <TouchableOpacity
-                  key={cat}
-                  style={[
-                    styles.categoryPill,
-                    { borderColor: themeStyles.border },
-                    selectedCategory === cat && {
-                      backgroundColor: themeStyles.cardBg,
-                      borderColor: themeStyles.accent,
-                    },
-                  ]}
-                  onPress={() => setSelectedCategory(cat)}
-                >
-                  <Text
-                    style={[
-                      styles.categoryPillText,
-                      { color: selectedCategory === cat ? themeStyles.text : themeStyles.subtext },
-                    ]}
-                  >
-                    {cat}
-                  </Text>
-                </TouchableOpacity>
-              )
-            )}
-          </ScrollView>
-        )}
-
-        {/* Real Distraction-Free Application Drawer */}
-        <ScrollView contentContainerStyle={styles.appList} showsVerticalScrollIndicator={false}>
+          {/* 5. MINIMAL APPS LIST (Tight spacing, icons, NO tabs or category pills) */}
           {isLoadingApps ? (
             <View style={styles.emptyBox}>
-              <ActivityIndicator size="small" color={themeStyles.accent} />
-              <Text style={[styles.emptyText, { color: themeStyles.subtext, marginTop: 8 }]}>
+              <ActivityIndicator size="small" color={globalTheme.primary} />
+              <Text style={[styles.emptyText, { color: globalTheme.textSecondary, marginTop: 8 }]}>
                 Loading distraction-free drawer...
               </Text>
             </View>
           ) : filteredApps.length === 0 && matchedContacts.length === 0 ? (
             <View style={styles.emptyBox}>
-              <Text style={[styles.emptyText, { color: themeStyles.subtext }]}>
+              <Text style={[styles.emptyText, { color: globalTheme.textSecondary }]}>
                 {searchQuery.trim().length > 0
                   ? `No apps or contacts found matching "${searchQuery}"`
-                  : 'No apps in this category'}
+                  : 'No apps pinned yet'}
               </Text>
             </View>
           ) : null}
 
-          {/* Section header when searching and both apps & contacts exist */}
-          {searchQuery.trim().length > 0 && filteredApps.length > 0 && (matchedContacts.length > 0 || !hasContactsPermission) && (
-            <View style={styles.contactHeaderRow}>
-              <Ionicons name="apps-sharp" size={14} color={themeStyles.subtext} />
-              <Text style={[styles.contactHeaderText, { color: themeStyles.subtext }]}>
-                Applications ({filteredApps.length})
-              </Text>
-            </View>
-          )}
+          {searchQuery.trim().length > 0 &&
+            filteredApps.length > 0 &&
+            (matchedContacts.length > 0 || !hasContactsPermission) && (
+              <View style={styles.contactHeaderRow}>
+                <Ionicons name="apps-sharp" size={14} color={globalTheme.textMuted} />
+                <Text style={[styles.contactHeaderText, { color: globalTheme.textMuted }]}>
+                  Applications ({filteredApps.length})
+                </Text>
+              </View>
+            )}
 
-          {/* 1. APPLICATIONS FIRST */}
           {filteredApps.map((app) => {
             const activeDelay = delayConfigs[app.packageName || app.id] || 0;
+            const iconTint =
+              app.category === 'Study'
+                ? globalTheme.info
+                : app.category === 'Productivity'
+                  ? globalTheme.secondary ?? globalTheme.primary
+                  : app.category === 'Media'
+                    ? globalTheme.danger
+                    : globalTheme.primary;
+            const fallbackIcon =
+              app.id === 'portal_study'
+                ? 'play-box-outline'
+                : app.id === 'portal_arcade'
+                  ? 'gamepad-variant-outline'
+                  : app.category === 'Study'
+                    ? 'book-open-outline'
+                    : app.category === 'Productivity'
+                      ? 'note-text-outline'
+                      : app.category === 'Communication'
+                        ? 'chat-outline'
+                        : 'apps';
+
             return (
               <View
                 key={app.id}
-                style={[styles.appRow, { borderBottomColor: themeStyles.border }]}
+                style={[
+                  styles.appRow,
+                  {
+                    borderBottomColor: globalTheme.cardBorder,
+                    paddingVertical: 10,
+                    gap: 10,
+                  },
+                ]}
               >
                 <TouchableOpacity
-                  style={styles.appLaunchTarget}
+                  style={{
+                    flex: 1,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 12,
+                  }}
                   onPress={() => void handleLaunchApp(app)}
                   onLongPress={() => {
                     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
@@ -1100,50 +1125,87 @@ export default function GhostLauncherScreen() {
                   }}
                   activeOpacity={0.7}
                 >
-                  <Text style={[styles.appName, { color: themeStyles.text }]}>
-                    {app.customName || app.name}
-                  </Text>
-                  <Text style={[styles.appCategory, { color: themeStyles.subtext }]}>
-                    {app.customName ? `Original: ${app.name}` : app.category}
-                    {activeDelay > 0 ? `  ·  ⏳ ${activeDelay}s Delay` : ''}
-                  </Text>
+                  <View
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderRadius: 10,
+                      backgroundColor: hexToRgba(iconTint, globalTheme.isDark ? 0.22 : 0.14),
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    {app.iconBase64 ? (
+                      <Image
+                        source={{ uri: `data:image/png;base64,${app.iconBase64}` }}
+                        style={{ width: 26, height: 26, borderRadius: 6 }}
+                      />
+                    ) : (
+                      <MaterialCommunityIcons
+                        name={fallbackIcon as any}
+                        size={18}
+                        color={iconTint}
+                      />
+                    )}
+                  </View>
+
+                  <View style={{ flex: 1 }}>
+                    <Text
+                      style={[
+                        styles.appName,
+                        { color: globalTheme.textPrimary, fontSize: 15 },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {app.customName || app.name}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.appCategory,
+                        { color: globalTheme.textMuted, fontSize: 11.5 },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {app.customName ? `Original: ${app.name}` : app.category}
+                      {activeDelay > 0 ? `  ·  ${activeDelay}s Delay` : ''}
+                    </Text>
+                  </View>
                 </TouchableOpacity>
 
-                {profile !== 'deep_focus' && (
-                  <View style={styles.rowControls}>
-                    <TouchableOpacity
-                      style={styles.iconBtn}
-                      onPress={() => void toggleFavorite(app.id)}
-                    >
-                      <Ionicons
-                        name={app.isFavorite ? 'star' : 'star-outline'}
-                        size={18}
-                        color={app.isFavorite ? '#F59E0B' : themeStyles.subtext}
-                      />
-                    </TouchableOpacity>
+                <View style={styles.rowControls}>
+                  <TouchableOpacity
+                    style={styles.iconBtn}
+                    onPress={() => void toggleFavorite(app.id)}
+                  >
+                    <Ionicons
+                      name={app.isFavorite ? 'star' : 'star-outline'}
+                      size={18}
+                      color={app.isFavorite ? globalTheme.warning : globalTheme.textMuted}
+                    />
+                  </TouchableOpacity>
 
-                    <TouchableOpacity
-                      style={styles.iconBtn}
-                      onPress={() => setAppContextMenu(app)}
-                    >
-                      <Ionicons
-                        name="ellipsis-horizontal"
-                        size={16}
-                        color={themeStyles.subtext}
-                      />
-                    </TouchableOpacity>
-                  </View>
-                )}
+                  <TouchableOpacity
+                    style={styles.iconBtn}
+                    onPress={() => setAppContextMenu(app)}
+                  >
+                    <Ionicons
+                      name="ellipsis-horizontal"
+                      size={16}
+                      color={globalTheme.textMuted}
+                    />
+                  </TouchableOpacity>
+                </View>
               </View>
             );
           })}
 
-          {/* 2. CONTACTS BELOW APPS */}
+          {/* 2. CONTACTS BELOW APPS WHEN SEARCHING */}
           {searchQuery.trim().length > 0 && matchedContacts.length > 0 && (
             <View style={[styles.contactsContainer, { marginTop: filteredApps.length > 0 ? 16 : 4 }]}>
               <View style={styles.contactHeaderRow}>
-                <Ionicons name="people-sharp" size={14} color="#00E699" />
-                <Text style={[styles.contactHeaderText, { color: themeStyles.accent }]}>
+                <Ionicons name="people-sharp" size={14} color={globalTheme.primary} />
+                <Text style={[styles.contactHeaderText, { color: globalTheme.primary }]}>
                   Contacts ({matchedContacts.length})
                 </Text>
               </View>
@@ -1151,45 +1213,66 @@ export default function GhostLauncherScreen() {
               {matchedContacts.map((contact) => (
                 <View
                   key={contact.id}
-                  style={[styles.contactCard, { backgroundColor: themeStyles.cardBg, borderColor: themeStyles.border }]}
+                  style={[
+                    styles.contactCard,
+                    {
+                      backgroundColor: globalTheme.glassSurface ?? globalTheme.card,
+                      borderColor: globalTheme.cardBorder,
+                    },
+                  ]}
                 >
                   <View style={styles.contactAvatarCircle}>
                     <Text style={styles.contactAvatarInitials}>{contact.initials}</Text>
                   </View>
 
                   <View style={styles.contactInfo}>
-                    <Text style={[styles.contactNameText, { color: themeStyles.text }]} numberOfLines={1}>
+                    <Text
+                      style={[styles.contactNameText, { color: globalTheme.textPrimary }]}
+                      numberOfLines={1}
+                    >
                       {contact.name}
                     </Text>
-                    <Text style={[styles.contactPhoneText, { color: themeStyles.subtext }]}>
+                    <Text style={[styles.contactPhoneText, { color: globalTheme.textSecondary }]}>
                       {contact.phone}
                     </Text>
                   </View>
 
-                  {/* 1-Tap Quick Action Buttons: Call, WhatsApp, SMS */}
                   <View style={styles.contactActionButtons}>
                     <TouchableOpacity
-                      style={[styles.contactActionPill, { backgroundColor: 'rgba(0, 230, 153, 0.15)' }]}
+                      style={[
+                        styles.contactActionPill,
+                        { backgroundColor: globalTheme.primarySoft },
+                      ]}
                       onPress={() => void callContact(contact.phone)}
                       accessibilityLabel={`Call ${contact.name}`}
                     >
-                      <Ionicons name="call" size={16} color="#00E699" />
+                      <Ionicons name="call" size={16} color={globalTheme.primary} />
                     </TouchableOpacity>
 
                     <TouchableOpacity
-                      style={[styles.contactActionPill, { backgroundColor: 'rgba(37, 211, 102, 0.15)' }]}
+                      style={[
+                        styles.contactActionPill,
+                        { backgroundColor: hexToRgba(globalTheme.primary, 0.16) },
+                      ]}
                       onPress={() => void openWhatsAppChat(contact.phone)}
                       accessibilityLabel={`WhatsApp ${contact.name}`}
                     >
-                      <MaterialCommunityIcons name="whatsapp" size={18} color="#25D366" />
+                      <MaterialCommunityIcons
+                        name="whatsapp"
+                        size={18}
+                        color={globalTheme.primary}
+                      />
                     </TouchableOpacity>
 
                     <TouchableOpacity
-                      style={[styles.contactActionPill, { backgroundColor: 'rgba(56, 189, 248, 0.15)' }]}
+                      style={[
+                        styles.contactActionPill,
+                        { backgroundColor: hexToRgba(globalTheme.info, 0.16) },
+                      ]}
                       onPress={() => void sendSmsToContact(contact.phone)}
                       accessibilityLabel={`SMS ${contact.name}`}
                     >
-                      <Ionicons name="chatbubble-ellipses" size={16} color="#38BDF8" />
+                      <Ionicons name="chatbubble-ellipses" size={16} color={globalTheme.info} />
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -1197,14 +1280,14 @@ export default function GhostLauncherScreen() {
             </View>
           )}
 
-          {/* Friendly Contact Permission Request Card when ungranted (rendered below apps) */}
+          {/* Friendly Contact Permission Request Card */}
           {searchQuery.trim().length > 0 && !hasContactsPermission && (
             <View
               style={[
                 styles.contactCard,
                 {
-                  backgroundColor: themeStyles.cardBg,
-                  borderColor: '#10B981',
+                  backgroundColor: globalTheme.glassSurface ?? globalTheme.card,
+                  borderColor: globalTheme.primary,
                   flexDirection: 'column',
                   alignItems: 'stretch',
                   padding: 14,
@@ -1215,21 +1298,21 @@ export default function GhostLauncherScreen() {
               ]}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Ionicons name="people" size={18} color="#00E699" />
-                <Text style={{ color: themeStyles.text, fontSize: 14, fontWeight: '700' }}>
+                <Ionicons name="people" size={18} color={globalTheme.primary} />
+                <Text style={{ color: globalTheme.textPrimary, fontSize: 14, fontWeight: '700' }}>
                   Enable Contact Search
                 </Text>
               </View>
-              <Text style={{ color: themeStyles.subtext, fontSize: 12, lineHeight: 17 }}>
+              <Text style={{ color: globalTheme.textSecondary, fontSize: 12, lineHeight: 17 }}>
                 Find contacts directly in the launcher to call or chat via WhatsApp. Contact data stays private on your phone.
               </Text>
               <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
                 <TouchableOpacity
                   style={{
-                    backgroundColor: '#00E699',
+                    backgroundColor: globalTheme.primary,
                     paddingHorizontal: 16,
                     paddingVertical: 8,
-                    borderRadius: 8,
+                    borderRadius: 999,
                     alignItems: 'center',
                   }}
                   onPress={() => {
@@ -1259,7 +1342,7 @@ export default function GhostLauncherScreen() {
                     });
                   }}
                 >
-                  <Text style={{ color: '#000000', fontSize: 12, fontWeight: '800' }}>
+                  <Text style={{ color: globalTheme.primaryText, fontSize: 12, fontWeight: '800' }}>
                     Allow Contacts Access
                   </Text>
                 </TouchableOpacity>
@@ -1267,70 +1350,85 @@ export default function GhostLauncherScreen() {
             </View>
           )}
 
-          {/* Minimalist Phone Navigation between Favorites Home & Full Alphabetical Drawer */}
-          {!isLoadingApps && profile === 'minimal' && !searchQuery.trim() && (
+          {/* 6. ALL APPS CARD AT VERY LAST (No installed count badge) */}
+          {!isLoadingApps && !searchQuery.trim() && (
             <TouchableOpacity
-              style={[
-                styles.drawerSwitchBtn,
-                { borderColor: themeStyles.border, backgroundColor: themeStyles.cardBg },
-              ]}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                backgroundColor: globalTheme.glassSurface ?? globalTheme.card,
+                borderWidth: 1,
+                borderColor: globalTheme.cardBorder,
+                borderRadius: 16,
+                paddingHorizontal: 16,
+                paddingVertical: 14,
+                marginTop: 10,
+              }}
               onPress={() => {
                 void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                setProfile('normal');
+                setProfile((prev) => (prev === 'normal' ? 'minimal' : 'normal'));
               }}
               activeOpacity={0.75}
             >
-              <Text style={[styles.drawerSwitchText, { color: themeStyles.text }]}>
-                All Apps ({apps.filter((a) => !a.isHidden).length})
-              </Text>
-              <Ionicons name="arrow-forward" size={16} color={themeStyles.accent} />
-            </TouchableOpacity>
-          )}
-
-          {!isLoadingApps && profile === 'normal' && (
-            <TouchableOpacity
-              style={[
-                styles.drawerSwitchBtn,
-                { borderColor: themeStyles.border, backgroundColor: themeStyles.cardBg },
-              ]}
-              onPress={() => {
-                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                setProfile('minimal');
-              }}
-              activeOpacity={0.75}
-            >
-              <Ionicons name="arrow-back" size={16} color={themeStyles.accent} />
-              <Text style={[styles.drawerSwitchText, { color: themeStyles.text }]}>
-                Back to Minimal Home Favorites
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Ionicons
+                  name={profile === 'normal' ? 'arrow-back' : 'grid-outline'}
+                  size={18}
+                  color={globalTheme.textPrimary}
+                />
+                <Text
+                  style={{
+                    color: globalTheme.textPrimary,
+                    fontSize: 15,
+                    fontWeight: '800',
+                  }}
+                >
+                  {profile === 'normal' ? 'Back to Minimal Apps' : 'All Apps'}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={globalTheme.textSecondary} />
             </TouchableOpacity>
           )}
         </ScrollView>
 
-        {/* Access NeuroNinja Focus Suite (52px Glass Pill above Gesture Bar) */}
-        <TouchableOpacity
-          style={[
-            styles.exitBtn,
-            {
-              height: 52,
-              marginHorizontal: 16,
-              marginBottom: 14,
-              borderRadius: 999,
-              borderWidth: 1,
-              borderColor: themeStyles.border,
-              backgroundColor: themeStyles.cardBg,
-              justifyContent: 'center',
-              paddingHorizontal: 18,
-            },
-          ]}
-          onPress={() => router.push('/(tabs)' as any)}
+        {/* 7. BOTTOM PILL BAR (Dojo + App Blocker) */}
+        <View
+          style={{
+            position: 'absolute',
+            left: 20,
+            right: 20,
+            bottom: 12,
+            height: 50,
+            borderRadius: 999,
+            borderWidth: 1,
+            borderColor: globalTheme.cardBorder,
+            backgroundColor: globalTheme.glassSurface ?? globalTheme.card,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-evenly',
+          }}
         >
-          <MaterialCommunityIcons name="shield-half-full" size={18} color={themeStyles.accent} />
-          <Text style={[styles.exitText, { color: themeStyles.text, fontWeight: '700' }]}>
-            NeuroNinja Dojo & App Blocker
-          </Text>
-          <Ionicons name="chevron-forward" size={14} color={themeStyles.subtext} />
-        </TouchableOpacity>
+          <TouchableOpacity
+            style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, height: '100%' }}
+            onPress={() => router.push('/(tabs)' as any)}
+          >
+            <MaterialCommunityIcons name="shield-half-full" size={17} color={globalTheme.primary} />
+            <Text style={{ color: globalTheme.textPrimary, fontSize: 13, fontWeight: '800' }}>
+              Dojo
+            </Text>
+          </TouchableOpacity>
+          <View style={{ width: 1, height: 22, backgroundColor: globalTheme.cardBorder }} />
+          <TouchableOpacity
+            style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, height: '100%' }}
+            onPress={() => router.push('/(tabs)/blocklist' as any)}
+          >
+            <Ionicons name="lock-closed-outline" size={16} color={globalTheme.primary} />
+            <Text style={{ color: globalTheme.textPrimary, fontSize: 13, fontWeight: '800' }}>
+              App Blocker
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Guided Walkthrough Modal for Setting Default Launcher */}

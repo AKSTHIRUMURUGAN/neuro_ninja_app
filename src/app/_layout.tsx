@@ -11,6 +11,17 @@ import { Platform, AppState } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { hideFloatingHud } from 'expo-app-blocker';
 import { handleReminderActionResponse } from '../services/reminders/smart-reminder-engine';
+import {
+  ACTION_MED_SKIP,
+  ACTION_MED_SNOOZE_15,
+  ACTION_MED_TAKEN,
+  handleMedicineNotificationAction,
+} from '../services/medicine/medicine-notifications';
+import {
+  ACTION_BDAY_MARK_WISHED,
+  ACTION_BDAY_SET_MIDNIGHT,
+  handleBirthdayNotificationAction,
+} from '../services/reminders/birthday-notifications';
 import { syncAllActiveReminders } from '../services/reminders/reminder-service';
 
 import { NinjaProvider } from '../context/ninja-context';
@@ -78,11 +89,23 @@ function RootNavigator() {
 
     const notifSub = Notifications.addNotificationResponseReceivedListener((response) => {
       const actionId = response.actionIdentifier;
+      const data = response.notification.request.content.data as Record<string, string | undefined>;
+      if (
+        actionId === ACTION_MED_TAKEN ||
+        actionId === ACTION_MED_SNOOZE_15 ||
+        actionId === ACTION_MED_SKIP
+      ) {
+        void handleMedicineNotificationAction(actionId, data);
+        return;
+      }
+      if (actionId === ACTION_BDAY_SET_MIDNIGHT || actionId === ACTION_BDAY_MARK_WISHED) {
+        void handleBirthdayNotificationAction(actionId, data);
+        return;
+      }
       if (actionId && actionId !== Notifications.DEFAULT_ACTION_IDENTIFIER) {
         void handleReminderActionResponse(actionId);
       }
 
-      const data = response.notification.request.content.data as Record<string, string | undefined>;
       if (data?.type === 'alarm' && data.alarmId) {
         router.push(
           `/alarms/ring?alarmId=${encodeURIComponent(data.alarmId)}&mission=${data.mission ?? 'math'}` as any
@@ -93,6 +116,10 @@ function RootNavigator() {
         router.push(`/lifeos/routines/player?routineId=${data.routineId}` as any);
       } else if (data?.type === 'bedtime_winddown') {
         router.push('/lifeos/sleep' as any);
+      } else if (data?.type === 'medicine_reminder' || data?.type === 'medicine_refill') {
+        router.push('/lifeos/medicine' as any);
+      } else if (data?.type === 'birthday_reminder') {
+        router.push('/reminders?tab=birthdays' as any);
       }
     });
 

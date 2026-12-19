@@ -1,63 +1,39 @@
 import React, { useEffect, useState } from 'react';
 import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { SpriteSheetAnimator } from '../gamification/SpriteSheetAnimator';
-import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { Image } from 'expo-image';
+import { hexToRgba, type NinjaThemeTokens } from '../../constants/theme';
+import {
+  BUDDY_META,
+  resolveMascotSource,
+  type MascotBuddy,
+  type MascotPose,
+} from '../../constants/mascots';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export type NinjaStageMode = 'walk' | 'idle' | 'listening' | 'thinking' | 'speaking' | 'celebrate';
 
-const WALK_FRAMES = [
-  require('../../../assets/game/v2/characters/ninja/walk/frame_00.png'),
-  require('../../../assets/game/v2/characters/ninja/walk/frame_01.png'),
-  require('../../../assets/game/v2/characters/ninja/walk/frame_02.png'),
-  require('../../../assets/game/v2/characters/ninja/walk/frame_03.png'),
-  require('../../../assets/game/v2/characters/ninja/walk/frame_04.png'),
-  require('../../../assets/game/v2/characters/ninja/walk/frame_05.png'),
-  require('../../../assets/game/v2/characters/ninja/walk/frame_06.png'),
-  require('../../../assets/game/v2/characters/ninja/walk/frame_07.png'),
-];
+const MODE_SEQUENCE: Record<NinjaStageMode, MascotPose[]> = {
+  walk: ['walking', 'waving', 'walking', 'idle'],
+  idle: ['idle'],
+  listening: ['listening', 'curious', 'listening', 'smiling'],
+  thinking: ['thinking', 'confused', 'thinking', 'curious'],
+  speaking: ['speaking', 'smiling', 'speaking', 'idle'],
+  celebrate: ['celebrating', 'cheering', 'celebrating'],
+};
 
-const IDLE_FRAMES = [
-  require('../../../assets/game/v2/characters/ninja/idle/frame_00.png'),
-  require('../../../assets/game/v2/characters/ninja/idle/frame_01.png'),
-  require('../../../assets/game/v2/characters/ninja/idle/frame_02.png'),
-  require('../../../assets/game/v2/characters/ninja/idle/frame_03.png'),
-  require('../../../assets/game/v2/characters/ninja/idle/frame_04.png'),
-  require('../../../assets/game/v2/characters/ninja/idle/frame_05.png'),
-];
-
-const VICTORY_FRAMES = [
-  require('../../../assets/game/v2/characters/ninja/victory/frame_00.png'),
-  require('../../../assets/game/v2/characters/ninja/victory/frame_01.png'),
-  require('../../../assets/game/v2/characters/ninja/victory/frame_02.png'),
-  require('../../../assets/game/v2/characters/ninja/victory/frame_03.png'),
-  require('../../../assets/game/v2/characters/ninja/victory/frame_04.png'),
-  require('../../../assets/game/v2/characters/ninja/victory/frame_05.png'),
-];
-
-const LISTENING_FRAMES = [
-  require('../../../assets/game/v2/characters/ninja/listening/frame_00.png'),
-  require('../../../assets/game/v2/characters/ninja/listening/frame_01.png'),
-  require('../../../assets/game/v2/characters/ninja/listening/frame_02.png'),
-  require('../../../assets/game/v2/characters/ninja/listening/frame_03.png'),
-];
-
-const THINKING_FRAMES = [
-  require('../../../assets/game/v2/characters/ninja/thinking/frame_00.png'),
-  require('../../../assets/game/v2/characters/ninja/thinking/frame_01.png'),
-  require('../../../assets/game/v2/characters/ninja/thinking/frame_02.png'),
-  require('../../../assets/game/v2/characters/ninja/thinking/frame_03.png'),
-];
-
-const SPEAKING_FRAMES = [
-  require('../../../assets/game/v2/characters/ninja/speaking/frame_00.png'),
-  require('../../../assets/game/v2/characters/ninja/speaking/frame_01.png'),
-  require('../../../assets/game/v2/characters/ninja/speaking/frame_02.png'),
-  require('../../../assets/game/v2/characters/ninja/speaking/frame_03.png'),
-];
+const MODE_FRAME_MS: Record<NinjaStageMode, number> = {
+  walk: 320,
+  idle: 1200,
+  listening: 560,
+  thinking: 680,
+  speaking: 280,
+  celebrate: 360,
+};
 
 interface NinjaMascotStageProps {
-  mode: NinjaStageMode;
+  mode?: NinjaStageMode;
+  buddy?: MascotBuddy;
+  pose?: MascotPose;
   size?: number;
   hintText?: string;
   transparent?: boolean;
@@ -65,16 +41,31 @@ interface NinjaMascotStageProps {
 }
 
 export function NinjaMascotStage({
-  mode,
+  mode = 'idle',
+  buddy,
+  pose,
   size = 96,
   hintText,
   transparent = false,
   onPress,
 }: NinjaMascotStageProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [walkX] = useState(() => new Animated.Value(0));
   const [bobY] = useState(() => new Animated.Value(0));
   const [scaleAnim] = useState(() => new Animated.Value(1));
+  const [frameIdx, setFrameIdx] = useState(0);
+
+  const shouldCycle = !pose && (!buddy || buddy === 'kage') && MODE_SEQUENCE[mode].length > 1;
+
+  useEffect(() => {
+    if (!shouldCycle) return;
+    const seq = MODE_SEQUENCE[mode];
+    const id = setInterval(() => {
+      setFrameIdx((prev) => (prev + 1) % seq.length);
+    }, MODE_FRAME_MS[mode]);
+    return () => clearInterval(id);
+  }, [mode, shouldCycle]);
 
   useEffect(() => {
     walkX.stopAnimation();
@@ -82,9 +73,14 @@ export function NinjaMascotStage({
     scaleAnim.stopAnimation();
 
     if (mode === 'walk') {
-      walkX.setValue(-48);
+      walkX.setValue(-28);
       Animated.parallel([
-        Animated.timing(walkX, { toValue: 0, duration: 650, useNativeDriver: true }),
+        Animated.spring(walkX, {
+          toValue: 0,
+          stiffness: 180,
+          damping: 20,
+          useNativeDriver: true,
+        }),
         Animated.loop(
           Animated.sequence([
             Animated.timing(bobY, { toValue: -3, duration: 220, useNativeDriver: true }),
@@ -117,14 +113,14 @@ export function NinjaMascotStage({
       scaleAnim.setValue(1);
       Animated.loop(
         Animated.sequence([
-          Animated.timing(bobY, { toValue: -2.5, duration: 180, useNativeDriver: true }),
-          Animated.timing(bobY, { toValue: 0, duration: 180, useNativeDriver: true }),
+          Animated.timing(bobY, { toValue: -2.5, duration: 190, useNativeDriver: true }),
+          Animated.timing(bobY, { toValue: 0, duration: 190, useNativeDriver: true }),
         ])
       ).start();
     } else if (mode === 'celebrate') {
       Animated.sequence([
-        Animated.timing(bobY, { toValue: -8, duration: 240, useNativeDriver: true }),
-        Animated.timing(bobY, { toValue: 0, duration: 240, useNativeDriver: true }),
+        Animated.timing(bobY, { toValue: -9, duration: 220, useNativeDriver: true }),
+        Animated.spring(bobY, { toValue: 0, stiffness: 280, damping: 16, useNativeDriver: true }),
       ]).start();
       scaleAnim.setValue(1.04);
     } else {
@@ -133,40 +129,41 @@ export function NinjaMascotStage({
     }
   }, [bobY, mode, scaleAnim, walkX]);
 
-  const frames =
-    mode === 'walk'
-      ? WALK_FRAMES
-      : mode === 'listening'
-        ? LISTENING_FRAMES
-        : mode === 'thinking'
-          ? THINKING_FRAMES
-          : mode === 'speaking'
-            ? SPEAKING_FRAMES
-            : mode === 'celebrate'
-              ? VICTORY_FRAMES
-              : IDLE_FRAMES;
+  const seq = MODE_SEQUENCE[mode];
+  const activePoseFromMode = shouldCycle ? seq[frameIdx % seq.length] : seq[0];
+  const resolvedPose: MascotPose =
+    pose ?? (buddy ? BUDDY_META[buddy].defaultPose : activePoseFromMode);
+  const source = resolveMascotSource(resolvedPose, size);
 
   const ringColor =
     mode === 'listening'
-      ? '#38BDF8'
+      ? theme.info
       : mode === 'thinking'
-        ? '#F59E0B'
+        ? theme.warning
         : mode === 'speaking' || mode === 'celebrate'
-          ? '#10B981'
-          : '#334155';
+          ? theme.primary
+          : theme.cardBorder;
 
   const stageBg =
     mode === 'listening'
-      ? 'rgba(56, 189, 248, 0.12)'
+      ? hexToRgba(theme.info, 0.14)
       : mode === 'thinking'
-        ? 'rgba(245, 158, 11, 0.12)'
+        ? hexToRgba(theme.warning, 0.14)
         : mode === 'speaking' || mode === 'celebrate'
-          ? 'rgba(16, 185, 129, 0.12)'
-          : '#0B1220';
+          ? theme.primarySoft
+          : theme.glassChipBg;
 
-  // Inner sprite sized at 94% so the dedicated listening/thinking/speaking poses read clearly
-  const boxSize = size + 12;
-  const spriteSize = Math.round(size * 0.94);
+  const boxSize = size + 10;
+
+  const imageNode = (
+    <Image
+      source={source}
+      style={{ width: size, height: size }}
+      contentFit="contain"
+      cachePolicy="memory-disk"
+      transition={140}
+    />
+  );
 
   const content = (
     <Animated.View
@@ -178,11 +175,7 @@ export function NinjaMascotStage({
       ]}
     >
       {transparent ? (
-        <SpriteSheetAnimator
-          frames={frames}
-          fps={mode === 'walk' ? 10 : mode === 'speaking' ? 7 : mode === 'listening' ? 6 : mode === 'thinking' ? 5 : 6}
-          size={size}
-        />
+        imageNode
       ) : (
         <View
           style={[
@@ -196,10 +189,12 @@ export function NinjaMascotStage({
             },
           ]}
         >
-          <SpriteSheetAnimator
-            frames={frames}
-            fps={mode === 'walk' ? 10 : mode === 'speaking' ? 7 : mode === 'listening' ? 6 : mode === 'thinking' ? 5 : 6}
-            size={spriteSize}
+          <Image
+            source={source}
+            style={{ width: size * 0.94, height: size * 0.94 }}
+            contentFit="contain"
+            cachePolicy="memory-disk"
+            transition={140}
           />
         </View>
       )}
@@ -217,24 +212,23 @@ export function NinjaMascotStage({
   return content;
 }
 
-const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
-  stage: { alignItems: 'center', justifyContent: 'center' },
-  avatarFrame: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: theme.tabBarBg,
-    borderWidth: 2.5,
-    padding: 2,
-    overflow: 'hidden',
-  },
-  auraLayer: {
-    position: 'absolute',
-    opacity: 0.65,
-  },
-  hint: {
-    marginTop: 5,
-    fontSize: 10.5,
-    fontWeight: '700',
-    color: theme.textSecondary,
-  },
-});
+const createStyles = (theme: NinjaThemeTokens) =>
+  StyleSheet.create({
+    stage: {
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    avatarFrame: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 2,
+      padding: 2,
+      overflow: 'hidden',
+    },
+    hint: {
+      marginTop: 5,
+      fontSize: 10.5,
+      fontWeight: '700',
+      color: theme.textSecondary,
+    },
+  });

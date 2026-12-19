@@ -252,8 +252,8 @@ export default function DopamineGuardianScreen() {
                 setEyeEnabled(v);
                 applyEye({ enabled: v });
               }}
-              thumbColor={eyeEnabled ? '#F59E0B' : '#64748B'}
-              trackColor={{ false: '#334155', true: 'rgba(245,158,11,0.35)' }}
+              thumbColor={eyeEnabled ? theme.warning : theme.textMuted}
+              trackColor={{ false: theme.glassChipBg, true: theme.primarySoft }}
             />
           </View>
 
