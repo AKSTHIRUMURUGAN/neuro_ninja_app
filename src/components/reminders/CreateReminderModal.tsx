@@ -17,6 +17,7 @@ import type {
   ReminderDelivery,
   SmartReminder,
 } from '../../services/reminders/reminder-service';
+import { CozyDurationPicker } from '../ui/custom-inputs';
 import type { NinjaThemeTokens } from '../../constants/theme';
 import { useThemedStyles } from '../../context/theme-context';
 
@@ -184,22 +185,13 @@ export function CreateReminderModal({
                 />
               </View>
             ) : (
-              <View style={styles.wrapRow}>
-                {INTERVALS.map((m) => {
-                  const active = intervalMinutes === m;
-                  return (
-                    <TouchableOpacity
-                      key={m}
-                      style={[styles.chip, active && styles.chipActive]}
-                      onPress={() => setIntervalMinutes(m)}
-                    >
-                      <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                        Every {m >= 60 ? `${m / 60}h` : `${m}m`}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
+              <CozyDurationPicker
+                valueMinutes={intervalMinutes}
+                presets={INTERVALS}
+                minMinutes={1}
+                maxMinutes={1440}
+                onChange={setIntervalMinutes}
+              />
             )}
 
             <Text style={styles.sectionLabel}>DELIVERY CHANNEL</Text>

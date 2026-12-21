@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import {
   Alert,
   Modal,
@@ -12,8 +12,12 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
-import type { NinjaThemeTokens } from '../../constants/theme';
+import * as Haptics from 'expo-haptics';
+import { hexToRgba, type NinjaThemeTokens } from '../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
+import { CozyScreenBackdrop } from '../../components/ui/CozyScreenBackdrop';
+import { CozyGlassCard } from '../../components/ui/CozyGlassKit';
+import { NinjaMascotStage } from '../../components/voice/NinjaMascotStage';
 import { AlarmySetupWizard } from '../../components/alarms/AlarmySetupWizard';
 
 import {
@@ -29,11 +33,30 @@ import {
   type MissionAlarm,
 } from '../../services/alarms/alarm-engine';
 
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+
 function computeQuickNapTime(minutesFromNow: number): string {
   const target = new Date(Date.now() + minutesFromNow * 60_000);
   const hh = String(target.getHours()).padStart(2, '0');
   const mm = String(target.getMinutes()).padStart(2, '0');
   return `${hh}:${mm}`;
+}
+
+function formatTime12(time24: string): { main: string; ampm: string } {
+  const [hStr, mStr] = time24.split(':');
+  const h24 = parseInt(hStr || '7', 10) || 0;
+  const ampm = h24 >= 12 ? 'pm' : 'am';
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return { main: `${h12}:${(mStr || '00').padStart(2, '0')}`, ampm };
+}
+
+function formatRepeatLabel(days: number[]): string {
+  if (!days || days.length === 0) return 'Once';
+  if (days.length === 7) return 'Every day';
+  const sorted = [...days].sort((a, b) => a - b).join(',');
+  if (sorted === '1,2,3,4,5') return 'Weekdays';
+  if (sorted === '0,6') return 'Weekends';
+  return days.map((d) => DAY_NAMES[d] ?? '').filter(Boolean).join(', ');
 }
 
 export default function AlarmsScreen() {
@@ -42,40 +65,53 @@ export default function AlarmsScreen() {
   const styles = useThemedStyles(createStyles);
   const [alarms, setAlarms] = useState<MissionAlarm[]>([]);
   const [exactOk, setExactOk] = useState(true);
-  const [nextEnabledCountdown, setNextEnabledCountdown] = useState<string | null>(null);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [subTab, setSubTab] = useState<'alarm' | 'sleep' | 'morning'>('alarm');
   const [morningFeeling, setMorningFeeling] = useState<'Energized' | 'Calm' | 'Tired' | null>(null);
   const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
   const [cardMenuAlarm, setCardMenuAlarm] = useState<MissionAlarm | null>(null);
-
-  const computeCountdownText = (list: MissionAlarm[]) => {
-    const enabled = list.filter((a) => a.isEnabled);
-    if (enabled.length === 0) return null;
-    let soonestMs = Infinity;
-    for (const a of enabled) {
-      const [h, m] = a.time.split(':').map(Number);
-      const dt = computeNextAlarmDate(h || 0, m || 0, a.days);
-      soonestMs = Math.min(soonestMs, dt.getTime());
-    }
-    if (!Number.isFinite(soonestMs)) return null;
-    const diffMin = Math.max(1, Math.round((soonestMs - Date.now()) / 60000));
-    const hrs = Math.floor(diffMin / 60);
-    const mins = diffMin % 60;
-    return `Next alarm in ${hrs > 0 ? `${hrs} hr ` : ''}${mins} min`;
-  };
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   const loadData = useCallback(() => {
     void getAlarms().then((list) => {
       setAlarms(list);
-      setNextEnabledCountdown(computeCountdownText(list));
+      setNowMs(Date.now());
     });
     void canScheduleExactAlarms().then(setExactOk);
   }, []);
 
   useFocusEffect(loadData);
 
+  useEffect(() => {
+    const id = setInterval(() => {
+      setNowMs(Date.now());
+    }, 60000);
+    return () => clearInterval(id);
+  }, []);
+
+  const nextAlarmInfo = useMemo(() => {
+    const enabled = alarms.filter((a) => a.isEnabled);
+    if (enabled.length === 0) return null;
+    let soonestMs = Infinity;
+    let soonest: MissionAlarm | null = null;
+    for (const a of enabled) {
+      const [h, m] = a.time.split(':').map(Number);
+      const dt = computeNextAlarmDate(h || 0, m || 0, a.days);
+      if (dt.getTime() < soonestMs) {
+        soonestMs = dt.getTime();
+        soonest = a;
+      }
+    }
+    if (!soonest || !Number.isFinite(soonestMs)) return null;
+    const diffMin = Math.max(1, Math.round((soonestMs - nowMs) / 60000));
+    const hrs = Math.floor(diffMin / 60);
+    const mins = diffMin % 60;
+    const countdown = `in ${hrs > 0 ? `${hrs} hr ` : ''}${mins} min`;
+    return { alarm: soonest, countdown, time12: formatTime12(soonest.time) };
+  }, [alarms, nowMs]);
+
   const handleToggle = async (id: string) => {
+    void Haptics.selectionAsync();
     const updated = await toggleAlarm(id);
     setAlarms(updated);
   };
@@ -122,183 +158,227 @@ export default function AlarmsScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.bg }]}>
+    <SafeAreaView style={styles.safeArea}>
+      <CozyScreenBackdrop moduleColor={theme.primary} />
+
+      {/* Minimal Floating Header */}
       <View style={styles.header}>
         <TouchableOpacity
-          style={styles.backBtn}
+          style={styles.circleBtn}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)' as any))}
+          accessibilityLabel="Back"
         >
-          <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
+          <Ionicons name="arrow-back" size={20} color={theme.textPrimary} />
         </TouchableOpacity>
-        <View>
-          <Text style={styles.badge}>SMART MISSION ALARMS</Text>
-          <Text style={styles.title}>Mission Alarms</Text>
-        </View>
+        <Text style={styles.headerTitle}>Mission Alarms</Text>
         <TouchableOpacity
-          style={styles.backBtn}
+          style={styles.circleBtn}
           onPress={() => setHeaderMenuOpen(true)}
+          accessibilityLabel="Alarm Tools"
         >
-          <Ionicons name="ellipsis-vertical" size={20} color="#CBD5E1" />
+          <Ionicons name="menu" size={20} color={theme.textPrimary} />
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {!exactOk && (
           <TouchableOpacity style={styles.permWarning} onPress={openExactAlarmSettings}>
-            <Ionicons name="warning-outline" size={20} color="#F59E0B" />
+            <Ionicons name="warning-outline" size={18} color={theme.warning} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.permTitle}>Exact Alarm Permission Disabled</Text>
-              <Text style={styles.permSub}>
-                Android may delay alarms in Doze mode. Tap to enable Exact Alarms.
-              </Text>
+              <Text style={styles.permTitle}>Exact Alarm Permission Off</Text>
+              <Text style={styles.permSub}>Tap to prevent Android Doze delays.</Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#F59E0B" />
+            <Ionicons name="chevron-forward" size={16} color={theme.warning} />
           </TouchableOpacity>
         )}
 
-        {/* Clean Alarmy Countdown */}
-        {subTab === 'alarm' && nextEnabledCountdown && (
-          <TouchableOpacity onPress={() => setWizardOpen(true)}>
-            <Text style={styles.countdownHeadline}>{nextEnabledCountdown} ›</Text>
-          </TouchableOpacity>
-        )}
+        {/* Calm Pomodoro-Style Focal Hero */}
+        <TouchableOpacity
+          style={styles.heroWrap}
+          activeOpacity={0.85}
+          onPress={() => setWizardOpen(true)}
+        >
+          {nextAlarmInfo ? (
+            <>
+              <View style={styles.heroPill}>
+                <Ionicons name="flash" size={12} color={theme.primary} />
+                <Text style={styles.heroPillText}>
+                  NEXT · {nextAlarmInfo.alarm.mission.toUpperCase()}
+                </Text>
+              </View>
+              <View style={styles.heroTimeRow}>
+                <Text style={styles.heroTime}>{nextAlarmInfo.time12.main}</Text>
+                <Text style={styles.heroAmPm}>{nextAlarmInfo.time12.ampm}</Text>
+              </View>
+              <Text style={styles.heroSub}>
+                {nextAlarmInfo.countdown} · {nextAlarmInfo.alarm.label}
+              </Text>
+            </>
+          ) : (
+            <>
+              <NinjaMascotStage buddy="uyir" pose="sleepy" size={68} transparent />
+              <Text style={styles.heroEmptyTitle}>No alarms armed</Text>
+              <Text style={styles.heroSub}>Tap here for Guided Setup or add one below</Text>
+            </>
+          )}
+        </TouchableOpacity>
 
+        {/* Minimal Segmented Pill Switcher */}
+        <View style={styles.segmentTrack}>
+          {(
+            [
+              { id: 'alarm' as const, label: 'Alarm', icon: 'alarm-outline' },
+              { id: 'sleep' as const, label: 'Sleep', icon: 'moon-outline' },
+              { id: 'morning' as const, label: 'Morning', icon: 'sunny-outline' },
+            ] as const
+          ).map((t) => {
+            const active = subTab === t.id;
+            return (
+              <TouchableOpacity
+                key={t.id}
+                style={[styles.segmentBtn, active && styles.segmentBtnActive]}
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  setSubTab(t.id);
+                }}
+              >
+                <Ionicons
+                  name={t.icon as any}
+                  size={14}
+                  color={active ? theme.primaryText : theme.textSecondary}
+                />
+                <Text style={[styles.segmentTxt, active && styles.segmentTxtActive]}>
+                  {t.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        {/* SLEEP TAB */}
         {subTab === 'sleep' && (
-          <View style={styles.subTabCard}>
-            <Text style={styles.subTabHero}>Discover your hidden{'\n'}sleep habits</Text>
+          <CozyGlassCard style={styles.subTabCard}>
+            <NinjaMascotStage buddy="amaidhi" pose="dreaming" size={70} transparent />
+            <Text style={styles.subTabHero}>Discover your hidden sleep habits</Text>
             <Text style={styles.subTabDesc}>
-              Track snoring, ambient soundspikes, and sleep consistency with NeuroNinja Sleep Shield.
+              Track snoring, ambient sound spikes, and sleep consistency with Sleep Shield.
             </Text>
             <TouchableOpacity
-              style={styles.whiteActionBtn}
+              style={styles.primaryCta}
               onPress={() => router.push('/lifeos/sleep' as any)}
             >
-              <Text style={styles.whiteActionTxt}>Track my sleep</Text>
+              <Text style={styles.primaryCtaTxt}>Track my sleep</Text>
             </TouchableOpacity>
-          </View>
+          </CozyGlassCard>
         )}
 
+        {/* MORNING TAB */}
         {subTab === 'morning' && (
-          <View style={styles.subTabCard}>
+          <CozyGlassCard style={styles.subTabCard}>
             <Text style={styles.subTabHero}>
-              &ldquo;Your time is limited, so don&apos;t waste it living someone else&apos;s life.&rdquo;
+              &ldquo;Start calm, move first, own the morning.&rdquo;
             </Text>
             <Text style={styles.subTabDesc}>How are you feeling this morning?</Text>
             <View style={{ flexDirection: 'row', gap: 8, width: '100%' }}>
-              {(['Energized', 'Calm', 'Tired'] as const).map((f) => (
-                <TouchableOpacity
-                  key={f}
-                  style={[styles.feelingPill, morningFeeling === f && styles.feelingPillActive]}
-                  onPress={() => setMorningFeeling(f)}
-                >
-                  <Text style={[styles.feelingTxt, morningFeeling === f && { color: '#070A11' }]}>
-                    {f}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+              {(['Energized', 'Calm', 'Tired'] as const).map((f) => {
+                const active = morningFeeling === f;
+                return (
+                  <TouchableOpacity
+                    key={f}
+                    style={[styles.feelingPill, active && styles.feelingPillActive]}
+                    onPress={() => {
+                      void Haptics.selectionAsync();
+                      setMorningFeeling(f);
+                    }}
+                  >
+                    <Text style={[styles.feelingTxt, active && { color: theme.primaryText }]}>
+                      {f}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
-          </View>
+          </CozyGlassCard>
         )}
 
-        {subTab === 'alarm' && alarms.map((alarm) => {
-          const [hStr, mStr] = alarm.time.split(':');
-          const h24 = parseInt(hStr || '7', 10) || 0;
-          const ampm = h24 >= 12 ? 'pm' : 'am';
-          const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
-          const time12 = `${h12}:${mStr || '00'}`;
-          return (
-            <TouchableOpacity
-              key={alarm.id}
-              style={styles.alarmCard}
-              onPress={() => router.push(`/alarms/create?id=${alarm.id}` as any)}
-              activeOpacity={0.85}
-            >
-              <View style={{ flex: 1, gap: 6 }}>
-                <View style={styles.dayDotsRow}>
-                  {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((dLbl, dIdx) => {
-                    const activeDay = alarm.days.includes(dIdx);
-                    return (
-                      <Text
-                        key={`${alarm.id}_d_${dIdx}`}
-                        style={[styles.dayDotTxt, activeDay && styles.dayDotTxtActive]}
-                      >
-                        {dLbl}
+        {/* ALARM TAB — Single De-Boxed Cozy Glass List */}
+        {subTab === 'alarm' && alarms.length > 0 && (
+          <CozyGlassCard style={styles.listContainer}>
+            {alarms.map((alarm, idx) => {
+              const t = formatTime12(alarm.time);
+              const isLast = idx === alarms.length - 1;
+              return (
+                <View key={alarm.id}>
+                  <TouchableOpacity
+                    style={[styles.alarmRow, !alarm.isEnabled && styles.alarmRowDimmed]}
+                    onPress={() => router.push(`/alarms/create?id=${alarm.id}` as any)}
+                    activeOpacity={0.78}
+                  >
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <View style={styles.timeLine}>
+                        <Text style={styles.alarmTime}>{t.main}</Text>
+                        <Text style={styles.alarmAmPm}>{t.ampm}</Text>
+                      </View>
+                      <Text style={styles.alarmSub} numberOfLines={1}>
+                        {formatRepeatLabel(alarm.days)} · {alarm.label}
                       </Text>
-                    );
-                  })}
+                      <View style={styles.missionInline}>
+                        <Ionicons name="flash" size={11} color={theme.primary} />
+                        <Text style={styles.missionInlineText}>
+                          {alarm.mission.toUpperCase()}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.rowRight}>
+                      <Switch
+                        value={alarm.isEnabled}
+                        onValueChange={() => void handleToggle(alarm.id)}
+                        thumbColor={alarm.isEnabled ? theme.primaryText : theme.textMuted}
+                        trackColor={{ false: theme.glassChipBg, true: theme.primary }}
+                      />
+                      <TouchableOpacity
+                        style={styles.overflowBtn}
+                        onPress={() => setCardMenuAlarm(alarm)}
+                        hitSlop={8}
+                      >
+                        <Ionicons name="ellipsis-vertical" size={16} color={theme.textMuted} />
+                      </TouchableOpacity>
+                    </View>
+                  </TouchableOpacity>
+                  {!isLast && <View style={styles.hairline} />}
                 </View>
+              );
+            })}
+          </CozyGlassCard>
+        )}
 
-                <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
-                  <Text style={styles.alarmTime}>{time12}</Text>
-                  <Text style={styles.alarmAmPm}>{ampm}</Text>
-                  <View style={styles.missionTag}>
-                    <Ionicons name="flash" size={11} color="#00E699" />
-                    <Text style={styles.missionTagText}>{alarm.mission.toUpperCase()}</Text>
-                  </View>
-                </View>
-
-                <Text style={styles.alarmLabel}>{alarm.label}</Text>
-              </View>
-
-              <View style={styles.alarmActions}>
-                <Switch
-                  value={alarm.isEnabled}
-                  onValueChange={() => void handleToggle(alarm.id)}
-                  thumbColor={alarm.isEnabled  ? theme.primary : theme.textMuted}
-                  trackColor={{ false: '#334155', true: '#38BDF8' }}
-                />
-                <TouchableOpacity
-                  style={styles.cardOverflowBtn}
-                  onPress={() => setCardMenuAlarm(alarm)}
-                >
-                  <Ionicons name="ellipsis-vertical" size={18} color="#94A3B8" />
-                </TouchableOpacity>
-              </View>
-            </TouchableOpacity>
-          );
-        })}
+        {subTab === 'alarm' && alarms.length === 0 && (
+          <View style={styles.emptyList}>
+            <Text style={styles.emptyText}>No mission alarms yet — add your first wake-up alarm below.</Text>
+          </View>
+        )}
       </ScrollView>
 
-      {/* Alarmy Crimson + FAB */}
-      {subTab === 'alarm' && (
+      {/* Cozy Floating Bottom Dock (Report + New Alarm) */}
+      <View style={styles.bottomDock}>
         <TouchableOpacity
-          style={styles.alarmFab}
+          style={styles.reportPill}
+          onPress={() => router.push('/alarms/history' as any)}
+          activeOpacity={0.82}
+        >
+          <Ionicons name="document-text-outline" size={16} color={theme.textPrimary} />
+          <Text style={styles.reportPillTxt}>Report</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.newAlarmPill}
           onPress={() => router.push('/alarms/create' as any)}
           activeOpacity={0.85}
         >
-          <Ionicons name="add" size={28} color="#FFF" />
+          <Ionicons name="add" size={20} color={theme.primaryText} />
+          <Text style={styles.newAlarmTxt}>New Alarm</Text>
         </TouchableOpacity>
-      )}
-
-      {/* Alarmy-Style Bottom 4-Tab Bar */}
-      <View style={styles.alarmBottomBar}>
-        {[
-          { id: 'alarm' as const, label: 'Alarm', icon: 'alarm' },
-          { id: 'sleep' as const, label: 'Sleep', icon: 'moon' },
-          { id: 'morning' as const, label: 'Morning', icon: 'sunny' },
-          { id: 'report' as const, label: 'Report', icon: 'document-text-outline' },
-        ].map((t) => {
-          const active = subTab === t.id;
-          return (
-            <TouchableOpacity
-              key={t.id}
-              style={styles.alarmTabItem}
-              onPress={() => {
-                if (t.id === 'report') router.push('/alarms/history' as any);
-                else setSubTab(t.id);
-              }}
-            >
-              <Ionicons
-                name={t.icon as any}
-                size={20}
-                color={active ? '#F8FAFC' : '#64748B'}
-              />
-              <Text style={[styles.alarmTabTxt, active && { color: '#F8FAFC' }]}>
-                {t.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
       </View>
 
       <AlarmySetupWizard
@@ -310,11 +390,10 @@ export default function AlarmsScreen() {
             id: `alarm_${Date.now()}`,
           });
           setAlarms(created);
-          setNextEnabledCountdown(computeCountdownText(created));
         }}
       />
 
-      {/* Header Overflow Menu Sheet (Guided Setup, Quick Nap, Test Ring) */}
+      {/* Header Tools Sheet (Guided Setup, Quick Nap, Test Ring) */}
       <Modal
         visible={headerMenuOpen}
         transparent
@@ -327,6 +406,7 @@ export default function AlarmsScreen() {
           onPress={() => setHeaderMenuOpen(false)}
         >
           <View style={styles.menuSheet}>
+            <View style={styles.sheetHandle} />
             <TouchableOpacity
               style={styles.menuRow}
               onPress={() => {
@@ -334,7 +414,7 @@ export default function AlarmsScreen() {
                 setWizardOpen(true);
               }}
             >
-              <Ionicons name="sparkles-outline" size={18} color="#F43F5E" />
+              <Ionicons name="sparkles-outline" size={18} color={theme.primary} />
               <Text style={styles.menuTxt}>Guided Alarm Setup</Text>
             </TouchableOpacity>
             <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -347,7 +427,9 @@ export default function AlarmsScreen() {
                     void handleQuickNap(m);
                   }}
                 >
-                  <Text style={[styles.menuTxt, { color: '#38BDF8' }]}>+{m === 60 ? '1h' : `${m}m`} Nap</Text>
+                  <Text style={[styles.menuTxt, { color: theme.info }]}>
+                    +{m === 60 ? '1h' : `${m}m`} Nap
+                  </Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -358,14 +440,14 @@ export default function AlarmsScreen() {
                 router.push('/alarms/ring' as any);
               }}
             >
-              <Ionicons name="alarm-outline" size={18} color="#EF4444" />
+              <Ionicons name="alarm-outline" size={18} color={theme.warning} />
               <Text style={styles.menuTxt}>Test Ring Screen</Text>
             </TouchableOpacity>
           </View>
         </TouchableOpacity>
       </Modal>
 
-      {/* Per-Card Overflow Menu Sheet */}
+      {/* Per-Alarm Overflow Menu Sheet */}
       <Modal
         visible={Boolean(cardMenuAlarm)}
         transparent
@@ -378,6 +460,7 @@ export default function AlarmsScreen() {
           onPress={() => setCardMenuAlarm(null)}
         >
           <View style={styles.menuSheet}>
+            <View style={styles.sheetHandle} />
             {cardMenuAlarm && (
               <>
                 <TouchableOpacity
@@ -388,7 +471,7 @@ export default function AlarmsScreen() {
                     void handleSkipOnce(target);
                   }}
                 >
-                  <Ionicons name="play-skip-forward-outline" size={18} color="#38BDF8" />
+                  <Ionicons name="play-skip-forward-outline" size={18} color={theme.info} />
                   <Text style={styles.menuTxt}>Skip Once</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -399,7 +482,7 @@ export default function AlarmsScreen() {
                     void handleDuplicate(target.id);
                   }}
                 >
-                  <Ionicons name="copy-outline" size={18} color="#A78BFA" />
+                  <Ionicons name="copy-outline" size={18} color={theme.secondary ?? theme.primary} />
                   <Text style={styles.menuTxt}>Duplicate</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -412,7 +495,7 @@ export default function AlarmsScreen() {
                     );
                   }}
                 >
-                  <Ionicons name="play-outline" size={18} color="#00E699" />
+                  <Ionicons name="play-outline" size={18} color={theme.primary} />
                   <Text style={styles.menuTxt}>Preview Ring</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -423,8 +506,8 @@ export default function AlarmsScreen() {
                     void handleDelete(id);
                   }}
                 >
-                  <Ionicons name="trash-outline" size={18} color="#EF4444" />
-                  <Text style={[styles.menuTxt, { color: '#EF4444' }]}>Delete</Text>
+                  <Ionicons name="trash-outline" size={18} color={theme.danger} />
+                  <Text style={[styles.menuTxt, { color: theme.danger }]}>Delete</Text>
                 </TouchableOpacity>
               </>
             )}
@@ -437,204 +520,334 @@ export default function AlarmsScreen() {
 
 const createStyles = (theme: NinjaThemeTokens) =>
   StyleSheet.create({
-    safeArea: { flex: 1, backgroundColor: theme.bg },
+    safeArea: {
+      flex: 1,
+      backgroundColor: theme.bg,
+    },
     header: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      paddingHorizontal: 20,
-      paddingVertical: 14,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.cardBorder,
+      paddingHorizontal: 18,
+      paddingTop: 10,
+      paddingBottom: 6,
     },
-    backBtn: { padding: 6 },
-    addBtn: {
-      width: 38,
-      height: 38,
-      borderRadius: 19,
-      backgroundColor: theme.primary,
+    circleBtn: {
+      width: 40,
+      height: 40,
+      borderRadius: 999,
+      backgroundColor: theme.glassSurface ?? theme.card,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    badge: { fontSize: 10.5, fontWeight: '700', color: theme.primary },
-    title: { fontSize: 22, fontWeight: '800', color: theme.textPrimary },
-    scroll: { padding: 18, gap: 14, paddingBottom: 40 },
+    headerTitle: {
+      fontSize: 18,
+      fontWeight: '800',
+      color: theme.textPrimary,
+    },
+    scroll: {
+      paddingHorizontal: 18,
+      paddingBottom: 96,
+      gap: 16,
+    },
     permWarning: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 12,
-      backgroundColor: 'rgba(245, 158, 11, 0.12)',
-      borderRadius: 14,
-      padding: 14,
+      gap: 10,
+      backgroundColor: hexToRgba(theme.warning, 0.14),
+      borderRadius: 18,
+      paddingHorizontal: 14,
+      paddingVertical: 11,
       borderWidth: 1,
-      borderColor: theme.warning,
+      borderColor: hexToRgba(theme.warning, 0.38),
     },
-    permTitle: { color: theme.warning, fontWeight: '800', fontSize: 13 },
-    permSub: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
-    quickRow: { flexDirection: 'row', gap: 10 },
-    subTabCard: {
-      backgroundColor: theme.glassSurface ?? theme.card,
-      borderRadius: 20,
-      padding: 20,
+    permTitle: {
+      color: theme.warning,
+      fontWeight: '800',
+      fontSize: 12.5,
+    },
+    permSub: {
+      color: theme.textSecondary,
+      fontSize: 11,
+      marginTop: 1,
+    },
+    heroWrap: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: 18,
+      gap: 4,
+    },
+    heroPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      backgroundColor: theme.primarySoft,
+      paddingHorizontal: 11,
+      paddingVertical: 4,
+      borderRadius: 999,
+      marginBottom: 4,
+    },
+    heroPillText: {
+      color: theme.primary,
+      fontSize: 10.5,
+      fontWeight: '800',
+      letterSpacing: 0.8,
+    },
+    heroTimeRow: {
+      flexDirection: 'row',
+      alignItems: 'baseline',
+      gap: 6,
+    },
+    heroTime: {
+      fontSize: 52,
+      fontWeight: '800',
+      fontVariant: ['tabular-nums'],
+      color: theme.textPrimary,
+      letterSpacing: 0.5,
+    },
+    heroAmPm: {
+      fontSize: 18,
+      fontWeight: '700',
+      color: theme.textSecondary,
+    },
+    heroEmptyTitle: {
+      fontSize: 20,
+      fontWeight: '800',
+      color: theme.textPrimary,
+      marginTop: 4,
+    },
+    heroSub: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: theme.textSecondary,
+      textAlign: 'center',
+    },
+    segmentTrack: {
+      flexDirection: 'row',
+      padding: 4,
+      borderRadius: 999,
+      backgroundColor: theme.glassChipBg ?? theme.card,
       borderWidth: 1,
       borderColor: theme.cardBorder,
-      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
-      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
+      gap: 4,
+    },
+    segmentBtn: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 5,
+      paddingVertical: 9,
+      borderRadius: 999,
+    },
+    segmentBtnActive: {
+      backgroundColor: theme.primary,
+    },
+    segmentTxt: {
+      color: theme.textSecondary,
+      fontSize: 12.5,
+      fontWeight: '700',
+    },
+    segmentTxtActive: {
+      color: theme.primaryText,
+      fontWeight: '800',
+    },
+    listContainer: {
+      paddingHorizontal: 16,
+      paddingVertical: 4,
+    },
+    alarmRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingVertical: 14,
+      gap: 10,
+    },
+    alarmRowDimmed: {
+      opacity: 0.48,
+    },
+    timeLine: {
+      flexDirection: 'row',
+      alignItems: 'baseline',
+      gap: 5,
+    },
+    alarmTime: {
+      fontSize: 30,
+      fontWeight: '800',
+      fontVariant: ['tabular-nums'],
+      color: theme.textPrimary,
+    },
+    alarmAmPm: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: theme.textSecondary,
+    },
+    alarmSub: {
+      fontSize: 12.5,
+      fontWeight: '600',
+      color: theme.textSecondary,
+    },
+    missionInline: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      marginTop: 2,
+    },
+    missionInlineText: {
+      fontSize: 10,
+      fontWeight: '800',
+      color: theme.primary,
+      letterSpacing: 0.6,
+    },
+    rowRight: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+    },
+    overflowBtn: {
+      padding: 4,
+    },
+    hairline: {
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: theme.cardBorder,
+    },
+    emptyList: {
+      paddingVertical: 28,
+      alignItems: 'center',
+    },
+    emptyText: {
+      color: theme.textMuted,
+      fontSize: 13,
+      textAlign: 'center',
+    },
+    subTabCard: {
+      padding: 22,
       alignItems: 'center',
       gap: 12,
-    shadowColor: theme.ambientGlow ?? theme.primarySoft,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 1,
-    shadowRadius: 18,
-    elevation: theme.isDark ? 4 : 2,
-  },
+    },
     subTabHero: {
       color: theme.textPrimary,
-      fontSize: 20,
-      fontWeight: '900',
+      fontSize: 19,
+      fontWeight: '800',
       textAlign: 'center',
-      lineHeight: 28,
+      lineHeight: 26,
     },
-    subTabDesc: { color: theme.textSecondary, fontSize: 13, textAlign: 'center', lineHeight: 19 },
-    whiteActionBtn: {
+    subTabDesc: {
+      color: theme.textSecondary,
+      fontSize: 13,
+      textAlign: 'center',
+      lineHeight: 19,
+    },
+    primaryCta: {
       width: '100%',
-      backgroundColor: theme.textPrimary,
-      borderRadius: 14,
+      backgroundColor: theme.primary,
+      borderRadius: 999,
       paddingVertical: 14,
       alignItems: 'center',
       marginTop: 4,
     },
-    whiteActionTxt: { color: theme.bg, fontSize: 15, fontWeight: '900' },
+    primaryCtaTxt: {
+      color: theme.primaryText,
+      fontSize: 15,
+      fontWeight: '800',
+    },
     feelingPill: {
       flex: 1,
-      backgroundColor: theme.bg,
+      backgroundColor: theme.glassChipBg,
       borderRadius: 999,
       paddingVertical: 10,
       alignItems: 'center',
       borderWidth: 1,
       borderColor: theme.cardBorder,
     },
-    feelingPillActive: { backgroundColor: theme.primary, borderColor: theme.primary },
-    feelingTxt: { color: theme.textSecondary, fontSize: 12.5, fontWeight: '800' },
-    alarmBottomBar: {
-      flexDirection: 'row',
-      borderTopWidth: 1,
-      borderTopColor: theme.tabBorder,
-      backgroundColor: theme.tabBarBg,
-      paddingVertical: 10,
+    feelingPillActive: {
+      backgroundColor: theme.primary,
+      borderColor: theme.primary,
     },
-    alarmTabItem: { flex: 1, alignItems: 'center', gap: 4 },
-    alarmTabTxt: { color: theme.tabInactive, fontSize: 11, fontWeight: '700' },
-    countdownHeadline: {
-      color: theme.textPrimary,
-      fontSize: 15,
+    feelingTxt: {
+      color: theme.textSecondary,
+      fontSize: 12.5,
       fontWeight: '800',
-      marginBottom: 4,
     },
-    dayDotsRow: { flexDirection: 'row', gap: 8 },
-    dayDotTxt: { color: theme.textMuted, fontSize: 11, fontWeight: '800' },
-    dayDotTxtActive: { color: theme.primary },
-    alarmAmPm: { color: theme.textSecondary, fontSize: 15, fontWeight: '700' },
-    cardOverflowBtn: { padding: 4, alignSelf: 'flex-end' },
-    alarmFab: {
+    bottomDock: {
       position: 'absolute',
-      right: 20,
-      bottom: 74,
-      width: 56,
-      height: 56,
-      borderRadius: 28,
-      backgroundColor: '#F43F5E',
+      left: 18,
+      right: 18,
+      bottom: 14,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+    },
+    reportPill: {
+      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      elevation: 6,
-      shadowColor: '#F43F5E',
-      shadowOpacity: 0.4,
-      shadowRadius: 10,
+      gap: 6,
+      height: 50,
+      paddingHorizontal: 18,
+      borderRadius: 999,
+      backgroundColor: theme.glassSurface ?? theme.card,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    reportPillTxt: {
+      color: theme.textPrimary,
+      fontSize: 13.5,
+      fontWeight: '800',
+    },
+    newAlarmPill: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      height: 50,
+      borderRadius: 999,
+      backgroundColor: theme.primary,
+    },
+    newAlarmTxt: {
+      color: theme.primaryText,
+      fontSize: 15,
+      fontWeight: '800',
     },
     menuBackdrop: {
       flex: 1,
-      backgroundColor: 'rgba(2, 6, 23, 0.8)',
+      backgroundColor: 'rgba(2, 6, 23, 0.55)',
       justifyContent: 'flex-end',
     },
     menuSheet: {
       backgroundColor: theme.surface,
-      borderTopLeftRadius: 24,
-      borderTopRightRadius: 24,
+      borderTopLeftRadius: 28,
+      borderTopRightRadius: 28,
       padding: 18,
       gap: 10,
       borderTopWidth: 1,
       borderColor: theme.cardBorder,
     },
+    sheetHandle: {
+      width: 40,
+      height: 4,
+      borderRadius: 999,
+      backgroundColor: theme.cardBorder,
+      alignSelf: 'center',
+      marginBottom: 4,
+    },
     menuRow: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
-      backgroundColor: theme.bg,
-      borderRadius: 14,
+      backgroundColor: theme.glassChipBg,
+      borderRadius: 16,
       paddingHorizontal: 14,
       paddingVertical: 13,
       borderWidth: 1,
       borderColor: theme.cardBorder,
     },
-    menuTxt: { color: theme.textPrimary, fontSize: 14.5, fontWeight: '700' },
-    quickBtn: {
-      flex: 1,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 8,
-      backgroundColor: theme.glassSurface ?? theme.card,
-      borderRadius: 12,
-      paddingVertical: 12,
-      borderWidth: 1,
-      borderColor: theme.cardBorder,
-    },
-    quickBtnText: { color: theme.textPrimary, fontWeight: '700', fontSize: 13 },
-    alarmCard: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      backgroundColor: theme.glassSurface ?? theme.card,
-      borderRadius: 24,
-      padding: 16,
-      borderWidth: 1,
-      borderColor: theme.cardBorder,
-      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
-      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
-    shadowColor: theme.ambientGlow ?? theme.primarySoft,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 1,
-    shadowRadius: 18,
-    elevation: theme.isDark ? 4 : 2,
-  },
-    alarmMeta: { flex: 1 },
-    alarmTime: {
-      fontSize: 32,
-      fontWeight: '800',
-      fontVariant: ['tabular-nums'],
+    menuTxt: {
       color: theme.textPrimary,
-      letterSpacing: 0.5,
+      fontSize: 14,
+      fontWeight: '700',
     },
-    alarmLabel: { fontSize: 14, fontWeight: '600', color: theme.textSecondary, marginTop: 2 },
-    tagsRow: { flexDirection: 'row', gap: 6, marginTop: 8 },
-    missionTag: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-      backgroundColor: theme.primarySoft,
-      paddingVertical: 3,
-      paddingHorizontal: 8,
-      borderRadius: 6,
-    },
-    missionTagText: { fontSize: 10, fontWeight: '700', color: theme.primary },
-    wakeTag: {
-      backgroundColor: theme.surfaceElevated,
-      paddingVertical: 3,
-      paddingHorizontal: 8,
-      borderRadius: 6,
-    },
-    wakeTagText: { fontSize: 10, fontWeight: '700', color: theme.textSecondary },
-    alarmDays: { fontSize: 12, color: theme.textMuted, marginTop: 8 },
-    alarmActions: { alignItems: 'flex-end', gap: 12 },
-    iconSmall: { padding: 6, borderRadius: 8, backgroundColor: theme.surfaceElevated },
   });

@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -7,12 +7,13 @@ import {
   ScrollView,
   TextInput,
   Modal,
-  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CozyScreenBackdrop } from '../../../components/ui/CozyScreenBackdrop';
-import { KageMicroCoachCard } from '../../../components/ai/KageMicroCoachCard';
-import { useNinjaTheme } from '../../../context/theme-context';
+import { TaskKageChatFab } from '../../../components/tasks/TaskKageChatFab';
+import { NinjaMascotStage } from '../../../components/voice/NinjaMascotStage';
+import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
+import { useNinjaAlert } from '../../../context/ninja-alert-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -41,8 +42,7 @@ import {
 import { parseTaskNaturalLanguage } from '../../../services/tasks/nlp-parser';
 import { useNinja } from '../../../context/ninja-context';
 import { telemetry } from '../../../services/telemetry/telemetry-service';
-import type { NinjaThemeTokens } from '../../../constants/theme';
-import { useThemedStyles } from '../../../context/theme-context';
+import { hexToRgba, type NinjaThemeTokens } from '../../../constants/theme';
 
 type ViewMode = 'list' | 'kanban' | 'matrix' | 'stats';
 type ListFilter = 'inbox' | 'today' | 'upcoming' | 'completed' | string;
@@ -55,7 +55,9 @@ const PRIORITY_COLORS: Record<TaskPriority, string> = {
 };
 
 export default function TasksScreen() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
+  const { showToast } = useNinjaAlert();
   const router = useRouter();
   const { notifyLifeOSChanged } = useNinja();
 
@@ -82,6 +84,7 @@ export default function TasksScreen() {
   const [shareMembersInput, setShareMembersInput] = useState('');
   const [priorityFilter, setPriorityFilter] = useState<'all' | 'urgent' | 'high'>('all');
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const quickInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   const refresh = useCallback(() => {
     setNowMs(Date.now());
@@ -145,6 +148,11 @@ export default function TasksScreen() {
     setVoiceModalOpen(false);
     setVoiceModalOpen(false);
     await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    showToast({
+      title: 'Task added!',
+      message: useNlp ? parsed.cleanTitle : trimmed,
+      mood: 'happy',
+    });
     notifyLifeOSChanged();
     refresh();
   };
@@ -153,17 +161,30 @@ export default function TasksScreen() {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const res = await toggleTaskComplete(taskId);
     if (res.nextOccurrence) {
-      Alert.alert(
-        'Recurring Task Scheduled',
-        `Next occurrence set for ${res.nextOccurrence.dueLocal ?? 'next cycle'}.`
-      );
+      showToast({
+        title: 'Nice! Next cycle scheduled',
+        message: `Due ${res.nextOccurrence.dueLocal ?? 'next cycle'}.`,
+        mood: 'celebrate',
+      });
+    } else if (res.updated?.status === 'completed') {
+      showToast({
+        title: 'Task crushed!',
+        message: 'One more win logged today.',
+        mood: 'celebrate',
+      });
     }
     notifyLifeOSChanged();
     refresh();
   };
 
   const handleDelete = async (taskId: string) => {
+    const target = tasks.find((t) => t.taskId === taskId);
     await deleteTask(taskId);
+    showToast({
+      title: 'Task dropped!',
+      message: target ? `Removed "${target.title}" from your list.` : 'Task removed.',
+      mood: 'angry',
+    });
     notifyLifeOSChanged();
     refresh();
   };
@@ -210,7 +231,6 @@ export default function TasksScreen() {
     });
   }, [tasks, searchQuery, listFilter, priorityFilter]);
 
-  const { theme } = useNinjaTheme();
   const activeTasks = useMemo(
     () => tasks.filter((t) => t.status !== 'completed' && t.status !== 'cancelled'),
     [tasks]
@@ -279,6 +299,7 @@ export default function TasksScreen() {
       <View style={styles.quickCaptureBox}>
         <View style={styles.quickInputRow}>
           <TextInput
+            ref={quickInputRef}
             style={styles.quickInput}
             value={quickInput}
             onChangeText={setQuickInput}
@@ -355,61 +376,91 @@ export default function TasksScreen() {
 
       {viewMode === 'list' && (
         <>
-          <TextInput
-            style={styles.searchBar}
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            placeholder="Search tasks or #tags..."
-            placeholderTextColor="#64748B"
-          />
-          <View style={styles.priorityFilterRow}>
-            {(['all', 'urgent', 'high'] as const).map((pf) => (
-              <TouchableOpacity
-                key={pf}
-                style={[styles.filterChip, priorityFilter === pf && styles.filterChipActive]}
-                onPress={() => setPriorityFilter(pf)}
+          {tasks.length > 0 && (
+            <>
+              <TextInput
+                style={styles.searchBar}
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                placeholder="Search tasks or #tags..."
+                placeholderTextColor="#64748B"
+              />
+              <View style={styles.priorityFilterRow}>
+                {(['all', 'urgent', 'high'] as const).map((pf) => (
+                  <TouchableOpacity
+                    key={pf}
+                    style={[styles.filterChip, priorityFilter === pf && styles.filterChipActive]}
+                    onPress={() => setPriorityFilter(pf)}
+                  >
+                    <Text style={[styles.filterText, priorityFilter === pf && styles.filterTextActive]}>
+                      {pf === 'all' ? 'All Priorities' : pf.toUpperCase()}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.filterStrip}
+                contentContainerStyle={styles.filterStripContent}
               >
-                <Text style={[styles.filterText, priorityFilter === pf && styles.filterTextActive]}>
-                  {pf === 'all' ? 'All Priorities' : pf.toUpperCase()}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.filterStrip}
-            contentContainerStyle={{ paddingHorizontal: 16, gap: 8, alignItems: 'center' }}
-          >
-            {[
-              { id: 'inbox', label: 'All Active' },
-              { id: 'today', label: 'Today' },
-              { id: 'upcoming', label: 'Upcoming' },
-              { id: 'completed', label: 'Completed' },
-              ...lists.map((l) => ({ id: l.listId, label: l.title })),
-            ].map((f) => {
-              const active = listFilter === f.id;
-              return (
-                <TouchableOpacity
-                  key={f.id}
-                  style={[styles.filterChip, active && styles.filterChipActive]}
-                  onPress={() => setListFilter(f.id)}
-                >
-                  <Text style={[styles.filterText, active && styles.filterTextActive]}>
-                    {f.label}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
+                {[
+                  { id: 'inbox', label: 'All Active' },
+                  { id: 'today', label: 'Today' },
+                  { id: 'upcoming', label: 'Upcoming' },
+                  { id: 'completed', label: 'Completed' },
+                  ...lists.map((l) => ({ id: l.listId, label: l.title })),
+                ].map((f) => {
+                  const active = listFilter === f.id;
+                  return (
+                    <TouchableOpacity
+                      key={f.id}
+                      style={[styles.filterChip, active && styles.filterChipActive]}
+                      onPress={() => setListFilter(f.id)}
+                    >
+                      <Text style={[styles.filterText, active && styles.filterTextActive]}>
+                        {f.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </>
+          )}
 
-          <ScrollView contentContainerStyle={styles.listScroll}>
-            <KageMicroCoachCard domain="tasks" />
+          <ScrollView style={styles.listScrollOuter} contentContainerStyle={styles.listScroll}>
             {filteredTasks.length === 0 ? (
               <View style={styles.emptyBox}>
-                <Ionicons name="checkmark-done-circle-outline" size={44} color="#334155" />
-                <Text style={styles.emptyTitle}>Nothing in this view</Text>
-                <Text style={styles.emptySub}>Use Quick Capture above to add tasks.</Text>
+                <NinjaMascotStage mode="idle" size={124} transparent />
+                <Text style={styles.emptyTitle}>
+                  {tasks.length === 0 ? 'Add your first task' : 'Nothing in this view'}
+                </Text>
+                <Text style={styles.emptySub}>
+                  {tasks.length === 0
+                    ? 'Capture a goal or study item and Kage will keep you on track.'
+                    : 'Try another filter or add a new task.'}
+                </Text>
+                <TouchableOpacity
+                  style={styles.emptyCtaBtn}
+                  onPress={() => {
+                    if (tasks.length === 0) {
+                      quickInputRef.current?.focus();
+                    } else {
+                      setSearchQuery('');
+                      setPriorityFilter('all');
+                      setListFilter('inbox');
+                    }
+                  }}
+                >
+                  <Ionicons
+                    name={tasks.length === 0 ? 'add-circle-outline' : 'refresh-outline'}
+                    size={16}
+                    color="#070A11"
+                  />
+                  <Text style={styles.emptyCtaText}>
+                    {tasks.length === 0 ? 'Add Task' : 'Show All Tasks'}
+                  </Text>
+                </TouchableOpacity>
               </View>
             ) : (
               filteredTasks.map((t) => {
@@ -513,15 +564,17 @@ export default function TasksScreen() {
                               `/focus/pomodoro?minutes=${t.estimatedMinutes || 25}&label=${encodeURIComponent(t.title)}` as any
                             )
                           }
+                          accessibilityLabel={`Start focus timer for ${t.title}`}
                         >
-                          <Ionicons name="timer-outline" size={16} color="#10B981" />
+                          <Ionicons name="play" size={15} color={theme.primary} style={{ marginLeft: 1 }} />
                         </TouchableOpacity>
                       )}
                       <TouchableOpacity
                         style={styles.deleteMiniBtn}
                         onPress={() => void handleDelete(t.taskId)}
+                        accessibilityLabel={`Delete ${t.title}`}
                       >
-                        <Ionicons name="trash-outline" size={16} color="#EF4444" />
+                        <Ionicons name="trash-outline" size={15} color="#E15B64" />
                       </TouchableOpacity>
                     </View>
                   </View>
@@ -847,6 +900,14 @@ export default function TasksScreen() {
           </View>
         </View>
       </Modal>
+      {/* Fixed Bottom-Right Floating Kage Quick Chat */}
+      <TaskKageChatFab
+        tasks={tasks}
+        onTasksChanged={() => {
+          notifyLifeOSChanged();
+          refresh();
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -958,10 +1019,11 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     paddingHorizontal: 16,
     marginBottom: 8,
   },
-  filterStrip: { minHeight: 44, marginBottom: 8 },
+  filterStrip: { flexGrow: 0, flexShrink: 0, maxHeight: 40, marginBottom: 6 },
+  filterStripContent: { paddingHorizontal: 16, gap: 8, alignItems: 'center' },
   filterChip: {
     paddingHorizontal: 14,
-    paddingVertical: 7,
+    paddingVertical: 6,
     borderRadius: 16,
     backgroundColor: theme.surface,
     borderWidth: 1,
@@ -973,10 +1035,22 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   filterChipActive: { backgroundColor: theme.cardBorder, borderColor: theme.primary },
   filterText: { color: theme.textSecondary, fontSize: 12, fontWeight: '700', includeFontPadding: false },
   filterTextActive: { color: theme.primary },
-  listScroll: { padding: 16, gap: 10, paddingBottom: 40 },
-  emptyBox: { alignItems: 'center', paddingVertical: 48, gap: 8 },
-  emptyTitle: { color: theme.textSecondary, fontSize: 16, fontWeight: '800' },
-  emptySub: { color: theme.textMuted, fontSize: 12 },
+  listScrollOuter: { flex: 1 },
+  listScroll: { paddingHorizontal: 16, paddingTop: 6, gap: 10, paddingBottom: 96 },
+  emptyBox: { alignItems: 'center', justifyContent: 'center', paddingVertical: 40, paddingHorizontal: 24, gap: 10 },
+  emptyTitle: { color: theme.textPrimary, fontSize: 18, fontWeight: '800', textAlign: 'center' },
+  emptySub: { color: theme.textMuted, fontSize: 13, textAlign: 'center', lineHeight: 19 },
+  emptyCtaBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 6,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
+    borderRadius: 999,
+    backgroundColor: theme.primary,
+  },
+  emptyCtaText: { color: theme.primaryText, fontSize: 13, fontWeight: '800' },
   taskCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1011,14 +1085,32 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: 'rgba(0, 230, 153, 0.1)',
+    backgroundColor: hexToRgba(theme.primary, 0.12),
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
   },
-  taskActions: { flexDirection: 'row', gap: 6 },
-  focusMiniBtn: { padding: 6, borderRadius: 8, backgroundColor: '#0F291E' },
-  deleteMiniBtn: { padding: 6, borderRadius: 8, backgroundColor: theme.surfaceElevated },
+  taskActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  focusMiniBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: theme.primarySoft,
+    borderWidth: 1,
+    borderColor: hexToRgba(theme.primary, 0.28),
+  },
+  deleteMiniBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: hexToRgba('#EF4444', theme.isDark ? 0.16 : 0.08),
+    borderWidth: 1,
+    borderColor: hexToRgba('#EF4444', theme.isDark ? 0.28 : 0.18),
+  },
   kanbanContainer: { padding: 16, gap: 12 },
   kanbanCol: {
     width: 240,

@@ -1,8 +1,78 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { getDatabase, generateUuid } from '../database/database';
 
-export type RoutineCategory = 'morning' | 'evening' | 'study' | 'work' | 'exercise' | 'sleep';
+export type RoutineCategory =
+  | 'morning'
+  | 'evening'
+  | 'study'
+  | 'work'
+  | 'exercise'
+  | 'sleep'
+  | (string & {});
 export type LinkedStepAction = 'start_focus' | 'activate_profile' | 'show_task';
+
+export interface RoutineMeta {
+  color?: string;
+  icon?: string;
+  voiceCuesEnabled?: boolean;
+  chimeEnabled?: boolean;
+  autoAdvanceDefault?: boolean;
+}
+
+export interface RoutineStreakSummary {
+  currentStreak: number;
+  totalCompleted: number;
+  last7Days: boolean[]; // oldest -> today
+}
+
+const ROUTINE_META_KEY = '@neuroninja_routine_meta_v1';
+
+async function getRoutineMetaMap(): Promise<Record<string, RoutineMeta>> {
+  try {
+    const raw = await AsyncStorage.getItem(ROUTINE_META_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, RoutineMeta>) : {};
+  } catch {
+    return {};
+  }
+}
+
+async function setRoutineMeta(routineId: string, meta: RoutineMeta): Promise<void> {
+  const map = await getRoutineMetaMap();
+  map[routineId] = { ...map[routineId], ...meta };
+  await AsyncStorage.setItem(ROUTINE_META_KEY, JSON.stringify(map));
+}
+
+async function removeRoutineMeta(routineId: string): Promise<void> {
+  const map = await getRoutineMetaMap();
+  if (map[routineId]) {
+    delete map[routineId];
+    await AsyncStorage.setItem(ROUTINE_META_KEY, JSON.stringify(map));
+  }
+}
+
+export function getEstimatedFinishClock(
+  steps: { durationSeconds: number }[],
+  fromIdx = 0,
+  elapsedSec = 0
+): string {
+  let remainingSec = 0;
+  for (let i = Math.max(0, fromIdx); i < steps.length; i++) {
+    const dur = Math.max(0, steps[i].durationSeconds);
+    remainingSec += i === fromIdx ? Math.max(0, dur - elapsedSec) : dur;
+  }
+  const end = new Date(Date.now() + remainingSec * 1000);
+  return end.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+export const CATEGORY_DEFAULTS: Record<string, { color: string; icon: string }> = {
+  morning: { color: '#F59E0B', icon: 'sunny-outline' },
+  study: { color: '#6366F1', icon: 'book-outline' },
+  work: { color: '#0EA5E9', icon: 'briefcase-outline' },
+  exercise: { color: '#10B981', icon: 'barbell-outline' },
+  evening: { color: '#EC4899', icon: 'partly-sunny-outline' },
+  sleep: { color: '#8B5CF6', icon: 'moon-outline' },
+};
 
 export interface RoutineStepItem {
   stepId: string;
@@ -13,7 +83,7 @@ export interface RoutineStepItem {
   linkedAction?: LinkedStepAction | null;
 }
 
-export interface RoutineDefinition {
+export interface RoutineDefinition extends RoutineMeta {
   routineId: string;
   title: string;
   category: RoutineCategory;
@@ -118,22 +188,24 @@ async function ensureSeededRoutines(): Promise<void> {
 export async function getAllRoutines(): Promise<RoutineDefinition[]> {
   await ensureSeededRoutines();
   const db = await getDatabase();
-  const routineRows = await db.getAllAsync<{
-    routine_id: string;
-    title: string;
-    category: string;
-    schedule_json: string | null;
-    enabled: number;
-  }>('SELECT * FROM routines ORDER BY created_at ASC');
-
-  const stepRows = await db.getAllAsync<{
-    step_id: string;
-    routine_id: string;
-    position: number;
-    title: string;
-    duration_seconds: number | null;
-    linked_action_json: string | null;
-  }>('SELECT * FROM routine_steps ORDER BY position ASC');
+  const [routineRows, stepRows, metaMap] = await Promise.all([
+    db.getAllAsync<{
+      routine_id: string;
+      title: string;
+      category: string;
+      schedule_json: string | null;
+      enabled: number;
+    }>('SELECT * FROM routines ORDER BY created_at ASC'),
+    db.getAllAsync<{
+      step_id: string;
+      routine_id: string;
+      position: number;
+      title: string;
+      duration_seconds: number | null;
+      linked_action_json: string | null;
+    }>('SELECT * FROM routine_steps ORDER BY position ASC'),
+    getRoutineMetaMap(),
+  ]);
 
   const stepsMap = new Map<string, RoutineStepItem[]>();
   for (const s of stepRows) {
@@ -166,13 +238,20 @@ export async function getAllRoutines(): Promise<RoutineDefinition[]> {
         schedule = {};
       }
     }
+    const meta = metaMap[r.routine_id] ?? {};
+    const def = CATEGORY_DEFAULTS[r.category] ?? { color: '#10B981', icon: 'sparkles-outline' };
     return {
       routineId: r.routine_id,
       title: r.title,
       category: r.category as RoutineCategory,
       scheduleTime: schedule.time,
-      days: schedule.days,
+      days: schedule.days ?? [0, 1, 2, 3, 4, 5, 6],
       enabled: Boolean(r.enabled),
+      color: meta.color ?? def.color,
+      icon: meta.icon ?? def.icon,
+      voiceCuesEnabled: meta.voiceCuesEnabled ?? false,
+      chimeEnabled: meta.chimeEnabled ?? true,
+      autoAdvanceDefault: meta.autoAdvanceDefault ?? false,
       steps: stepsMap.get(r.routine_id) ?? [],
     };
   });
@@ -187,14 +266,22 @@ export async function createRoutine(input: {
   title: string;
   category: RoutineCategory;
   scheduleTime?: string;
+  days?: number[];
+  color?: string;
+  icon?: string;
+  voiceCuesEnabled?: boolean;
+  chimeEnabled?: boolean;
+  autoAdvanceDefault?: boolean;
   steps: { title: string; durationSeconds: number; linkedAction?: LinkedStepAction | null }[];
 }): Promise<RoutineDefinition> {
   const db = await getDatabase();
   const routineId = generateUuid('rtn');
   const now = new Date().toISOString();
   const scheduleJson = input.scheduleTime
-    ? JSON.stringify({ time: input.scheduleTime, days: [0, 1, 2, 3, 4, 5, 6] })
-    : null;
+    ? JSON.stringify({ time: input.scheduleTime, days: input.days ?? [0, 1, 2, 3, 4, 5, 6] })
+    : input.days
+      ? JSON.stringify({ days: input.days })
+      : null;
 
   await db.withTransactionAsync(async () => {
     await db.runAsync(
@@ -222,6 +309,14 @@ export async function createRoutine(input: {
     }
   });
 
+  await setRoutineMeta(routineId, {
+    color: input.color,
+    icon: input.icon,
+    voiceCuesEnabled: input.voiceCuesEnabled ?? false,
+    chimeEnabled: input.chimeEnabled ?? true,
+    autoAdvanceDefault: input.autoAdvanceDefault ?? false,
+  });
+
   if (input.scheduleTime) {
     await scheduleRoutineNotification(routineId, input.title, input.scheduleTime);
   }
@@ -229,6 +324,145 @@ export async function createRoutine(input: {
   const created = await getRoutineById(routineId);
   if (!created) throw new Error('Failed to load created routine');
   return created;
+}
+
+export async function updateRoutine(
+  routineId: string,
+  input: {
+    title: string;
+    category: RoutineCategory;
+    scheduleTime?: string;
+    days?: number[];
+    color?: string;
+    icon?: string;
+    voiceCuesEnabled?: boolean;
+    chimeEnabled?: boolean;
+    autoAdvanceDefault?: boolean;
+    steps: { title: string; durationSeconds: number; linkedAction?: LinkedStepAction | null }[];
+  }
+): Promise<RoutineDefinition | null> {
+  const db = await getDatabase();
+  const now = new Date().toISOString();
+  const scheduleJson =
+    input.scheduleTime || input.days
+      ? JSON.stringify({
+          ...(input.scheduleTime ? { time: input.scheduleTime } : {}),
+          days: input.days ?? [0, 1, 2, 3, 4, 5, 6],
+        })
+      : null;
+
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      `UPDATE routines SET title = ?, category = ?, schedule_json = ?, updated_at = ?
+       WHERE routine_id = ?`,
+      input.title.trim(),
+      input.category,
+      scheduleJson,
+      now,
+      routineId
+    );
+    await db.runAsync('DELETE FROM routine_steps WHERE routine_id = ?', routineId);
+    for (let i = 0; i < input.steps.length; i++) {
+      const st = input.steps[i];
+      await db.runAsync(
+        `INSERT INTO routine_steps (step_id, routine_id, position, title, duration_seconds, linked_action_json)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        generateUuid('step'),
+        routineId,
+        i,
+        st.title.trim(),
+        st.durationSeconds,
+        st.linkedAction ? JSON.stringify({ type: st.linkedAction }) : null
+      );
+    }
+  });
+
+  await setRoutineMeta(routineId, {
+    color: input.color,
+    icon: input.icon,
+    voiceCuesEnabled: input.voiceCuesEnabled,
+    chimeEnabled: input.chimeEnabled,
+    autoAdvanceDefault: input.autoAdvanceDefault,
+  });
+
+  return getRoutineById(routineId);
+}
+
+export async function duplicateRoutine(routineId: string): Promise<RoutineDefinition | null> {
+  const src = await getRoutineById(routineId);
+  if (!src) return null;
+  return createRoutine({
+    title: `${src.title} (Copy)`,
+    category: src.category,
+    scheduleTime: src.scheduleTime,
+    days: src.days,
+    color: src.color,
+    icon: src.icon,
+    voiceCuesEnabled: src.voiceCuesEnabled,
+    chimeEnabled: src.chimeEnabled,
+    autoAdvanceDefault: src.autoAdvanceDefault,
+    steps: src.steps.map((s) => ({
+      title: s.title,
+      durationSeconds: s.durationSeconds,
+      linkedAction: s.linkedAction,
+    })),
+  });
+}
+
+export async function toggleRoutineEnabled(routineId: string): Promise<boolean> {
+  const db = await getDatabase();
+  const row = await db.getFirstAsync<{ enabled: number }>(
+    'SELECT enabled FROM routines WHERE routine_id = ?',
+    routineId
+  );
+  const next = row?.enabled ? 0 : 1;
+  await db.runAsync('UPDATE routines SET enabled = ? WHERE routine_id = ?', next, routineId);
+  return Boolean(next);
+}
+
+export async function getRoutineStreakMap(): Promise<Record<string, RoutineStreakSummary>> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<{ routine_id: string; ended_at: string | null }>(
+    "SELECT routine_id, ended_at FROM routine_runs WHERE status = 'completed' ORDER BY ended_at DESC"
+  );
+  const byRoutine = new Map<string, Set<string>>();
+  const counts = new Map<string, number>();
+
+  for (const r of rows) {
+    if (!r.ended_at) continue;
+    counts.set(r.routine_id, (counts.get(r.routine_id) ?? 0) + 1);
+    const key = new Date(r.ended_at).toDateString();
+    const set = byRoutine.get(r.routine_id) ?? new Set<string>();
+    set.add(key);
+    byRoutine.set(r.routine_id, set);
+  }
+
+  const out: Record<string, RoutineStreakSummary> = {};
+  const today = new Date();
+  for (const [routineId, dateSet] of byRoutine.entries()) {
+    const last7Days: boolean[] = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(today);
+      d.setDate(today.getDate() - i);
+      last7Days.push(dateSet.has(d.toDateString()));
+    }
+    let streak = 0;
+    for (let i = 0; i < 60; i++) {
+      const d = new Date(today);
+      d.setDate(today.getDate() - i);
+      if (dateSet.has(d.toDateString())) {
+        streak += 1;
+      } else if (i > 0) {
+        break;
+      }
+    }
+    out[routineId] = {
+      currentStreak: streak,
+      totalCompleted: counts.get(routineId) ?? 0,
+      last7Days,
+    };
+  }
+  return out;
 }
 
 export async function createRoutineFromTemplate(tpl: RoutineTemplate): Promise<RoutineDefinition> {
@@ -242,6 +476,7 @@ export async function createRoutineFromTemplate(tpl: RoutineTemplate): Promise<R
 export async function deleteRoutine(routineId: string): Promise<void> {
   const db = await getDatabase();
   await db.runAsync('DELETE FROM routines WHERE routine_id = ?', routineId);
+  await removeRoutineMeta(routineId);
 }
 
 export async function swapRoutineSteps(

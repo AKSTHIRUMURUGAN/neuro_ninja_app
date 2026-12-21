@@ -35,6 +35,7 @@ import { useNinja } from '../../../context/ninja-context';
 import VerifierSelectModal from '../../../components/verification/VerifierSelectModal';
 import type { VerifierType } from '../../../services/habits/habit-types';
 import { dareService, type EntityStakeInfo } from '../../../services/wallet/dare-service';
+import { CozyDurationPicker } from '../../../components/ui/custom-inputs';
 import type { NinjaThemeTokens } from '../../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
@@ -265,19 +266,11 @@ export default function TaskDetailScreen() {
               </TouchableOpacity>
             ))}
           </View>
-          <View style={styles.chipRow}>
-            {[15, 30, 45, 60, 90].map((m) => (
-              <TouchableOpacity
-                key={m}
-                style={[styles.chip, estMinutes === m && styles.chipActive]}
-                onPress={() => setEstMinutes(m)}
-              >
-                <Text style={[styles.chipText, estMinutes === m && styles.chipTextActive]}>
-                  {m}m
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          <CozyDurationPicker
+            valueMinutes={estMinutes || 30}
+            presets={[15, 30, 45, 60, 90]}
+            onChange={setEstMinutes}
+          />
         </View>
 
         {/* List, Due Date & Recurrence */}

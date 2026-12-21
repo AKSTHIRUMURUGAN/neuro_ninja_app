@@ -93,6 +93,10 @@ export default function PomodoroFocusScreen() {
   const [showUltraSheet, setShowUltraSheet] = useState(false);
   const [showTagSheet, setShowTagSheet] = useState(false);
   const [showClockStyleSheet, setShowClockStyleSheet] = useState(false);
+  const [showMusicSheet, setShowMusicSheet] = useState(false);
+  const [showGroveSheet, setShowGroveSheet] = useState(false);
+  const [showYoutubeSheet, setShowYoutubeSheet] = useState(false);
+  const [showPresetSheet, setShowPresetSheet] = useState(false);
   const [ultraSettings, setUltraSettings] = useState({
     youtubeStudyMode: true,
     uninstallProtection: false,
@@ -410,223 +414,94 @@ export default function PomodoroFocusScreen() {
     });
   };
 
+  const activePresetLabel =
+    selectedPreset === 'upper_circuit'
+      ? `Upper Circuit (${profile?.sweetSpotMinutes || 38}m)`
+      : selectedPreset === 'extended'
+        ? 'Deep Focus (50m)'
+        : selectedPreset === 'sprint'
+          ? 'Sprint (15m)'
+          : selectedPreset === 'stopwatch'
+            ? 'Stopwatch'
+            : 'Classic (25m)';
+
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.bg }]}>
-      <CozyScreenBackdrop moduleColor={theme.moduleColors?.focus} />
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={handleSmartBack}>
-          <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
-        </TouchableOpacity>
-        <View style={styles.headerCenter}>
-          <Text style={styles.badge}>
-            {isStrictMode && isRunning
-              ? `🔒 STRICT: ${activeIntent.toUpperCase()}`
-              : activeIntent
-                ? `TARGET: ${activeIntent.toUpperCase()}`
-                : 'UPPER CIRCUIT ENGINE'}
-          </Text>
-          <Text style={styles.title}>Deep Work Timer</Text>
-        </View>
-        <TouchableOpacity
-          style={styles.headerActionBtn}
-          onPress={() => {
-            void Haptics.selectionAsync();
-            setShowClockStyleSheet(true);
-          }}
-        >
-          <MaterialCommunityIcons name="view-dashboard-outline" size={22} color={theme.textSecondary} />
-        </TouchableOpacity>
-      </View>
+    <View style={[styles.safeArea, { backgroundColor: theme.bg }]}>
+      {/* Full-Screen Scenic Backdrop */}
+      {focusTheme === 'Aurora' ? (
+        <Image source={AURORA_BG} style={StyleSheet.absoluteFill} resizeMode="cover" />
+      ) : (
+        <CozyScreenBackdrop moduleColor={theme.moduleColors?.focus} />
+      )}
+      <View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            backgroundColor:
+              focusTheme === 'Dojo Ember'
+                ? 'rgba(28, 14, 10, 0.84)'
+                : focusTheme === 'Aurora'
+                  ? 'rgba(6, 14, 12, 0.42)'
+                  : 'rgba(10, 14, 24, 0.72)',
+          },
+        ]}
+      />
 
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        {isRunning && (
-          <View style={styles.liveImmersiveCard}>
-            {focusTheme === 'Aurora' && (
-              <Image source={AURORA_BG} style={styles.liveAuroraBg} resizeMode="cover" />
-            )}
+      <SafeAreaView style={{ flex: 1, justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 18 }}>
+        {/* Minimal Floating Top Bar */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8 }}>
+          <TouchableOpacity
+            style={{
+              width: 38,
+              height: 38,
+              borderRadius: 999,
+              backgroundColor: 'rgba(0,0,0,0.28)',
+              borderWidth: 1,
+              borderColor: 'rgba(255,255,255,0.18)',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+            onPress={handleSmartBack}
+            accessibilityLabel="Back"
+          >
+            <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8,
+              backgroundColor: 'rgba(0,0,0,0.38)',
+              borderWidth: 1,
+              borderColor: 'rgba(255,255,255,0.18)',
+              borderRadius: 999,
+              paddingHorizontal: 14,
+              paddingVertical: 8,
+            }}
+            onPress={() => router.push('/focus/study-rooms' as any)}
+            activeOpacity={0.8}
+          >
             <View
-              style={[
-                styles.liveOverlayLayer,
-                focusTheme === 'Dojo Ember' && { backgroundColor: 'rgba(28, 14, 10, 0.88)' },
-              ]}
-            >
-              <TouchableOpacity
-                style={styles.liveGroupPill}
-                onPress={() => router.push('/focus/study-rooms' as any)}
-              >
-                <View style={styles.liveGreenDot} />
-                <Text style={styles.liveGroupText}>
-                  {params.roomName ? `${params.roomName} · Live` : '30 focusing · Study Groups'}
-                </Text>
-                <Ionicons name="chevron-forward" size={14} color="#CBD5E1" />
-              </TouchableOpacity>
-
-              <FluidRadialTimer
-                remainingSeconds={sessionSeconds}
-                totalSeconds={totalSeconds}
-                isRunning={isRunning}
-                isBreak={isBreak}
-                species="bonsai"
-                clockFace={clockFace}
-                tagLabel={sessionTag}
-                onPressTag={() => setShowTagSheet(true)}
-                onTakeBreak={() => setIsBreak((b) => !b)}
-                onChangeClockFace={setClockFace}
-                onAdjustMinutes={handleAdjustMinutes}
-              />
-
-              <View style={styles.liveQuoteBox}>
-                <Text style={styles.liveQuoteText}>
-                  Success is the result of preparation, hard work, and learning from failure.
-                </Text>
-              </View>
-
-              <View style={styles.liveDockRow}>
-                <TouchableOpacity
-                  style={styles.liveDockBtn}
-                  onPress={() => setShowLiveMenuSheet(true)}
-                >
-                  <Ionicons name="menu" size={20} color="#F8FAFC" />
-                </TouchableOpacity>
-
-                <NinjaMascotStage
-                  buddy="padippu"
-                  pose="focused"
-                  mode="listening"
-                  size={44}
-                  onPress={() =>
-                    showToast({
-                      title: 'Kage Focus Coach',
-                      message: 'Stay locked in! Your Ninja shield is sealing distractions.',
-                      type: 'success',
-                      icon: 'shield-check',
-                    })
-                  }
-                />
-
-                <TouchableOpacity
-                  style={[styles.liveDockBtn, { borderColor: 'rgba(245, 158, 11, 0.5)' }]}
-                  onPress={() => setShowUltraSheet(true)}
-                >
-                  <Ionicons name="lock-closed" size={18} color="#F59E0B" />
-                </TouchableOpacity>
-              </View>
-
-              <TouchableOpacity
-                style={styles.livePauseBtn}
-                onPress={() => void handleToggleTimer()}
-              >
-                <Text style={styles.livePauseText}>Pause</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-
-        {/* Preset Selector */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.presetScroll}
-          contentContainerStyle={{ paddingRight: 18 }}
-        >
-          <TouchableOpacity
-            style={[styles.presetChip, selectedPreset === 'upper_circuit' && styles.presetChipActive]}
-            onPress={() => handleSelectPreset('upper_circuit')}
-          >
-            <MaterialCommunityIcons
-              name="flash"
-              size={14}
-              color={selectedPreset === 'upper_circuit' ? '#00E699' : '#64748B'}
-            />
-            <Text style={[styles.presetChipText, selectedPreset === 'upper_circuit' && styles.presetChipTextActive]}>
-              Upper Circuit ({profile?.sweetSpotMinutes || 38}m)
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.presetChip, selectedPreset === 'pomodoro' && styles.presetChipActive]}
-            onPress={() => handleSelectPreset('pomodoro')}
-          >
-            <MaterialCommunityIcons
-              name="brain"
-              size={14}
-              color={selectedPreset === 'pomodoro' ? '#00E699' : '#64748B'}
-            />
-            <Text style={[styles.presetChipText, selectedPreset === 'pomodoro' && styles.presetChipTextActive]}>
-              Classic (25m)
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.presetChip, selectedPreset === 'extended' && styles.presetChipActive]}
-            onPress={() => handleSelectPreset('extended')}
-          >
-            <MaterialCommunityIcons
-              name="target"
-              size={14}
-              color={selectedPreset === 'extended' ? '#00E699' : '#64748B'}
-            />
-            <Text style={[styles.presetChipText, selectedPreset === 'extended' && styles.presetChipTextActive]}>
-              Deep Focus (50m)
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.presetChip, selectedPreset === 'sprint' && styles.presetChipActive]}
-            onPress={() => handleSelectPreset('sprint')}
-          >
-            <MaterialCommunityIcons
-              name="rocket-launch-outline"
-              size={14}
-              color={selectedPreset === 'sprint' ? '#00E699' : '#64748B'}
-            />
-            <Text style={[styles.presetChipText, selectedPreset === 'sprint' && styles.presetChipTextActive]}>
-              Sprint (15m)
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.presetChip, selectedPreset === 'stopwatch' && styles.presetChipActive]}
-            onPress={() => handleSelectPreset('stopwatch')}
-          >
-            <MaterialCommunityIcons
-              name="timer-outline"
-              size={14}
-              color={selectedPreset === 'stopwatch' ? '#00E699' : '#64748B'}
-            />
-            <Text style={[styles.presetChipText, selectedPreset === 'stopwatch' && styles.presetChipTextActive]}>
-              Stopwatch
-            </Text>
-          </TouchableOpacity>
-        </ScrollView>
-
-        {/* Active Intent & Impulse Logger Bar (When session is active) */}
-        {currentSessionId && isRunning && (
-          <View style={styles.activeSprintCard}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.activeSprintLabel}>ACTIVE INTENT</Text>
-              <Text style={styles.activeSprintIntent} numberOfLines={1}>
-                {activeIntent}
-              </Text>
-            </View>
-            <TouchableOpacity
-              style={styles.impulseCatchBtn}
-              onPress={() => {
-                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                setShowImpulseModal(true);
+              style={{
+                width: 7,
+                height: 7,
+                borderRadius: 999,
+                backgroundColor: isRunning ? theme.primary : theme.warning,
               }}
-            >
-              <MaterialCommunityIcons name="lightning-bolt" size={16} color="#F59E0B" />
-              <Text style={styles.impulseCatchText}>
-                Impulse ({distractionsCount})
-              </Text>
-            </TouchableOpacity>
-          </View>
-        )}
+            />
+            <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '700' }} numberOfLines={1}>
+              {params.roomName ? `${params.roomName} · Live` : activePresetLabel}
+            </Text>
+            <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.75)" />
+          </TouchableOpacity>
 
-        {/* Fluid Radial Clock / Flip / Zen Hero (Idle Preview) */}
-        {!isRunning && (
+          <View style={{ width: 38 }} />
+        </View>
+
+        {/* Center Swipeable Watch-Face Timer (Mode bar hidden, swipe left/right kept!) */}
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 18 }}>
           <FluidRadialTimer
             remainingSeconds={sessionSeconds}
             totalSeconds={totalSeconds}
@@ -634,96 +509,132 @@ export default function PomodoroFocusScreen() {
             isBreak={isBreak}
             species="bonsai"
             clockFace={clockFace}
+            hideModeBar
             tagLabel={sessionTag}
             onPressTag={() => setShowTagSheet(true)}
+            onTakeBreak={() => setIsBreak((v) => !v)}
             onChangeClockFace={setClockFace}
             onAdjustMinutes={handleAdjustMinutes}
           />
-        )}
 
-        {/* Controls Row */}
-        <View style={styles.controlsRow}>
-          <TouchableOpacity
-            style={[styles.mainBtn, { backgroundColor: theme.primary }, isRunning && styles.mainBtnPause]}
-            onPress={() => void handleToggleTimer()}
-            activeOpacity={0.85}
-          >
-            <Ionicons name={isRunning ? 'pause' : 'play'} size={24} color="#070A11" />
-            <Text style={styles.mainBtnText}>
-              {isRunning ? 'Pause Focus' : isBreak ? 'Resume Break' : 'Engage Focus'}
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.resetBtn} onPress={() => void handleResetOrAbandon()}>
-            <Ionicons name="refresh" size={22} color="#94A3B8" />
-          </TouchableOpacity>
-        </View>
-
-        {/* Clean Regain 3-Row Control Deck */}
-        <View style={styles.regainDeck}>
-          <TouchableOpacity
-            style={styles.cleanDeckRow}
-            disabled={isRunning}
-            onPress={() => {
-              void Haptics.selectionAsync();
-              setIsStrictMode((v) => !v);
+          {/* Calm Motivational Quote Pill */}
+          <View
+            style={{
+              backgroundColor: 'rgba(0,0,0,0.34)',
+              borderWidth: 1,
+              borderColor: 'rgba(255,255,255,0.14)',
+              borderRadius: 18,
+              paddingHorizontal: 18,
+              paddingVertical: 12,
+              maxWidth: 310,
             }}
           >
-            <Ionicons
-              name={isStrictMode ? 'lock-closed' : 'shield-checkmark'}
-              size={18}
-              color={isStrictMode ? '#FCA5A5' : '#00E699'}
-            />
-            <Text style={styles.cleanDeckLabel}>Protection Mode</Text>
-            <Text style={[styles.cleanDeckVal, isStrictMode && { color: '#FCA5A5' }]}>
-              {isStrictMode ? 'Strict Lock' : 'Normal Focus'}
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.cleanDeckRow}
-            disabled={isRunning}
-            onPress={() => {
-              void Haptics.selectionAsync();
-              setShowAppPickerModal(true);
-            }}
-          >
-            <Ionicons name="ban-outline" size={18} color="#38BDF8" />
-            <Text style={styles.cleanDeckLabel}>Blocked Apps</Text>
-            <Text style={styles.cleanDeckVal}>
-              {blockedPackages.length > 0 ? `${blockedPackages.length} apps ›` : 'Select ›'}
-            </Text>
-          </TouchableOpacity>
-
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <TouchableOpacity
-              style={[styles.cleanDeckRow, { flex: 1 }]}
-              onPress={() => router.push('/focus/study-rooms' as any)}
+            <Text
+              style={{
+                color: 'rgba(255,255,255,0.92)',
+                fontSize: 13.5,
+                fontWeight: '600',
+                textAlign: 'center',
+                lineHeight: 19,
+              }}
             >
-              <Ionicons name="people-outline" size={16} color="#A78BFA" />
-              <Text style={styles.cleanDeckLabel} numberOfLines={1}>
-                {params.roomName || 'Study Groups'}
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.cleanDeckRow, { flex: 1 }]}
-              onPress={() => router.push('/focus/schedules' as any)}
-            >
-              <Ionicons name="calendar-outline" size={16} color="#38BDF8" />
-              <Text style={styles.cleanDeckLabel}>Schedules</Text>
-            </TouchableOpacity>
+              {isRunning
+                ? isBreak
+                  ? 'Breathe gently — recharge your mind.'
+                  : 'Stay locked in. One quiet block builds momentum.'
+                : 'Focus mode is your superpower — let’s get started!'}
+            </Text>
           </View>
         </View>
 
-        {/* Focus Music & Soundscape Selector (Above the Fold) */}
-        <FocusAudioPlayer isTimerRunning={isRunning} />
+        {/* Bottom Dock: Menu (Left) · Padippu Mascot (Center) · Ultra Focus Lock (Right) */}
+        <View style={{ gap: 16 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6 }}>
+            <TouchableOpacity
+              style={{
+                width: 48,
+                height: 48,
+                borderRadius: 999,
+                backgroundColor: 'rgba(0,0,0,0.38)',
+                borderWidth: 1,
+                borderColor: 'rgba(255,255,255,0.22)',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+              onPress={() => {
+                void Haptics.selectionAsync();
+                setShowLiveMenuSheet(true);
+              }}
+              accessibilityLabel="Focus Options Menu"
+            >
+              <Ionicons name="menu" size={22} color="#FFFFFF" />
+            </TouchableOpacity>
 
-        {/* Living Focus Grove & Tree Growth */}
-        <FocusGrove />
+            <NinjaMascotStage
+              buddy="padippu"
+              pose={isRunning ? 'focused' : 'padippu'}
+              mode={isRunning ? 'listening' : 'idle'}
+              size={54}
+              transparent
+              onPress={() =>
+                showToast({
+                  title: 'Padippu Focus Coach',
+                  message: isRunning
+                    ? 'Swipe the timer left/right to switch watch faces!'
+                    : 'Tap Start Focus when ready, or tap ☰ for music & themes.',
+                  type: 'success',
+                  icon: 'shield-check',
+                })
+              }
+            />
 
-        {/* YouTube Study Mode Portal */}
-        <YouTubeStudyPortal />
-      </ScrollView>
+            <TouchableOpacity
+              style={{
+                width: 48,
+                height: 48,
+                borderRadius: 999,
+                backgroundColor: isStrictMode ? 'rgba(245, 158, 11, 0.25)' : 'rgba(0,0,0,0.38)',
+                borderWidth: 1,
+                borderColor: isStrictMode ? theme.warning : 'rgba(245, 158, 11, 0.55)',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+              onPress={() => {
+                void Haptics.selectionAsync();
+                setShowUltraSheet(true);
+              }}
+              accessibilityLabel="Ultra Focus Settings"
+            >
+              <Ionicons name="lock-closed" size={20} color={theme.warning} />
+            </TouchableOpacity>
+          </View>
+
+          {/* Full-Width Primary CTA Pill */}
+          <TouchableOpacity
+            style={{
+              height: 54,
+              borderRadius: 999,
+              backgroundColor: isRunning ? 'rgba(0,0,0,0.44)' : theme.primary,
+              borderWidth: 1,
+              borderColor: isRunning ? 'rgba(255,255,255,0.26)' : theme.primary,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+            onPress={() => void handleToggleTimer()}
+            activeOpacity={0.85}
+          >
+            <Text
+              style={{
+                color: isRunning ? '#FFFFFF' : theme.primaryText,
+                fontSize: 16,
+                fontWeight: '800',
+              }}
+            >
+              {isRunning ? 'Pause' : isBreak ? 'Resume Break' : 'Start Focus'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
 
       {/* Pre-Sprint Calibration Modal */}
       <IntentLaunchModal
@@ -819,15 +730,10 @@ export default function PomodoroFocusScreen() {
               style={styles.menuSheetRow}
               onPress={() => {
                 setShowLiveMenuSheet(false);
-                showToast({
-                  title: 'Focus Soundscape',
-                  message: 'Scroll slightly below the card to switch Rain, Ocean, or Zen Bell.',
-                  type: 'info',
-                  icon: 'music-note',
-                });
+                setShowMusicSheet(true);
               }}
             >
-              <Ionicons name="musical-notes-outline" size={18} color="#38BDF8" />
+              <Ionicons name="musical-notes-outline" size={18} color={theme.info} />
               <Text style={styles.menuSheetLabel}>Music</Text>
               <Text style={styles.menuSheetVal}>Ambient ›</Text>
             </TouchableOpacity>
@@ -839,7 +745,7 @@ export default function PomodoroFocusScreen() {
                 setFocusTheme(FOCUS_THEMES[(idx + 1) % FOCUS_THEMES.length]);
               }}
             >
-              <Ionicons name="sparkles-outline" size={18} color="#00E699" />
+              <Ionicons name="sparkles-outline" size={18} color={theme.primary} />
               <Text style={styles.menuSheetLabel}>Themes</Text>
               <Text style={styles.menuSheetVal}>{focusTheme} ›</Text>
             </TouchableOpacity>
@@ -850,11 +756,140 @@ export default function PomodoroFocusScreen() {
                 setShowAppPickerModal(true);
               }}
             >
-              <Ionicons name="ban-outline" size={18} color="#F59E0B" />
+              <Ionicons name="ban-outline" size={18} color={theme.warning} />
               <Text style={styles.menuSheetLabel}>Blocked Apps</Text>
               <Text style={styles.menuSheetVal}>{blockedPackages.length} Apps ›</Text>
             </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.menuSheetRow}
+              onPress={() => {
+                setShowLiveMenuSheet(false);
+                setShowPresetSheet(true);
+              }}
+            >
+              <Ionicons name="timer-outline" size={18} color={theme.secondary ?? theme.primary} />
+              <Text style={styles.menuSheetLabel}>Session Preset</Text>
+              <Text style={styles.menuSheetVal}>{activePresetLabel} ›</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.menuSheetRow}
+              onPress={() => {
+                setShowLiveMenuSheet(false);
+                setShowYoutubeSheet(true);
+              }}
+            >
+              <Ionicons name="logo-youtube" size={18} color={theme.danger} />
+              <Text style={styles.menuSheetLabel}>YouTube Study Mode</Text>
+              <Text style={styles.menuSheetVal}>Portal ›</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.menuSheetRow}
+              onPress={() => {
+                setShowLiveMenuSheet(false);
+                setShowGroveSheet(true);
+              }}
+            >
+              <Ionicons name="leaf-outline" size={18} color={theme.primary} />
+              <Text style={styles.menuSheetLabel}>Ninja Grove</Text>
+              <Text style={styles.menuSheetVal}>Forest ›</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.menuSheetRow}
+              onPress={() => {
+                setShowLiveMenuSheet(false);
+                router.push('/focus/study-rooms' as any);
+              }}
+            >
+              <Ionicons name="people-outline" size={18} color={theme.info} />
+              <Text style={styles.menuSheetLabel}>Study Groups</Text>
+              <Text style={styles.menuSheetVal}>Live ›</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.menuSheetRow}
+              onPress={() => {
+                setShowLiveMenuSheet(false);
+                void handleResetOrAbandon();
+              }}
+            >
+              <Ionicons name="refresh-outline" size={18} color={theme.textSecondary} />
+              <Text style={styles.menuSheetLabel}>Reset Timer</Text>
+              <Text style={styles.menuSheetVal}>Restart</Text>
+            </TouchableOpacity>
           </View>
+        </TouchableOpacity>
+      </Modal>
+
+      {/* Music Sub-Sheet */}
+      <Modal visible={showMusicSheet} transparent animationType="slide" onRequestClose={() => setShowMusicSheet(false)}>
+        <TouchableOpacity style={styles.sheetBackdrop} activeOpacity={1} onPress={() => setShowMusicSheet(false)}>
+          <TouchableOpacity activeOpacity={1} style={[styles.liveMenuSheet, { maxHeight: '75%' }]}>
+            <View style={styles.sheetHandle} />
+            <Text style={styles.sheetTitle}>Focus Music &amp; Soundscapes</Text>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              <FocusAudioPlayer isTimerRunning={isRunning} />
+            </ScrollView>
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
+
+      {/* Preset Picker Sheet */}
+      <Modal visible={showPresetSheet} transparent animationType="fade" onRequestClose={() => setShowPresetSheet(false)}>
+        <TouchableOpacity style={styles.sheetBackdrop} activeOpacity={1} onPress={() => setShowPresetSheet(false)}>
+          <View style={styles.liveMenuSheet}>
+            <View style={styles.sheetHandle} />
+            <Text style={styles.sheetTitle}>Session Preset</Text>
+            {(
+              [
+                { id: 'upper_circuit', label: `Upper Circuit (${profile?.sweetSpotMinutes || 38}m)` },
+                { id: 'pomodoro', label: 'Classic (25m)' },
+                { id: 'extended', label: 'Deep Focus (50m)' },
+                { id: 'sprint', label: 'Sprint (15m)' },
+                { id: 'stopwatch', label: 'Stopwatch' },
+              ] as const
+            ).map((p) => (
+              <TouchableOpacity
+                key={p.id}
+                style={styles.menuSheetRow}
+                onPress={() => {
+                  handleSelectPreset(p.id);
+                  setShowPresetSheet(false);
+                }}
+              >
+                <Text style={styles.menuSheetLabel}>{p.label}</Text>
+                <Ionicons
+                  name={selectedPreset === p.id ? 'checkmark-circle' : 'ellipse-outline'}
+                  size={18}
+                  color={selectedPreset === p.id ? theme.primary : theme.textMuted}
+                />
+              </TouchableOpacity>
+            ))}
+          </View>
+        </TouchableOpacity>
+      </Modal>
+
+      {/* YouTube Study Portal Sub-Sheet */}
+      <Modal visible={showYoutubeSheet} transparent animationType="slide" onRequestClose={() => setShowYoutubeSheet(false)}>
+        <TouchableOpacity style={styles.sheetBackdrop} activeOpacity={1} onPress={() => setShowYoutubeSheet(false)}>
+          <TouchableOpacity activeOpacity={1} style={[styles.liveMenuSheet, { maxHeight: '80%' }]}>
+            <View style={styles.sheetHandle} />
+            <Text style={styles.sheetTitle}>YouTube Study Mode</Text>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              <YouTubeStudyPortal />
+            </ScrollView>
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
+
+      {/* Ninja Grove Sub-Sheet */}
+      <Modal visible={showGroveSheet} transparent animationType="slide" onRequestClose={() => setShowGroveSheet(false)}>
+        <TouchableOpacity style={styles.sheetBackdrop} activeOpacity={1} onPress={() => setShowGroveSheet(false)}>
+          <TouchableOpacity activeOpacity={1} style={[styles.liveMenuSheet, { maxHeight: '80%' }]}>
+            <View style={styles.sheetHandle} />
+            <Text style={styles.sheetTitle}>Ninja Grove</Text>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              <FocusGrove />
+            </ScrollView>
+          </TouchableOpacity>
         </TouchableOpacity>
       </Modal>
 
@@ -993,7 +1028,7 @@ export default function PomodoroFocusScreen() {
         onDismiss={() => setShowDebriefModal(false)}
         onComplete={(data) => void handleDebriefComplete(data)}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 

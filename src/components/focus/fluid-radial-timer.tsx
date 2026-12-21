@@ -1,12 +1,12 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Animated,
-  type GestureResponderEvent,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Svg, { Circle } from 'react-native-svg';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -56,15 +56,9 @@ export function FluidRadialTimer({
   const [pulseAnim] = useState(() => new Animated.Value(1));
   const [swipeX] = useState(() => new Animated.Value(0));
   const [faceOpacity] = useState(() => new Animated.Value(1));
-  const faceRef = useRef<ClockFace>(clockFace);
-
-  useEffect(() => {
-    faceRef.current = clockFace;
-  }, [clockFace]);
-
   const switchFaceWithSlide = useCallback(
     (nextFace: ClockFace, direction: -1 | 1) => {
-      if (nextFace === faceRef.current) return;
+      if (nextFace === clockFace) return;
       void Haptics.selectionAsync();
       Animated.parallel([
         Animated.timing(swipeX, {
@@ -96,20 +90,18 @@ export function FluidRadialTimer({
         ]).start();
       });
     },
-    [faceOpacity, onChangeClockFace, swipeX]
+    [clockFace, faceOpacity, onChangeClockFace, swipeX]
   );
 
   const cycleFace = useCallback(
     (step: 1 | -1) => {
-      const idx = CLOCK_FACES.indexOf(faceRef.current);
+      const idx = CLOCK_FACES.indexOf(clockFace);
       const nextIdx = (idx + step + CLOCK_FACES.length) % CLOCK_FACES.length;
       const nextFace = CLOCK_FACES[nextIdx];
       switchFaceWithSlide(nextFace, step === 1 ? -1 : 1);
     },
-    [switchFaceWithSlide]
+    [clockFace, switchFaceWithSlide]
   );
-
-  const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
 
   const resetSwipe = useCallback(() => {
     Animated.parallel([
@@ -127,45 +119,29 @@ export function FluidRadialTimer({
     ]).start();
   }, [faceOpacity, swipeX]);
 
-  const handleTouchStart = useCallback((e: GestureResponderEvent) => {
-    const { pageX, pageY } = e.nativeEvent;
-    touchStartRef.current = { x: pageX, y: pageY, time: Date.now() };
-  }, []);
-
-  const handleTouchMove = useCallback(
-    (e: GestureResponderEvent) => {
-      const start = touchStartRef.current;
-      if (!start) return;
-      const dx = e.nativeEvent.pageX - start.x;
-      const dy = e.nativeEvent.pageY - start.y;
-      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.25) {
-        swipeX.setValue(dx * 0.55);
-        faceOpacity.setValue(Math.max(0.45, 1 - Math.abs(dx) / 260));
-      }
-    },
-    [faceOpacity, swipeX]
-  );
-
-  const handleTouchEnd = useCallback(
-    (e: GestureResponderEvent) => {
-      const start = touchStartRef.current;
-      touchStartRef.current = null;
-      if (!start) return;
-      const dx = e.nativeEvent.pageX - start.x;
-      const dy = e.nativeEvent.pageY - start.y;
-      const dt = Math.max(1, Date.now() - start.time);
-      const vx = dx / dt;
-      const isHorizontal = Math.abs(dx) > Math.abs(dy) * 1.2;
-
-      if (isHorizontal && (dx < -SWIPE_THRESHOLD || vx < -0.45)) {
-        cycleFace(1);
-      } else if (isHorizontal && (dx > SWIPE_THRESHOLD || vx > 0.45)) {
-        cycleFace(-1);
-      } else {
-        resetSwipe();
-      }
-    },
-    [cycleFace, resetSwipe]
+  const panGesture = useMemo(
+    () =>
+      Gesture.Pan()
+        .runOnJS(true)
+        .activeOffsetX([-14, 14])
+        .failOffsetY([-18, 18])
+        .onUpdate((e) => {
+          swipeX.setValue(e.translationX * 0.55);
+          faceOpacity.setValue(Math.max(0.45, 1 - Math.abs(e.translationX) / 260));
+        })
+        .onEnd((e) => {
+          if (e.translationX < -SWIPE_THRESHOLD || e.velocityX < -420) {
+            cycleFace(1);
+          } else if (e.translationX > SWIPE_THRESHOLD || e.velocityX > 420) {
+            cycleFace(-1);
+          } else {
+            resetSwipe();
+          }
+        })
+        .onFinalize((_e, success) => {
+          if (!success) resetSwipe();
+        }),
+    [cycleFace, faceOpacity, resetSwipe, swipeX]
   );
 
   useEffect(() => {
@@ -241,15 +217,9 @@ export function FluidRadialTimer({
         </View>
       )}
 
-      {/* Swipeable Watch-Face Stage */}
+      {/* Swipeable Watch-Face Stage (native RNGH pan beats ScrollView cleanly) */}
+      <GestureDetector gesture={panGesture}>
       <Animated.View
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
-        onTouchCancel={() => {
-          touchStartRef.current = null;
-          resetSwipe();
-        }}
         style={[
           styles.swipeStage,
           {
@@ -267,7 +237,7 @@ export function FluidRadialTimer({
           },
         ]}
       >
-      {/* 1. FLUID ARC (Regain-Style SVG Circular Ring) */}
+      {/* 1. FLUID ARC (Cozy Translucent Glass Ring) */}
       {clockFace === 'ring' && (
         <Animated.View style={[styles.arcWrap, { transform: [{ scale: pulseAnim }] }]}>
           <Svg width={RING_SIZE} height={RING_SIZE} style={styles.svgAbsolute}>
@@ -275,9 +245,17 @@ export function FluidRadialTimer({
               cx={RING_SIZE / 2}
               cy={RING_SIZE / 2}
               r={RADIUS}
-              stroke={theme.cardBorder}
+              stroke="rgba(255, 255, 255, 0.26)"
               strokeWidth={STROKE_W}
-              fill={theme.glassSurface ?? theme.card}
+              fill="rgba(8, 16, 20, 0.28)"
+            />
+            <Circle
+              cx={RING_SIZE / 2}
+              cy={RING_SIZE / 2}
+              r={RADIUS - 6}
+              stroke="rgba(255, 255, 255, 0.10)"
+              strokeWidth={1}
+              fill="none"
             />
             <Circle
               cx={RING_SIZE / 2}
@@ -301,7 +279,7 @@ export function FluidRadialTimer({
               disabled={!onPressTag}
             >
               <Text style={styles.tagSelectorText}>{tagLabel}</Text>
-              {onPressTag && <Ionicons name="chevron-down" size={14} color={theme.textSecondary} />}
+              {onPressTag && <Ionicons name="chevron-down" size={14} color="rgba(255,255,255,0.78)" />}
             </TouchableOpacity>
 
             <Text style={styles.timerKicker}>
@@ -336,7 +314,7 @@ export function FluidRadialTimer({
         </Animated.View>
       )}
 
-      {/* 2. CYBER FLIP (Split-Flap Cards) */}
+      {/* 2. CYBER FLIP (Translucent Glass Split-Flap Tiles) */}
       {clockFace === 'flip' && (
         <View style={styles.flipWrap}>
           <View style={styles.flipContainer}>
@@ -360,14 +338,14 @@ export function FluidRadialTimer({
           <View style={styles.flipMetaRow}>
             <TouchableOpacity onPress={onPressTag} style={styles.tagSelectorBtn}>
               <Text style={styles.tagSelectorText}>{tagLabel}</Text>
-              {onPressTag && <Ionicons name="chevron-down" size={13} color={theme.textSecondary} />}
+              {onPressTag && <Ionicons name="chevron-down" size={13} color="rgba(255,255,255,0.78)" />}
             </TouchableOpacity>
             <Text style={styles.flipPctText}>{progressPercent}% Complete</Text>
           </View>
         </View>
       )}
 
-      {/* 3. ZEN HUD (Breathing Aura + Ninja Coach) */}
+      {/* 3. ZEN HUD (Glass Aura + Clay Padippu) */}
       {clockFace === 'zen' && (
         <Animated.View style={[styles.zenContainer, { transform: [{ scale: pulseAnim }] }]}>
           <View style={styles.zenAuraRing}>
@@ -376,6 +354,7 @@ export function FluidRadialTimer({
               pose={isRunning ? 'focused' : 'padippu'}
               mode={isRunning ? 'listening' : 'idle'}
               size={72}
+              transparent
             />
           </View>
           <Text style={styles.zenTime}>
@@ -387,6 +366,7 @@ export function FluidRadialTimer({
         </Animated.View>
       )}
       </Animated.View>
+      </GestureDetector>
 
       {/* Smartwatch Face Pagination Dots */}
       <View style={styles.dotsRow}>
@@ -448,11 +428,11 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 999,
-    backgroundColor: theme.cardBorder,
+    backgroundColor: 'rgba(255, 255, 255, 0.34)',
   },
   faceDotActive: {
     width: 22,
-    backgroundColor: theme.primary,
+    backgroundColor: '#FFFFFF',
   },
   clockModeBtn: {
     flexDirection: 'row',
@@ -497,44 +477,46 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     paddingVertical: 3,
   },
   tagSelectorText: {
-    color: theme.textPrimary,
+    color: 'rgba(255, 255, 255, 0.92)',
     fontSize: 13.5,
     fontWeight: '700',
   },
   timerKicker: {
-    color: theme.textSecondary,
+    color: 'rgba(255, 255, 255, 0.72)',
     fontSize: 12,
     fontWeight: '600',
   },
   timeDisplay: {
-    fontSize: 48,
+    fontSize: 50,
     fontWeight: '900',
-    color: theme.textPrimary,
+    color: '#FFFFFF',
     letterSpacing: 1.5,
     fontVariant: ['tabular-nums'],
   },
   breakPill: {
-    backgroundColor: theme.glassChipBg,
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.28)',
     borderRadius: 999,
     paddingHorizontal: 16,
     paddingVertical: 7,
     marginTop: 4,
   },
   breakPillText: {
-    color: theme.textPrimary,
+    color: '#FFFFFF',
     fontSize: 12.5,
     fontWeight: '700',
   },
   phaseBadge: {
-    backgroundColor: theme.cardBorder,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
     paddingHorizontal: 10,
     paddingVertical: 3,
-    borderRadius: 10,
+    borderRadius: 999,
   },
   phaseText: {
     fontSize: 10,
     fontWeight: '800',
-    color: theme.textSecondary,
+    color: 'rgba(255, 255, 255, 0.85)',
   },
   adjustRow: {
     flexDirection: 'row',
@@ -542,17 +524,17 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginTop: 4,
   },
   adjustBtn: {
-    backgroundColor: theme.cardBorder,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 8,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    paddingHorizontal: 13,
+    paddingVertical: 6,
+    borderRadius: 999,
     borderWidth: 1,
-    borderColor: theme.cardBorder,
+    borderColor: 'rgba(255, 255, 255, 0.24)',
   },
   adjustBtnText: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '800',
-    color: theme.textSecondary,
+    color: '#FFFFFF',
   },
   flipWrap: {
     alignItems: 'center',
@@ -565,12 +547,15 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     gap: 10,
   },
   flipCard: {
-    width: 106,
-    height: 124,
-    backgroundColor: theme.glassSurface ?? theme.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: hexToRgba(theme.primary, 0.35),
+    width: 108,
+    height: 128,
+    backgroundColor: 'rgba(10, 18, 22, 0.34)',
+    borderRadius: 24,
+    borderWidth: 1.25,
+    borderTopColor: 'rgba(255, 255, 255, 0.34)',
+    borderLeftColor: 'rgba(255, 255, 255, 0.26)',
+    borderRightColor: hexToRgba(theme.primary, 0.28),
+    borderBottomColor: hexToRgba(theme.primary, 0.24),
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
@@ -581,39 +566,39 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    height: 3,
-    backgroundColor: theme.primary,
+    height: 2,
+    backgroundColor: 'rgba(255, 255, 255, 0.28)',
   },
   flipDigit: {
     fontSize: 52,
     fontWeight: '900',
-    color: theme.textPrimary,
+    color: '#FFFFFF',
     fontVariant: ['tabular-nums'],
   },
   flipDivider: {
     position: 'absolute',
     width: '100%',
-    height: 2,
-    backgroundColor: theme.bg,
+    height: 1.5,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
     top: '50%',
   },
   flipLabel: {
     fontSize: 9.5,
     fontWeight: '800',
-    color: theme.textMuted,
+    color: 'rgba(255, 255, 255, 0.65)',
     letterSpacing: 1.5,
     marginTop: 2,
   },
   flipColon: {
     fontSize: 40,
     fontWeight: '900',
-    color: theme.primary,
+    color: 'rgba(255, 255, 255, 0.85)',
   },
   flipProgressTrack: {
     width: 220,
     height: 5,
     borderRadius: 999,
-    backgroundColor: theme.cardBorder,
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
     overflow: 'hidden',
   },
   flipProgressFill: {
@@ -626,7 +611,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     gap: 16,
   },
   flipPctText: {
-    color: theme.textSecondary,
+    color: 'rgba(255, 255, 255, 0.82)',
     fontSize: 12,
     fontWeight: '700',
   },
@@ -637,23 +622,23 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     gap: 10,
   },
   zenAuraRing: {
-    padding: 8,
+    padding: 12,
     borderRadius: 999,
-    backgroundColor: theme.primarySoft,
-    borderWidth: 1,
-    borderColor: hexToRgba(theme.primary, 0.3),
+    backgroundColor: 'rgba(255, 255, 255, 0.10)',
+    borderWidth: 1.25,
+    borderColor: 'rgba(255, 255, 255, 0.28)',
   },
   zenTime: {
     fontSize: 58,
     fontWeight: '200',
-    color: theme.textPrimary,
+    color: '#FFFFFF',
     letterSpacing: 4,
     fontVariant: ['tabular-nums'],
   },
   zenSubtitle: {
     fontSize: 11,
     fontWeight: '700',
-    color: theme.primary,
+    color: 'rgba(255, 255, 255, 0.85)',
     letterSpacing: 2.2,
   },
 });

@@ -12,6 +12,7 @@ import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { CustomCategory, MajorCategoryGroup, CATEGORY_GROUPS } from '../../services/finance/finance-types';
 import { CategoryIcon } from './CategoryIcon';
+import { CozyColorWheelPicker } from '../ui/custom-inputs';
 import type { NinjaThemeTokens } from '../../constants/theme';
 import { useThemedStyles } from '../../context/theme-context';
 
@@ -164,17 +165,13 @@ export function CategoryManagerModal({
                   />
                 )}
 
-                {/* Color Selector */}
+                {/* Color Selector (Swatches + Hue/Brightness Wheel + Hex) */}
                 <Text style={styles.inputLabel}>Accent Theme Color</Text>
-                <View style={styles.colorRow}>
-                  {PRESET_COLORS.map((c) => (
-                    <TouchableOpacity
-                      key={c}
-                      style={[styles.colorDot, { backgroundColor: c }, color === c && styles.colorDotActive]}
-                      onPress={() => setColor(c)}
-                    />
-                  ))}
-                </View>
+                <CozyColorWheelPicker
+                  value={color}
+                  presets={PRESET_COLORS}
+                  onChange={setColor}
+                />
 
                 {/* Monthly Budget Cap */}
                 <Text style={styles.inputLabel}>Monthly Budget Limit (Optional)</Text>

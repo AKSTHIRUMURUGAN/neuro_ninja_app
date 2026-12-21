@@ -376,12 +376,35 @@ export default function GhostLauncherScreen() {
         category: inferCategory(app.packageName, app.name),
         isFavorite: savedPrefs.favorites?.includes(app.packageName) ?? false,
         isHidden: savedPrefs.hidden?.includes(app.packageName) ?? false,
-        iconBase64: null,
+        iconBase64: blockerEngine.getCachedIcon(app.packageName),
       }));
 
       const combinedApps = [...builtInPortals, ...realAppItems];
       setApps(combinedApps);
       setIsLoadingApps(false);
+
+      // Lazily hydrate real Android app icons in the background without blocking boot
+      if (Platform.OS === 'android') {
+        void blockerEngine
+          .getInstalledApps(true)
+          .then((withIcons) => {
+            if (!withIcons || withIcons.length === 0) return;
+            const iconMap = new Map<string, string>();
+            for (const item of withIcons) {
+              if (item.packageName && item.iconBase64) {
+                iconMap.set(item.packageName, item.iconBase64);
+              }
+            }
+            if (iconMap.size === 0) return;
+            setApps((prev) =>
+              prev.map((a) => {
+                const icon = a.packageName ? iconMap.get(a.packageName) : undefined;
+                return icon && a.iconBase64 !== icon ? { ...a, iconBase64: icon } : a;
+              })
+            );
+          })
+          .catch(() => {});
+      }
       void AsyncStorage.setItem('@ghost_launcher_cached_apps_v3', JSON.stringify(combinedApps));
     } catch (err) {
       console.warn('Failed to load installed apps for ghost launcher:', err);
@@ -777,7 +800,7 @@ export default function GhostLauncherScreen() {
           showsVerticalScrollIndicator={false}
         >
           {/* 1. COMPACT SKY HEADER CARD (No app name text anywhere) */}
-          <SkyHeaderScene eyeShieldActive={eyeShieldActive} height={122}>
+          <SkyHeaderScene eyeShieldActive={eyeShieldActive} height={148}>
             <View
               style={{
                 flex: 1,
@@ -787,8 +810,8 @@ export default function GhostLauncherScreen() {
                 paddingHorizontal: 14,
               }}
             >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
-                <CozyIcon name="ghost" size={62} variant="detail" bare />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                <CozyIcon name="ghost" size={90} variant="detail" bare />
                 <View style={{ flex: 1 }}>
                   <Text
                     style={{

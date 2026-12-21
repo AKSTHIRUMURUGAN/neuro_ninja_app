@@ -5,11 +5,22 @@ import { getDatabase, generateUuid, getLocalTimezoneId, getLifeOSState, setLifeO
 import { getAllTasks, type LifeOSTask } from '../tasks/task-engine';
 import { cancelMascotPopup, scheduleMascotPopup } from '../ai/mascot-scheduler';
 
+export type CalendarEventType = 'meeting' | 'focus' | 'task' | 'appointment' | 'personal' | 'break';
+export type CalendarRecurrence = 'none' | 'daily' | 'weekdays' | 'weekly' | 'monthly';
+
 export interface CalendarBlockMeta {
   icon?: string;
   category?: string;
   mascotAlertMinutes?: number; // -1 = off, 0 = at start, 5 = 5m before, 10 = 10m before
   focusShieldEnabled?: boolean;
+  eventType?: CalendarEventType;
+  flexibility?: 'locked' | 'flexible';
+  bufferBeforeMinutes?: number;
+  bufferAfterMinutes?: number;
+  meetingLink?: string;
+  location?: string;
+  attendees?: string[];
+  recurrence?: CalendarRecurrence;
 }
 
 export interface CalendarBlock extends CalendarBlockMeta {
@@ -186,6 +197,14 @@ export async function createCalendarBlock(input: {
   category?: string;
   mascotAlertMinutes?: number;
   focusShieldEnabled?: boolean;
+  eventType?: CalendarEventType;
+  flexibility?: 'locked' | 'flexible';
+  bufferBeforeMinutes?: number;
+  bufferAfterMinutes?: number;
+  meetingLink?: string;
+  location?: string;
+  attendees?: string[];
+  recurrence?: CalendarRecurrence;
 }): Promise<CalendarBlock> {
   const db = await getDatabase();
   const blockId = generateUuid('blk');
@@ -210,10 +229,18 @@ export async function createCalendarBlock(input: {
   );
 
   const meta: CalendarBlockMeta = {
-    icon: input.icon ?? 'time-outline',
-    category: input.category ?? 'deep_work',
+    icon: input.icon ?? (input.eventType === 'meeting' ? 'videocam-outline' : 'time-outline'),
+    category: input.category ?? (input.eventType === 'meeting' ? 'meeting' : 'deep_work'),
     mascotAlertMinutes: input.mascotAlertMinutes ?? 5,
     focusShieldEnabled: input.focusShieldEnabled ?? false,
+    eventType: input.eventType ?? 'focus',
+    flexibility: input.flexibility ?? (input.eventType === 'meeting' ? 'locked' : 'flexible'),
+    bufferBeforeMinutes: input.bufferBeforeMinutes ?? 0,
+    bufferAfterMinutes: input.bufferAfterMinutes ?? 0,
+    meetingLink: input.meetingLink?.trim() || undefined,
+    location: input.location?.trim() || undefined,
+    attendees: input.attendees?.filter(Boolean),
+    recurrence: input.recurrence ?? 'none',
   };
   await setBlockMeta(blockId, meta);
 
@@ -247,6 +274,14 @@ export async function updateCalendarBlock(
     category?: string;
     mascotAlertMinutes?: number;
     focusShieldEnabled?: boolean;
+    eventType?: CalendarEventType;
+    flexibility?: 'locked' | 'flexible';
+    bufferBeforeMinutes?: number;
+    bufferAfterMinutes?: number;
+    meetingLink?: string;
+    location?: string;
+    attendees?: string[];
+    recurrence?: CalendarRecurrence;
   }
 ): Promise<void> {
   const db = await getDatabase();
@@ -281,6 +316,14 @@ export async function updateCalendarBlock(
   if (patch.category !== undefined) metaPatch.category = patch.category;
   if (patch.mascotAlertMinutes !== undefined) metaPatch.mascotAlertMinutes = patch.mascotAlertMinutes;
   if (patch.focusShieldEnabled !== undefined) metaPatch.focusShieldEnabled = patch.focusShieldEnabled;
+  if (patch.eventType !== undefined) metaPatch.eventType = patch.eventType;
+  if (patch.flexibility !== undefined) metaPatch.flexibility = patch.flexibility;
+  if (patch.bufferBeforeMinutes !== undefined) metaPatch.bufferBeforeMinutes = patch.bufferBeforeMinutes;
+  if (patch.bufferAfterMinutes !== undefined) metaPatch.bufferAfterMinutes = patch.bufferAfterMinutes;
+  if (patch.meetingLink !== undefined) metaPatch.meetingLink = patch.meetingLink.trim() || undefined;
+  if (patch.location !== undefined) metaPatch.location = patch.location.trim() || undefined;
+  if (patch.attendees !== undefined) metaPatch.attendees = patch.attendees.filter(Boolean);
+  if (patch.recurrence !== undefined) metaPatch.recurrence = patch.recurrence;
   if (Object.keys(metaPatch).length > 0) {
     await setBlockMeta(blockId, metaPatch);
   }
@@ -418,6 +461,52 @@ export async function deleteCalendarBlock(blockId: string): Promise<void> {
   await db.runAsync('DELETE FROM calendar_blocks WHERE block_id = ?', blockId);
   await removeBlockMeta(blockId);
   await cancelMascotPopup(`blk_${blockId}`).catch(() => {});
+}
+
+/**
+ * Finds overlapping blocks for a day and shifts ONLY `flexible` blocks to the next clean slot,
+ * leaving `locked` meetings/appointments untouched.
+ */
+export async function autoResolveDayConflicts(
+  date: Date
+): Promise<{ movedCount: number; movedTitles: string[] }> {
+  const blocks = await getBlocksForDay(date);
+  const active = blocks
+    .filter((b) => b.status === 'scheduled' && b.source !== 'external_readonly')
+    .sort((a, b) => new Date(a.startAtUtc).getTime() - new Date(b.startAtUtc).getTime());
+
+  const movedTitles: string[] = [];
+  const fixedEndById = new Map<string, number>();
+
+  for (let i = 0; i < active.length; i++) {
+    const cur = active[i];
+    const curStart = new Date(cur.startAtUtc).getTime();
+    const curEnd = new Date(cur.endAtUtc).getTime();
+    const durMs = Math.max(15 * 60_000, curEnd - curStart);
+
+    // Check overlap with earlier blocks
+    let conflictEnd = 0;
+    for (let j = 0; j < i; j++) {
+      const prev = active[j];
+      const prevStart = new Date(prev.startAtUtc).getTime();
+      const prevEnd = fixedEndById.get(prev.blockId) ?? new Date(prev.endAtUtc).getTime();
+      if (prevEnd > curStart && prevStart < curEnd) {
+        conflictEnd = Math.max(conflictEnd, prevEnd);
+      }
+    }
+
+    if (conflictEnd > 0 && cur.flexibility !== 'locked') {
+      const nextStart = new Date(Math.ceil((conflictEnd + 5 * 60_000) / (15 * 60_000)) * (15 * 60_000));
+      const nextEnd = new Date(nextStart.getTime() + durMs);
+      await updateCalendarBlock(cur.blockId, { startDate: nextStart, endDate: nextEnd });
+      fixedEndById.set(cur.blockId, nextEnd.getTime());
+      movedTitles.push(cur.title);
+    } else {
+      fixedEndById.set(cur.blockId, curEnd);
+    }
+  }
+
+  return { movedCount: movedTitles.length, movedTitles };
 }
 
 /**

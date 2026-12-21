@@ -26,7 +26,12 @@ function formatMb(bytes: number): string {
   return mb < 10 ? `${mb.toFixed(1)} MB` : `${Math.round(mb)} MB`;
 }
 
-export function AiOfflinePacksPanel() {
+export interface AiOfflinePacksPanelProps {
+  /** Show only packages relevant to the current Setup step */
+  section?: 'all' | 'brain' | 'ears' | 'voice';
+}
+
+export function AiOfflinePacksPanel({ section = 'all' }: AiOfflinePacksPanelProps = {}) {
   const styles = useThemedStyles(createStyles);
   const { showToast, showAlert } = useNinjaAlert();
 
@@ -67,17 +72,36 @@ export function AiOfflinePacksPanel() {
     };
   }, [refreshState]);
 
-  const aiAndCoreModules = useMemo(
-    () =>
-      modules.filter(
+  const aiAndCoreModules = useMemo(() => {
+    if (section === 'brain') {
+      return modules.filter((m) => m.capability === 'llm');
+    }
+    if (section === 'ears') {
+      return modules.filter(
         (m) =>
-          m.capability === 'llm' ||
           m.capability === 'kws' ||
-          m.languageId === 'shared' ||
-          m.languageId === 'base'
-      ),
-    [modules]
-  );
+          m.capability === 'vad' ||
+          (m.capability === 'stt' && (m.languageId === 'shared' || m.languageId === 'base'))
+      );
+    }
+    if (section === 'voice') {
+      return [];
+    }
+    return modules.filter(
+      (m) =>
+        m.capability === 'llm' ||
+        m.capability === 'kws' ||
+        m.languageId === 'shared' ||
+        m.languageId === 'base'
+    );
+  }, [modules, section]);
+
+  const showWakeSection = section === 'all' || section === 'ears';
+  const showCoreSection = aiAndCoreModules.length > 0;
+  const showSttChips = section === 'all' || section === 'ears';
+  const showTtsChips = section === 'all' || section === 'voice';
+  const showLanguageGroups = section === 'all' || section === 'ears' || section === 'voice';
+  const showAdvancedSection = section === 'all' || section === 'brain';
 
   const languageGroups = useMemo(() => {
     const map = new Map<
@@ -159,7 +183,9 @@ export function AiOfflinePacksPanel() {
 
   return (
     <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-      {/* Hi Ninja Voice Wake Setup */}
+      {/* Hi Ninja Voice Wake Setup (Ears tab only) */}
+      {showWakeSection && (
+      <>
       <Text style={styles.sectionHeader}>HI NINJA VOICE ASSISTANT</Text>
       <View style={styles.card}>
         <View style={styles.cardTop}>
@@ -210,9 +236,19 @@ export function AiOfflinePacksPanel() {
           />
         </View>
       </View>
+      </>
+      )}
 
-      {/* Local LLM & Core Offline Models */}
-      <Text style={styles.sectionHeader}>OFFLINE AI BRAIN & CORE ENGINES</Text>
+      {/* Local LLM & Core Offline Models (filtered to current step) */}
+      {showCoreSection && (
+      <>
+      <Text style={styles.sectionHeader}>
+        {section === 'brain'
+          ? 'OFFLINE AI BRAIN PACKS (LLM)'
+          : section === 'ears'
+            ? 'OFFLINE WAKE-WORD & VAD ENGINES'
+            : 'OFFLINE AI BRAIN & CORE ENGINES'}
+      </Text>
       {aiAndCoreModules.map((mod) => {
         const installed = mod.status === 'installed';
         const isBusy = busyId === mod.id;
@@ -273,9 +309,19 @@ export function AiOfflinePacksPanel() {
           </View>
         );
       })}
+      </>
+      )}
 
-      {/* Language Voice Packs (STT & TTS) */}
-      <Text style={styles.sectionHeader}>OFFLINE SPEECH & VOICE PACKS (STT + TTS)</Text>
+      {/* Language Voice Packs (STT only on Ears, TTS only on Voice) */}
+      {showLanguageGroups && (
+      <>
+      <Text style={styles.sectionHeader}>
+        {section === 'ears'
+          ? 'OFFLINE HEARING PACKS (STT ONLY)'
+          : section === 'voice'
+            ? 'OFFLINE VOICE PACKS (TTS ONLY)'
+            : 'OFFLINE SPEECH & VOICE PACKS (STT + TTS)'}
+      </Text>
       {languageGroups.map((grp) => (
         <View key={grp.languageId} style={[styles.card, grp.isActive && styles.cardReady]}>
           <View style={styles.cardTop}>
@@ -307,7 +353,7 @@ export function AiOfflinePacksPanel() {
           </View>
 
           <View style={styles.sttTtsRow}>
-            {grp.stt && (
+            {showSttChips && grp.stt && (
               <TouchableOpacity
                 style={[
                   styles.packChip,
@@ -335,7 +381,7 @@ export function AiOfflinePacksPanel() {
               </TouchableOpacity>
             )}
 
-            {grp.tts && (
+            {showTtsChips && grp.tts && (
               <TouchableOpacity
                 style={[
                   styles.packChip,
@@ -365,8 +411,12 @@ export function AiOfflinePacksPanel() {
           </View>
         </View>
       ))}
+      </>
+      )}
 
       {/* Advanced Engine Options (Collapsed by Default) */}
+      {showAdvancedSection && (
+      <>
       <TouchableOpacity
         style={styles.advancedToggle}
         onPress={() => setShowAdvanced((p) => !p)}
@@ -375,7 +425,7 @@ export function AiOfflinePacksPanel() {
         <Ionicons name={showAdvanced ? 'chevron-up' : 'chevron-down'} size={16} color="#94A3B8" />
       </TouchableOpacity>
 
-      {showAdvanced && (
+      {showAdvancedSection && showAdvanced && (
         <View style={styles.card}>
           <View style={styles.toggleRow}>
             <View style={{ flex: 1 }}>
@@ -411,6 +461,8 @@ export function AiOfflinePacksPanel() {
             <Text style={styles.saveCdnBtnText}>Save CDN Mirror</Text>
           </TouchableOpacity>
         </View>
+      )}
+      </>
       )}
     </ScrollView>
   );

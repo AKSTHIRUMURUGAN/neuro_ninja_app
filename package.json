@@ -80,7 +80,8 @@
     "lint": "expo lint",
     "postinstall": "node scripts/apply-patches.js",
     "android:apk:fast": "powershell -ExecutionPolicy Bypass -File ./scripts/build-local-apk.ps1",
-    "android:aab:prod": "powershell -ExecutionPolicy Bypass -File ./scripts/build-prod-aab.ps1"
+    "android:aab:prod": "powershell -ExecutionPolicy Bypass -File ./scripts/build-prod-aab.ps1",
+    "relaunch": "powershell -ExecutionPolicy Bypass -File ./scripts/relaunch.ps1"
   },
   "expo": {
     "doctor": {

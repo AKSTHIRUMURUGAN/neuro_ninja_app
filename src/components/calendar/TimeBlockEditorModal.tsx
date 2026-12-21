@@ -12,13 +12,19 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { WheelTimePicker } from '../alarms/WheelTimePicker';
 import {
+  CozyAlertLeadPicker,
+  CozyColorWheelPicker,
+  CozyCustomChipPicker,
+  CozyDurationPicker,
+} from '../ui/custom-inputs';
+import {
   detectConflicts,
   findNextFreeSlot,
   type CalendarBlock,
 } from '../../services/calendar/calendar-engine';
 import type { LifeOSTask } from '../../services/tasks/task-engine';
-import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { hexToRgba, type NinjaThemeTokens } from '../../constants/theme';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 interface TimeBlockEditorModalProps {
   visible: boolean;
@@ -79,6 +85,7 @@ export function TimeBlockEditorModal({
   onClose,
   onSave,
 }: TimeBlockEditorModalProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const initialEditStart = editingBlock ? new Date(editingBlock.startAtUtc) : null;
   const initialEditEnd = editingBlock ? new Date(editingBlock.endAtUtc) : null;
@@ -161,6 +168,7 @@ export function TimeBlockEditorModal({
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <View style={styles.sheet}>
+          <View style={styles.handle} />
           <View style={styles.sheetHeader}>
             <View>
               <Text style={styles.kicker}>
@@ -171,7 +179,7 @@ export function TimeBlockEditorModal({
               </Text>
             </View>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <Ionicons name="close" size={20} color="#94A3B8" />
+              <Ionicons name="close" size={20} color={theme.textSecondary} />
             </TouchableOpacity>
           </View>
 
@@ -181,28 +189,31 @@ export function TimeBlockEditorModal({
               value={title}
               onChangeText={setTitle}
               placeholder="What are you locking in on?"
-              placeholderTextColor="#64748B"
+              placeholderTextColor={theme.textMuted}
             />
 
-            {/* 1-Tap Presets */}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rowGap}>
-              {PRESETS.map((p) => (
-                <TouchableOpacity
-                  key={p.label}
-                  style={styles.presetChip}
-                  onPress={() => {
-                    if (!title.trim()) setTitle(p.label);
-                    setIcon(p.icon);
-                    setColor(p.color);
-                    setCategory(p.category);
-                    setDurationMin(p.mins);
-                  }}
-                >
-                  <Ionicons name={p.icon as any} size={13} color={p.color} />
-                  <Text style={styles.presetText}>{p.label}</Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
+            {/* 1-Tap Presets + Custom Category */}
+            <Text style={styles.label}>TYPE / CATEGORY</Text>
+            <CozyCustomChipPicker
+              value={category}
+              options={PRESETS.map((p) => ({
+                value: p.category,
+                label: p.label,
+                icon: p.icon,
+                color: p.color,
+              }))}
+              placeholder="Custom type (e.g. Exam Prep)"
+              onChange={(val) => {
+                setCategory(val);
+                const match = PRESETS.find((p) => p.category === val);
+                if (match) {
+                  if (!title.trim()) setTitle(match.label);
+                  setIcon(match.icon);
+                  setColor(match.color);
+                  setDurationMin(match.mins);
+                }
+              }}
+            />
 
             {/* Link Pending Task */}
             {pendingTasks.length > 0 && (
@@ -228,10 +239,10 @@ export function TimeBlockEditorModal({
                         <Ionicons
                           name="link-outline"
                           size={12}
-                          color={active ? '#070A11' : '#38BDF8'}
+                          color={active ? theme.primaryText : theme.primary}
                         />
                         <Text
-                          style={[styles.taskChipText, active && { color: '#070A11' }]}
+                          style={[styles.taskChipText, active && { color: theme.primaryText }]}
                           numberOfLines={1}
                         >
                           {t.title}
@@ -255,73 +266,49 @@ export function TimeBlockEditorModal({
               />
             </View>
 
-            {/* Duration Chips */}
+            {/* Duration (Presets + Custom Hours/Minutes) */}
             <Text style={styles.label}>DURATION</Text>
-            <View style={styles.wrapRow}>
-              {DURATIONS.map((d) => {
-                const active = durationMin === d;
-                return (
-                  <TouchableOpacity
-                    key={d}
-                    style={[styles.durChip, active && styles.durChipActive]}
-                    onPress={() => setDurationMin(d)}
-                  >
-                    <Text style={[styles.durText, active && styles.durTextActive]}>
-                      {d >= 60 ? `${d / 60}h` : `${d}m`}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+            <CozyDurationPicker
+              valueMinutes={durationMin}
+              presets={DURATIONS}
+              onChange={setDurationMin}
+            />
 
             {/* Conflict Warning + 1-Tap Auto Snap */}
             {conflicts.length > 0 && (
               <View style={styles.conflictBox}>
                 <View style={styles.conflictTop}>
-                  <Ionicons name="warning-outline" size={16} color="#FCA5A5" />
+                  <Ionicons
+                    name="warning-outline"
+                    size={16}
+                    color={theme.isDark ? '#FCA5A5' : '#B91C1C'}
+                  />
                   <Text style={styles.conflictText}>
                     Overlaps with: {conflicts.map((c) => c.title).join(', ')}
                   </Text>
                 </View>
                 <TouchableOpacity style={styles.snapBtn} onPress={() => void handleSnapToFree()}>
-                  <Ionicons name="sparkles" size={13} color="#070A11" />
+                  <Ionicons name="sparkles" size={13} color={theme.primaryText} />
                   <Text style={styles.snapBtnText}>Auto-Snap to Next Free Slot</Text>
                 </TouchableOpacity>
               </View>
             )}
 
-            {/* Color Swatches */}
+            {/* Accent Color (Swatches + Hue/Brightness Wheel + Hex) */}
             <Text style={styles.label}>ACCENT COLOR</Text>
-            <View style={styles.colorRow}>
-              {COLORS.map((c) => (
-                <TouchableOpacity
-                  key={c}
-                  style={[
-                    styles.colorDot,
-                    { backgroundColor: c },
-                    color === c && styles.colorDotActive,
-                  ]}
-                  onPress={() => setColor(c)}
-                />
-              ))}
-            </View>
+            <CozyColorWheelPicker
+              value={color}
+              presets={COLORS}
+              onChange={setColor}
+            />
 
-            {/* Mascot Pre-Alert */}
+            {/* Mascot Pre-Alert (Presets + Custom Minutes) */}
             <Text style={styles.label}>NINJA MASCOT PRE-ALERT</Text>
-            <View style={styles.wrapRow}>
-              {MASCOT_ALERTS.map((opt) => {
-                const active = mascotAlertMinutes === opt.value;
-                return (
-                  <TouchableOpacity
-                    key={opt.value}
-                    style={[styles.durChip, active && styles.durChipActive]}
-                    onPress={() => setMascotAlertMinutes(opt.value)}
-                  >
-                    <Text style={[styles.durText, active && styles.durTextActive]}>{opt.label}</Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+            <CozyAlertLeadPicker
+              valueMinutes={mascotAlertMinutes}
+              presets={MASCOT_ALERTS}
+              onChange={setMascotAlertMinutes}
+            />
 
             <View style={styles.switchRow}>
               <View style={{ flex: 1 }}>
@@ -331,17 +318,20 @@ export function TimeBlockEditorModal({
               <Switch
                 value={focusShieldEnabled}
                 onValueChange={setFocusShieldEnabled}
-                thumbColor={focusShieldEnabled ? '#10B981' : '#64748B'}
-                trackColor={{ false: '#334155', true: '#0F291E' }}
+                thumbColor={focusShieldEnabled ? theme.primary : theme.textMuted}
+                trackColor={{
+                  false: theme.cardBorder,
+                  true: hexToRgba(theme.primary, 0.35),
+                }}
               />
             </View>
 
             <TextInput
-              style={[styles.input, { minHeight: 52 }]}
+              style={[styles.input, { minHeight: 58, textAlignVertical: 'top' }]}
               value={notes}
               onChangeText={setNotes}
               placeholder="Notes or checklist..."
-              placeholderTextColor="#64748B"
+              placeholderTextColor={theme.textMuted}
               multiline
             />
           </ScrollView>
@@ -361,134 +351,165 @@ export function TimeBlockEditorModal({
   );
 }
 
-const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(2, 6, 23, 0.82)',
-    justifyContent: 'flex-end',
-  },
-  sheet: {
-    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingHorizontal: 18,
-    paddingTop: 16,
-    paddingBottom: 22,
-    maxHeight: '90%',
-    borderTopWidth: 1,
-    borderColor: theme.cardBorder,
-  },
-  sheetHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  kicker: { fontSize: 11, fontWeight: '800', color: theme.primary, letterSpacing: 0.8 },
-  sheetTitle: { fontSize: 18, fontWeight: '900', color: theme.textPrimary },
-  closeBtn: { padding: 4 },
-  body: { gap: 10, paddingBottom: 14 },
-  input: {
-    backgroundColor: theme.cardBorder,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    color: theme.textPrimary,
-    fontSize: 14,
-    borderWidth: 1,
-    borderColor: '#334155',
-  },
-  rowGap: { gap: 8, paddingVertical: 2 },
-  presetChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: theme.cardBorder,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderWidth: 1,
-    borderColor: '#334155',
-  },
-  presetText: { fontSize: 11.5, fontWeight: '700', color: theme.textPrimary },
-  label: {
-    fontSize: 10.5,
-    fontWeight: '800',
-    color: theme.textSecondary,
-    letterSpacing: 1,
-    marginTop: 2,
-  },
-  taskChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    maxWidth: 170,
-    backgroundColor: theme.tabBarBg,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderWidth: 1,
-    borderColor: theme.cardBorder,
-  },
-  taskChipActive: { backgroundColor: theme.info, borderColor: theme.info },
-  taskChipText: { fontSize: 11.5, fontWeight: '700', color: theme.textSecondary },
-  pickerBox: {
-    backgroundColor: theme.tabBarBg,
-    borderRadius: 14,
-    paddingVertical: 4,
-    borderWidth: 1,
-    borderColor: theme.cardBorder,
-  },
-  wrapRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-  durChip: {
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-    borderRadius: 10,
-    backgroundColor: theme.cardBorder,
-    borderWidth: 1,
-    borderColor: '#334155',
-  },
-  durChipActive: { backgroundColor: theme.primary, borderColor: theme.primary },
-  durText: { fontSize: 12, fontWeight: '700', color: theme.textSecondary },
-  durTextActive: { color: theme.bg, fontWeight: '900' },
-  conflictBox: {
-    backgroundColor: 'rgba(239, 68, 68, 0.14)',
-    borderRadius: 12,
-    padding: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(239, 68, 68, 0.45)',
-    gap: 8,
-  },
-  conflictTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  conflictText: { flex: 1, color: '#FCA5A5', fontSize: 11.5, fontWeight: '700' },
-  snapBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: theme.primary,
-    borderRadius: 9,
-    paddingVertical: 7,
-  },
-  snapBtnText: { fontSize: 12, fontWeight: '900', color: theme.bg },
-  colorRow: { flexDirection: 'row', gap: 12, paddingVertical: 4 },
-  colorDot: { width: 28, height: 28, borderRadius: 14 },
-  colorDotActive: { borderWidth: 3, borderColor: theme.textPrimary },
-  switchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.cardBorder,
-    borderRadius: 12,
-    padding: 11,
-  },
-  switchTitle: { fontSize: 13, fontWeight: '700', color: theme.textPrimary },
-  switchSub: { fontSize: 11, color: theme.textSecondary, marginTop: 2 },
-  saveBtn: {
-    backgroundColor: theme.primary,
-    borderRadius: 14,
-    paddingVertical: 14,
-    alignItems: 'center',
-    marginTop: 6,
-  },
-  saveBtnText: { fontSize: 15, fontWeight: '900', color: theme.bg },
-});
+const createStyles = (theme: NinjaThemeTokens) =>
+  StyleSheet.create({
+    backdrop: {
+      flex: 1,
+      backgroundColor: 'rgba(0,0,0,0.34)',
+      justifyContent: 'flex-end',
+    },
+    sheet: {
+      backgroundColor: theme.bg,
+      borderTopLeftRadius: 28,
+      borderTopRightRadius: 28,
+      paddingHorizontal: 18,
+      paddingTop: 10,
+      paddingBottom: 22,
+      maxHeight: '90%',
+      borderTopWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    handle: {
+      alignSelf: 'center',
+      width: 40,
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: theme.cardBorder,
+      marginBottom: 10,
+    },
+    sheetHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 12,
+    },
+    kicker: { fontSize: 10.5, fontWeight: '800', color: theme.primary, letterSpacing: 1 },
+    sheetTitle: { fontSize: 19, fontWeight: '900', color: theme.textPrimary },
+    closeBtn: {
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      backgroundColor: theme.surface,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    body: { gap: 11, paddingBottom: 14 },
+    input: {
+      backgroundColor: theme.surface,
+      borderRadius: 16,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      color: theme.textPrimary,
+      fontSize: 14,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    rowGap: { gap: 8, paddingVertical: 2 },
+    presetChip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      backgroundColor: theme.surface,
+      borderRadius: 999,
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    presetText: { fontSize: 11.5, fontWeight: '700', color: theme.textPrimary },
+    label: {
+      fontSize: 10,
+      fontWeight: '800',
+      color: theme.textMuted,
+      letterSpacing: 1.1,
+      marginTop: 2,
+    },
+    taskChip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      maxWidth: 170,
+      backgroundColor: theme.surface,
+      borderRadius: 999,
+      paddingHorizontal: 11,
+      paddingVertical: 6,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    taskChipActive: { backgroundColor: theme.primary, borderColor: theme.primary },
+    taskChipText: { fontSize: 11.5, fontWeight: '700', color: theme.textSecondary },
+    pickerBox: {
+      backgroundColor: theme.surface,
+      borderRadius: 20,
+      paddingVertical: 6,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    wrapRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    durChip: {
+      paddingHorizontal: 13,
+      paddingVertical: 7,
+      borderRadius: 999,
+      backgroundColor: theme.surface,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    durChipActive: { backgroundColor: theme.primary, borderColor: theme.primary },
+    durText: { fontSize: 12, fontWeight: '700', color: theme.textSecondary },
+    durTextActive: { color: theme.primaryText, fontWeight: '800' },
+    conflictBox: {
+      backgroundColor: hexToRgba('#EF4444', theme.isDark ? 0.16 : 0.08),
+      borderRadius: 16,
+      padding: 12,
+      borderWidth: 1,
+      borderColor: hexToRgba('#EF4444', theme.isDark ? 0.4 : 0.25),
+      gap: 8,
+    },
+    conflictTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    conflictText: {
+      flex: 1,
+      color: theme.isDark ? '#FCA5A5' : '#B91C1C',
+      fontSize: 11.5,
+      fontWeight: '700',
+    },
+    snapBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      backgroundColor: theme.primary,
+      borderRadius: 999,
+      paddingVertical: 8,
+    },
+    snapBtnText: { fontSize: 12, fontWeight: '800', color: theme.primaryText },
+    colorRow: { flexDirection: 'row', gap: 12, paddingVertical: 4 },
+    colorDot: { width: 30, height: 30, borderRadius: 15 },
+    colorDotActive: {
+      borderWidth: 3,
+      borderColor: theme.textPrimary,
+      transform: [{ scale: 1.08 }],
+    },
+    switchRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: theme.surface,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      paddingHorizontal: 13,
+      paddingVertical: 11,
+      gap: 10,
+    },
+    switchTitle: { fontSize: 13, fontWeight: '700', color: theme.textPrimary },
+    switchSub: { fontSize: 11, color: theme.textMuted, marginTop: 2 },
+    saveBtn: {
+      backgroundColor: theme.primary,
+      borderRadius: 999,
+      paddingVertical: 14,
+      alignItems: 'center',
+      marginTop: 8,
+    },
+    saveBtnText: { fontSize: 15, fontWeight: '900', color: theme.primaryText },
+  });

@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { hexToRgba, type NinjaThemeTokens } from '../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
+import { useNinja } from '../../context/ninja-context';
 import { CozyGlassCard } from '../ui/CozyGlassKit';
 import { getAllTasks } from '../../services/tasks/task-engine';
 import { getHabits } from '../../services/habits/habit-service';
@@ -19,11 +20,13 @@ interface TodayCozyWidgetProps {
 export function TodayCozyWidget({ dateLabel }: TodayCozyWidgetProps) {
   const router = useRouter();
   const { theme } = useNinjaTheme();
+  const { lifeOSRevision } = useNinja();
   const styles = useThemedStyles(createStyles);
 
   const [habitsDone, setHabitsDone] = useState(0);
   const [habitsTotal, setHabitsTotal] = useState(0);
   const [tasksPending, setTasksPending] = useState(0);
+  const [topTasks, setTopTasks] = useState<string[]>([]);
   const [nextReminderTitle, setNextReminderTitle] = useState('No upcoming');
   const [nextReminderTime, setNextReminderTime] = useState('');
   const [alarmId, setAlarmId] = useState<string | null>(null);
@@ -42,25 +45,20 @@ export function TodayCozyWidget({ dateLabel }: TodayCozyWidgetProps) {
       ]);
 
       setHabitsTotal(habits.length);
-      const completedToday = habits.filter((h) => {
-        const rec = h as unknown as {
-          completedToday?: boolean;
-          completions?: Record<string, boolean>;
-          completedDates?: string[];
-        };
-        if (rec.completedToday) return true;
-        if (rec.completions && rec.completions[todayKey]) return true;
-        if (Array.isArray(rec.completedDates) && rec.completedDates.includes(todayKey)) return true;
-        return false;
-      }).length;
+      const completedToday = habits.filter((h) =>
+        Array.isArray(h.completedDays) && h.completedDays.includes(todayKey)
+      ).length;
       setHabitsDone(completedToday);
 
-      const pending = tasks.filter(
+      const pendingTasks = tasks.filter(
         (t) => t.status !== 'completed' && t.status !== 'cancelled'
-      ).length;
-      setTasksPending(pending);
+      );
+      setTasksPending(pendingTasks.length);
+      setTopTasks(pendingTasks.slice(0, 2).map((t) => t.title));
 
-      const enabledReminders = reminders.filter((r) => r.isEnabled);
+      const enabledReminders = reminders
+        .filter((r) => r.isEnabled)
+        .sort((a, b) => (a.time ?? '99:99').localeCompare(b.time ?? '99:99'));
       if (enabledReminders.length > 0) {
         const first = enabledReminders[0];
         setNextReminderTitle(first.title);
@@ -71,23 +69,16 @@ export function TodayCozyWidget({ dateLabel }: TodayCozyWidgetProps) {
       }
 
       if (nextAlarm) {
-        const alarmRec = nextAlarm as unknown as {
-          id?: string;
-          alarmId?: string;
-          hour?: number;
-          minute?: number;
-          label?: string;
-          enabled?: boolean;
-          isEnabled?: boolean;
-        };
-        setAlarmId(alarmRec.id ?? alarmRec.alarmId ?? null);
-        const h = typeof alarmRec.hour === 'number' ? alarmRec.hour : 6;
-        const m = typeof alarmRec.minute === 'number' ? alarmRec.minute : 30;
+        const alarmObj = nextAlarm.alarm;
+        const [rawH, rawM] = (alarmObj.time || '06:30').split(':').map((n) => parseInt(n, 10));
+        const h = Number.isFinite(rawH) ? rawH : 6;
+        const m = Number.isFinite(rawM) ? rawM : 30;
         const suffix = h >= 12 ? 'PM' : 'AM';
         const h12 = h % 12 === 0 ? 12 : h % 12;
+        setAlarmId(alarmObj.id);
         setAlarmTime(`${h12}:${String(m).padStart(2, '0')} ${suffix}`);
-        setAlarmLabel(alarmRec.label || 'Wake Up');
-        setAlarmOn(Boolean(alarmRec.enabled ?? alarmRec.isEnabled ?? true));
+        setAlarmLabel(alarmObj.label || 'Wake Up');
+        setAlarmOn(Boolean(alarmObj.isEnabled));
       } else {
         setAlarmId(null);
         setAlarmTime('No alarm');
@@ -104,7 +95,13 @@ export function TodayCozyWidget({ dateLabel }: TodayCozyWidgetProps) {
       void loadWidgetData();
     }, 0);
     return () => clearTimeout(timer);
-  }, [loadWidgetData]);
+  }, [loadWidgetData, lifeOSRevision]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadWidgetData();
+    }, [loadWidgetData])
+  );
 
   const handleToggleAlarm = async (val: boolean) => {
     if (!alarmId) {
@@ -225,29 +222,23 @@ export function TodayCozyWidget({ dateLabel }: TodayCozyWidgetProps) {
               </View>
             </View>
             <View style={styles.taskLines}>
-              <View style={styles.taskLineRow}>
-                <View
-                  style={[
-                    styles.taskBox,
-                    {
-                      backgroundColor: theme.secondary ?? theme.info,
-                      borderColor: theme.secondary ?? theme.info,
-                    },
-                  ]}
-                >
-                  <Ionicons name="checkmark" size={8} color={theme.primaryText} />
-                </View>
-                <View style={[styles.taskBar, { backgroundColor: hexToRgba(theme.textMuted, 0.3) }]} />
-              </View>
-              <View style={styles.taskLineRow}>
-                <View style={[styles.taskBox, { borderColor: theme.textMuted }]} />
-                <View
-                  style={[
-                    styles.taskBar,
-                    { width: '58%', backgroundColor: hexToRgba(theme.textMuted, 0.25) },
-                  ]}
-                />
-              </View>
+              {topTasks.length > 0 ? (
+                topTasks.map((title, idx) => (
+                  <View key={`${title}-${idx}`} style={styles.taskLineRow}>
+                    <View style={[styles.taskBox, { borderColor: theme.secondary ?? theme.info }]} />
+                    <Text
+                      style={[styles.tileSub, { flex: 1, color: theme.textPrimary }]}
+                      numberOfLines={1}
+                    >
+                      {title}
+                    </Text>
+                  </View>
+                ))
+              ) : (
+                <Text style={styles.tileSub} numberOfLines={1}>
+                  All caught up
+                </Text>
+              )}
             </View>
           </TouchableOpacity>
         </View>

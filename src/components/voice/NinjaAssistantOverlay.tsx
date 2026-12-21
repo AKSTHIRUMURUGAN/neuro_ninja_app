@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
+  BackHandler,
   Modal,
   Platform,
   ScrollView,
@@ -18,7 +19,6 @@ import { voiceService } from '../../services/voice/voice-service';
 import { findBestMatchingApp, normalizeVoiceTranscript } from '../../services/voice/voice-normalizer';
 import { voiceBridge } from '../../services/finance/native-finance-bridge';
 import { assistantController } from '../../services/voice/assistant-controller';
-import { useNinjaTheme } from '../../context/theme-context';
 import { localLlmService, type AiLanguageMode } from '../../services/ai/local-llm-service';
 import {
   approvePendingToolCall,
@@ -46,10 +46,13 @@ import {
   launchApplication,
 } from '../../services/launcher/launcher-service';
 import { NinjaMascotStage, type NinjaStageMode } from './NinjaMascotStage';
-import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { hexToRgba, type NinjaThemeTokens } from '../../constants/theme';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 type AssistantStage = 'greeting' | 'listening' | 'thinking' | 'speaking' | 'done';
+
+// Play the 6-frame walk-in effect ONLY the first time Hi Ninja is summoned per app launch
+let hasWalkedInThisLaunch = false;
 
 const AI_LANG_OPTIONS: { id: AiLanguageMode; label: string; speechLang: string }[] = [
   { id: 'auto', label: 'Auto (EN+Indic)', speechLang: 'en-IN' },
@@ -72,8 +75,11 @@ export function NinjaAssistantOverlay() {
   const [turns, setTurns] = useState<AiChatTurn[]>([]);
   const [pendingApprovals, setPendingApprovals] = useState<PendingApprovalItem[]>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const [hintSeen, setHintSeen] = useState(false);
   const [threads, setThreads] = useState<AiConversationThread[]>([]);
   const [isPausingMidSpeech, setIsPausingMidSpeech] = useState(false);
+  const [isWalkingIn, setIsWalkingIn] = useState(false);
 
   const [pulseAnim] = useState(() => new Animated.Value(1));
   const activeSessionRef = useRef(false);
@@ -182,9 +188,20 @@ export function NinjaAssistantOverlay() {
 
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setTranscript('');
+      setReply('');
+      setOptionsOpen(false);
       setToolResult(null);
       setPendingApprovals([]);
       setVisible(true);
+      if (!hasWalkedInThisLaunch) {
+        hasWalkedInThisLaunch = true;
+        setIsWalkingIn(true);
+        setTimeout(() => {
+          setIsWalkingIn(false);
+        }, 950);
+      } else {
+        setIsWalkingIn(false);
+      }
 
       if (!shouldSkipGreeting) {
         setReply('Hi! I am NeuroNinja. What would you like to do?');
@@ -321,8 +338,23 @@ export function NinjaAssistantOverlay() {
     void voiceService.setCommunicationAudioMode(false);
     void voiceService.abandonAudioFocus();
     setVisible(false);
+    setOptionsOpen(false);
+    setTranscript('');
+    setReply('');
+    setToolResult(null);
+    setPendingApprovals([]);
+    setStage('done');
     assistantController.setOverlayActive(false);
   }, [stopBargeIn]);
+
+  useEffect(() => {
+    if (!visible) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      closeAssistant();
+      return true;
+    });
+    return () => sub.remove();
+  }, [closeAssistant, visible]);
 
   // Pulse animation while active
   useEffect(() => {
@@ -380,67 +412,122 @@ export function NinjaAssistantOverlay() {
           ? 'Speaking… tap Ninja to interrupt'
           : 'Tap Ninja to speak';
 
-  const latestUserText =
-    stage === 'listening' || (stage === 'greeting' && transcript.trim().length > 0)
-      ? transcript.trim() || 'Listening…'
-      : [...turns].reverse().find((t) => t.role === 'user')?.text || '';
+  // Strictly isolate live floating dock bubbles to the CURRENT open session (old chats stay in History!)
+  const latestUserText = transcript.trim();
 
-  const latestAiText =
-    stage === 'thinking'
-      ? ''
-      : [...turns].reverse().find((t) => t.role === 'assistant')?.text || reply || '';
+  const latestAiText = stage === 'thinking' ? '' : reply.trim();
+
+  const starterPrompts = [
+    'Start 25m focus',
+    'Log water',
+    'Add ₹50 coffee',
+    'Remind me 7pm',
+  ];
+
+  if (!visible) return null;
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={closeAssistant}>
+    <View style={styles.overlayRoot} pointerEvents="box-none">
       <SafeAreaView style={styles.backdrop} pointerEvents="box-none">
         <View style={styles.dockContainer} pointerEvents="box-none">
-          {/* Minimal Top-Right Controls above the dock */}
+          {/* Minimal Header: ONLY Close button visible by default */}
           <View style={styles.minimalHeader}>
-            <TouchableOpacity onPress={() => void handleOpenHistory()} style={styles.iconBtn}>
-              <Ionicons name="time-outline" size={18} color="#CBD5E1" />
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => {
-                localLlmService.clearConversation();
-                void createNewConversation('Voice Chat').then((fresh) => {
-                  setActiveConvId(fresh.id);
-                  setTurns([]);
-                  setTranscript('');
-                  setToolResult(null);
-                  setPendingApprovals([]);
-                  setReply('');
-                });
-              }}
-              style={styles.iconBtn}
-            >
-              <Ionicons name="create-outline" size={18} color="#00E699" />
-            </TouchableOpacity>
-            <TouchableOpacity onPress={closeAssistant} style={styles.iconBtn}>
-              <Ionicons name="close" size={18} color="#CBD5E1" />
+            <TouchableOpacity onPress={closeAssistant} style={styles.iconBtn} accessibilityLabel="Close Assistant">
+              <Ionicons name="close" size={18} color={theme.textPrimary} />
             </TouchableOpacity>
           </View>
 
-          {/* Side-by-Side Real Conversation: Ninja on Left, Ninja Bubble + User Line on Right */}
+          {/* Radial Half-Circle Accessibility Options (icon-only circles above Kage on hold) */}
+          {optionsOpen && (
+            <View style={styles.radialMenu}>
+              <TouchableOpacity
+                style={[styles.radialCircleBtn, { left: 4, top: 28 }]}
+                onPress={() => {
+                  setOptionsOpen(false);
+                  void handleOpenHistory();
+                }}
+                accessibilityLabel="History"
+              >
+                <Ionicons name="time-outline" size={20} color={theme.textPrimary} />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.radialCircleBtn, { left: 48, top: 0 }]}
+                onPress={() => {
+                  setOptionsOpen(false);
+                  localLlmService.clearConversation();
+                  void createNewConversation('Voice Chat').then((fresh) => {
+                    setActiveConvId(fresh.id);
+                    setTurns([]);
+                    setTranscript('');
+                    setToolResult(null);
+                    setPendingApprovals([]);
+                    setReply('');
+                  });
+                }}
+                accessibilityLabel="New Chat"
+              >
+                <Ionicons name="create-outline" size={20} color={theme.primary} />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.radialCircleBtn, { left: 102, top: 0 }]}
+                onPress={() => {
+                  setOptionsOpen(false);
+                  closeAssistant();
+                  router.push('/lifeos/ai' as never);
+                }}
+                accessibilityLabel="Chat"
+              >
+                <Ionicons name="chatbubbles-outline" size={20} color={theme.info} />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.radialCircleBtn, { left: 146, top: 28 }]}
+                onPress={() => {
+                  setOptionsOpen(false);
+                  closeAssistant();
+                  router.push('/lifeos/ai?tab=ears' as never);
+                }}
+                accessibilityLabel="Neuro AI Setup"
+              >
+                <Ionicons name="settings-outline" size={20} color={theme.warning} />
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {/* Side-by-Side Real Conversation: Pure Floating Larger Clay Kage Lower-Left, Bubble Lifted */}
           <View style={styles.sideRow}>
             <View style={styles.mascotCol}>
               <NinjaMascotStage
-                buddy={undefined}
+                buddy="kage"
+                walkDirection="right"
                 mode={
-                  (stage === 'done'
-                    ? toolResult?.ok
-                      ? 'celebrate'
-                      : 'idle'
-                    : stage === 'greeting'
-                      ? 'walk'
-                      : stage) as NinjaStageMode
+                  (isWalkingIn
+                    ? 'walk'
+                    : stage === 'done'
+                      ? toolResult?.ok
+                        ? 'celebrate'
+                        : 'idle'
+                      : stage === 'greeting'
+                        ? 'speaking'
+                        : stage) as NinjaStageMode
                 }
-                size={112}
+                size={176}
                 transparent
                 onPress={() => void handleMascotPress()}
+                onLongPress={() => {
+                  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                  setHintSeen(true);
+                  setOptionsOpen((v) => !v);
+                }}
               />
               <Text style={styles.mascotStatus} numberOfLines={1}>
                 {mascotStatusText}
               </Text>
+              {!hintSeen && !optionsOpen && (
+                <Text style={styles.holdHint}>Hold Kage for options</Text>
+              )}
             </View>
 
             <View style={styles.rightCol}>
@@ -451,10 +538,33 @@ export function NinjaAssistantOverlay() {
                   <Text style={styles.dialogueTextMuted}>Thinking…</Text>
                 </View>
               ) : (
-                <View style={[styles.ninjaBubble, { backgroundColor: theme.surface, borderColor: theme.primaryGlow }]}>
+                <View style={styles.ninjaBubble}>
                   <Text style={styles.dialogueText} numberOfLines={6}>
                     {latestAiText || 'Hi! Tap me and speak anytime.'}
                   </Text>
+
+                  {!latestAiText && stage !== 'listening' && (
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      style={{ marginTop: 8 }}
+                      contentContainerStyle={{ gap: 6 }}
+                    >
+                      {starterPrompts.map((p) => (
+                        <TouchableOpacity
+                          key={p}
+                          style={styles.starterChip}
+                          onPress={() => {
+                            void Haptics.selectionAsync();
+                            setTranscript(p);
+                            void startAssistantSession();
+                          }}
+                        >
+                          <Text style={styles.starterChipText}>{p}</Text>
+                        </TouchableOpacity>
+                      ))}
+                    </ScrollView>
+                  )}
 
                   {toolResult?.pendingConfirm ? (
                     <View style={styles.actionBar}>
@@ -519,7 +629,7 @@ export function NinjaAssistantOverlay() {
                           });
                         }}
                       >
-                        <Ionicons name="arrow-undo" size={13} color="#FBBF24" />
+                        <Ionicons name="arrow-undo" size={13} color={theme.warning} />
                         <Text style={styles.undoText}>Undo</Text>
                       </TouchableOpacity>
                     </View>
@@ -602,19 +712,25 @@ export function NinjaAssistantOverlay() {
           </View>
         </Modal>
       </SafeAreaView>
-    </Modal>
+    </View>
   );
 }
 
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  overlayRoot: {
+    ...StyleSheet.absoluteFill,
+    zIndex: 999,
+    elevation: 999,
+    justifyContent: 'flex-end',
+  },
   backdrop: {
     flex: 1,
     backgroundColor: 'transparent',
     justifyContent: 'flex-end',
   },
   dockContainer: {
-    paddingHorizontal: 12,
-    paddingBottom: 14,
+    paddingHorizontal: 10,
+    paddingBottom: 6,
   },
   minimalHeader: {
     flexDirection: 'row',
@@ -624,63 +740,114 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginBottom: 6,
   },
   iconBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: 'rgba(11, 18, 32, 0.88)',
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: theme.surface,
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.25)',
+    borderColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  radialMenu: {
+    width: 194,
+    height: 76,
+    position: 'relative',
+    marginBottom: -12,
+    marginLeft: -4,
+  },
+  radialCircleBtn: {
+    position: 'absolute',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: theme.surface,
+    borderWidth: 1.5,
+    borderColor: theme.primaryGlow,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 5,
   },
   sideRow: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    gap: 10,
+    gap: 4,
   },
   mascotCol: {
     alignItems: 'center',
-    width: 112,
+    width: 164,
+    marginBottom: -4,
+    marginLeft: -8,
   },
   mascotStatus: {
-    color: theme.textSecondary,
-    backgroundColor: 'rgba(11, 18, 32, 0.85)',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
+    color: theme.textPrimary,
+    backgroundColor: theme.surface,
+    borderWidth: 1,
+    borderColor: theme.cardBorder,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
     borderRadius: 999,
-    fontSize: 10,
+    fontSize: 10.5,
     fontWeight: '700',
+    marginTop: -6,
+    overflow: 'hidden',
+    elevation: 2,
+  },
+  holdHint: {
+    color: theme.textMuted,
+    backgroundColor: theme.surface,
+    paddingHorizontal: 7,
+    paddingVertical: 1,
+    borderRadius: 999,
+    fontSize: 9.5,
+    fontWeight: '600',
     marginTop: 2,
     overflow: 'hidden',
   },
   rightCol: {
     flex: 1,
     gap: 8,
+    marginBottom: 46,
   },
   ninjaBubble: {
-    backgroundColor: 'rgba(11, 18, 32, 0.94)',
+    backgroundColor: theme.surface,
     borderWidth: 1.5,
-    borderColor: 'rgba(0, 230, 153, 0.55)',
-    borderRadius: 18,
-    borderBottomLeftRadius: 4,
+    borderColor: theme.primaryGlow,
+    borderRadius: 20,
+    borderBottomLeftRadius: 5,
     paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingVertical: 12,
+    elevation: 4,
+  },
+  starterChip: {
+    backgroundColor: theme.primarySoft,
+    borderWidth: 1,
+    borderColor: hexToRgba(theme.primary, 0.35),
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  starterChipText: {
+    color: theme.primary,
+    fontSize: 11,
+    fontWeight: '700',
   },
   userBelowPill: {
     alignSelf: 'flex-end',
-    maxWidth: '92%',
-    backgroundColor: 'rgba(15, 23, 42, 0.92)',
-    borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.35)',
-    borderRadius: 14,
+    maxWidth: '94%',
+    backgroundColor: theme.surface,
+    borderWidth: 1.25,
+    borderColor: hexToRgba(theme.primary, 0.45),
+    borderRadius: 16,
     borderBottomRightRadius: 4,
     paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingVertical: 8,
+    elevation: 3,
   },
   userBelowText: {
     color: theme.textPrimary,
-    fontSize: 13,
-    fontWeight: '600',
+    fontSize: 13.5,
+    fontWeight: '700',
   },
   dialogueText: {
     color: theme.textPrimary,
@@ -694,8 +861,10 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   itemsBox: {
     maxHeight: 150,
-    backgroundColor: 'rgba(15, 24, 41, 0.85)',
-    borderRadius: 14,
+    backgroundColor: theme.surface,
+    borderWidth: 1,
+    borderColor: theme.cardBorder,
+    borderRadius: 16,
     padding: 10,
   },
   actionBar: { flexDirection: 'row', gap: 8, marginTop: 10 },
@@ -717,7 +886,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: 'rgba(251,191,36,0.14)',
+    backgroundColor: hexToRgba(theme.warning, 0.16),
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 5,

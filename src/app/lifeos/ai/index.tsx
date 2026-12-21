@@ -31,7 +31,6 @@ import {
   type PendingApprovalItem,
 } from '../../../services/ai/neuro-ai-router';
 import { AiProvidersPanel } from '../../../components/ai/AiProvidersPanel';
-import { AiOfflinePacksPanel } from '../../../components/ai/AiOfflinePacksPanel';
 import { AiPlaygroundPanel } from '../../../components/ai/AiPlaygroundPanel';
 import { AiSetupJourney } from '../../../components/ai/AiSetupJourney';
 import { AiKnowledgePanel } from '../../../components/ai/AiKnowledgePanel';
@@ -88,14 +87,30 @@ export default function NeuroAiCommandCenterScreen() {
   const styles = useThemedStyles(createStyles);
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/(tabs)/lifeos' });
   const params = useLocalSearchParams<{ tab?: string }>();
-  const [hubTab, setHubTab] = useState<'chat' | 'journey' | 'providers' | 'offline' | 'knowledge' | 'playground'>(
+  const initialSetupStep: 'language' | 'brain' | 'ears' | 'voice' =
+    params.tab === 'providers' || params.tab === 'brain'
+      ? 'brain'
+      : params.tab === 'offline' || params.tab === 'ears'
+        ? 'ears'
+        : params.tab === 'voice' || params.tab === 'personality'
+          ? 'voice'
+          : 'language';
+  const [hubTab, setHubTab] = useState<'chat' | 'setup' | 'knowledge' | 'playground'>(
     params.tab === 'journey' ||
+      params.tab === 'setup' ||
       params.tab === 'providers' ||
+      params.tab === 'brain' ||
       params.tab === 'offline' ||
-      params.tab === 'knowledge' ||
-      params.tab === 'playground'
-      ? params.tab
-      : 'chat'
+      params.tab === 'ears' ||
+      params.tab === 'voice' ||
+      params.tab === 'personality'
+      ? 'setup'
+      : params.tab === 'knowledge' || params.tab === 'playground'
+        ? params.tab
+        : 'chat'
+  );
+  const [showAdvancedBrain, setShowAdvancedBrain] = useState(
+    params.tab === 'providers' || params.tab === 'brain'
   );
   const [snapshot, setSnapshot] = useState<OmnipotentContextSnapshot | null>(null);
   const [activeConvId, setActiveConvId] = useState<string | null>(null);
@@ -282,7 +297,7 @@ export default function NeuroAiCommandCenterScreen() {
           <Text style={styles.headerSub}>Your Dojo Companion</Text>
         </View>
         <TouchableOpacity style={styles.iconBtn} onPress={() => void listConversations().then((list) => { setConversations(list); setShowHistoryModal(true); })}>
-          <Ionicons name="time-outline" size={19} color="#94A3B8" />
+          <Ionicons name="time-outline" size={19} color={theme.textSecondary} />
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.iconBtn}
@@ -301,21 +316,19 @@ export default function NeuroAiCommandCenterScreen() {
             });
           }}
         >
-          <Ionicons name="add" size={20} color="#10B981" />
+          <Ionicons name="add" size={20} color={theme.primary} />
         </TouchableOpacity>
         <TouchableOpacity style={styles.iconBtn} onPress={() => setShowSettings(true)}>
-          <Ionicons name="settings-outline" size={20} color="#10B981" />
+          <Ionicons name="settings-outline" size={20} color={theme.primary} />
         </TouchableOpacity>
       </View>
 
-      {/* Unified AI Hub Tabs */}
+      {/* Simplified Cozy 4-Tab Pill Bar: Chat · Setup · Memory · Test */}
       <View style={styles.hubTabRow}>
         {(
           [
             { key: 'chat', label: 'Chat', icon: 'chatbubble-ellipses-outline' },
-            { key: 'journey', label: 'Journey', icon: 'sparkles-outline' },
-            { key: 'providers', label: 'Brain', icon: 'cloud-outline' },
-            { key: 'offline', label: 'Ears', icon: 'mic-outline' },
+            { key: 'setup', label: 'Setup', icon: 'sparkles-outline' },
             { key: 'knowledge', label: 'Memory', icon: 'book-outline' },
             { key: 'playground', label: 'Test', icon: 'flask-outline' },
           ] as const
@@ -325,25 +338,69 @@ export default function NeuroAiCommandCenterScreen() {
             <TouchableOpacity
               key={t.key}
               style={[styles.hubTabBtn, active && styles.hubTabBtnActive]}
-              onPress={() => setHubTab(t.key)}
+              onPress={() => {
+                void Haptics.selectionAsync();
+                setHubTab(t.key);
+              }}
             >
-              <Ionicons name={t.icon} size={13} color={active ? '#070A11' : '#94A3B8'} />
+              <Ionicons
+                name={t.icon}
+                size={14}
+                color={active ? theme.primaryText : theme.textSecondary}
+              />
               <Text style={[styles.hubTabText, active && styles.hubTabTextActive]}>{t.label}</Text>
             </TouchableOpacity>
           );
         })}
       </View>
 
-      {hubTab === 'journey' ? (
-        <AiSetupJourney
-          config={providerCfg}
-          onChangeConfig={setProviderCfg}
-          onFinish={() => setHubTab('chat')}
-        />
-      ) : hubTab === 'providers' ? (
-        <AiProvidersPanel config={providerCfg} onChangeConfig={setProviderCfg} />
-      ) : hubTab === 'offline' ? (
-        <AiOfflinePacksPanel />
+      {hubTab === 'setup' ? (
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
+          <AiSetupJourney
+            config={providerCfg}
+            initialStep={initialSetupStep}
+            onChangeConfig={setProviderCfg}
+            onFinish={() => setHubTab('chat')}
+          />
+
+          {/* Expandable Advanced Sections tucked neatly inside Setup (zero features lost) */}
+          <View style={{ paddingHorizontal: 16, gap: 10, marginTop: 6 }}>
+            <TouchableOpacity
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                backgroundColor: theme.glassSurface ?? theme.card,
+                borderWidth: 1,
+                borderColor: theme.cardBorder,
+                borderRadius: 18,
+                paddingHorizontal: 16,
+                paddingVertical: 13,
+              }}
+              onPress={() => setShowAdvancedBrain((v) => !v)}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Ionicons name="cloud-outline" size={18} color={theme.primary} />
+                <View>
+                  <Text style={{ color: theme.textPrimary, fontSize: 13.5, fontWeight: '800' }}>
+                    Advanced Brain Providers
+                  </Text>
+                  <Text style={{ color: theme.textMuted, fontSize: 11 }}>
+                    API keys, OpenRouter, custom endpoints
+                  </Text>
+                </View>
+              </View>
+              <Ionicons
+                name={showAdvancedBrain ? 'chevron-up' : 'chevron-down'}
+                size={18}
+                color={theme.textSecondary}
+              />
+            </TouchableOpacity>
+            {showAdvancedBrain && (
+              <AiProvidersPanel config={providerCfg} onChangeConfig={setProviderCfg} />
+            )}
+          </View>
+        </ScrollView>
       ) : hubTab === 'knowledge' ? (
         <AiKnowledgePanel />
       ) : hubTab === 'playground' ? (
@@ -354,11 +411,11 @@ export default function NeuroAiCommandCenterScreen() {
       {/* Companion Quick Modules */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.hubStrip} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
         <TouchableOpacity
-          style={[styles.hubChip, { borderColor: 'rgba(16,185,129,0.5)', backgroundColor: 'rgba(16,185,129,0.12)' }]}
-          onPress={() => setHubTab('journey')}
+          style={[styles.hubChip, { borderColor: theme.primaryGlow, backgroundColor: theme.primarySoft }]}
+          onPress={() => setHubTab('setup')}
         >
-          <Ionicons name="sparkles" size={14} color="#10B981" />
-          <Text style={[styles.hubChipText, { color: '#10B981' }]}>AI Setup Journey</Text>
+          <Ionicons name="sparkles" size={14} color={theme.primary} />
+          <Text style={[styles.hubChipText, { color: theme.primary }]}>AI Setup</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.hubChip} onPress={() => router.push('/lifeos/ai/safe-search' as any)}>
           <Ionicons name="search-outline" size={14} color="#38BDF8" />
@@ -803,7 +860,12 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   hubTabRow: {
     flexDirection: 'row',
     gap: 6,
-    paddingHorizontal: 16,
+    marginHorizontal: 16,
+    padding: 4,
+    borderRadius: 999,
+    backgroundColor: theme.glassChipBg ?? theme.card,
+    borderWidth: 1,
+    borderColor: theme.cardBorder,
     marginBottom: 10,
   },
   hubTabBtn: {
@@ -811,24 +873,21 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    paddingVertical: 8,
-    borderRadius: 10,
-    backgroundColor: theme.glassSurface ?? theme.card,
-    borderWidth: 1,
-    borderColor: theme.cardBorder,
+    gap: 5,
+    paddingVertical: 9,
+    borderRadius: 999,
   },
   hubTabBtnActive: {
     backgroundColor: theme.primary,
-    borderColor: theme.primary,
   },
   hubTabText: {
     color: theme.textSecondary,
-    fontSize: 10.5,
-    fontWeight: '800',
+    fontSize: 12,
+    fontWeight: '700',
   },
   hubTabTextActive: {
-    color: theme.bg,
+    color: theme.primaryText,
+    fontWeight: '800',
   },
   pulseStrip: { maxHeight: 58, marginBottom: 6 },
   pulseChip: {

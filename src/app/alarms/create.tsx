@@ -28,6 +28,7 @@ import {
 } from '../../services/alarms/alarm-engine';
 import { WheelTimePicker } from '../../components/alarms/WheelTimePicker';
 import { OfflineQrCard } from '../../components/alarms/OfflineQrCard';
+import { CozyCustomChipPicker, CozyDurationPicker } from '../../components/ui/custom-inputs';
 import { getAllRoutines, type RoutineDefinition } from '../../services/routines/routine-engine';
 import { getHabits, type HabitItemV2 } from '../../services/habits/habit-service';
 import { MathMission } from '../../components/alarms/math-mission';
@@ -528,39 +529,30 @@ export default function CreateAlarmScreen() {
         {/* Step 5: Snooze, Wake-up Check & Routine/Habit Link */}
         <View style={styles.card}>
           <Text style={styles.stepTag}>5. SNOOZE, WAKE-UP CHECK & LINKS</Text>
-          <View style={styles.rowChips}>
-            {[0, 1, 3].map((lim) => (
-              <TouchableOpacity
-                key={lim}
-                style={[styles.optionPill, snoozeLimit === lim && styles.optionPillActive]}
-                onPress={() => setSnoozeLimit(lim)}
-              >
-                <Text style={[styles.optionPillText, snoozeLimit === lim && styles.optionPillTextActive]}>
-                  {lim === 0 ? 'No Snooze' : `Max ${lim} Snoozes`}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          <CozyCustomChipPicker
+            value={String(snoozeLimit)}
+            options={[
+              { value: '0', label: 'No Snooze' },
+              { value: '1', label: 'Max 1' },
+              { value: '3', label: 'Max 3' },
+            ]}
+            numeric
+            placeholder="Max snoozes (e.g. 2)"
+            onChange={(val) => {
+              const n = parseInt(val.replace(/\D/g, ''), 10);
+              if (Number.isFinite(n)) setSnoozeLimit(Math.max(0, Math.min(20, n)));
+            }}
+          />
 
           {snoozeLimit > 0 && (
-            <View style={styles.rowChips}>
-              {[5, 10, 15].map((mins) => (
-                <TouchableOpacity
-                  key={mins}
-                  style={[styles.optionPill, snoozeInterval === mins && styles.optionPillActive]}
-                  onPress={() => setSnoozeInterval(mins)}
-                >
-                  <Text
-                    style={[
-                      styles.optionPillText,
-                      snoozeInterval === mins && styles.optionPillTextActive,
-                    ]}
-                  >
-                    Snooze {mins}m
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+            <CozyDurationPicker
+              valueMinutes={snoozeInterval}
+              presets={[5, 10, 15]}
+              minMinutes={1}
+              maxMinutes={60}
+              minutesOnly
+              onChange={setSnoozeInterval}
+            />
           )}
 
           <View style={styles.switchRow}>
@@ -572,24 +564,14 @@ export default function CreateAlarmScreen() {
           </View>
 
           {wakeCheckEnabled && (
-            <View style={styles.rowChips}>
-              {[1, 3, 5, 10].map((d) => (
-                <TouchableOpacity
-                  key={d}
-                  style={[styles.optionPill, wakeCheckDelay === d && styles.optionPillActive]}
-                  onPress={() => setWakeCheckDelay(d)}
-                >
-                  <Text
-                    style={[
-                      styles.optionPillText,
-                      wakeCheckDelay === d && styles.optionPillTextActive,
-                    ]}
-                  >
-                    Check +{d}m
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+            <CozyDurationPicker
+              valueMinutes={wakeCheckDelay}
+              presets={[1, 3, 5, 10]}
+              minMinutes={1}
+              maxMinutes={60}
+              minutesOnly
+              onChange={setWakeCheckDelay}
+            />
           )}
 
           {routines.length > 0 && (

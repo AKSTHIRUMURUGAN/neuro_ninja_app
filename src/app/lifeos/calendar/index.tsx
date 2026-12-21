@@ -38,7 +38,11 @@ import { getLocalTimezoneId } from '../../../services/database/database';
 import { getAllTasks, updateTask, type LifeOSTask } from '../../../services/tasks/task-engine';
 import { useNinja } from '../../../context/ninja-context';
 import { TimeBlockEditorModal } from '../../../components/calendar/TimeBlockEditorModal';
-import type { NinjaThemeTokens } from '../../../constants/theme';
+import { AvailabilitySlotsSheet } from '../../../components/calendar/AvailabilitySlotsSheet';
+import { CalendarKageChatFab } from '../../../components/calendar/CalendarKageChatFab';
+import { CozyScreenBackdrop } from '../../../components/ui/CozyScreenBackdrop';
+import { useNinjaAlert } from '../../../context/ninja-alert-context';
+import { hexToRgba, type NinjaThemeTokens } from '../../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
 type CalendarView = 'day' | 'week' | 'month' | 'agenda';
@@ -62,6 +66,7 @@ function formatHHMM(d: Date): string {
 export default function CalendarScreen() {
   const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
+  const { showToast } = useNinjaAlert();
   const router = useRouter();
   const { notifyLifeOSChanged } = useNinja();
 
@@ -95,6 +100,7 @@ export default function CalendarScreen() {
   const [proposals, setProposals] = useState<ProposedScheduleBlock[]>([]);
 
   const [eodOpen, setEodOpen] = useState(false);
+  const [slotsSheetOpen, setSlotsSheetOpen] = useState(false);
   const [eodTasks, setEodTasks] = useState<{ done: LifeOSTask[]; pending: LifeOSTask[] }>({
     done: [],
     pending: [],
@@ -189,6 +195,11 @@ export default function CalendarScreen() {
       });
     }
     await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    showToast({
+      title: payload.blockId ? 'Block updated!' : 'Block scheduled!',
+      message: payload.title,
+      mood: 'celebrate',
+    });
     notifyLifeOSChanged();
     refresh();
   };
@@ -223,7 +234,11 @@ export default function CalendarScreen() {
       source: 'manual',
     });
     await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    Alert.alert('Duplicated', `"${b.title}" copied to tomorrow at ${formatHHMM(s)}.`);
+    showToast({
+      title: 'Copied to tomorrow!',
+      message: `"${b.title}" at ${formatHHMM(s)}`,
+      mood: 'happy',
+    });
     refresh();
   };
 
@@ -354,6 +369,7 @@ export default function CalendarScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <CozyScreenBackdrop moduleColor={theme.moduleColors?.focus} />
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
           <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
@@ -364,59 +380,96 @@ export default function CalendarScreen() {
             {selectedDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric', weekday: 'short' })}
           </Text>
         </View>
-        <View style={{ flexDirection: 'row', gap: 6 }}>
+        <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+          <TouchableOpacity
+            style={styles.iconPill}
+            onPress={() => setSlotsSheetOpen(true)}
+            accessibilityLabel="Availability and open slots"
+          >
+            <Ionicons name="calendar-outline" size={18} color={theme.primary} />
+          </TouchableOpacity>
           <TouchableOpacity style={styles.iconPill} onPress={() => void handleConnectExternal()}>
             <Ionicons
               name={extState?.connected ? 'cloud-done-outline' : 'cloud-outline'}
               size={18}
-              color={extState?.connected ? '#10B981' : '#94A3B8'}
+              color={extState?.connected ? theme.primary : theme.textSecondary}
             />
           </TouchableOpacity>
           <TouchableOpacity style={styles.addBlockBtn} onPress={() => openCreator('09:00', 60)}>
-            <Ionicons name="add" size={20} color="#070A11" />
+            <Ionicons name="add" size={20} color={theme.primaryText} />
           </TouchableOpacity>
         </View>
       </View>
 
-      {/* Week Strip Selector */}
+      {/* Week Strip Selector with Load Dots */}
       <View style={styles.weekStrip}>
         {weekDays.map((d) => {
           const isSel = d.toDateString() === selectedDate.toDateString();
-          const hasBlocks = rangeBlocks.some(
+          const dayCount = rangeBlocks.filter(
             (b) => new Date(b.startAtUtc).toDateString() === d.toDateString()
-          );
+          ).length;
+          const dotCount = Math.min(3, dayCount);
           return (
             <TouchableOpacity
               key={d.toDateString()}
               style={[styles.weekStripDay, isSel && styles.weekStripDayActive]}
               onPress={() => setSelectedDate(d)}
             >
-              <Text style={[styles.weekStripDow, isSel && { color: '#070A11' }]}>
+              <Text style={[styles.weekStripDow, isSel && { color: theme.primaryText }]}>
                 {d.toLocaleDateString(undefined, { weekday: 'narrow' })}
               </Text>
-              <Text style={[styles.weekStripNum, isSel && { color: '#070A11' }]}>{d.getDate()}</Text>
-              {hasBlocks && (
-                <View style={[styles.weekStripDot, isSel && { backgroundColor: '#070A11' }]} />
+              <Text style={[styles.weekStripNum, isSel && { color: theme.primaryText }]}>{d.getDate()}</Text>
+              {dotCount > 0 && (
+                <View style={{ flexDirection: 'row', gap: 2, marginTop: 2 }}>
+                  {Array.from({ length: dotCount }, (_, i) => (
+                    <View
+                      key={i}
+                      style={[
+                        styles.weekStripDot,
+                        {
+                          marginTop: 0,
+                          backgroundColor: isSel
+                            ? theme.primaryText
+                            : dotCount >= 3
+                              ? '#E09F3E'
+                              : theme.primary,
+                        },
+                      ]}
+                    />
+                  ))}
+                </View>
               )}
             </TouchableOpacity>
           );
         })}
       </View>
 
-      {/* Date Navigation + Plan My Day + EOD Review */}
+      {/* Date Navigation + Plan My Day + Slots + EOD Review */}
       <View style={styles.actionStrip}>
         <TouchableOpacity onPress={() => shiftDay(-1)} style={styles.navArrow}>
-          <Ionicons name="chevron-back" size={16} color="#CBD5E1" />
+          <Ionicons name="chevron-back" size={16} color={theme.textSecondary} />
         </TouchableOpacity>
         <TouchableOpacity onPress={() => setSelectedDate(new Date())} style={styles.todayChip}>
           <Text style={styles.todayText}>Today</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={() => shiftDay(1)} style={styles.navArrow}>
-          <Ionicons name="chevron-forward" size={16} color="#CBD5E1" />
+          <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
         </TouchableOpacity>
         <TouchableOpacity style={styles.aiPlanBtn} onPress={() => void handleOpenPlanMyDay()}>
-          <Ionicons name="sparkles-outline" size={14} color="#070A11" />
-          <Text style={styles.aiPlanText}>Plan My Day</Text>
+          <Ionicons name="sparkles-outline" size={14} color={theme.primaryText} />
+          <Text style={styles.aiPlanText}>Plan</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[
+            styles.eodBtn,
+            {
+              backgroundColor: theme.primarySoft,
+              borderColor: hexToRgba(theme.primary, 0.35),
+            },
+          ]}
+          onPress={() => setSlotsSheetOpen(true)}
+        >
+          <Text style={[styles.eodText, { color: theme.primary }]}>Slots</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.eodBtn} onPress={() => void handleOpenEodReview()}>
           <Text style={styles.eodText}>EOD</Text>
@@ -790,6 +843,24 @@ export default function CalendarScreen() {
           </View>
         </View>
       </Modal>
+      <AvailabilitySlotsSheet
+        visible={slotsSheetOpen}
+        onClose={() => setSlotsSheetOpen(false)}
+        onBooked={() => {
+          notifyLifeOSChanged();
+          refresh();
+        }}
+      />
+
+      <CalendarKageChatFab
+        selectedDate={selectedDate}
+        dayBlocks={dayBlocks}
+        onCalendarChanged={() => {
+          notifyLifeOSChanged();
+          refresh();
+        }}
+        onOpenPlanModal={() => void handleOpenPlanMyDay()}
+      />
     </SafeAreaView>
   );
 }

@@ -31,11 +31,14 @@ import {
 } from '../../services/ai/ai-memory';
 import { CHARACTER_MODE_META, saveMascotPersonaConfig } from '../../services/ai/neuro-ai-persona';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
+import { usePersonalityLanguage } from '../../context/language-context';
+import { AiOfflinePacksPanel } from './AiOfflinePacksPanel';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 interface AiSetupJourneyProps {
   config: AiProviderConfig;
+  initialStep?: 'language' | 'brain' | 'ears' | 'voice';
   onChangeConfig: (next: AiProviderConfig) => void;
   onFinish: () => void;
 }
@@ -86,12 +89,21 @@ const JOURNEY_LANGS = [
 
 export function AiSetupJourney({
   config,
+  initialStep,
   onChangeConfig,
   onFinish,
 }: AiSetupJourneyProps) {
+  const { theme } = useNinjaTheme();
+  const { language: vibeLang, setLanguage: setVibeLang } = usePersonalityLanguage();
   const styles = useThemedStyles(createStyles);
   const { showToast, showAlert } = useNinjaAlert();
-  const [step, setStep] = useState(0);
+  const startStep =
+    initialStep === 'ears'
+      ? 1
+      : initialStep === 'voice'
+        ? 2
+        : 0;
+  const [step, setStep] = useState(startStep);
   const [draft, setDraft] = useState<AiProviderConfig>(config);
   const [modules, setModules] = useState<VoicePackModule[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -293,6 +305,98 @@ export function AiSetupJourney({
 
   return (
     <View style={styles.root}>
+      {/* Primary Language Quick Selector (Always accessible at top of Setup) */}
+      <View
+        style={{
+          marginHorizontal: 16,
+          marginBottom: 10,
+          padding: 12,
+          borderRadius: 18,
+          backgroundColor: theme.glassSurface ?? theme.card,
+          borderWidth: 1,
+          borderColor: theme.cardBorder,
+          gap: 8,
+        }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={{ color: theme.textPrimary, fontSize: 12.5, fontWeight: '800' }}>
+            Primary Language &amp; Vibe
+          </Text>
+          <Text style={{ color: theme.primary, fontSize: 10.5, fontWeight: '700' }}>
+            {vibeLang === 'tanglish' ? 'Tanglish' : vibeLang === 'ta' ? 'தமிழ்' : 'English'}
+          </Text>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+          {(
+            [
+              { id: 'tanglish' as const, speech: 'en-IN', label: 'Tanglish' },
+              { id: 'en' as const, speech: 'en-IN', label: 'English' },
+              { id: 'ta' as const, speech: 'ta-IN', label: 'தமிழ்' },
+            ] as const
+          ).map((opt) => {
+            const active = vibeLang === opt.id;
+            return (
+              <TouchableOpacity
+                key={opt.id}
+                style={{
+                  paddingHorizontal: 12,
+                  paddingVertical: 6,
+                  borderRadius: 999,
+                  backgroundColor: active ? theme.primary : theme.glassChipBg,
+                  borderWidth: 1,
+                  borderColor: active ? theme.primary : theme.cardBorder,
+                }}
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  void setVibeLang(opt.id);
+                  setSelectedLang(opt.speech);
+                }}
+              >
+                <Text
+                  style={{
+                    color: active ? theme.primaryText : theme.textSecondary,
+                    fontSize: 11.5,
+                    fontWeight: '800',
+                  }}
+                >
+                  {opt.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+          {JOURNEY_LANGS.filter((l) => l.id !== 'en-IN' && l.id !== 'ta-IN').map((l) => {
+            const active = selectedLang === l.id;
+            return (
+              <TouchableOpacity
+                key={l.id}
+                style={{
+                  paddingHorizontal: 12,
+                  paddingVertical: 6,
+                  borderRadius: 999,
+                  backgroundColor: active ? theme.primarySoft : theme.glassChipBg,
+                  borderWidth: 1,
+                  borderColor: active ? theme.primary : theme.cardBorder,
+                }}
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  setSelectedLang(l.id);
+                }}
+              >
+                <Text
+                  style={{
+                    color: active ? theme.primary : theme.textSecondary,
+                    fontSize: 11.5,
+                    fontWeight: '700',
+                  }}
+                >
+                  {l.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      </View>
+
       {/* Stepper Header */}
       <View style={styles.stepperRow}>
         {STEP_META.map((s, idx) => {
@@ -473,6 +577,7 @@ export function AiSetupJourney({
                 {brainVerified.msg}
               </Text>
             )}
+            <AiOfflinePacksPanel section="brain" />
           </View>
         )}
 
@@ -683,6 +788,7 @@ export function AiSetupJourney({
               </Text>
             </TouchableOpacity>
             {micText ? <Text style={styles.feedbackText}>Heard: &ldquo;{micText}&rdquo;</Text> : null}
+            <AiOfflinePacksPanel section="ears" />
           </View>
         )}
 
@@ -740,6 +846,7 @@ export function AiSetupJourney({
                 {speaking ? 'Stop Speaking' : 'Hear My AI Voice'}
               </Text>
             </TouchableOpacity>
+            <AiOfflinePacksPanel section="voice" />
           </View>
         )}
 
