@@ -2,7 +2,7 @@ import React from 'react';
 import { Modal, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export interface VersusPlayerSummary {
   name: string;
@@ -35,6 +35,7 @@ export function VersusResultsModal({
   onRematch,
   onExit,
 }: VersusResultsModalProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const isDraw = leftPlayer.score === rightPlayer.score;
   const leftWon = leftPlayer.score > rightPlayer.score;
@@ -73,7 +74,7 @@ export function VersusResultsModal({
                 key={idx}
                 style={[
                   styles.playerCard,
-                  { borderColor: won ? p.color : '#1E293B' },
+                  { borderColor: won ? p.color : theme.cardBorder },
                   won && { backgroundColor: 'rgba(16, 185, 129, 0.08)' },
                 ]}
               >
@@ -109,7 +110,7 @@ export function VersusResultsModal({
             </TouchableOpacity>
             {onRematch && (
               <TouchableOpacity style={styles.rematchBtn} onPress={onRematch}>
-                <Ionicons name="refresh" size={16} color="#070A11" />
+                <Ionicons name="refresh" size={16} color={theme.primaryText} />
                 <Text style={styles.rematchText}>Rematch</Text>
               </TouchableOpacity>
             )}

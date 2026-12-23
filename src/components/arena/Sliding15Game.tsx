@@ -162,7 +162,7 @@ export function Sliding15Game({
 }
 
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0A0D18', padding: 14, alignItems: 'center' },
+  container: { flex: 1, backgroundColor: theme.bg, padding: 14, alignItems: 'center' },
   sub: { color: theme.textSecondary, fontSize: 13, fontWeight: '700', marginVertical: 12 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 10, borderRadius: 16, backgroundColor: theme.glassSurface ?? theme.surfaceElevated },
   tile: { borderRadius: 12, backgroundColor: theme.cardBorder, alignItems: 'center', justifyContent: 'center' },

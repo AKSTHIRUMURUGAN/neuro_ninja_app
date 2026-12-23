@@ -149,7 +149,7 @@ export function MemoryMatchGame({ onBack, seed, playerLabel, onMatchFinish }: Me
 }
 
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0A0D18', padding: 14, alignItems: 'center' },
+  container: { flex: 1, backgroundColor: theme.bg, padding: 14, alignItems: 'center' },
   sub: { color: theme.textSecondary, fontWeight: '700', marginVertical: 12 },
   grid: { width: 300, flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
   card: { width: 66, height: 80, borderRadius: 12, backgroundColor: theme.cardBorder, alignItems: 'center', justifyContent: 'center' },

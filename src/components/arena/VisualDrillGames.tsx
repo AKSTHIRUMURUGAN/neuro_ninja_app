@@ -312,14 +312,14 @@ export function FlashAnzanArenaGame({ onBack, seed, level = 15, playerLabel, onM
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: { flex: 1, padding: 14, alignItems: 'center' },
   sub: { color: '#8B949E', fontSize: 13, fontWeight: '700', marginVertical: 10, textAlign: 'center' },
-  card: { backgroundColor: '#161B22', padding: 14, borderRadius: 24, gap: 8, borderWidth: 1, borderColor: '#262C36' },
+  card: { backgroundColor: theme.surface, padding: 14, borderRadius: 24, gap: 8, borderWidth: 1, borderColor: theme.cardBorder },
   row: { flexDirection: 'row', gap: 8 },
   tile: { width: 56, height: 56, borderRadius: 10 },
   btn: { backgroundColor: theme.primary, paddingHorizontal: 24, paddingVertical: 14, borderRadius: 12, marginTop: 16 },
   btnText: { color: '#052E16', fontWeight: '900', fontSize: 15 },
-  wrapGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, backgroundColor: '#161B22', padding: 10, borderRadius: 14, borderWidth: 1, borderColor: '#262C36' },
-  flashBox: { width: '100%', height: 220, backgroundColor: '#161B22', borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#262C36', marginTop: 16 },
+  wrapGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, backgroundColor: theme.surface, padding: 10, borderRadius: 14, borderWidth: 1, borderColor: theme.cardBorder },
+  flashBox: { width: '100%', height: 220, backgroundColor: theme.surface, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: theme.cardBorder, marginTop: 16 },
   flashNum: { color: '#F0F6FC', fontSize: 64, fontWeight: '900' },
-  optBtn: { backgroundColor: '#161B22', padding: 16, borderRadius: 12, alignItems: 'center', borderWidth: 1, borderColor: '#262C36' },
+  optBtn: { backgroundColor: theme.surface, padding: 16, borderRadius: 12, alignItems: 'center', borderWidth: 1, borderColor: theme.cardBorder },
   optText: { color: '#F0F6FC', fontSize: 20, fontWeight: '800' },
 });

@@ -7,11 +7,13 @@ import { ArenaWaitingLobby } from '../../../components/arena/ArenaWaitingLobby';
 import { ArenaVersusBar } from '../../../components/arena/ArenaVersusBar';
 import { EmojiReactionBar, type FloatingEmojiItem } from '../../../components/arena/EmojiReactionBar';
 import { VersusResultsModal } from '../../../components/arena/VersusResultsModal';
+import { CozyScreenBackdrop } from '../../../components/ui/CozyScreenBackdrop';
 import { QueensGame } from '../../../components/arena/QueensGame';
 import { TangoGame } from '../../../components/arena/TangoGame';
 import { MindSnapGame } from '../../../components/arena/MindSnapGame';
 import { MathBlitzGame } from '../../../components/arena/MathBlitzGame';
 import { ChessTacticsGame } from '../../../components/arena/ChessTacticsGame';
+import { ChessEngineMatch } from '../../../components/dojo/chess-engine-match';
 import { SudokuGame } from '../../../components/arena/SudokuGame';
 import { Tile1024Game } from '../../../components/arena/Tile1024Game';
 import { MemoryMatrixGame } from '../../../components/arena/MemoryMatrixGame';
@@ -322,6 +324,20 @@ export default function GamePlayerScreen() {
         return <MathBlitzGame key={key} onBack={handleSmartBack} />;
       case 'chess-tactics':
         return <ChessTacticsGame key={key} onBack={handleSmartBack} />;
+      case 'chess-ai':
+        return (
+          <View style={{ flex: 1 }}>
+            <ChessEngineMatch
+              key={key}
+              onGameOver={(winner) => {
+                handleMatchFinish?.(
+                  winner === 'player' ? 500 : winner === 'draw' ? 250 : 100,
+                  120
+                );
+              }}
+            />
+          </View>
+        );
       case 'reaction-test':
         return <ReactionTestGame key={key} playerLabel={playerLabel} onMatchFinish={handleMatchFinish} onBack={handleSmartBack} />;
       case 'memory-match':
@@ -390,6 +406,7 @@ export default function GamePlayerScreen() {
 
   return (
     <View style={styles.container}>
+      <CozyScreenBackdrop moduleColor={theme.moduleColors?.focus} />
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={handleSmartBack} activeOpacity={0.7}>
           <Ionicons name="arrow-back" size={20} color={theme.textPrimary} />

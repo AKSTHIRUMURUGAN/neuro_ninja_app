@@ -8,7 +8,7 @@ import { useGameTimer } from '../../hooks/use-game-timer';
 import { arenaEngine } from '../../services/games/arena-engine';
 import { generateTangoPuzzle } from '../../services/games/engines/puzzle-generators';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 type TangoCell = 'empty' | 'sun' | 'moon';
 
@@ -29,6 +29,7 @@ export function TangoGame({
   playerLabel,
   onMatchFinish,
 }: TangoGameProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [localSeed, setLocalSeed] = useState(() => seed ?? Math.floor(100000 + Math.random() * 899999));
   const activeSeed = seed ?? localSeed;
@@ -268,7 +269,7 @@ export function TangoGame({
                     <TouchableOpacity
                       style={[
                         styles.cell,
-                        isGiven && { backgroundColor: '#1E293B', borderColor: '#475569' },
+                        isGiven && { backgroundColor: theme.surfaceElevated, borderColor: '#475569' },
                         isConflict && { backgroundColor: 'rgba(239, 68, 68, 0.25)', borderColor: '#EF4444', borderWidth: 1.5 },
                       ]}
                       onPress={() => handleCellTap(r, c)}
@@ -278,12 +279,12 @@ export function TangoGame({
                       {cell === 'moon' && <Text style={styles.symbol}>🌙</Text>}
                     </TouchableOpacity>
                     {rightBadge && (
-                      <View style={{ position: 'absolute', right: -10, top: 15, width: 20, height: 20, borderRadius: 10, backgroundColor: '#0E1117', borderWidth: 1, borderColor: '#64748B', alignItems: 'center', justifyContent: 'center', zIndex: 10 }}>
+                      <View style={{ position: 'absolute', right: -10, top: 15, width: 20, height: 20, borderRadius: 10, backgroundColor: theme.bg, borderWidth: 1, borderColor: '#64748B', alignItems: 'center', justifyContent: 'center', zIndex: 10 }}>
                         <Text style={{ color: '#F0F6FC', fontSize: 11, fontWeight: '900' }}>{rightBadge.type}</Text>
                       </View>
                     )}
                     {bottomBadge && (
-                      <View style={{ position: 'absolute', bottom: -10, left: 15, width: 20, height: 20, borderRadius: 10, backgroundColor: '#0E1117', borderWidth: 1, borderColor: '#64748B', alignItems: 'center', justifyContent: 'center', zIndex: 10 }}>
+                      <View style={{ position: 'absolute', bottom: -10, left: 15, width: 20, height: 20, borderRadius: 10, backgroundColor: theme.bg, borderWidth: 1, borderColor: '#64748B', alignItems: 'center', justifyContent: 'center', zIndex: 10 }}>
                         <Text style={{ color: '#F0F6FC', fontSize: 11, fontWeight: '900' }}>{bottomBadge.type}</Text>
                       </View>
                     )}

@@ -138,7 +138,7 @@ export function ReactionTestGame({ onBack, playerLabel, onMatchFinish }: Reactio
 }
 
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0A0D18', padding: 14 },
+  container: { flex: 1, backgroundColor: theme.bg, padding: 14 },
   roundText: { color: theme.textSecondary, textAlign: 'center', fontWeight: '800', marginVertical: 12 },
   pad: { flex: 1, borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginBottom: 20, padding: 20 },
   padWait: { backgroundColor: '#991B1B' },

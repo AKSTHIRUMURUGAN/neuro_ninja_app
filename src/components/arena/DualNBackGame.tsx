@@ -154,7 +154,7 @@ export function DualNBackGame({
 }
 
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0A0D18', padding: 14, alignItems: 'center' },
+  container: { flex: 1, backgroundColor: theme.bg, padding: 14, alignItems: 'center' },
   sub: { color: theme.textSecondary, fontSize: 13, fontWeight: '700', marginVertical: 12 },
   grid: { width: 264, flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 14 },
   cell: { width: 82, height: 82, borderRadius: 14, backgroundColor: theme.cardBorder, alignItems: 'center', justifyContent: 'center' },

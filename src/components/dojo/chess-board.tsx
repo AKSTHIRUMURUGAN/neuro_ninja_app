@@ -2,8 +2,62 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Dimensions } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Square, PieceSymbol, Color } from 'chess.js';
+import type { ChessPieceStyle } from '../../constants/chess-pieces';
+import type { ChessAnimAction } from '../../constants/chess-anims';
+import { ChessSpriteActor } from '../chess/ChessSpriteActor';
+import { ChessActionVFX } from '../chess/ChessActionVFX';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
+
+export type ChessBoardThemeId = 'sage' | 'wood' | 'matcha' | 'mist' | 'ocean' | 'walnut';
+
+export const CHESS_BOARD_THEMES: Record<
+  ChessBoardThemeId,
+  { label: string; light: string; dark: string; coordOnLight: string; coordOnDark: string }
+> = {
+  sage: {
+    label: 'Sage',
+    light: '#EEEED2',
+    dark: '#769656',
+    coordOnLight: '#5D7A42',
+    coordOnDark: '#EEEED2',
+  },
+  wood: {
+    label: 'Wood',
+    light: '#F0D9B5',
+    dark: '#B58863',
+    coordOnLight: '#8E6644',
+    coordOnDark: '#F0D9B5',
+  },
+  matcha: {
+    label: 'Matcha',
+    light: '#F5F2E9',
+    dark: '#8FB996',
+    coordOnLight: '#5B8463',
+    coordOnDark: '#F5F2E9',
+  },
+  mist: {
+    label: 'Mist',
+    light: '#B6C6D6',
+    dark: '#637A92',
+    coordOnLight: '#3B5066',
+    coordOnDark: '#E6EFF7',
+  },
+  ocean: {
+    label: 'Ocean',
+    light: '#E3EEF5',
+    dark: '#5A8AB0',
+    coordOnLight: '#3A6282',
+    coordOnDark: '#F0F8FF',
+  },
+  walnut: {
+    label: 'Walnut',
+    light: '#E8D5BC',
+    dark: '#8C6239',
+    coordOnLight: '#6A4726',
+    coordOnDark: '#F5E9D9',
+  },
+};
 
 interface ChessBoardProps {
   fen: string;
@@ -11,13 +65,17 @@ interface ChessBoardProps {
   legalMoves: Square[];
   lastMove?: { from: Square; to: Square } | null;
   inCheckSquare?: Square | null;
-  isFlipped?: boolean; // True if player is Black
+  isFlipped?: boolean;
+  boardTheme?: ChessBoardThemeId;
+  pieceStyle?: ChessPieceStyle;
+  playerColor?: Color;
+  squareActions?: Partial<Record<Square, ChessAnimAction>>;
   onSquarePress: (square: Square) => void;
   disabled?: boolean;
 }
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
-const BOARD_SIZE = Math.min(SCREEN_WIDTH - 32, 380);
+const BOARD_SIZE = Math.min(SCREEN_WIDTH - 16, 410);
 const SQUARE_SIZE = Math.floor(BOARD_SIZE / 8);
 
 type MCIIconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
@@ -38,11 +96,22 @@ export function ChessBoard({
   lastMove,
   inCheckSquare,
   isFlipped = false,
+  boardTheme,
+  pieceStyle = '3d_perspective',
+  playerColor: _playerColor = 'w',
+  squareActions,
   onSquarePress,
   disabled = false,
 }: ChessBoardProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
-  // Parse FEN into 8x8 matrix
+
+  // Whichever color is currently at the visual bottom of the board faces away ('back')
+  const bottomColor: Color = isFlipped ? 'b' : 'w';
+
+  const resolvedThemeId: ChessBoardThemeId = boardTheme ?? (theme.isDark ? 'mist' : 'sage');
+  const palette = CHESS_BOARD_THEMES[resolvedThemeId];
+
   const piecePlacement = fen.split(' ')[0];
   const rows = piecePlacement.split('/');
   const boardMatrix: ({ type: PieceSymbol; color: Color } | null)[][] = [];
@@ -71,196 +140,226 @@ export function ChessBoard({
   return (
     <View style={styles.boardContainer}>
       <View style={[styles.boardGrid, { width: SQUARE_SIZE * 8, height: SQUARE_SIZE * 8 }]}>
-        {displayedRanks.map((rank, rIdx) => {
-          return (
-            <View key={rank} style={styles.rankRow}>
-              {displayedFiles.map((file, fIdx) => {
-                const square = `${file}${rank}` as Square;
-                const origRow = isFlipped ? 7 - rIdx : rIdx;
-                const origCol = isFlipped ? 7 - fIdx : fIdx;
-                const piece = boardMatrix[origRow]?.[origCol];
+        {displayedRanks.map((rank, rIdx) => (
+          <View key={rank} style={styles.rankRow}>
+            {displayedFiles.map((file, fIdx) => {
+              const square = `${file}${rank}` as Square;
+              const origRow = isFlipped ? 7 - rIdx : rIdx;
+              const origCol = isFlipped ? 7 - fIdx : fIdx;
+              const piece = boardMatrix[origRow]?.[origCol];
 
-                const isLight = (rIdx + fIdx) % 2 === 0;
-                const isSelected = selectedSquare === square;
-                const isLegalTarget = legalMoves.includes(square);
-                const isLastMove = lastMove?.from === square || lastMove?.to === square;
-                const isInCheck = inCheckSquare === square;
+              const isLight = (rIdx + fIdx) % 2 === 0;
+              const isSelected = selectedSquare === square;
+              const isLegalTarget = legalMoves.includes(square);
+              const isLastMove = lastMove?.from === square || lastMove?.to === square;
+              const isInCheck = inCheckSquare === square;
 
-                return (
-                  <TouchableOpacity
-                    key={square}
-                    activeOpacity={0.8}
-                    disabled={disabled}
-                    style={[
-                      styles.square,
-                      { width: SQUARE_SIZE, height: SQUARE_SIZE },
-                      isLight ? styles.lightSquare : styles.darkSquare,
-                      isLastMove && styles.lastMoveSquare,
-                      isSelected && styles.selectedSquare,
-                      isInCheck && styles.inCheckSquare,
-                    ]}
-                    onPress={() => onSquarePress(square)}
-                  >
-                    {/* Rank / File coordinates indicators */}
-                    {fIdx === 0 && (
-                      <Text
-                        style={[
-                          styles.coordRank,
-                          isLight ? styles.coordDark : styles.coordLight,
-                        ]}
-                      >
-                        {rank}
-                      </Text>
-                    )}
-                    {rIdx === 7 && (
-                      <Text
-                        style={[
-                          styles.coordFile,
-                          isLight ? styles.coordDark : styles.coordLight,
-                        ]}
-                      >
-                        {file}
-                      </Text>
-                    )}
+              return (
+                <TouchableOpacity
+                  key={square}
+                  activeOpacity={0.82}
+                  disabled={disabled}
+                  style={[
+                    styles.square,
+                    {
+                      width: SQUARE_SIZE,
+                      height: SQUARE_SIZE,
+                      backgroundColor: isLight ? palette.light : palette.dark,
+                    },
+                    isLastMove && styles.lastMoveOverlay,
+                    isSelected && styles.selectedSquare,
+                    isInCheck && styles.inCheckSquare,
+                  ]}
+                  onPress={() => onSquarePress(square)}
+                >
+                  {fIdx === 0 && (
+                    <Text
+                      style={[
+                        styles.coordRank,
+                        { color: isLight ? palette.coordOnLight : palette.coordOnDark },
+                      ]}
+                    >
+                      {rank}
+                    </Text>
+                  )}
+                  {rIdx === 7 && (
+                    <Text
+                      style={[
+                        styles.coordFile,
+                        { color: isLight ? palette.coordOnLight : palette.coordOnDark },
+                      ]}
+                    >
+                      {file}
+                    </Text>
+                  )}
 
-                    {/* Chess Piece */}
-                    {piece && (
-                      <View style={styles.pieceWrapper}>
+                  {piece && (
+                    <View style={styles.pieceWrapper}>
+                      {pieceStyle === 'classic' ? (
                         <MaterialCommunityIcons
                           name={PIECE_ICON_MAP[piece.type]}
-                          size={SQUARE_SIZE * 0.72}
-                          color={piece.color === 'w' ? '#FFFFFF' : '#0B132B'}
-                          style={[
-                            piece.color === 'b' && styles.blackPieceOutline,
-                            piece.color === 'w' && styles.whitePieceGlow,
-                          ]}
+                          size={SQUARE_SIZE * 0.76}
+                          color={piece.color === 'w' ? '#FFFDF7' : '#1B222C'}
+                          style={
+                            piece.color === 'w'
+                              ? styles.whitePieceContrast
+                              : styles.blackPieceContrast
+                          }
                         />
-                      </View>
-                    )}
+                      ) : (
+                        <>
+                          <View style={styles.groundShadow} />
+                          <ChessActionVFX
+                            action={squareActions?.[square] ?? 'idle'}
+                            size={SQUARE_SIZE}
+                          />
+                          <View style={isSelected ? styles.spriteSelected : undefined}>
+                            <ChessSpriteActor
+                              color={piece.color}
+                              piece={piece.type}
+                              view={
+                                pieceStyle === '3d_perspective' && piece.color === bottomColor
+                                  ? 'back'
+                                  : 'front'
+                              }
+                              action={squareActions?.[square] ?? 'idle'}
+                              size={SQUARE_SIZE * 0.96}
+                              seed={square}
+                              loop={
+                                !squareActions?.[square] ||
+                                squareActions[square] === 'idle' ||
+                                squareActions[square] === 'walk' ||
+                                squareActions[square] === 'run' ||
+                                squareActions[square] === 'victory'
+                              }
+                            />
+                          </View>
+                        </>
+                      )}
+                    </View>
+                  )}
 
-                    {/* Legal Target Move Dot */}
-                    {isLegalTarget && (
-                      <View style={styles.targetIndicatorContainer}>
-                        {piece ? (
-                          <View style={styles.captureTargetRing} />
-                        ) : (
-                          <View style={styles.moveTargetDot} />
-                        )}
-                      </View>
-                    )}
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          );
-        })}
+                  {isLegalTarget && (
+                    <View style={styles.targetIndicatorContainer}>
+                      {piece ? (
+                        <View style={styles.captureTargetRing} />
+                      ) : (
+                        <View style={styles.moveTargetDot} />
+                      )}
+                    </View>
+                  )}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        ))}
       </View>
     </View>
   );
 }
 
-const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
-  boardContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 4,
-    backgroundColor: '#0A0F1D',
-    borderRadius: 16,
-    borderWidth: 2,
-    borderColor: theme.cardBorder,
-    shadowColor: theme.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    elevation: 8,
-  },
-  boardGrid: {
-    overflow: 'hidden',
-    borderRadius: 10,
-  },
-  rankRow: {
-    flexDirection: 'row',
-  },
-  square: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-  },
-  lightSquare: {
-    backgroundColor: '#273549',
-  },
-  darkSquare: {
-    backgroundColor: '#111B29',
-  },
-  lastMoveSquare: {
-    backgroundColor: 'rgba(245, 158, 11, 0.25)',
-  },
-  selectedSquare: {
-    backgroundColor: 'rgba(0, 230, 153, 0.45)',
-    borderWidth: 2,
-    borderColor: theme.primary,
-  },
-  inCheckSquare: {
-    backgroundColor: 'rgba(239, 68, 68, 0.6)',
-  },
-  coordRank: {
-    position: 'absolute',
-    top: 2,
-    left: 2,
-    fontSize: 9,
-    fontWeight: '700',
-  },
-  coordFile: {
-    position: 'absolute',
-    bottom: 2,
-    right: 2,
-    fontSize: 9,
-    fontWeight: '700',
-  },
-  coordLight: {
-    color: theme.textSecondary,
-  },
-  coordDark: {
-    color: theme.textMuted,
-  },
-  pieceWrapper: {
-    zIndex: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  whitePieceGlow: {
-    shadowColor: '#FFFFFF',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.8,
-    shadowRadius: 3,
-    elevation: 4,
-  },
-  blackPieceOutline: {
-    shadowColor: theme.info,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.9,
-    shadowRadius: 2,
-    elevation: 4,
-  },
-  targetIndicatorContainer: {
-    ...StyleSheet.absoluteFill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 3,
-  },
-  moveTargetDot: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    backgroundColor: theme.primary,
-    opacity: 0.85,
-  },
-  captureTargetRing: {
-    width: SQUARE_SIZE - 4,
-    height: SQUARE_SIZE - 4,
-    borderRadius: (SQUARE_SIZE - 4) / 2,
-    borderWidth: 3,
-    borderColor: theme.danger,
-    opacity: 0.8,
-  },
-});
+const createStyles = (theme: NinjaThemeTokens) =>
+  StyleSheet.create({
+    boardContainer: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 6,
+      backgroundColor: theme.surface,
+      borderRadius: 20,
+      borderWidth: 1.5,
+      borderColor: theme.cardBorder,
+      shadowColor: theme.isDark ? '#000' : theme.primary,
+      shadowOffset: { width: 0, height: 6 },
+      shadowOpacity: theme.isDark ? 0.35 : 0.14,
+      shadowRadius: 14,
+      elevation: 6,
+    },
+    boardGrid: {
+      overflow: 'hidden',
+      borderRadius: 14,
+    },
+    rankRow: {
+      flexDirection: 'row',
+    },
+    square: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      position: 'relative',
+    },
+    lastMoveOverlay: {
+      backgroundColor: 'rgba(246, 209, 75, 0.62)',
+    },
+    selectedSquare: {
+      backgroundColor: 'rgba(56, 189, 128, 0.62)',
+      borderWidth: 2,
+      borderColor: '#FFFFFF',
+    },
+    inCheckSquare: {
+      backgroundColor: 'rgba(225, 91, 100, 0.72)',
+    },
+    coordRank: {
+      position: 'absolute',
+      top: 2,
+      left: 3,
+      fontSize: 9,
+      fontWeight: '800',
+    },
+    coordFile: {
+      position: 'absolute',
+      bottom: 1,
+      right: 3,
+      fontSize: 9,
+      fontWeight: '800',
+    },
+    pieceWrapper: {
+      zIndex: 2,
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+      width: SQUARE_SIZE,
+      height: SQUARE_SIZE,
+    },
+    groundShadow: {
+      position: 'absolute',
+      bottom: 2,
+      width: SQUARE_SIZE * 0.56,
+      height: 6,
+      borderRadius: 999,
+      backgroundColor: 'rgba(15, 23, 42, 0.24)',
+    },
+    spriteImg: {
+      width: SQUARE_SIZE * 0.94,
+      height: SQUARE_SIZE * 0.98,
+    },
+    spriteSelected: {
+      transform: [{ scale: 1.1 }, { translateY: -3 }],
+    },
+    whitePieceContrast: {
+      textShadowColor: 'rgba(20, 28, 38, 0.85)',
+      textShadowOffset: { width: 0, height: 1 },
+      textShadowRadius: 3,
+    },
+    blackPieceContrast: {
+      textShadowColor: 'rgba(255, 253, 245, 0.62)',
+      textShadowOffset: { width: 0, height: 0 },
+      textShadowRadius: 2.5,
+    },
+    targetIndicatorContainer: {
+      ...StyleSheet.absoluteFill,
+      alignItems: 'center',
+      justifyContent: 'center',
+      zIndex: 3,
+    },
+    moveTargetDot: {
+      width: Math.round(SQUARE_SIZE * 0.3),
+      height: Math.round(SQUARE_SIZE * 0.3),
+      borderRadius: Math.round(SQUARE_SIZE * 0.15),
+      backgroundColor: 'rgba(20, 32, 24, 0.28)',
+    },
+    captureTargetRing: {
+      width: SQUARE_SIZE - 4,
+      height: SQUARE_SIZE - 4,
+      borderRadius: (SQUARE_SIZE - 4) / 2,
+      borderWidth: 3.5,
+      borderColor: 'rgba(20, 32, 24, 0.32)',
+    },
+  });

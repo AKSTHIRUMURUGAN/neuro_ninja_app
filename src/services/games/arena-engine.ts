@@ -459,6 +459,17 @@ export const GAME_REGISTRY: GameMetadata[] = [
     difficulties: ['easy', 'medium', 'hard'],
     roomMode: 'seeded_race',
   },
+  {
+    slug: 'chess-ai',
+    name: 'Ninja Chess vs AI ♚',
+    description: 'Full 8×8 chess match against Novice, Shadow, or Sensei Minimax bot',
+    category: 'chess',
+    icon: 'shield',
+    gradientColors: ['#10B981', '#047857'],
+    timeLimitSeconds: 600,
+    difficulties: ['easy', 'medium', 'hard'],
+    roomMode: 'seeded_race',
+  },
 ];
 
 export const SLUG_ALIASES: Record<string, string> = {

@@ -286,17 +286,17 @@ export function MinesweeperGame({
 }
 
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0E1117', padding: 14, alignItems: 'center' },
+  container: { flex: 1, backgroundColor: theme.bg, padding: 14, alignItems: 'center' },
   modeRow: { flexDirection: 'row', gap: 10, marginVertical: 10 },
-  modeBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, backgroundColor: '#161B22', borderWidth: 1, borderColor: '#262C36' },
+  modeBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.cardBorder },
   modeBtnActive: { backgroundColor: '#0EA5E9', borderColor: '#0EA5E9' },
   modeBtnFlag: { backgroundColor: theme.danger, borderColor: theme.danger },
   modeText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12 },
-  grid: { gap: 3, marginTop: 8, padding: 8, borderRadius: 12, backgroundColor: '#161B22', borderWidth: 1, borderColor: '#262C36' },
+  grid: { gap: 3, marginTop: 8, padding: 8, borderRadius: 12, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.cardBorder },
   row: { flexDirection: 'row', gap: 3 },
   cell: { borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   closedCell: { backgroundColor: '#334155' },
-  openCell: { backgroundColor: '#0E1117', borderWidth: 1, borderColor: theme.cardBorder },
+  openCell: { backgroundColor: theme.bg, borderWidth: 1, borderColor: theme.cardBorder },
   mineCell: { backgroundColor: '#991B1B' },
   cellText: { color: theme.textPrimary, fontWeight: '900', fontSize: 13 },
 });

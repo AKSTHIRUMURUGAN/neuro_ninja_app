@@ -1,60 +1,132 @@
-import { Chess, Move } from 'chess.js';
+import { Chess, type Move, type PieceSymbol } from 'chess.js';
 
-const PIECE_VALUES: Record<string, number> = {
+export type ChessBotDifficulty = 'easy' | 'medium' | 'hard' | 'sensei';
+
+const PIECE_VALUES: Record<PieceSymbol, number> = {
   p: 100,
   n: 320,
-  b: 330,
+  b: 335,
   r: 500,
   q: 900,
   k: 20000,
 };
 
-// Positional bonuses: center control (d4, e4, d5, e5)
-const CENTER_BONUS: Record<string, number> = {
-  d4: 25,
-  e4: 25,
-  d5: 25,
-  e5: 25,
-  c4: 15,
-  f4: 15,
-  c5: 15,
-  f5: 15,
-  d3: 10,
-  e3: 10,
-  d6: 10,
-  e6: 10,
+// Piece-Square Tables (from White's perspective, index 0 = a8 .. 63 = h1)
+const PAWN_PST = [
+  0, 0, 0, 0, 0, 0, 0, 0,
+  50, 50, 50, 50, 50, 50, 50, 50,
+  10, 10, 20, 30, 30, 20, 10, 10,
+  5, 5, 10, 27, 27, 10, 5, 5,
+  0, 0, 0, 24, 24, 0, 0, 0,
+  5, -5, -10, 0, 0, -10, -5, 5,
+  5, 10, 10, -20, -20, 10, 10, 5,
+  0, 0, 0, 0, 0, 0, 0, 0,
+];
+
+const KNIGHT_PST = [
+  -50, -40, -30, -30, -30, -30, -40, -50,
+  -40, -20, 0, 0, 0, 0, -20, -40,
+  -30, 0, 12, 16, 16, 12, 0, -30,
+  -30, 6, 16, 22, 22, 16, 6, -30,
+  -30, 0, 16, 22, 22, 16, 0, -30,
+  -30, 6, 12, 16, 16, 12, 6, -30,
+  -40, -20, 0, 6, 6, 0, -20, -40,
+  -50, -40, -30, -30, -30, -30, -40, -50,
+];
+
+const BISHOP_PST = [
+  -20, -10, -10, -10, -10, -10, -10, -20,
+  -10, 0, 0, 0, 0, 0, 0, -10,
+  -10, 0, 8, 12, 12, 8, 0, -10,
+  -10, 6, 6, 12, 12, 6, 6, -10,
+  -10, 0, 10, 12, 12, 10, 0, -10,
+  -10, 10, 10, 10, 10, 10, 10, -10,
+  -10, 6, 0, 0, 0, 0, 6, -10,
+  -20, -10, -10, -10, -10, -10, -10, -20,
+];
+
+const ROOK_PST = [
+  0, 0, 0, 0, 0, 0, 0, 0,
+  6, 12, 12, 12, 12, 12, 12, 6,
+  -5, 0, 0, 0, 0, 0, 0, -5,
+  -5, 0, 0, 0, 0, 0, 0, -5,
+  -5, 0, 0, 0, 0, 0, 0, -5,
+  -5, 0, 0, 0, 0, 0, 0, -5,
+  -5, 0, 0, 0, 0, 0, 0, -5,
+  0, 0, 0, 8, 8, 0, 0, 0,
+];
+
+const QUEEN_PST = [
+  -20, -10, -10, -5, -5, -10, -10, -20,
+  -10, 0, 0, 0, 0, 0, 0, -10,
+  -10, 0, 5, 5, 5, 5, 0, -10,
+  -5, 0, 5, 5, 5, 5, 0, -5,
+  0, 0, 5, 5, 5, 5, 0, -5,
+  -10, 5, 5, 5, 5, 5, 0, -10,
+  -10, 0, 5, 0, 0, 0, 0, -10,
+  -20, -10, -10, -5, -5, -10, -10, -20,
+];
+
+const KING_MID_PST = [
+  -30, -40, -40, -50, -50, -40, -40, -30,
+  -30, -40, -40, -50, -50, -40, -40, -30,
+  -30, -40, -40, -50, -50, -40, -40, -30,
+  -30, -40, -40, -50, -50, -40, -40, -30,
+  -20, -30, -30, -40, -40, -30, -30, -20,
+  -10, -20, -20, -20, -20, -20, -20, -10,
+  20, 20, 0, 0, 0, 0, 20, 20,
+  20, 32, 12, 0, 0, 12, 32, 20,
+];
+
+const PST_MAP: Record<PieceSymbol, number[]> = {
+  p: PAWN_PST,
+  n: KNIGHT_PST,
+  b: BISHOP_PST,
+  r: ROOK_PST,
+  q: QUEEN_PST,
+  k: KING_MID_PST,
 };
 
 function evaluateBoard(game: Chess): number {
   if (game.isCheckmate()) {
-    // If it's white's turn and checkmate, black wins -> return -infinity
     return game.turn() === 'w' ? -999999 : 999999;
   }
-  if (game.isDraw()) {
-    return 0;
-  }
+  if (game.isDraw()) return 0;
 
-  let totalScore = 0;
+  let score = 0;
   const board = game.board();
 
   for (let r = 0; r < 8; r++) {
     for (let c = 0; c < 8; c++) {
       const piece = board[r][c];
       if (!piece) continue;
+      const base = PIECE_VALUES[piece.type] || 0;
+      const table = PST_MAP[piece.type];
+      const pstIdx = piece.color === 'w' ? r * 8 + c : (7 - r) * 8 + c;
+      const posBonus = table ? table[pstIdx] : 0;
 
-      const val = PIECE_VALUES[piece.type] || 0;
-      const squareKey = `${String.fromCharCode(97 + c)}${8 - r}`;
-      const center = CENTER_BONUS[squareKey] || 0;
-
-      if (piece.color === 'w') {
-        totalScore += val + center;
-      } else {
-        totalScore -= val + center;
-      }
+      if (piece.color === 'w') score += base + posBonus;
+      else score -= base + posBonus;
     }
   }
+  return score;
+}
 
-  return totalScore;
+// MVV-LVA move ordering for dramatically better alpha-beta pruning
+function scoreMoveOrder(m: Move): number {
+  let s = 0;
+  if (m.captured) {
+    s += 10 * (PIECE_VALUES[m.captured] || 0) - (PIECE_VALUES[m.piece] || 0);
+  }
+  if (m.promotion) s += 800;
+  if (m.san.includes('+')) s += 50;
+  if (m.san.includes('#')) s += 10000;
+  if (m.flags.includes('k') || m.flags.includes('q')) s += 40; // Castling
+  return s;
+}
+
+function orderMoves(moves: Move[]): Move[] {
+  return moves.sort((a, b) => scoreMoveOrder(b) - scoreMoveOrder(a));
 }
 
 function minimax(
@@ -68,68 +140,68 @@ function minimax(
     return evaluateBoard(game);
   }
 
-  const moves = game.moves({ verbose: true });
-
+  const moves = orderMoves(game.moves({ verbose: true }));
   if (isMaximizing) {
-    let maxEval = -Infinity;
+    let best = -Infinity;
     for (const move of moves) {
       game.move(move);
-      const evalScore = minimax(game, depth - 1, alpha, beta, false);
+      const val = minimax(game, depth - 1, alpha, beta, false);
       game.undo();
-      maxEval = Math.max(maxEval, evalScore);
-      alpha = Math.max(alpha, evalScore);
-      if (beta <= alpha) break; // Pruning
+      if (val > best) best = val;
+      if (val > alpha) alpha = val;
+      if (beta <= alpha) break;
     }
-    return maxEval;
+    return best;
   } else {
-    let minEval = Infinity;
+    let best = Infinity;
     for (const move of moves) {
       game.move(move);
-      const evalScore = minimax(game, depth - 1, alpha, beta, true);
+      const val = minimax(game, depth - 1, alpha, beta, true);
       game.undo();
-      minEval = Math.min(minEval, evalScore);
-      beta = Math.min(beta, evalScore);
-      if (beta <= alpha) break; // Pruning
+      if (val < best) best = val;
+      if (val < beta) beta = val;
+      if (beta <= alpha) break;
     }
-    return minEval;
+    return best;
   }
 }
 
 export function getBestAIMove(
   game: Chess,
-  difficulty: 'easy' | 'medium' | 'hard' = 'medium'
+  difficulty: ChessBotDifficulty = 'medium'
 ): Move | null {
-  const moves = game.moves({ verbose: true });
+  const moves = orderMoves(game.moves({ verbose: true }));
   if (moves.length === 0) return null;
 
-  // Easy bot: occasional random move
+  // Calibrated human-like blunder probability for lower tiers
   if (difficulty === 'easy' && Math.random() < 0.35) {
     return moves[Math.floor(Math.random() * moves.length)];
   }
+  if (difficulty === 'medium' && Math.random() < 0.1) {
+    const pool = moves.slice(0, Math.min(4, moves.length));
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
 
-  const depth = difficulty === 'hard' ? 3 : difficulty === 'medium' ? 2 : 1;
+  const depth =
+    difficulty === 'sensei' ? 3 : difficulty === 'hard' ? 3 : difficulty === 'medium' ? 2 : 1;
   const isWhite = game.turn() === 'w';
 
-  let bestMove: Move | null = null;
-  let bestValue = isWhite ? -Infinity : Infinity;
+  let bestMove: Move | null = moves[0];
+  let bestVal = isWhite ? -Infinity : Infinity;
 
   for (const move of moves) {
     game.move(move);
-    const boardValue = minimax(game, depth - 1, -Infinity, Infinity, !isWhite);
+    const val = minimax(game, depth - 1, -Infinity, Infinity, !isWhite);
     game.undo();
-
-    if (isWhite) {
-      if (boardValue > bestValue) {
-        bestValue = boardValue;
-        bestMove = move;
-      }
-    } else {
-      if (boardValue < bestValue) {
-        bestValue = boardValue;
-        bestMove = move;
-      }
+    if (isWhite ? val > bestVal : val < bestVal) {
+      bestVal = val;
+      bestMove = move;
     }
   }
 
-  return bestMove || moves[0];
+  return bestMove;
+}
+
+export function getHintMove(game: Chess): Move | null {
+  return getBestAIMove(game, 'hard');
 }

@@ -248,11 +248,11 @@ export function Connect4Game({
 }
 
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0A0D18', padding: 14, alignItems: 'center' },
+  container: { flex: 1, backgroundColor: theme.bg, padding: 14, alignItems: 'center' },
   turnBanner: { color: theme.textPrimary, fontSize: 15, fontWeight: '800', marginVertical: 12 },
   board: { backgroundColor: '#1E3A8A', padding: 10, borderRadius: 16, gap: 6 },
   row: { flexDirection: 'row', gap: 6 },
-  slot: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#0A0D18', padding: 3 },
+  slot: { width: 42, height: 42, borderRadius: 21, backgroundColor: theme.bg, padding: 3 },
   slotWin: { borderWidth: 2.5, borderColor: theme.primary },
   disc: { flex: 1, borderRadius: 18, backgroundColor: 'transparent' },
   discRed: { backgroundColor: theme.danger },

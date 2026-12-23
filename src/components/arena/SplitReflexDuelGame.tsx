@@ -127,12 +127,12 @@ export function SplitReflexDuelGame({ slug, onBack, seed = 777 }: SplitReflexDue
 }
 
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0E1117' },
+  container: { flex: 1, backgroundColor: theme.bg },
   half: { flex: 1, padding: 14, justifyContent: 'space-between', alignItems: 'center' },
   tag: { color: '#8B949E', fontSize: 12, fontWeight: '800' },
   prompt: { fontSize: 38, fontWeight: '900' },
   grid: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
-  btn: { width: '46%', backgroundColor: '#161B22', paddingVertical: 16, borderRadius: 12, alignItems: 'center', borderWidth: 1, borderColor: '#262C36' },
+  btn: { width: '46%', backgroundColor: theme.surface, paddingVertical: 16, borderRadius: 12, alignItems: 'center', borderWidth: 1, borderColor: theme.cardBorder },
   btnText: { color: '#F0F6FC', fontSize: 18, fontWeight: '800' },
   divider: { backgroundColor: theme.primary, paddingVertical: 6, alignItems: 'center' },
   divText: { color: '#052E16', fontSize: 11, fontWeight: '900', letterSpacing: 1 },

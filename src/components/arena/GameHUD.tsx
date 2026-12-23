@@ -1,8 +1,8 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { hexToRgba, type NinjaThemeTokens } from '../../constants/theme';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 interface GameHUDProps {
   score: number;
@@ -11,8 +11,12 @@ interface GameHUDProps {
   combo?: number;
   onPause?: () => void;
   onRestart?: () => void;
+  onHint?: () => void;
   title: string;
   accentColor?: string;
+  level?: number;
+  mistakes?: number;
+  maxMistakes?: number;
 }
 
 export function GameHUD({
@@ -22,69 +26,132 @@ export function GameHUD({
   combo = 1,
   onPause,
   onRestart,
+  onHint,
   title,
-  accentColor = '#00E699',
+  accentColor,
+  level,
+  mistakes = 0,
+  maxMistakes,
 }: GameHUDProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
-  const minutes = Math.floor(timeLeft / 60);
-  const seconds = timeLeft % 60;
-  const timeFormatted = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
 
-  const isLowTime = timerMode === 'countdown' && timeLeft <= 15;
+  const accent = accentColor ?? theme.primary;
+  const minutes = Math.floor(Math.max(0, timeLeft) / 60);
+  const seconds = Math.max(0, timeLeft) % 60;
+  const timeFormatted = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+  const isLowTime = timerMode === 'countdown' && timeLeft <= 15 && timeLeft > 0;
+  const dangerColor = '#E15B64';
+  const goldColor = '#E09F3E';
 
   return (
     <View style={styles.container}>
       <View style={styles.topRow}>
-        <View style={[styles.titleBadge, { borderColor: `${accentColor}55`, backgroundColor: `${accentColor}1E` }]}>
-          <Text style={[styles.titleText, { color: accentColor }]}>{title}</Text>
+        <View
+          style={[
+            styles.titleBadge,
+            {
+              borderColor: hexToRgba(accent, 0.35),
+              backgroundColor: hexToRgba(accent, theme.isDark ? 0.18 : 0.12),
+            },
+          ]}
+        >
+          <Text style={[styles.titleText, { color: accent }]} numberOfLines={1}>
+            {title}
+            {level ? ` · Lv.${level}` : ''}
+          </Text>
         </View>
 
         <View style={styles.controlsRow}>
+          {maxMistakes !== undefined && maxMistakes > 0 && (
+            <View style={styles.heartsRow}>
+              {Array.from({ length: maxMistakes }, (_, i) => {
+                const alive = i < maxMistakes - mistakes;
+                return (
+                  <Ionicons
+                    key={i}
+                    name={alive ? 'heart' : 'heart-outline'}
+                    size={15}
+                    color={alive ? dangerColor : theme.textMuted}
+                  />
+                );
+              })}
+            </View>
+          )}
+          {onHint && (
+            <TouchableOpacity style={styles.iconBtn} onPress={onHint} activeOpacity={0.75}>
+              <Ionicons name="bulb-outline" size={18} color={goldColor} />
+            </TouchableOpacity>
+          )}
           {onRestart && (
-            <TouchableOpacity style={styles.iconBtn} onPress={onRestart} activeOpacity={0.7}>
-              <Ionicons name="refresh" size={20} color="#94A3B8" />
+            <TouchableOpacity style={styles.iconBtn} onPress={onRestart} activeOpacity={0.75}>
+              <Ionicons name="refresh" size={18} color={theme.textSecondary} />
             </TouchableOpacity>
           )}
           {onPause && (
-            <TouchableOpacity style={styles.iconBtn} onPress={onPause} activeOpacity={0.7}>
-              <Ionicons name="pause" size={20} color="#94A3B8" />
+            <TouchableOpacity style={styles.iconBtn} onPress={onPause} activeOpacity={0.75}>
+              <Ionicons name="pause" size={18} color={theme.textSecondary} />
             </TouchableOpacity>
           )}
         </View>
       </View>
 
       <View style={styles.statsRow}>
-        {/* Timer Card */}
-        <View style={[styles.statBox, isLowTime && styles.statBoxDanger]}>
+        {/* Timer Pill */}
+        <View
+          style={[
+            styles.statBox,
+            isLowTime && {
+              borderColor: hexToRgba(dangerColor, 0.45),
+              backgroundColor: hexToRgba(dangerColor, theme.isDark ? 0.16 : 0.08),
+            },
+          ]}
+        >
           <Ionicons
             name="timer-outline"
-            size={18}
-            color={isLowTime ? '#EF4444' : '#38BDF8'}
-            style={styles.statIcon}
+            size={16}
+            color={isLowTime ? dangerColor : theme.info ?? accent}
           />
           <View>
-            <Text style={styles.statLabel}>{timerMode === 'stopwatch' ? 'ELAPSED' : 'TIME'}</Text>
-            <Text style={[styles.statValue, isLowTime && styles.statValueDanger]}>
+            <Text style={styles.statLabel}>{timerMode === 'stopwatch' ? 'TIME' : 'LEFT'}</Text>
+            <Text
+              style={[
+                styles.statValue,
+                { color: isLowTime ? dangerColor : theme.textPrimary },
+              ]}
+            >
               {timeFormatted}
             </Text>
           </View>
         </View>
 
-        {/* Score Card */}
+        {/* Score Pill */}
         <View style={styles.statBox}>
-          <Ionicons name="trophy-outline" size={18} color="#F59E0B" style={styles.statIcon} />
+          <Ionicons name="trophy-outline" size={16} color={goldColor} />
           <View>
             <Text style={styles.statLabel}>SCORE</Text>
-            <Text style={[styles.statValue, { color: '#F59E0B' }]}>{score}</Text>
+            <Text style={[styles.statValue, { color: goldColor }]}>{score}</Text>
           </View>
         </View>
 
-        {/* Combo Multiplier */}
-        <View style={[styles.statBox, combo >= 3 && { borderColor: 'rgba(0, 230, 153, 0.45)', backgroundColor: 'rgba(0, 230, 153, 0.08)' }]}>
-          <Ionicons name={combo >= 3 ? 'flame' : 'flash-outline'} size={18} color="#00E699" style={styles.statIcon} />
+        {/* Combo Pill */}
+        <View
+          style={[
+            styles.statBox,
+            combo >= 3 && {
+              borderColor: hexToRgba(accent, 0.45),
+              backgroundColor: hexToRgba(accent, theme.isDark ? 0.16 : 0.1),
+            },
+          ]}
+        >
+          <Ionicons
+            name={combo >= 3 ? 'flame' : 'flash-outline'}
+            size={16}
+            color={accent}
+          />
           <View>
             <Text style={styles.statLabel}>COMBO</Text>
-            <Text style={[styles.statValue, { color: '#00E699' }]}>{combo}x</Text>
+            <Text style={[styles.statValue, { color: accent }]}>{combo}x</Text>
           </View>
         </View>
       </View>
@@ -92,83 +159,86 @@ export function GameHUD({
   );
 }
 
-const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
-  container: {
-    width: '100%',
-    backgroundColor: theme.surface,
-    borderRadius: 16,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: theme.cardBorder,
-    marginBottom: 16,
-  },
-  topRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  titleBadge: {
-    backgroundColor: theme.primarySoft,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: 'rgba(0, 230, 153, 0.3)',
-  },
-  titleText: {
-    color: theme.primary,
-    fontSize: 13,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-  },
-  controlsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  iconBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: theme.cardBorder,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  statsRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  statBox: {
-    flex: 1,
-    backgroundColor: theme.bg,
-    borderRadius: 12,
-    padding: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: theme.surfaceElevated,
-  },
-  statBoxDanger: {
-    borderColor: 'rgba(239, 68, 68, 0.4)',
-    backgroundColor: 'rgba(239, 68, 68, 0.08)',
-  },
-  statIcon: {
-    marginRight: 8,
-  },
-  statLabel: {
-    color: theme.textMuted,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-  },
-  statValue: {
-    color: theme.textPrimary,
-    fontSize: 16,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
-  },
-  statValueDanger: {
-    color: theme.danger,
-  },
-});
+const createStyles = (theme: NinjaThemeTokens) =>
+  StyleSheet.create({
+    container: {
+      width: '100%',
+      backgroundColor: theme.glassSurface ?? theme.card,
+      borderRadius: 22,
+      padding: 12,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      gap: 10,
+    },
+    topRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 8,
+    },
+    titleBadge: {
+      paddingHorizontal: 11,
+      paddingVertical: 5,
+      borderRadius: 999,
+      borderWidth: 1,
+      flexShrink: 1,
+    },
+    titleText: {
+      fontSize: 12,
+      fontWeight: '800',
+      letterSpacing: 0.3,
+    },
+    controlsRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    heartsRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 3,
+      paddingHorizontal: 8,
+      paddingVertical: 5,
+      borderRadius: 999,
+      backgroundColor: theme.surface,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    iconBtn: {
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      backgroundColor: theme.surface,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    statsRow: {
+      flexDirection: 'row',
+      gap: 8,
+    },
+    statBox: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 7,
+      backgroundColor: theme.surface,
+      borderRadius: 15,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      paddingHorizontal: 10,
+      paddingVertical: 8,
+    },
+    statLabel: {
+      fontSize: 8.5,
+      fontWeight: '800',
+      letterSpacing: 0.7,
+      color: theme.textMuted,
+    },
+    statValue: {
+      fontSize: 14,
+      fontWeight: '900',
+      fontVariant: ['tabular-nums'],
+    },
+  });

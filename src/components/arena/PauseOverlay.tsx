@@ -67,12 +67,12 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 320,
-    backgroundColor: '#161B22',
+    backgroundColor: theme.surface,
     borderRadius: 20,
     padding: 24,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#262C36',
+    borderColor: theme.cardBorder,
     gap: 10,
   },
   iconWrap: {

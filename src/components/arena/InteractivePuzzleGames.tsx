@@ -702,7 +702,7 @@ export function KenKenArenaGame({
 }
 
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
-  container: { flexGrow: 1, backgroundColor: '#0A0D18', padding: 14, alignItems: 'center' },
+  container: { flexGrow: 1, backgroundColor: theme.bg, padding: 14, alignItems: 'center' },
   sub: { color: theme.textSecondary, fontSize: 12, fontWeight: '700', marginVertical: 8, textAlign: 'center' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center', marginBottom: 10 },
   clueChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1.5 },

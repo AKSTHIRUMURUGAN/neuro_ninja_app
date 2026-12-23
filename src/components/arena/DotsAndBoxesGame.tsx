@@ -293,7 +293,7 @@ export function DotsAndBoxesGame({
 }
 
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0A0D18', padding: 14, alignItems: 'center' },
+  container: { flex: 1, backgroundColor: theme.bg, padding: 14, alignItems: 'center' },
   scoreLine: { color: theme.textPrimary, fontSize: 14, fontWeight: '800', marginVertical: 12 },
   board: { padding: 16, borderRadius: 16, backgroundColor: theme.glassSurface ?? theme.surfaceElevated },
   hRow: { flexDirection: 'row', alignItems: 'center' },

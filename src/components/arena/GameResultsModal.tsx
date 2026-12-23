@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity, Share } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 interface GameResultsModalProps {
   visible: boolean;
@@ -33,6 +33,7 @@ export function GameResultsModal({
   subtitle,
   shareText,
 }: GameResultsModalProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const effectiveStars = outcome === 'loss' ? 0 : stars;
   const headerTitle =
@@ -107,7 +108,7 @@ export function GameResultsModal({
 
           {shareText ? (
             <TouchableOpacity
-              style={{ width: '100%', paddingVertical: 10, borderRadius: 10, backgroundColor: '#1E293B', alignItems: 'center', marginBottom: 10 }}
+              style={{ width: '100%', paddingVertical: 10, borderRadius: 10, backgroundColor: theme.surfaceElevated, alignItems: 'center', marginBottom: 10 }}
               onPress={() => void Share.share({ message: shareText })}
             >
               <Text style={{ color: '#38BDF8', fontWeight: '800', fontSize: 13 }}>Share Result Grid</Text>
@@ -116,12 +117,12 @@ export function GameResultsModal({
 
           {/* Action Buttons */}
           <View style={styles.btnRow}>
-            <TouchableOpacity style={styles.secondaryBtn} onPress={onExit} activeOpacity={0.7}>
-              <Text style={styles.secondaryBtnText}>Dojo Hub</Text>
+            <TouchableOpacity style={styles.secondaryBtn} onPress={onExit} activeOpacity={0.75}>
+              <Text style={styles.secondaryBtnText}>Arena Hub</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.primaryBtn} onPress={onPlayAgain} activeOpacity={0.8}>
-              <Ionicons name="play" size={18} color="#070A11" style={{ marginRight: 6 }} />
+            <TouchableOpacity style={styles.primaryBtn} onPress={onPlayAgain} activeOpacity={0.85}>
+              <Ionicons name="play" size={18} color={theme.primaryText} style={{ marginRight: 6 }} />
               <Text style={styles.primaryBtnText}>Play Again</Text>
             </TouchableOpacity>
           </View>
@@ -134,24 +135,24 @@ export function GameResultsModal({
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(7, 10, 17, 0.85)',
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 24,
   },
   card: {
     width: '100%',
-    backgroundColor: theme.glassSurface ?? theme.card,
-    borderRadius: 24,
+    backgroundColor: theme.bg,
+    borderRadius: 28,
     padding: 24,
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(0, 230, 153, 0.3)',
-    shadowColor: theme.ambientGlow ?? theme.primarySoft,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 1,
-    shadowRadius: 18,
-    elevation: theme.isDark ? 4 : 2,
+    borderWidth: 1.5,
+    borderColor: theme.cardBorder,
+    shadowColor: theme.isDark ? '#000' : theme.primary,
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: theme.isDark ? 0.45 : 0.16,
+    shadowRadius: 24,
+    elevation: 16,
   },
   headerBadge: {
     width: 64,
@@ -162,17 +163,18 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: 'rgba(245, 158, 11, 0.3)',
+    borderColor: 'rgba(245, 158, 11, 0.35)',
   },
   congratsTitle: {
     color: theme.textPrimary,
-    fontSize: 20,
-    fontWeight: '800',
-    letterSpacing: 1,
+    fontSize: 21,
+    fontWeight: '900',
+    letterSpacing: 0.6,
   },
   gameSubtitle: {
     color: theme.textSecondary,
     fontSize: 14,
+    fontWeight: '600',
     marginTop: 2,
     marginBottom: 16,
   },
@@ -192,35 +194,36 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   metricCell: {
     flex: 1,
-    backgroundColor: theme.bg,
-    borderRadius: 12,
+    backgroundColor: theme.surface,
+    borderRadius: 16,
     padding: 12,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: theme.surfaceElevated,
+    borderColor: theme.cardBorder,
   },
   metricLabel: {
     color: theme.textMuted,
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '800',
     marginBottom: 4,
+    letterSpacing: 0.5,
   },
   metricVal: {
     color: theme.textPrimary,
     fontSize: 20,
-    fontWeight: '800',
+    fontWeight: '900',
   },
   rewardsBox: {
     width: '100%',
     backgroundColor: theme.primarySoft,
-    borderRadius: 14,
+    borderRadius: 16,
     padding: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
     borderWidth: 1,
-    borderColor: 'rgba(0, 230, 153, 0.25)',
-    marginBottom: 24,
+    borderColor: theme.cardBorder,
+    marginBottom: 20,
   },
   rewardItem: {
     flexDirection: 'row',
@@ -231,14 +234,14 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginRight: 6,
   },
   rewardText: {
-    color: theme.primary,
+    color: theme.textPrimary,
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   rewardDivider: {
     width: 1,
     height: 24,
-    backgroundColor: 'rgba(0, 230, 153, 0.2)',
+    backgroundColor: theme.cardBorder,
   },
   btnRow: {
     flexDirection: 'row',
@@ -248,28 +251,30 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   secondaryBtn: {
     flex: 1,
     paddingVertical: 14,
-    borderRadius: 14,
-    backgroundColor: theme.cardBorder,
+    borderRadius: 999,
+    backgroundColor: theme.surface,
+    borderWidth: 1,
+    borderColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
   secondaryBtnText: {
-    color: theme.textSecondary,
+    color: theme.textPrimary,
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   primaryBtn: {
     flex: 1.4,
     flexDirection: 'row',
     paddingVertical: 14,
-    borderRadius: 14,
+    borderRadius: 999,
     backgroundColor: theme.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   primaryBtnText: {
-    color: theme.bg,
+    color: theme.primaryText,
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '900',
   },
 });
