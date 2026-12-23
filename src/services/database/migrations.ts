@@ -2486,5 +2486,66 @@ export async function runMigrations(db: SQLite.SQLiteDatabase): Promise<void> {
     }
     await db.execAsync('PRAGMA user_version = 32');
   }
+
+  if (currentVersion < 33) {
+    try {
+      await db.execAsync('ALTER TABLE goals ADD COLUMN linked_challenges_json TEXT');
+    } catch {
+      // column already exists
+    }
+    await db.execAsync('PRAGMA user_version = 33');
+  }
+
+  if (currentVersion < 34) {
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS mind_checkins (
+        id TEXT PRIMARY KEY,
+        date TEXT NOT NULL,
+        quadrant TEXT NOT NULL,
+        emotions_json TEXT NOT NULL DEFAULT '[]',
+        factors_json TEXT NOT NULL DEFAULT '[]',
+        energy INTEGER NOT NULL DEFAULT 5,
+        pleasantness INTEGER NOT NULL DEFAULT 5,
+        mood_score INTEGER NOT NULL DEFAULT 3,
+        note TEXT,
+        recommended_tool TEXT,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_mind_checkins_date ON mind_checkins(date);
+
+      CREATE TABLE IF NOT EXISTS mind_sessions (
+        id TEXT PRIMARY KEY,
+        date TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        pattern_or_track TEXT NOT NULL,
+        duration_sec INTEGER NOT NULL DEFAULT 60,
+        cycles INTEGER NOT NULL DEFAULT 0,
+        pre_mood TEXT,
+        post_feel TEXT,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_mind_sessions_date ON mind_sessions(date);
+
+      CREATE TABLE IF NOT EXISTS cbt_reflections (
+        id TEXT PRIMARY KEY,
+        date TEXT NOT NULL,
+        situation_text TEXT NOT NULL,
+        distortions_json TEXT NOT NULL DEFAULT '[]',
+        reframe_text TEXT NOT NULL,
+        pre_stress INTEGER NOT NULL DEFAULT 5,
+        post_stress INTEGER NOT NULL DEFAULT 3,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_cbt_reflections_date ON cbt_reflections(date);
+
+      CREATE TABLE IF NOT EXISTS mind_course_progress (
+        course_id TEXT NOT NULL,
+        day_number INTEGER NOT NULL,
+        completed_at TEXT NOT NULL,
+        PRIMARY KEY(course_id, day_number)
+      );
+    `);
+    await db.execAsync('PRAGMA user_version = 34');
+  }
 }
 

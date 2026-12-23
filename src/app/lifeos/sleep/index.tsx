@@ -126,6 +126,19 @@ export default function SleepScreen() {
       <ScrollView contentContainerStyle={styles.scroll}>
         <KageMicroCoachCard domain="sleep" />
         <SleepArcSlider bedtimeHour={23} wakeHour={7} />
+        <TouchableOpacity
+          style={styles.card}
+          onPress={() => router.push('/lifeos/health/calm?mode=breathe&pattern=relax' as any)}
+        >
+          <View style={styles.rowBetween}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.label}>NEED TO UNWIND FIRST?</Text>
+              <Text style={styles.schedTitle}>Try 4-7-8 Relax Breath with Amaidhi</Text>
+              <Text style={styles.subText}>Gentle vagal reset before bed</Text>
+            </View>
+            <Ionicons name="leaf-outline" size={22} color="#6AB592" />
+          </View>
+        </TouchableOpacity>
         {/* Bedtime Schedule */}
         {schedule && (
           <View style={styles.card}>

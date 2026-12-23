@@ -46,7 +46,7 @@ export const QUICK_MOOD_TAGS = [
   'Creative Flow',
 ];
 
-export type BreathingPattern = 'box' | 'relax' | 'resonance';
+export type BreathingPattern = 'sigh' | 'box' | 'relax' | 'resonance';
 
 export interface BreathingPatternConfig {
   id: BreathingPattern;
@@ -61,6 +61,17 @@ export interface BreathingPatternConfig {
 }
 
 export const BREATHING_PATTERNS: Record<BreathingPattern, BreathingPatternConfig> = {
+  sigh: {
+    id: 'sigh',
+    name: 'Physiological Sigh',
+    subtitle: '2s + 1s In · 6s Out (Fastest Reset)',
+    description: 'Double-inhale to reopen lung sacs, then a long slow exhale to calm stress in under 60 seconds.',
+    inhale: 3,
+    holdIn: 0,
+    exhale: 6,
+    holdOut: 0,
+    color: '#A78BFA',
+  },
   box: {
     id: 'box',
     name: 'Box Breathing (Navy SEALs)',
