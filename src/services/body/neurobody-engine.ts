@@ -137,6 +137,106 @@ export class NeuroBodyEngine {
     };
   }
 
+  async removeWaterEntry(entryTimeOrIndex: string | number, date?: string): Promise<WaterLog> {
+    const targetDate = date || this.getTodayStr();
+    const current = await this.getWaterLog(targetDate);
+    const updatedLogs = current.logs.filter((e, idx) =>
+      typeof entryTimeOrIndex === 'number' ? idx !== entryTimeOrIndex : e.time !== entryTimeOrIndex
+    );
+    const totalMl = updatedLogs.reduce((acc, e) => acc + Math.max(0, Number(e.amountMl || 0)), 0);
+    const effectiveMl = updatedLogs.reduce(
+      (acc, e) =>
+        acc +
+        Math.max(
+          0,
+          Math.round(Number(e.amountMl || 0) * (FLUID_TYPES[e.fluidType ?? 'water']?.multiplier ?? 1))
+        ),
+      0
+    );
+    const now = new Date().toISOString();
+    const db = await getDatabase();
+    await db.runAsync(
+      `UPDATE water_logs SET total_ml = ?, logs_json = ?, updated_at = ? WHERE date = ?`,
+      [totalMl, JSON.stringify(updatedLogs), now, targetDate]
+    );
+    return {
+      ...current,
+      totalMl,
+      effectiveMl,
+      logs: updatedLogs,
+      updatedAt: now,
+    };
+  }
+
+  async updateWaterTargetMl(targetMl: number): Promise<void> {
+    const clean = Math.max(500, Math.min(8000, Math.round(targetMl)));
+    const db = await getDatabase();
+    const profile = await this.getBodyProfile();
+    await this.saveBodyProfile({ ...profile, defaultWaterTargetMl: clean });
+    await db.runAsync(
+      `UPDATE water_logs SET target_ml = ?, updated_at = ? WHERE date = ?`,
+      [clean, new Date().toISOString(), this.getTodayStr()]
+    );
+  }
+
+  async getWaterHistoryStats(days = 7): Promise<{
+    streak: number;
+    avgMl: number;
+    bestDayMl: number;
+    last7Days: { label: string; totalMl: number; targetMl: number }[];
+  }> {
+    const db = await getDatabase();
+    const profile = await this.getBodyProfile();
+    const fallbackTarget = profile.defaultWaterTargetMl || 2500;
+    try {
+      const rows = await db.getAllAsync<{
+        date: string;
+        total_ml: number;
+        target_ml: number;
+      }>('SELECT date, total_ml, target_ml FROM water_logs ORDER BY date DESC LIMIT 60');
+      const byDate = new Map(rows.map((r) => [r.date, r]));
+
+      let streak = 0;
+      const cursor = new Date();
+      const todayKey = cursor.toISOString().slice(0, 10);
+      const todayRow = byDate.get(todayKey);
+      if (!todayRow || todayRow.total_ml < (todayRow.target_ml || fallbackTarget)) {
+        cursor.setDate(cursor.getDate() - 1);
+      }
+      while (true) {
+        const key = cursor.toISOString().slice(0, 10);
+        const rec = byDate.get(key);
+        if (!rec || rec.total_ml < (rec.target_ml || fallbackTarget)) break;
+        streak += 1;
+        cursor.setDate(cursor.getDate() - 1);
+      }
+
+      const labels = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+      const last7Days: { label: string; totalMl: number; targetMl: number }[] = [];
+      for (let i = days - 1; i >= 0; i -= 1) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const key = d.toISOString().slice(0, 10);
+        const rec = byDate.get(key);
+        last7Days.push({
+          label: labels[d.getDay()],
+          totalMl: Math.round(rec?.total_ml ?? 0),
+          targetMl: Math.round(rec?.target_ml ?? fallbackTarget),
+        });
+      }
+
+      const nonZero = last7Days.map((x) => x.totalMl).filter((v) => v > 0);
+      const avgMl = nonZero.length
+        ? Math.round(nonZero.reduce((a, b) => a + b, 0) / nonZero.length)
+        : 0;
+      const bestDayMl = rows.length ? Math.max(...rows.map((r) => r.total_ml || 0)) : 0;
+
+      return { streak, avgMl, bestDayMl, last7Days };
+    } catch {
+      return { streak: 0, avgMl: 0, bestDayMl: 0, last7Days: [] };
+    }
+  }
+
   // ─────────────────────────────────────────────
   // 2. INTERMITTENT FASTING ENGINE
   // ─────────────────────────────────────────────
@@ -257,6 +357,130 @@ export class NeuroBodyEngine {
     };
   }
 
+  async updateFastStartTime(sessionId: string, newStartIso: string): Promise<boolean> {
+    try {
+      const db = await getDatabase();
+      const ms = new Date(newStartIso).getTime();
+      if (!Number.isFinite(ms)) return false;
+      const nowMs = Date.now();
+      const clampedMs = Math.min(nowMs - 60_000, Math.max(nowMs - 72 * 3600_000, ms));
+      const iso = new Date(clampedMs).toISOString();
+      await db.runAsync(
+        'UPDATE fasting_sessions SET start_time = ? WHERE session_id = ?',
+        [iso, sessionId]
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async getFastingHistory(limit = 20): Promise<FastingSession[]> {
+    try {
+      const db = await getDatabase();
+      const rows = await db.getAllAsync<{
+        session_id: string;
+        protocol: string;
+        target_hours: number;
+        start_time: string;
+        end_time: string | null;
+        status: string;
+        mood: string | null;
+        notes: string | null;
+        created_at: string;
+      }>(
+        "SELECT * FROM fasting_sessions WHERE status != 'active' ORDER BY end_time DESC, start_time DESC LIMIT ?",
+        [limit]
+      );
+      return rows.map((r) => ({
+        sessionId: r.session_id,
+        protocol: r.protocol as FastingProtocol,
+        targetHours: r.target_hours,
+        startTime: r.start_time,
+        endTime: r.end_time ?? undefined,
+        status: r.status as FastingSession['status'],
+        mood: r.mood ?? undefined,
+        notes: r.notes ?? undefined,
+        createdAt: r.created_at,
+      }));
+    } catch {
+      return [];
+    }
+  }
+
+  async getLastEndedFast(): Promise<FastingSession | null> {
+    const list = await this.getFastingHistory(1);
+    return list[0] ?? null;
+  }
+
+  async getFastingStats(): Promise<{
+    totalCompleted: number;
+    currentStreak: number;
+    avgHours: number;
+    longestHours: number;
+    last7Days: { label: string; hours: number }[];
+  }> {
+    const history = await this.getFastingHistory(90);
+    const completed = history.filter((s) => s.endTime);
+    const durations = completed.map((s) => {
+      const hrs =
+        (new Date(s.endTime!).getTime() - new Date(s.startTime).getTime()) / 3600_000;
+      return Math.max(0, hrs);
+    });
+
+    const avgHours = durations.length
+      ? Math.round((durations.reduce((a, b) => a + b, 0) / durations.length) * 10) / 10
+      : 0;
+    const longestHours = durations.length
+      ? Math.round(Math.max(...durations) * 10) / 10
+      : 0;
+
+    // Streak by unique calendar day ending today/yesterday
+    const daySet = new Set(
+      completed.map((s) => (s.endTime || s.startTime).slice(0, 10))
+    );
+    let streak = 0;
+    const cursor = new Date();
+    if (!daySet.has(cursor.toISOString().slice(0, 10))) {
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    while (daySet.has(cursor.toISOString().slice(0, 10))) {
+      streak += 1;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+
+    const labels = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+    const last7Days: { label: string; hours: number }[] = [];
+    for (let i = 6; i >= 0; i -= 1) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const key = d.toISOString().slice(0, 10);
+      const dayHrs = completed
+        .filter((s) => (s.endTime || s.startTime).startsWith(key))
+        .reduce(
+          (acc, s) =>
+            acc +
+            Math.max(
+              0,
+              (new Date(s.endTime!).getTime() - new Date(s.startTime).getTime()) / 3600_000
+            ),
+          0
+        );
+      last7Days.push({
+        label: labels[d.getDay()],
+        hours: Math.round(dayHrs * 10) / 10,
+      });
+    }
+
+    return {
+      totalCompleted: completed.filter((s) => s.status === 'completed').length,
+      currentStreak: streak,
+      avgHours,
+      longestHours,
+      last7Days,
+    };
+  }
+
   // ─────────────────────────────────────────────
   // 3. NUTRITION & MEAL PLANNER
   // ─────────────────────────────────────────────
@@ -346,6 +570,101 @@ export class NeuroBodyEngine {
     await db.runAsync('DELETE FROM meal_items WHERE meal_id = ?', [mealId]);
   }
 
+  async updateMacroGoals(goals: { calorieGoal: number; proteinGoal: number }): Promise<void> {
+    const profile = await this.getBodyProfile();
+    await this.saveBodyProfile({
+      ...profile,
+      calorieGoal: Math.max(1000, Math.min(6000, Math.round(goals.calorieGoal))),
+      proteinGoal: Math.max(30, Math.min(350, Math.round(goals.proteinGoal))),
+    });
+  }
+
+  async getRecentFavoriteMeals(limit = 6): Promise<MealItem[]> {
+    const db = await getDatabase();
+    try {
+      const rows = await db.getAllAsync<{
+        meal_id: string;
+        date: string;
+        meal_type: string;
+        name: string;
+        calories: number;
+        protein: number;
+        carbs: number;
+        fats: number;
+        created_at: string;
+      }>('SELECT * FROM meal_items ORDER BY created_at DESC LIMIT 40');
+      const seen = new Set<string>();
+      const out: MealItem[] = [];
+      for (const r of rows) {
+        const key = r.name.trim().toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push({
+          mealId: r.meal_id,
+          date: r.date,
+          mealType: r.meal_type as MealItem['mealType'],
+          name: r.name,
+          calories: r.calories,
+          protein: r.protein,
+          carbs: r.carbs,
+          fats: r.fats,
+          createdAt: r.created_at,
+        });
+        if (out.length >= limit) break;
+      }
+      return out;
+    } catch {
+      return [];
+    }
+  }
+
+  async getNutritionHistoryStats(days = 7): Promise<{
+    avgCalories: number;
+    avgProtein: number;
+    daysOnTarget: number;
+    last7Days: { label: string; calories: number; protein: number }[];
+  }> {
+    const db = await getDatabase();
+    const profile = await this.getBodyProfile();
+    const target = profile.calorieGoal || 1950;
+    try {
+      const rows = await db.getAllAsync<{
+        date: string;
+        cals: number;
+        prot: number;
+      }>(
+        'SELECT date, SUM(calories) as cals, SUM(protein) as prot FROM meal_items GROUP BY date ORDER BY date DESC LIMIT 30'
+      );
+      const byDate = new Map(rows.map((r) => [r.date, r]));
+      const labels = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+      const last7Days: { label: string; calories: number; protein: number }[] = [];
+      for (let i = days - 1; i >= 0; i -= 1) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const key = d.toISOString().slice(0, 10);
+        const rec = byDate.get(key);
+        last7Days.push({
+          label: labels[d.getDay()],
+          calories: Math.round(rec?.cals ?? 0),
+          protein: Math.round(rec?.prot ?? 0),
+        });
+      }
+      const nonZero = last7Days.filter((x) => x.calories > 0);
+      const avgCalories = nonZero.length
+        ? Math.round(nonZero.reduce((a, b) => a + b.calories, 0) / nonZero.length)
+        : 0;
+      const avgProtein = nonZero.length
+        ? Math.round(nonZero.reduce((a, b) => a + b.protein, 0) / nonZero.length)
+        : 0;
+      const daysOnTarget = last7Days.filter(
+        (x) => x.calories >= target * 0.85 && x.calories <= target * 1.1
+      ).length;
+      return { avgCalories, avgProtein, daysOnTarget, last7Days };
+    } catch {
+      return { avgCalories: 0, avgProtein: 0, daysOnTarget: 0, last7Days: [] };
+    }
+  }
+
   // ─────────────────────────────────────────────
   // 4. BODY METRICS & COMPOSITION
   // ─────────────────────────────────────────────
@@ -433,6 +752,104 @@ export class NeuroBodyEngine {
     }
 
     return fullMetric;
+  }
+
+  async getMetricHistory(limit = 30): Promise<BodyMetric[]> {
+    const db = await getDatabase();
+    try {
+      const rows = await db.getAllAsync<{
+        metric_id: string;
+        date: string;
+        weight_kg: number;
+        height_cm: number | null;
+        waist_cm: number | null;
+        chest_cm: number | null;
+        hips_cm: number | null;
+        body_fat_percentage: number | null;
+        notes: string | null;
+        created_at: string;
+      }>('SELECT * FROM body_metrics ORDER BY date DESC, created_at DESC LIMIT ?', [limit]);
+      return rows.map((r) => {
+        const hM = r.height_cm ? r.height_cm / 100 : 0;
+        const bmi = hM > 0 ? Math.round((r.weight_kg / (hM * hM)) * 10) / 10 : undefined;
+        const whtr =
+          r.waist_cm && r.height_cm
+            ? Math.round((r.waist_cm / r.height_cm) * 100) / 100
+            : undefined;
+        return {
+          metricId: r.metric_id,
+          date: r.date,
+          weightKg: Number(r.weight_kg),
+          heightCm: r.height_cm ?? undefined,
+          waistCm: r.waist_cm ?? undefined,
+          chestCm: r.chest_cm ?? undefined,
+          hipsCm: r.hips_cm ?? undefined,
+          bodyFatPercentage: r.body_fat_percentage ?? undefined,
+          bmi,
+          whtr,
+          notes: r.notes ?? undefined,
+          createdAt: r.created_at,
+        };
+      });
+    } catch {
+      return [];
+    }
+  }
+
+  async deleteMetric(metricId: string): Promise<void> {
+    const db = await getDatabase();
+    await db.runAsync('DELETE FROM body_metrics WHERE metric_id = ?', [metricId]);
+  }
+
+  async getWeightTrendStats(): Promise<{
+    movingAvgKg: number | null;
+    deltaKg: number | null;
+    weeklyRateKg: number | null;
+    whr: number | null;
+    points: { date: string; raw: number; ema: number }[];
+  }> {
+    const desc = await this.getMetricHistory(20);
+    if (desc.length === 0) {
+      return { movingAvgKg: null, deltaKg: null, weeklyRateKg: null, whr: null, points: [] };
+    }
+    const asc = [...desc].reverse();
+    const alpha = 0.25;
+    let ema = asc[0].weightKg;
+    const points = asc.map((m, idx) => {
+      ema = idx === 0 ? m.weightKg : alpha * m.weightKg + (1 - alpha) * ema;
+      return {
+        date: m.date,
+        raw: m.weightKg,
+        ema: Math.round(ema * 10) / 10,
+      };
+    });
+
+    const latest = desc[0];
+    const prev = desc[1];
+    const deltaKg = prev ? Math.round((latest.weightKg - prev.weightKg) * 10) / 10 : null;
+
+    let weeklyRateKg: number | null = null;
+    if (asc.length >= 2) {
+      const first = asc[0];
+      const daySpan = Math.max(
+        1,
+        (new Date(latest.date).getTime() - new Date(first.date).getTime()) / 86_400_000
+      );
+      weeklyRateKg = Math.round(((latest.weightKg - first.weightKg) / daySpan) * 7 * 10) / 10;
+    }
+
+    const whr =
+      latest.waistCm && latest.hipsCm
+        ? Math.round((latest.waistCm / latest.hipsCm) * 100) / 100
+        : null;
+
+    return {
+      movingAvgKg: points[points.length - 1]?.ema ?? null,
+      deltaKg,
+      weeklyRateKg,
+      whr,
+      points,
+    };
   }
 
   // ─────────────────────────────────────────────

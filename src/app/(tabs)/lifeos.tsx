@@ -305,7 +305,6 @@ export default function LifeOSHubScreen() {
           { id: 'focus', title: 'Deep Focus', statusText: 'Pomodoro', clayIcon: 'focus', route: '/focus/pomodoro' },
           { id: 'reminders', title: 'Reminders', statusText: 'Hydration', clayIcon: 'reminders', route: '/reminders' },
           { id: 'ghost', title: 'Ghost Mode', statusText: 'Clean home', clayIcon: 'ghost', route: '/focus/ghost-launcher' },
-          { id: 'arcade', title: 'Brain Arcade', statusText: 'Cognitive', clayIcon: 'brain_arcade', route: '/dojo-games' },
           { id: 'duels', title: 'Battle Arena', statusText: 'Stakes', clayIcon: 'battle_arena', route: '/(tabs)/challenges' },
           { id: 'safe_net', title: 'Safe Net', statusText: 'DNS shield', clayIcon: 'safe_internet', route: '/guardian' },
           { id: 'family', title: 'Family', statusText: 'Supervision', clayIcon: 'family', route: '/family' },

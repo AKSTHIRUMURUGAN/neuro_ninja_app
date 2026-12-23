@@ -32,7 +32,20 @@ import { IntentLaunchModal } from '../../components/focus/intent-launch-modal';
 import { AppBlockPickerModal } from '../../components/focus/AppBlockPickerModal';
 import { ImpulseLoggerModal } from '../../components/focus/impulse-logger-modal';
 import { SessionDebriefModal } from '../../components/focus/session-debrief-modal';
+import { FocusConfigSheet } from '../../components/focus/FocusConfigSheet';
+import { FocusStatsHistorySheet } from '../../components/focus/FocusStatsHistorySheet';
+import { CozyCustomChipPicker } from '../../components/ui/custom-inputs';
 import { NinjaMascotStage } from '../../components/voice/NinjaMascotStage';
+import {
+  FOCUS_VISUAL_THEMES,
+  resolveFocusTheme,
+} from '../../constants/focus-themes';
+import {
+  DEFAULT_FOCUS_CONFIG,
+  getFocusEngineConfig,
+  saveFocusEngineConfig,
+  type FocusEngineConfig,
+} from '../../services/focus/focus-settings-service';
 import { loadNinjaSettings, saveNinjaSettings } from '../../services/storage';
 import { sendChamberHeartbeat } from '../../services/focus/study-rooms-api';
 import type { AndroidBlockableApp } from 'expo-app-blocker';
@@ -44,9 +57,7 @@ import type {
 import type { NinjaThemeTokens } from '../../constants/theme';
 import { useThemedStyles } from '../../context/theme-context';
 
-const AURORA_BG = require('../../../assets/focus/aurora_bg.png');
 const SESSION_TAGS = ['Untagged', 'Study', 'Coding', 'Exam Prep', 'Reading'] as const;
-const FOCUS_THEMES = ['Aurora', 'Obsidian Void', 'Dojo Ember'] as const;
 
 export default function PomodoroFocusScreen() {
   const styles = useThemedStyles(createStyles);
@@ -87,7 +98,6 @@ export default function PomodoroFocusScreen() {
   const [blockedPackages, setBlockedPackages] = useState<string[]>([]);
   const [installedApps, setInstalledApps] = useState<AndroidBlockableApp[]>([]);
   const [activityMode] = useState<'Deep Work' | 'Study' | 'Coding' | 'Reading'>('Deep Work');
-  const [focusTheme, setFocusTheme] = useState<'Aurora' | 'Obsidian Void' | 'Dojo Ember'>('Aurora');
   const [sessionTag, setSessionTag] = useState<string>('Untagged');
   const [showLiveMenuSheet, setShowLiveMenuSheet] = useState(false);
   const [showUltraSheet, setShowUltraSheet] = useState(false);
@@ -97,6 +107,10 @@ export default function PomodoroFocusScreen() {
   const [showGroveSheet, setShowGroveSheet] = useState(false);
   const [showYoutubeSheet, setShowYoutubeSheet] = useState(false);
   const [showPresetSheet, setShowPresetSheet] = useState(false);
+  const [showConfigSheet, setShowConfigSheet] = useState(false);
+  const [showStatsSheet, setShowStatsSheet] = useState(false);
+  const [focusConfig, setFocusConfig] = useState<FocusEngineConfig>(DEFAULT_FOCUS_CONFIG);
+  const [pausesUsed, setPausesUsed] = useState<number>(0);
   const [ultraSettings, setUltraSettings] = useState({
     youtubeStudyMode: true,
     uninstallProtection: false,
@@ -108,9 +122,11 @@ export default function PomodoroFocusScreen() {
     void Promise.all([
       loadNinjaSettings(),
       blockerEngine.getInstalledApps(false),
-    ]).then(([settings, apps]) => {
+      getFocusEngineConfig(),
+    ]).then(([settings, apps, cfg]) => {
       setBlockedPackages(settings.androidBlockedPackages ?? []);
       setInstalledApps(apps);
+      setFocusConfig(cfg);
     });
   }, []);
 
@@ -271,16 +287,37 @@ export default function PomodoroFocusScreen() {
         setIsRunning(true);
       }
     } else {
-      if (isStrictMode) {
+      if (isStrictMode || focusConfig.pauseRules.policy === 'locked') {
         showToast({
-          title: '🔒 Strict Focus Locked',
-          message: 'Cannot pause or abort early while Strict Focus Mode is active.',
-          type: 'warning',
-          icon: 'lock',
+          title: 'Pause locked!',
+          message: isStrictMode
+            ? 'Cannot pause while Strict Focus Mode is active.'
+            : 'Pause rule is set to No Pause. Keep locking in!',
+          mood: 'angry',
         });
         return;
       }
+      if (
+        focusConfig.pauseRules.policy === 'limited' &&
+        pausesUsed >= focusConfig.pauseRules.maxPausesPerSession
+      ) {
+        showToast({
+          title: 'No pauses left!',
+          message: `You already used ${pausesUsed}/${focusConfig.pauseRules.maxPausesPerSession} pauses this session.`,
+          mood: 'angry',
+        });
+        return;
+      }
+      const nextUsed = pausesUsed + 1;
+      setPausesUsed(nextUsed);
       setIsRunning(false);
+      if (focusConfig.pauseRules.policy === 'limited') {
+        showToast({
+          title: 'Session paused',
+          message: `Pause ${nextUsed} of ${focusConfig.pauseRules.maxPausesPerSession} used.`,
+          mood: 'calm',
+        });
+      }
     }
   };
 
@@ -299,6 +336,7 @@ export default function PomodoroFocusScreen() {
     setStakedCoins(data.stakedCoins);
     setDistractionsCount(0);
     setActualSeconds(0);
+    setPausesUsed(0);
     setIsRunning(true);
 
     const endsAtMs = Date.now() + Math.max(60, totalSeconds) * 1000;
@@ -425,26 +463,25 @@ export default function PomodoroFocusScreen() {
             ? 'Stopwatch'
             : 'Classic (25m)';
 
+  const activeVisualTheme = resolveFocusTheme(focusConfig.themeId);
+
   return (
-    <View style={[styles.safeArea, { backgroundColor: theme.bg }]}>
+    <View style={[styles.safeArea, { backgroundColor: activeVisualTheme.bgColor }]}>
       {/* Full-Screen Scenic Backdrop */}
-      {focusTheme === 'Aurora' ? (
-        <Image source={AURORA_BG} style={StyleSheet.absoluteFill} resizeMode="cover" />
+      {activeVisualTheme.image ? (
+        <Image
+          source={activeVisualTheme.image}
+          style={StyleSheet.absoluteFill}
+          resizeMode="cover"
+        />
       ) : (
-        <CozyScreenBackdrop moduleColor={theme.moduleColors?.focus} />
+        <CozyScreenBackdrop moduleColor={activeVisualTheme.accent} />
       )}
       <View
         pointerEvents="none"
         style={[
           StyleSheet.absoluteFill,
-          {
-            backgroundColor:
-              focusTheme === 'Dojo Ember'
-                ? 'rgba(28, 14, 10, 0.84)'
-                : focusTheme === 'Aurora'
-                  ? 'rgba(6, 14, 12, 0.42)'
-                  : 'rgba(10, 14, 24, 0.72)',
-          },
+          { backgroundColor: activeVisualTheme.overlayColor },
         ]}
       />
 
@@ -741,13 +778,41 @@ export default function PomodoroFocusScreen() {
               style={styles.menuSheetRow}
               onPress={() => {
                 setShowLiveMenuSheet(false);
-                const idx = FOCUS_THEMES.indexOf(focusTheme);
-                setFocusTheme(FOCUS_THEMES[(idx + 1) % FOCUS_THEMES.length]);
+                const idx = FOCUS_VISUAL_THEMES.findIndex((t) => t.id === focusConfig.themeId);
+                const nextTheme = FOCUS_VISUAL_THEMES[(idx + 1) % FOCUS_VISUAL_THEMES.length];
+                void saveFocusEngineConfig({ themeId: nextTheme.id }).then(setFocusConfig);
+                showToast({
+                  title: `Theme: ${nextTheme.label}`,
+                  message: nextTheme.tagline,
+                  mood: 'happy',
+                });
               }}
             >
               <Ionicons name="sparkles-outline" size={18} color={theme.primary} />
               <Text style={styles.menuSheetLabel}>Themes</Text>
-              <Text style={styles.menuSheetVal}>{focusTheme} ›</Text>
+              <Text style={styles.menuSheetVal}>{activeVisualTheme.label} ›</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.menuSheetRow}
+              onPress={() => {
+                setShowLiveMenuSheet(false);
+                setShowConfigSheet(true);
+              }}
+            >
+              <Ionicons name="options-outline" size={18} color={theme.primary} />
+              <Text style={styles.menuSheetLabel}>Mode &amp; Pause Rules</Text>
+              <Text style={styles.menuSheetVal}>{focusConfig.mode} ›</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.menuSheetRow}
+              onPress={() => {
+                setShowLiveMenuSheet(false);
+                setShowStatsSheet(true);
+              }}
+            >
+              <Ionicons name="stats-chart-outline" size={18} color={theme.info} />
+              <Text style={styles.menuSheetLabel}>Stats &amp; History</Text>
+              <Text style={styles.menuSheetVal}>Streaks ›</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.menuSheetRow}
@@ -907,24 +972,30 @@ export default function PomodoroFocusScreen() {
         >
           <View style={styles.liveMenuSheet}>
             <View style={styles.sheetHandle} />
-            <Text style={styles.sheetTitle}>Select Focus Tag</Text>
-            {SESSION_TAGS.map((t) => (
-              <TouchableOpacity
-                key={t}
-                style={styles.menuSheetRow}
-                onPress={() => {
-                  setSessionTag(t);
+            <Text style={styles.sheetTitle}>Select or Add Focus Tag</Text>
+            <View style={{ paddingHorizontal: 4, paddingVertical: 8 }}>
+              <CozyCustomChipPicker
+                value={sessionTag}
+                options={[
+                  ...SESSION_TAGS,
+                  ...focusConfig.customTags.filter(
+                    (t) => !(SESSION_TAGS as readonly string[]).includes(t)
+                  ),
+                ].map((t) => ({ value: t, label: t }))}
+                placeholder="Custom tag (e.g. DSA, Physics)"
+                onChange={(nextTag) => {
+                  setSessionTag(nextTag);
+                  if (
+                    !(SESSION_TAGS as readonly string[]).includes(nextTag) &&
+                    !focusConfig.customTags.includes(nextTag)
+                  ) {
+                    const nextCustom = [...focusConfig.customTags, nextTag];
+                    void saveFocusEngineConfig({ customTags: nextCustom }).then(setFocusConfig);
+                  }
                   setShowTagSheet(false);
                 }}
-              >
-                <Text style={styles.menuSheetLabel}>{t}</Text>
-                <Ionicons
-                  name={sessionTag === t ? 'checkmark-circle' : 'ellipse-outline'}
-                  size={18}
-                  color={sessionTag === t ? '#00E699' : '#64748B'}
-                />
-              </TouchableOpacity>
-            ))}
+              />
+            </View>
           </View>
         </TouchableOpacity>
       </Modal>
@@ -1027,6 +1098,42 @@ export default function PomodoroFocusScreen() {
         stakedCoins={stakedCoins}
         onDismiss={() => setShowDebriefModal(false)}
         onComplete={(data) => void handleDebriefComplete(data)}
+      />
+      <FocusConfigSheet
+        visible={showConfigSheet}
+        config={focusConfig}
+        onClose={() => setShowConfigSheet(false)}
+        onSave={(next) => {
+          setFocusConfig(next);
+          void saveFocusEngineConfig(next);
+          if (!isRunning) {
+            if (next.mode === 'stopwatch') {
+              setSelectedPreset('stopwatch');
+              setTotalSeconds(0);
+              setSessionSeconds(0);
+            } else if (next.mode === 'timer') {
+              const s = next.customTimerMinutes * 60;
+              setTotalSeconds(s);
+              setSessionSeconds(s);
+            } else {
+              setSelectedPreset('pomodoro');
+              const s = next.pomodoro.workMinutes * 60;
+              setTotalSeconds(s);
+              setSessionSeconds(s);
+            }
+          }
+          showToast({
+            title: 'Focus engine updated!',
+            message: `${next.mode.toUpperCase()} · Pause: ${next.pauseRules.policy}`,
+            mood: 'celebrate',
+          });
+        }}
+      />
+
+      <FocusStatsHistorySheet
+        visible={showStatsSheet}
+        dailyGoalMinutes={focusConfig.dailyGoalMinutes}
+        onClose={() => setShowStatsSheet(false)}
       />
     </View>
   );

@@ -41,6 +41,7 @@ export interface GoalItem {
   xpReward: number;
   linkedTasks: string[]; // task IDs
   linkedHabits: string[]; // habit IDs
+  linkedChallenges: string[]; // challenge IDs
   createdAt: string;
   completedAt?: string;
   syncStatus: 'synced' | 'pending';
@@ -62,6 +63,27 @@ export interface CreateGoalInput {
   targetDate?: string;
   linkedTasks?: string[];
   linkedHabits?: string[];
+  linkedChallenges?: string[];
   coinReward?: number;
   xpReward?: number;
+}
+
+export interface UpdateGoalInput {
+  title?: string;
+  whyText?: string;
+  description?: string;
+  type?: GoalType;
+  category?: GoalCategory;
+  priority?: GoalPriority;
+  status?: GoalStatus;
+  measureType?: GoalMeasureType;
+  targetValue?: number;
+  currentValue?: number;
+  unit?: string;
+  milestones?: GoalMilestone[];
+  isActiveBoss?: boolean;
+  targetDate?: string;
+  linkedTasks?: string[];
+  linkedHabits?: string[];
+  linkedChallenges?: string[];
 }

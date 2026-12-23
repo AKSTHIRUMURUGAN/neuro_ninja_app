@@ -20,9 +20,8 @@ import {
   saveDailySteps,
   saveVitalReading,
   saveWorkout,
-  subscribeLivePedometer,
-  syncHardwarePedometerSteps,
 } from '../../services/health/vitals-service';
+import { startLiveStepTracker } from '../../services/health/step-tracker-service';
 import type { HealthWorkout, VitalReading, WorkoutType } from '../../services/health/vitals-types';
 import type { NinjaThemeTokens } from '../../constants/theme';
 import { useThemedStyles } from '../../context/theme-context';
@@ -122,28 +121,30 @@ export function VitalsActivityView() {
       setPedometerStatus('Walk paused • Steps saved locally');
       return;
     }
-    const synced = await syncHardwarePedometerSteps();
-    if (!synced.available) {
-      setPedometerStatus('Step sensor unavailable on this device — use quick-add below');
-      return;
-    }
-    if (!synced.permissionGranted) {
-      setPedometerStatus('Activity permission needed — allow Physical Activity to count steps');
-      return;
-    }
-    setSteps(synced.steps);
+    const cur = await getDailySteps();
+    setSteps(cur.steps);
     setWalkSessionSteps(0);
-    setLiveWalking(true);
-    setPedometerStatus('Live Pedometer ON • Walk with phone in pocket/hand');
-    const sub = await subscribeLivePedometer(async (delta) => {
+    setPedometerStatus('Starting step sensor...');
+
+    const tracker = await startLiveStepTracker((delta, source) => {
       setWalkSessionSteps((w) => w + delta);
       setSteps((prev) => {
         const next = prev + delta;
-        void saveDailySteps(next, stepGoal);
+        const today = new Date();
+        const dateStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+        void saveDailySteps(next, stepGoal, undefined, dateStr, source);
         return next;
       });
     });
-    stopPedometerRef.current = sub.stop;
+
+    setPedometerStatus(tracker.statusText);
+    if (tracker.mode === 'pedometer' || tracker.mode === 'accelerometer') {
+      setLiveWalking(true);
+      stopPedometerRef.current = tracker.stop;
+    } else {
+      setLiveWalking(false);
+      stopPedometerRef.current = null;
+    }
   };
 
   useEffect(() => {

@@ -10,6 +10,7 @@ import type {
   GoalMeasureType,
   GoalMilestone,
   CreateGoalInput,
+  UpdateGoalInput,
 } from './goal-types';
 
 interface GoalRow {
@@ -33,6 +34,7 @@ interface GoalRow {
   xp_reward: number;
   linked_tasks_json: string | null;
   linked_habits_json: string | null;
+  linked_challenges_json?: string | null;
   created_at: string;
   completed_at: string | null;
   sync_status: 'synced' | 'pending';
@@ -71,6 +73,7 @@ function mapGoalRow(r: GoalRow): GoalItem {
     xpReward: r.xp_reward,
     linkedTasks: safeParseJson<string[]>(r.linked_tasks_json, []),
     linkedHabits: safeParseJson<string[]>(r.linked_habits_json, []),
+    linkedChallenges: safeParseJson<string[]>(r.linked_challenges_json, []),
     createdAt: r.created_at,
     completedAt: r.completed_at ?? undefined,
     syncStatus: r.sync_status,
@@ -196,6 +199,7 @@ export class GoalService {
       xpReward: input.xpReward ?? 250,
       linkedTasks: input.linkedTasks ?? [],
       linkedHabits: input.linkedHabits ?? [],
+      linkedChallenges: input.linkedChallenges ?? [],
       createdAt: now,
       syncStatus: 'pending',
     };
@@ -205,8 +209,9 @@ export class GoalService {
         goal_id, title, why_text, description, type, category, priority, status,
         measure_type, target_value, current_value, unit, milestones_json, is_active_boss,
         target_date, progress, coin_reward, xp_reward,
-        linked_tasks_json, linked_habits_json, created_at, completed_at, sync_status
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 'pending')`,
+        linked_tasks_json, linked_habits_json, linked_challenges_json,
+        created_at, completed_at, sync_status
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 'pending')`,
       [
         newGoal.id,
         newGoal.title,
@@ -228,6 +233,7 @@ export class GoalService {
         newGoal.xpReward,
         JSON.stringify(newGoal.linkedTasks),
         JSON.stringify(newGoal.linkedHabits),
+        JSON.stringify(newGoal.linkedChallenges),
         newGoal.createdAt,
       ]
     );
@@ -387,6 +393,116 @@ export class GoalService {
       coinsAwarded: goal.coinReward,
       xpAwarded: goal.xpReward,
     };
+  }
+
+  async updateGoal(goalId: string, patch: UpdateGoalInput): Promise<GoalItem | null> {
+    const db = await getDatabase();
+    const existing = await this.getGoalById(goalId);
+    if (!existing) return null;
+
+    const milestones = patch.milestones ?? existing.milestones;
+    const measureType: GoalMeasureType = patch.measureType ?? existing.measureType;
+    const targetValue =
+      measureType === 'number'
+        ? Math.max(1, patch.targetValue ?? existing.targetValue)
+        : Math.max(1, milestones.length || 1);
+    const currentValue =
+      measureType === 'number'
+        ? Math.max(0, patch.currentValue ?? existing.currentValue)
+        : milestones.filter((m) => m.done).length;
+    const progress =
+      measureType === 'milestones' && milestones.length > 0
+        ? Math.min(100, Math.round((currentValue / milestones.length) * 100))
+        : measureType === 'number'
+          ? Math.min(100, Math.round((currentValue / targetValue) * 100))
+          : existing.progress;
+
+    const nextBoss = patch.isActiveBoss ?? existing.isActiveBoss;
+    if (patch.isActiveBoss && !existing.isActiveBoss) {
+      await db.runAsync('UPDATE goals SET is_active_boss = 0');
+    }
+
+    const nextStatus: GoalStatus =
+      patch.status ??
+      (existing.status === 'paused'
+        ? 'paused'
+        : progress >= 100
+          ? 'completed'
+          : 'in-progress');
+
+    const updated: GoalItem = {
+      ...existing,
+      title: patch.title !== undefined ? patch.title.trim() || existing.title : existing.title,
+      whyText: patch.whyText !== undefined ? patch.whyText.trim() : existing.whyText,
+      description: patch.description ?? existing.description,
+      type: patch.type ?? existing.type,
+      category: patch.category ?? existing.category,
+      priority: patch.priority ?? existing.priority,
+      status: nextStatus,
+      measureType,
+      targetValue,
+      currentValue,
+      unit: patch.unit !== undefined ? patch.unit.trim() || undefined : existing.unit,
+      milestones,
+      isActiveBoss: nextBoss,
+      targetDate: patch.targetDate !== undefined ? patch.targetDate : existing.targetDate,
+      progress,
+      linkedTasks: patch.linkedTasks ?? existing.linkedTasks,
+      linkedHabits: patch.linkedHabits ?? existing.linkedHabits,
+      linkedChallenges: patch.linkedChallenges ?? existing.linkedChallenges,
+      completedAt:
+        nextStatus === 'completed'
+          ? existing.completedAt ?? new Date().toISOString()
+          : undefined,
+      syncStatus: 'pending',
+    };
+
+    await db.runAsync(
+      `UPDATE goals SET
+        title = ?, why_text = ?, description = ?, type = ?, category = ?, priority = ?, status = ?,
+        measure_type = ?, target_value = ?, current_value = ?, unit = ?, milestones_json = ?,
+        is_active_boss = ?, target_date = ?, progress = ?,
+        linked_tasks_json = ?, linked_habits_json = ?, linked_challenges_json = ?,
+        completed_at = ?, sync_status = 'pending'
+       WHERE goal_id = ?`,
+      [
+        updated.title,
+        updated.whyText,
+        updated.description ?? null,
+        updated.type,
+        updated.category,
+        updated.priority,
+        updated.status,
+        updated.measureType,
+        updated.targetValue,
+        updated.currentValue,
+        updated.unit ?? null,
+        JSON.stringify(updated.milestones),
+        updated.isActiveBoss ? 1 : 0,
+        updated.targetDate ?? null,
+        updated.progress,
+        JSON.stringify(updated.linkedTasks),
+        JSON.stringify(updated.linkedHabits),
+        JSON.stringify(updated.linkedChallenges),
+        updated.completedAt ?? null,
+        goalId,
+      ]
+    );
+
+    try {
+      await enqueueSyncItem('goals', goalId, 'update', updated);
+    } catch (e) {
+      console.warn('[GoalService] enqueueSync error:', e);
+    }
+
+    return updated;
+  }
+
+  async togglePauseGoal(goalId: string): Promise<GoalItem | null> {
+    const goal = await this.getGoalById(goalId);
+    if (!goal || goal.status === 'completed') return goal;
+    const nextStatus: GoalStatus = goal.status === 'paused' ? 'in-progress' : 'paused';
+    return this.updateGoal(goalId, { status: nextStatus });
   }
 
   async deleteGoal(goalId: string): Promise<void> {

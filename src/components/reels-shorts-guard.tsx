@@ -31,7 +31,7 @@ export function ReelsShortsGuard({
   const handleBrainGameRedirect = async () => {
     await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     await addFocusCoins(10);
-    router.replace('/dojo-games' as any);
+    router.replace('/lifeos/arena' as any);
   };
 
   const handleGrantMicroPass = async () => {

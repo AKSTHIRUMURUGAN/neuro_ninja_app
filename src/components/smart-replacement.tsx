@@ -35,7 +35,7 @@ export function SmartReplacement({ appName, onGrantPass, onExit }: SmartReplacem
     await addFocusCoins(10); // Reward for choosing healthy replacement
 
     if (type === 'brain') {
-      router.replace('/dojo-games' as any);
+      router.replace('/lifeos/arena' as any);
     } else {
       setReplacingWithHabit(
         type === 'water'

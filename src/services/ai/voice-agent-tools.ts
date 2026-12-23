@@ -318,7 +318,7 @@ export async function executeVoiceAgentTool(intent: NinjaVoiceIntent): Promise<V
 
     case 'NAVIGATE': {
       const safeRoutePattern =
-        /^\/(\(tabs\)|habits|alarms|focus|reminders|notifications|settings|lifeos|social|realm|family|guardian|dojo-games|analytics)(\/|$)/;
+        /^\/(\(tabs\)|habits|alarms|focus|reminders|notifications|settings|lifeos|social|realm|family|guardian|analytics)(\/|$)/;
       const route = typeof intent.route === 'string' ? intent.route.trim() : '';
       if (!route || !safeRoutePattern.test(route) || route.includes('..') || route.includes('://')) {
         return {

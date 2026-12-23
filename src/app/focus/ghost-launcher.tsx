@@ -563,7 +563,7 @@ export default function GhostLauncherScreen() {
       return;
     }
     if (app.id === 'portal_arcade' || app.packageName === 'builtin.dojo_brain') {
-      router.push('/dojo-games' as any);
+      router.push('/lifeos/arena' as any);
       return;
     }
     if (app.packageName && Platform.OS === 'android') {

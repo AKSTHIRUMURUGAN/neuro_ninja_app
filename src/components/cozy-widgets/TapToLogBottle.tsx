@@ -1,9 +1,12 @@
-import React, { useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { ClipPath, Defs, Path, Rect } from 'react-native-svg';
+import React, { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 import { getCozyCardStyle } from '../ui/CozyGlassKit';
+import { CrystalWaterGlass } from '../hydration/CrystalWaterGlass';
+import { HydrationShowcaseModal } from '../hydration/HydrationShowcaseModal';
+import { getTimeOfDayVariant } from '../hydration/water-physics';
 import type { NinjaThemeTokens } from '../../constants/theme';
 
 interface TapToLogBottleProps {
@@ -21,87 +24,85 @@ export function TapToLogBottle({
 }: TapToLogBottleProps) {
   const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
-  const [scale] = useState(() => new Animated.Value(1));
+  const [pourCount, setPourCount] = useState(0);
+  const [drinkCount, setDrinkCount] = useState(0);
+  const [showcaseOpen, setShowcaseOpen] = useState(false);
 
+  const variant = useMemo(() => getTimeOfDayVariant(), []);
   const pct = Math.max(0, Math.min(1, currentMl / Math.max(1, goalMl)));
-  const fillHeight = 90 * pct;
-  const fillY = 104 - fillHeight;
   const glasses = Math.round(currentMl / stepMl);
+  const goalReached = currentMl >= goalMl;
 
   const handleTap = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Animated.sequence([
-      Animated.spring(scale, { toValue: 0.94, useNativeDriver: true, speed: 40 }),
-      Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 24, bounciness: 10 }),
-    ]).start();
+    setPourCount((c) => c + 1);
     onAddWater(stepMl);
   };
 
   return (
-    <Pressable onPress={handleTap}>
-      <Animated.View
-        style={[
-          getCozyCardStyle(theme),
-          styles.card,
-          { transform: [{ scale }] },
-        ]}
-      >
-        <Svg width={70} height={116} viewBox="0 0 70 116">
-          <Defs>
-            <ClipPath id="bottleClip">
-              <Rect x="13" y="22" width="44" height="84" rx="14" />
-            </ClipPath>
-          </Defs>
-          {/* Cap */}
-          <Rect x="24" y="4" width="22" height="12" rx="4" fill={theme.primary} />
-          {/* Neck */}
-          <Rect x="26" y="16" width="18" height="8" rx="2" fill={`${theme.textMuted}55`} />
-          {/* Bottle Body */}
-          <Rect
-            x="12"
-            y="22"
-            width="46"
-            height="86"
-            rx="15"
-            fill={`${theme.bg}`}
-            stroke={theme.cardBorder}
-            strokeWidth={2}
+    <>
+      <Pressable onPress={handleTap}>
+        <View style={[getCozyCardStyle(theme), styles.card]}>
+          <CrystalWaterGlass
+            level={pct}
+            variant={variant}
+            width={82}
+            height={118}
+            pourTrigger={pourCount}
+            drinkTrigger={drinkCount}
+            popLabel={`+${stepMl}ml`}
+            goalReached={goalReached}
           />
-          {/* Water Fill */}
-          <Rect
-            x="12"
-            y={fillY}
-            width="46"
-            height={fillHeight + 4}
-            fill={theme.accent}
-            opacity={0.78}
-            clipPath="url(#bottleClip)"
-          />
-          {/* Wave gloss */}
-          {pct > 0.05 && (
-            <Path
-              d={`M 14 ${fillY + 2} Q 25 ${fillY - 4}, 35 ${fillY + 2} T 56 ${fillY + 2}`}
-              stroke="#FFFFFF"
-              strokeWidth={1.6}
-              fill="none"
-              opacity={0.65}
-              clipPath="url(#bottleClip)"
-            />
-          )}
-        </Svg>
 
-        <View style={styles.infoCol}>
-          <Text style={styles.kicker}>TAP TO LOG · +{stepMl}ML</Text>
-          <Text style={styles.amount}>{currentMl} ml</Text>
-          <Text style={styles.sub}>
-            {glasses} glass{glasses === 1 ? '' : 'es'} · Goal {goalMl}ml
-          </Text>
-          <View style={styles.tapPill}>
-            <Text style={styles.tapText}>+1 Glass</Text>
+          <View style={styles.infoCol}>
+            <View style={styles.topRow}>
+              <Text style={styles.kicker}>
+                {goalReached ? 'GOAL COMPLETED! ✨' : `TAP TO LOG · +${stepMl}ML`}
+              </Text>
+              <TouchableOpacity
+                style={styles.expandBtn}
+                hitSlop={8}
+                onPress={() => setShowcaseOpen(true)}
+              >
+                <Ionicons name="expand-outline" size={14} color={theme.textSecondary} />
+              </TouchableOpacity>
+            </View>
+            <Text style={styles.amount}>{currentMl} ml</Text>
+            <Text style={styles.sub}>
+              {glasses} glass{glasses === 1 ? '' : 'es'} · Goal {goalMl}ml
+            </Text>
+
+            <View style={styles.actionsRow}>
+              <View style={styles.tapPill}>
+                <Ionicons name="water" size={12} color={theme.primaryText} />
+                <Text style={styles.tapText}>+1 Glass</Text>
+              </View>
+              <TouchableOpacity
+                style={styles.sipPill}
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  setDrinkCount((c) => c + 1);
+                }}
+              >
+                <Text style={styles.sipText}>Sip</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
-      </Animated.View>
-    </Pressable>
+      </Pressable>
+
+      <HydrationShowcaseModal
+        visible={showcaseOpen}
+        initialVariant={variant}
+        currentMl={currentMl}
+        goalMl={goalMl}
+        onClose={() => setShowcaseOpen(false)}
+        onAddWater={(delta) => {
+          setPourCount((c) => c + 1);
+          onAddWater(delta);
+        }}
+      />
+    </>
   );
 }
 
@@ -110,21 +111,47 @@ const createStyles = (theme: NinjaThemeTokens) =>
     card: {
       flexDirection: 'row',
       alignItems: 'center',
-      padding: 14,
-      gap: 14,
+      padding: 12,
+      gap: 10,
       marginBottom: 12,
     },
     infoCol: { flex: 1 },
+    topRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    expandBtn: {
+      width: 26,
+      height: 26,
+      borderRadius: 13,
+      backgroundColor: theme.surface,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     kicker: { fontSize: 10, fontWeight: '800', letterSpacing: 0.7, color: theme.primary },
     amount: { fontSize: 22, fontWeight: '900', color: theme.textPrimary, marginTop: 2 },
     sub: { fontSize: 12.5, color: theme.textSecondary, marginTop: 2 },
+    actionsRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
     tapPill: {
-      marginTop: 8,
-      alignSelf: 'flex-start',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
       paddingHorizontal: 12,
-      paddingVertical: 5,
+      paddingVertical: 6,
       borderRadius: 999,
-      backgroundColor: `${theme.accent}22`,
+      backgroundColor: theme.primary,
     },
-    tapText: { fontSize: 12, fontWeight: '800', color: theme.accent },
+    tapText: { color: theme.primaryText, fontSize: 11.5, fontWeight: '800' },
+    sipPill: {
+      paddingHorizontal: 11,
+      paddingVertical: 6,
+      borderRadius: 999,
+      backgroundColor: theme.surface,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    sipText: { color: theme.textSecondary, fontSize: 11.5, fontWeight: '700' },
   });

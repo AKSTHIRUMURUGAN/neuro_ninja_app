@@ -14,6 +14,39 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CozyIcon } from '../../../components/ui/CozyIcon';
 import { CozyScreenBackdrop } from '../../../components/ui/CozyScreenBackdrop';
+import { CyclePhaseHeroRing } from '../../../components/cycle/CyclePhaseHeroRing';
+import { FlowVolumeSelector } from '../../../components/cycle/FlowVolumeSelector';
+import { CycleCalendarView } from '../../../components/cycle/CycleCalendarView';
+import { SymptomReliefKit } from '../../../components/cycle/SymptomReliefKit';
+import { BBTAnimatedChart } from '../../../components/cycle/BBTAnimatedChart';
+import { CycleInsightsCard } from '../../../components/cycle/CycleInsightsCard';
+import { CycleSettingsSheet } from '../../../components/cycle/CycleSettingsSheet';
+import { getCyclePalette, resolveCozyPhase } from '../../../components/cycle/cycle-theme';
+import { FastingHeroRing } from '../../../components/fasting/FastingHeroRing';
+import { AutophagyStageTimeline } from '../../../components/fasting/AutophagyStageTimeline';
+import { BreakFastSummarySheet } from '../../../components/fasting/BreakFastSummarySheet';
+import { FastingHistoryStatsCard } from '../../../components/fasting/FastingHistoryStatsCard';
+import {
+  cancelFastingNotifications,
+  scheduleFastingMilestones,
+} from '../../../services/body/fasting-notifications';
+import type { FastingSession } from '../../../services/body/body-types';
+import { getFastingPalette, FASTING_MODES, type FastingModeId } from '../../../components/fasting/fasting-theme';
+import { CrystalWaterGlass } from '../../../components/hydration/CrystalWaterGlass';
+import { HydrationTimelineCard } from '../../../components/hydration/HydrationTimelineCard';
+import { HydrationStatsCard } from '../../../components/hydration/HydrationStatsCard';
+import { CozyMacroFuelCard } from '../../../components/nutrition/CozyMacroFuelCard';
+import { CozyLoggedFuelCard } from '../../../components/nutrition/CozyLoggedFuelCard';
+import { QuickFoodSearchSheet } from '../../../components/nutrition/QuickFoodSearchSheet';
+import { MacroTrendStatsCard } from '../../../components/nutrition/MacroTrendStatsCard';
+import { CozyAnthropometricLabCard } from '../../../components/vitals/CozyAnthropometricLabCard';
+import { WeightTrendHistoryCard } from '../../../components/vitals/WeightTrendHistoryCard';
+import type { BodyMetric } from '../../../services/body/body-types';
+import type { MealItem } from '../../../services/body/body-types';
+import { healthConnectService } from '../../../services/health/health-connect-service';
+import type { WaterEntry } from '../../../services/body/body-types';
+import { resolveMascotSource } from '../../../constants/mascots';
+import { Image as ExpoImage } from 'expo-image';
 import { useNinjaTheme } from '../../../context/theme-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -54,6 +87,115 @@ type BodyTab = 'cycle' | 'fasting' | 'hydration' | 'nutrition' | 'metrics' | 'mi
 export default function NeuroBodyScreen() {
   const styles = useThemedStyles(createStyles);
   const [activeTab, setActiveTab] = useState<BodyTab>('cycle');
+  const [cycleSubTab, setCycleSubTab] = useState<'today' | 'calendar' | 'care'>('today');
+  const [cycleSettingsOpen, setCycleSettingsOpen] = useState(false);
+  const [bbtHistory, setBbtHistory] = useState<number[]>([]);
+  const [fastModeId, setFastModeId] = useState<FastingModeId>('16:8');
+  const [fastSummaryOpen, setFastSummaryOpen] = useState(false);
+  const [lastFastHours, setLastFastHours] = useState(0);
+  const [waterPourTrigger, setWaterPourTrigger] = useState(0);
+  const [lastWaterLabel, setLastWaterLabel] = useState('+250ml');
+  const [waterEntries, setWaterEntries] = useState<WaterEntry[]>([]);
+  const [waterStats, setWaterStats] = useState({
+    streak: 0,
+    avgMl: 0,
+    bestDayMl: 0,
+    last7Days: [] as { label: string; totalMl: number; targetMl: number }[],
+  });
+  const [customWaterOpen, setCustomWaterOpen] = useState(false);
+  const [customWaterDraft, setCustomWaterDraft] = useState('330');
+  const [foodSearchOpen, setFoodSearchOpen] = useState(false);
+  const [recentFavMeals, setRecentFavMeals] = useState<MealItem[]>([]);
+  const [nutriStats, setNutriStats] = useState({
+    avgCalories: 0,
+    avgProtein: 0,
+    daysOnTarget: 0,
+    last7Days: [] as { label: string; calories: number; protein: number }[],
+  });
+  const [metricHistory, setMetricHistory] = useState<BodyMetric[]>([]);
+  const [weightTrend, setWeightTrend] = useState<{
+    movingAvgKg: number | null;
+    deltaKg: number | null;
+    weeklyRateKg: number | null;
+    whr: number | null;
+    points: { date: string; raw: number; ema: number }[];
+  }>({
+    movingAvgKg: null,
+    deltaKg: null,
+    weeklyRateKg: null,
+    whr: null,
+    points: [],
+  });
+
+  const refreshMetricExtras = useCallback(() => {
+    void Promise.all([
+      neuroBodyEngine.getMetricHistory(20),
+      neuroBodyEngine.getWeightTrendStats(),
+    ]).then(([hist, tr]) => {
+      setMetricHistory(hist);
+      setWeightTrend(tr);
+    });
+  }, []);
+
+  useEffect(() => {
+    refreshMetricExtras();
+  }, [refreshMetricExtras]);
+
+  const refreshNutritionExtras = useCallback(() => {
+    void Promise.all([
+      neuroBodyEngine.getRecentFavoriteMeals(6),
+      neuroBodyEngine.getNutritionHistoryStats(7),
+    ]).then(([favs, st]) => {
+      setRecentFavMeals(favs);
+      setNutriStats(st);
+    });
+  }, []);
+
+  useEffect(() => {
+    refreshNutritionExtras();
+  }, [refreshNutritionExtras]);
+
+  const refreshWaterExtras = useCallback(() => {
+    void Promise.all([
+      neuroBodyEngine.getWaterLog(),
+      neuroBodyEngine.getWaterHistoryStats(7),
+    ]).then(([log, stats]) => {
+      setWaterEntries(log.logs ?? []);
+      setWaterStats(stats);
+    });
+  }, []);
+
+  useEffect(() => {
+    refreshWaterExtras();
+  }, [refreshWaterExtras]);
+  const [fastHistory, setFastHistory] = useState<FastingSession[]>([]);
+  const [fastStats, setFastStats] = useState({
+    totalCompleted: 0,
+    currentStreak: 0,
+    avgHours: 0,
+    longestHours: 0,
+    last7Days: [] as { label: string; hours: number }[],
+  });
+
+  const refreshFastHistory = useCallback(() => {
+    void Promise.all([
+      neuroBodyEngine.getFastingHistory(15),
+      neuroBodyEngine.getFastingStats(),
+    ]).then(([h, s]) => {
+      setFastHistory(h);
+      setFastStats(s);
+    });
+  }, []);
+
+  useEffect(() => {
+    refreshFastHistory();
+  }, [refreshFastHistory]);
+
+  useEffect(() => {
+    void womensHealthEngine.getRecentBbtHistory(14).then((rows) => {
+      setBbtHistory(rows.map((r) => r.temp));
+    });
+  }, []);
   const [summary, setSummary] = useState<BodyDaySummary | null>(null);
 
   // Modals
@@ -559,498 +701,862 @@ export default function NeuroBodyScreen() {
           </TouchableOpacity>
         </ScrollView>
 
-        {/* ────────── TAB 1: WOMEN'S HEALTH & CYCLE HUB (Flo/Clue Parity) ────────── */}
-        {activeTab === 'cycle' && womensHealth && (
-          <View style={styles.tabContentContainer}>
-            {/* Phase Hero Card */}
-            <View style={[styles.cycleHeroCard, { borderColor: womensHealth.phaseMeta.color }]}>
-              <View style={styles.cycleHeroHeader}>
-                <View style={styles.cyclePhaseTagRow}>
-                  <Text style={styles.cyclePhaseEmoji}>{womensHealth.phaseMeta.emoji}</Text>
-                  <View>
-                    <Text style={[styles.cyclePhaseTitle, { color: womensHealth.phaseMeta.color }]}>
-                      {womensHealth.phaseMeta.name}
-                    </Text>
-                    <Text style={styles.cyclePhaseDays}>{womensHealth.phaseMeta.tag}</Text>
-                  </View>
-                </View>
-                <TouchableOpacity
-                  style={styles.modePickerTrigger}
-                  onPress={() => setShowModeModal(true)}
-                >
-                  <Text style={styles.modePickerTriggerText}>Mode ⚙️</Text>
-                </TouchableOpacity>
-              </View>
-
-              {/* Cycle Day Bar */}
-              <View style={styles.cycleBarContainer}>
-                <View style={styles.cycleBarRow}>
-                  <Text style={styles.cycleDayText}>
-                    Day <Text style={{ color: '#00E699', fontWeight: 'bold' }}>{womensHealth.currentCycleDay}</Text> of {womensHealth.totalCycleDays}
-                  </Text>
-                  <Text style={styles.daysToPeriodText}>
-                    {womensHealth.daysUntilNextPeriod} days to next period
-                  </Text>
-                </View>
-                <View style={styles.cycleProgressTrack}>
-                  <View
-                    style={[
-                      styles.cycleProgressFill,
-                      {
-                        width: `${Math.min(100, (womensHealth.currentCycleDay / womensHealth.totalCycleDays) * 100)}%`,
-                        backgroundColor: womensHealth.phaseMeta.color,
-                      },
-                    ]}
-                  />
-                </View>
-              </View>
-
-              {/* Fertility / Conception Badge */}
-              <View style={styles.conceptionRow}>
-                <View style={[styles.conceptionPill, { borderColor: womensHealth.isFertileWindow ? '#8B5CF6' : '#334155' }]}>
-                  <Text style={styles.conceptionPillEmoji}>✨</Text>
-                  <Text style={styles.conceptionPillLabel}>
-                    Conception Probability:{' '}
-                    <Text style={{ color: womensHealth.isFertileWindow ? '#8B5CF6' : '#94A3B8', fontWeight: 'bold' }}>
-                      {womensHealth.conceptionProbability.toUpperCase()}
-                    </Text>
-                  </Text>
-                </View>
-              </View>
-
-              {/* Neuro-Productivity & Workout Tips */}
-              <View style={styles.neuroTipBox}>
-                <Text style={styles.neuroTipTitle}>Neuro-Cognitive Forecast</Text>
-                <Text style={styles.neuroTipBody}>{womensHealth.phaseMeta.neuroTip}</Text>
-                <Text style={[styles.neuroTipTitle, { marginTop: 8 }]}>Training & Nutrition Sync</Text>
-                <Text style={styles.neuroTipBody}>{womensHealth.phaseMeta.workoutTip}</Text>
-              </View>
-            </View>
-
-            {/* Period Quick Action */}
-            <View style={styles.actionCard}>
-              <Text style={styles.sectionHeaderTitle}>Period Flow Tracking</Text>
-              <View style={styles.periodToggleRow}>
-                <TouchableOpacity
-                  style={[styles.periodToggleBtn, periodStartActive && styles.periodToggleBtnActive]}
-                  onPress={() => {
-                    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                    setPeriodStartActive(!periodStartActive);
-                  }}
-                >
-                  <Text style={styles.periodToggleBtnText}>
-                    {periodStartActive ? '✓ Period Started Today' : '+ Log Period Start'}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-
-              {/* Flow Level Selector */}
-              <Text style={styles.subSectionTitle}>Flow Volume</Text>
-              <View style={styles.flowRow}>
-                {FLOW_LEVELS.map((f) => (
-                  <TouchableOpacity
-                    key={f.id}
-                    style={[
-                      styles.flowChip,
-                      selectedFlow === f.id && { borderColor: f.color, backgroundColor: theme.primarySoft },
-                    ]}
-                    onPress={() => {
-                      void Haptics.selectionAsync();
-                      setSelectedFlow(f.id);
-                    }}
-                  >
-                    <Text style={styles.flowChipEmoji}>{f.emoji}</Text>
-                    <Text style={[styles.flowChipText, selectedFlow === f.id && { color: f.color, fontWeight: 'bold' }]}>
-                      {f.label}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            </View>
-
-            {/* Symptoms Matrix (14 Chips) */}
-            <View style={styles.actionCard}>
-              <Text style={styles.sectionHeaderTitle}>⚡ Daily Symptoms ({selectedSymptoms.length})</Text>
-              <View style={styles.chipsWrap}>
-                {CYCLE_SYMPTOMS.map((s) => {
-                  const isSelected = selectedSymptoms.includes(s.id);
+        {/* ────────── TAB 1: COZY PERIOD & CYCLE HUB ────────── */}
+        {activeTab === 'cycle' && womensHealth && (() => {
+          const cp = getCyclePalette(theme);
+          const cozyPhase = resolveCozyPhase(womensHealth.phaseMeta?.name);
+          const activeReaction =
+            selectedSymptoms[selectedSymptoms.length - 1] ??
+            selectedMoods[selectedMoods.length - 1] ??
+            null;
+          return (
+            <View style={[styles.tabContentContainer, { gap: 12 }]}>
+              {/* Cozy Sub-Tabs: Today · Calendar · Care */}
+              <View
+                style={{
+                  flexDirection: 'row',
+                  padding: 4,
+                  borderRadius: 999,
+                  backgroundColor: cp.card,
+                  borderWidth: 1,
+                  borderColor: cp.border,
+                  gap: 4,
+                }}
+              >
+                {(
+                  [
+                    { id: 'today', label: 'Today' },
+                    { id: 'calendar', label: 'Calendar' },
+                    { id: 'care', label: 'Care Kit' },
+                  ] as const
+                ).map((st) => {
+                  const isAct = cycleSubTab === st.id;
                   return (
                     <TouchableOpacity
-                      key={s.id}
-                      style={[styles.symptomChip, isSelected && styles.symptomChipActive]}
-                      onPress={() => handleToggleSymptom(s.id)}
+                      key={st.id}
+                      onPress={() => {
+                        void Haptics.selectionAsync();
+                        setCycleSubTab(st.id);
+                      }}
+                      style={{
+                        flex: 1,
+                        paddingVertical: 8,
+                        borderRadius: 999,
+                        alignItems: 'center',
+                        backgroundColor: isAct ? '#FF7E87' : 'transparent',
+                      }}
                     >
-                      <Text style={styles.chipEmoji}>{s.emoji}</Text>
-                      <Text style={[styles.chipText, isSelected && styles.chipTextActive]}>
-                        {s.label}
+                      <Text
+                        style={{
+                          fontSize: 12.5,
+                          fontWeight: isAct ? '900' : '700',
+                          color: isAct ? '#FFFFFF' : cp.ink,
+                        }}
+                      >
+                        {st.label}
                       </Text>
                     </TouchableOpacity>
                   );
                 })}
               </View>
-            </View>
 
-            {/* Mood Matrix (8 Chips) */}
-            <View style={styles.actionCard}>
-              <Text style={styles.sectionHeaderTitle}>Mind & Emotional State ({selectedMoods.length})</Text>
-              <View style={styles.chipsWrap}>
-                {CYCLE_MOODS.map((m) => {
-                  const isSelected = selectedMoods.includes(m.id);
+              {cycleSubTab === 'today' && (
+                <>
+                  <CyclePhaseHeroRing
+                    phase={cozyPhase}
+                    currentDay={womensHealth.currentCycleDay}
+                    totalDays={womensHealth.totalCycleDays}
+                    daysUntilNext={womensHealth.daysUntilNextPeriod}
+                    isLate={womensHealth.isLate}
+                    daysLate={womensHealth.daysLate}
+                    activeReaction={activeReaction}
+                    onOpenMode={() => setCycleSettingsOpen(true)}
+                  />
+
+                  <FlowVolumeSelector
+                    periodStartActive={periodStartActive}
+                    selectedFlow={selectedFlow ?? 'light'}
+                    onTogglePeriodStart={() => setPeriodStartActive((p) => !p)}
+                    onSelectFlow={(id) => setSelectedFlow(id)}
+                  />
+
+                  {/* Cozy Symptoms Matrix */}
+                  <View
+                    style={{
+                      backgroundColor: cp.card,
+                      borderRadius: 24,
+                      borderWidth: 1,
+                      borderColor: cp.border,
+                      padding: 16,
+                      gap: 10,
+                    }}
+                  >
+                    <Text style={{ fontSize: 16, fontWeight: '800', color: cp.ink }}>
+                      Daily Symptoms ({selectedSymptoms.length})
+                    </Text>
+                    <View style={styles.chipsWrap}>
+                      {CYCLE_SYMPTOMS.map((s) => {
+                        const isSelected = selectedSymptoms.includes(s.id);
+                        return (
+                          <TouchableOpacity
+                            key={s.id}
+                            style={[
+                              styles.symptomChip,
+                              {
+                                backgroundColor: isSelected
+                                  ? '#FFE3E6'
+                                  : theme.isDark
+                                    ? theme.surface
+                                    : '#FFF8F0',
+                                borderColor: isSelected ? '#FF7E87' : cp.border,
+                              },
+                            ]}
+                            onPress={() => handleToggleSymptom(s.id)}
+                          >
+                            <Text style={styles.chipEmoji}>{s.emoji}</Text>
+                            <Text
+                              style={[
+                                styles.chipText,
+                                { color: isSelected ? '#4A3B52' : cp.ink },
+                              ]}
+                            >
+                              {s.label}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+
+                  {/* Cozy Mood Matrix */}
+                  <View
+                    style={{
+                      backgroundColor: cp.card,
+                      borderRadius: 24,
+                      borderWidth: 1,
+                      borderColor: cp.border,
+                      padding: 16,
+                      gap: 10,
+                    }}
+                  >
+                    <Text style={{ fontSize: 16, fontWeight: '800', color: cp.ink }}>
+                      Mind &amp; Emotional State ({selectedMoods.length})
+                    </Text>
+                    <View style={styles.chipsWrap}>
+                      {CYCLE_MOODS.map((m) => {
+                        const isSelected = selectedMoods.includes(m.id);
+                        return (
+                          <TouchableOpacity
+                            key={m.id}
+                            style={[
+                              styles.moodChip,
+                              {
+                                backgroundColor: isSelected
+                                  ? `${m.color}22`
+                                  : theme.isDark
+                                    ? theme.surface
+                                    : '#FFF8F0',
+                                borderColor: isSelected ? m.color : cp.border,
+                              },
+                            ]}
+                            onPress={() => handleToggleMood(m.id)}
+                          >
+                            <Text style={styles.chipEmoji}>{m.emoji}</Text>
+                            <Text
+                              style={[
+                                styles.chipText,
+                                { color: isSelected ? m.color : cp.ink, fontWeight: isSelected ? '800' : '600' },
+                              ]}
+                            >
+                              {m.label}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+
+                  {/* Cozy BBT & Cervical Mucus Card */}
+                  <View
+                    style={{
+                      backgroundColor: cp.card,
+                      borderRadius: 24,
+                      borderWidth: 1,
+                      borderColor: cp.border,
+                      padding: 16,
+                      gap: 11,
+                    }}
+                  >
+                    <Text style={{ fontSize: 16, fontWeight: '800', color: cp.ink }}>
+                      Basal Body Temp &amp; Mucus
+                    </Text>
+                    <BBTAnimatedChart
+                      currentTemp={parseFloat(bbtInput) || 36.6}
+                      currentDay={womensHealth.currentCycleDay}
+                      historyTemps={bbtHistory}
+                    />
+                    <View style={styles.bbtRow}>
+                      <View style={styles.bbtInputWrapper}>
+                        <Text style={[styles.inputFieldLabel, { color: cp.muted }]}>BBT (°C)</Text>
+                        <TextInput
+                          style={[
+                            styles.textInput,
+                            {
+                              backgroundColor: theme.isDark ? theme.surface : '#FFF8F0',
+                              borderColor: cp.border,
+                              color: cp.ink,
+                            },
+                          ]}
+                          value={bbtInput}
+                          onChangeText={setBbtInput}
+                          keyboardType="numeric"
+                          placeholder="36.6"
+                          placeholderTextColor={cp.muted}
+                        />
+                      </View>
+                      <View style={styles.mucusInputWrapper}>
+                        <Text style={[styles.inputFieldLabel, { color: cp.muted }]}>Cervical Mucus</Text>
+                        <View style={styles.mucusChipsRow}>
+                          {(['dry', 'sticky', 'creamy', 'egg_white'] as CervicalMucus[]).map((muc) => {
+                            const active = selectedMucus === muc;
+                            return (
+                              <TouchableOpacity
+                                key={muc}
+                                style={[
+                                  styles.mucusChip,
+                                  {
+                                    backgroundColor: active
+                                      ? '#FFE3E6'
+                                      : theme.isDark
+                                        ? theme.surface
+                                        : '#FFF8F0',
+                                    borderColor: active ? '#FF7E87' : cp.border,
+                                  },
+                                ]}
+                                onPress={() => {
+                                  void Haptics.selectionAsync();
+                                  setSelectedMucus(muc);
+                                }}
+                              >
+                                <Text
+                                  style={[
+                                    styles.mucusChipText,
+                                    { color: active ? '#4A3B52' : cp.ink },
+                                  ]}
+                                >
+                                  {muc.replace('_', ' ')}
+                                </Text>
+                              </TouchableOpacity>
+                            );
+                          })}
+                        </View>
+                      </View>
+                    </View>
+
+                    <TouchableOpacity
+                      style={{
+                        backgroundColor: '#FF7E87',
+                        borderRadius: 999,
+                        paddingVertical: 13,
+                        alignItems: 'center',
+                      }}
+                      onPress={handleSaveCycleLog}
+                    >
+                      <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>
+                        Save Cycle &amp; Vitality Log (+30 Coins)
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </>
+              )}
+
+              {cycleSubTab === 'calendar' && (
+                <CycleCalendarView
+                  currentCycleDay={womensHealth.currentCycleDay}
+                  totalCycleDays={womensHealth.totalCycleDays}
+                  daysUntilNextPeriod={womensHealth.daysUntilNextPeriod}
+                />
+              )}
+
+              {cycleSubTab === 'care' && (
+                <>
+                  <SymptomReliefKit
+                    selectedSymptoms={selectedSymptoms}
+                    onUseRelief={(label) => {
+                      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                      Alert.alert('Cozy Care Logged', `${label} added to your wellness streak!`);
+                    }}
+                  />
+                  <CycleInsightsCard />
+                </>
+              )}
+
+              <CycleSettingsSheet
+                visible={cycleSettingsOpen}
+                onClose={() => setCycleSettingsOpen(false)}
+                onEndPeriodToday={() => {
+                  void womensHealthEngine.markPeriodEnded().then(() => {
+                    Alert.alert('Period Ended', 'Logged today as the end of your period.');
+                  });
+                }}
+              />
+            </View>
+          );
+        })()}
+
+        {/* ────────── TAB 2: COZY BIO-FASTING & AUTOPHAGY ────────── */}
+        {activeTab === 'fasting' && (() => {
+          const fp = getFastingPalette(theme);
+          const selectedMode =
+            FASTING_MODES.find((m) => m.id === fastModeId) ?? FASTING_MODES[0];
+          const targetHrs = activeFast?.targetHours ?? selectedMode.hours;
+          return (
+            <View style={[styles.tabContentContainer, { gap: 12 }]}>
+              {/* 3 Fasting Modes: 16:8 Beginner · 18:6 Fat Burn · 24h Autophagy */}
+              <View
+                style={{
+                  flexDirection: 'row',
+                  padding: 4,
+                  borderRadius: 999,
+                  backgroundColor: fp.card,
+                  borderWidth: 1,
+                  borderColor: fp.border,
+                  gap: 4,
+                }}
+              >
+                {FASTING_MODES.map((m) => {
+                  const active = fastModeId === m.id;
                   return (
                     <TouchableOpacity
                       key={m.id}
-                      style={[styles.moodChip, isSelected && { borderColor: m.color, backgroundColor: theme.primarySoft }]}
-                      onPress={() => handleToggleMood(m.id)}
-                    >
-                      <Text style={styles.chipEmoji}>{m.emoji}</Text>
-                      <Text style={[styles.chipText, isSelected && { color: m.color, fontWeight: 'bold' }]}>
-                        {m.label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-
-            {/* Vitals: BBT & Cervical Mucus */}
-            <View style={styles.actionCard}>
-              <Text style={styles.sectionHeaderTitle}>Basal Body Temp & Mucus</Text>
-              <View style={styles.bbtRow}>
-                <View style={styles.bbtInputWrapper}>
-                  <Text style={styles.inputFieldLabel}>BBT (°C)</Text>
-                  <TextInput
-                    style={styles.textInput}
-                    value={bbtInput}
-                    onChangeText={setBbtInput}
-                    keyboardType="numeric"
-                    placeholder="36.6"
-                    placeholderTextColor="#64748B"
-                  />
-                </View>
-                <View style={styles.mucusInputWrapper}>
-                  <Text style={styles.inputFieldLabel}>Cervical Mucus</Text>
-                  <View style={styles.mucusChipsRow}>
-                    {(['dry', 'sticky', 'creamy', 'egg_white'] as CervicalMucus[]).map((muc) => (
-                      <TouchableOpacity
-                        key={muc}
-                        style={[styles.mucusChip, selectedMucus === muc && styles.mucusChipActive]}
-                        onPress={() => {
-                          void Haptics.selectionAsync();
-                          setSelectedMucus(muc);
-                        }}
-                      >
-                        <Text style={[styles.mucusChipText, selectedMucus === muc && styles.mucusChipTextActive]}>
-                          {muc.replace('_', ' ')}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                </View>
-              </View>
-
-              <TouchableOpacity style={styles.saveCheckinButton} onPress={handleSaveCycleLog}>
-                <Text style={styles.saveCheckinButtonText}>Save Cycle & Vitality Log (+30 Coins)</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-
-        {/* ────────── TAB 2: INTERMITTENT FASTING (Zero Parity) ────────── */}
-        {activeTab === 'fasting' && (
-          <View style={styles.tabContentContainer}>
-            <View style={styles.fastingHeroCard}>
-              <View style={styles.fastingTopRow}>
-                <Text style={styles.fastingStageEmoji}>{fastingBioStage.emoji}</Text>
-                <View style={{ flex: 1, marginLeft: 12 }}>
-                  <Text style={[styles.fastingStageTitle, { color: fastingBioStage.color }]}>
-                    {fastingBioStage.name}
-                  </Text>
-                  <Text style={styles.fastingStageDesc}>{fastingBioStage.description}</Text>
-                </View>
-              </View>
-
-              {/* Fasting Ring / Timer Display */}
-              <View style={styles.fastingTimerDisplay}>
-                <Text style={styles.fastingElapsedBig}>
-                  {summary.fastingElapsedHours.toFixed(1)} <Text style={{ fontSize: 20, color: '#94A3B8' }}>hrs</Text>
-                </Text>
-                <Text style={styles.fastingTargetSub}>
-                  {activeFast ? `Target: ${activeFast.targetHours}h (${activeFast.protocol})` : 'No Active Fast'}
-                </Text>
-              </View>
-
-              {/* Fast Action Buttons */}
-              <View style={styles.fastActionsRow}>
-                {activeFast ? (
-                  <TouchableOpacity style={styles.endFastBtn} onPress={handleEndFast}>
-                    <Text style={styles.endFastBtnText}>Complete Fast & Claim Loot</Text>
-                  </TouchableOpacity>
-                ) : (
-                  <TouchableOpacity style={styles.startFastBtn} onPress={() => setShowFastModal(true)}>
-                    <Text style={styles.startFastBtnText}>+ Start Intermittent Fast</Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-            </View>
-
-            {/* Fasting Bio-Zones Reference */}
-            <View style={styles.actionCard}>
-              <Text style={styles.sectionHeaderTitle}>Biological Autophagy Stages</Text>
-              <View style={styles.bioStageList}>
-                <View style={styles.bioStageItem}>
-                  <Text style={styles.bioStageEmoji}>🍽️</Text>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.bioStageName}>0 - 4h: Digestion & Anabolic</Text>
-                    <Text style={styles.bioStageSub}>Insulin elevated, breaking down nutrients</Text>
-                  </View>
-                </View>
-                <View style={styles.bioStageItem}>
-                  <Text style={styles.bioStageEmoji}>📉</Text>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.bioStageName}>4 - 8h: Insulin Fall</Text>
-                    <Text style={styles.bioStageSub}>Blood sugar normalizes, glucagon released</Text>
-                  </View>
-                </View>
-                <View style={styles.bioStageItem}>
-                  <Text style={styles.bioStageEmoji}>🔥</Text>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.bioStageName}>8 - 12h: Fat Oxidation</Text>
-                    <Text style={styles.bioStageSub}>Glycogen tapped out, burning fat for fuel</Text>
-                  </View>
-                </View>
-                <View style={styles.bioStageItem}>
-                  <Text style={styles.bioStageEmoji}>⚡</Text>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.bioStageName}>12 - 16h: Ketosis Zone</Text>
-                    <Text style={styles.bioStageSub}>High ketone production & cognitive focus</Text>
-                  </View>
-                </View>
-                <View style={styles.bioStageItem}>
-                  <Text style={styles.bioStageEmoji}>🧬</Text>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.bioStageName}>16 - 24h: Cellular Autophagy</Text>
-                    <Text style={styles.bioStageSub}>Damaged cells recycled, anti-aging peak</Text>
-                  </View>
-                </View>
-              </View>
-            </View>
-          </View>
-        )}
-
-        {/* ────────── TAB 3: HYDRATION & MULTI-FLUIDS (Waterllama Parity) ────────── */}
-        {activeTab === 'hydration' && (
-          <View style={styles.tabContentContainer}>
-            <View style={styles.hydrationHeroCard}>
-              <View style={styles.hydrationHeaderRow}>
-                <View>
-                  <Text style={styles.hydrationTitle}>Fluid Intake Matrix</Text>
-                  <Text style={styles.hydrationSubtitle}>
-                    {summary.waterTotalMl} / {summary.waterTargetMl} ml ({summary.waterPercentage}%)
-                  </Text>
-                </View>
-                <Ionicons name="water" size={36} color="#38BDF8" />
-              </View>
-
-              {/* Water Progress Track */}
-              <View style={styles.waterTrack}>
-                <View
-                  style={[
-                    styles.waterFill,
-                    { width: `${Math.min(100, summary.waterPercentage)}%` },
-                  ]}
-                />
-              </View>
-
-              {/* Fluid Type Selector */}
-              <Text style={styles.subSectionTitle}>Select Fluid Beverage</Text>
-              <View style={styles.fluidTypeRow}>
-                {(Object.keys(FLUID_TYPES) as FluidType[]).map((f) => {
-                  const meta = FLUID_TYPES[f];
-                  const isSelected = selectedFluid === f;
-                  return (
-                    <TouchableOpacity
-                      key={f}
-                      style={[styles.fluidChip, isSelected && { borderColor: meta.color, backgroundColor: theme.primarySoft }]}
                       onPress={() => {
                         void Haptics.selectionAsync();
-                        setSelectedFluid(f);
+                        setFastModeId(m.id);
+                      }}
+                      style={{
+                        flex: 1,
+                        paddingVertical: 8,
+                        borderRadius: 999,
+                        alignItems: 'center',
+                        backgroundColor: active ? m.accent : 'transparent',
                       }}
                     >
-                      <Text style={styles.fluidChipEmoji}>{meta.emoji}</Text>
-                      <Text style={[styles.fluidChipText, isSelected && { color: meta.color, fontWeight: 'bold' }]}>
-                        {meta.label} ({meta.multiplier}x)
+                      <Text
+                        style={{
+                          fontSize: 12,
+                          fontWeight: active ? '900' : '700',
+                          color: active ? '#FFFFFF' : fp.ink,
+                        }}
+                      >
+                        {m.label} · {m.tag}
                       </Text>
                     </TouchableOpacity>
                   );
                 })}
               </View>
 
-              {/* Quick Tap Increment Buttons */}
-              <Text style={[styles.subSectionTitle, { marginTop: 14 }]}>Quick Add Intake</Text>
-              <View style={styles.quickWaterRow}>
-                <TouchableOpacity style={styles.quickWaterBtn} onPress={() => handleAddWater(250)}>
-                  <Text style={styles.quickWaterBtnText}>+250ml Glass</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.quickWaterBtn} onPress={() => handleAddWater(500)}>
-                  <Text style={styles.quickWaterBtnText}>+500ml Bottle</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.quickWaterBtn} onPress={() => handleAddWater(750)}>
-                  <Text style={styles.quickWaterBtnText}>+750ml Flask</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        )}
+              <FastingHeroRing
+                elapsedHours={summary.fastingElapsedHours}
+                startTimeIso={activeFast?.startTime}
+                lastEndedFastIso={fastHistory[0]?.endTime}
+                targetHours={targetHrs}
+                isActive={Boolean(activeFast)}
+                protocolLabel={activeFast?.protocol}
+                selectedMode={selectedMode}
+                onStartFast={() => {
+                  const proto = (selectedMode.id === '24h' ? 'custom' : selectedMode.id) as FastingProtocol;
+                  void neuroBodyEngine.startFast(proto, selectedMode.hours).then((s) => {
+                    void scheduleFastingMilestones(s.startTime, s.targetHours);
+                    void loadData();
+                    refreshFastHistory();
+                  });
+                }}
+                onShiftStart={(deltaMin) => {
+                  if (!activeFast) return;
+                  const shifted = new Date(
+                    new Date(activeFast.startTime).getTime() + deltaMin * 60_000
+                  ).toISOString();
+                  void neuroBodyEngine.updateFastStartTime(activeFast.sessionId, shifted).then((ok) => {
+                    if (ok) {
+                      void scheduleFastingMilestones(shifted, activeFast.targetHours);
+                      void loadData();
+                    }
+                  });
+                }}
+                onBreakFast={() => {
+                  const liveHrs = activeFast
+                    ? Math.max(0, (Date.now() - new Date(activeFast.startTime).getTime()) / 3600_000)
+                    : summary.fastingElapsedHours;
+                  setLastFastHours(liveHrs);
+                  setFastSummaryOpen(true);
+                }}
+              />
 
-        {/* ────────── TAB 4: NUTRITION & MACROS (MyFitnessPal Parity) ────────── */}
-        {activeTab === 'nutrition' && (
-          <View style={styles.tabContentContainer}>
-            <View style={styles.macroHeroCard}>
-              <View style={styles.macroHeaderRow}>
-                <View>
-                  <Text style={styles.macroTitle}>MacroFueling Matrix</Text>
-                  <Text style={styles.macroSubtitle}>
-                    {summary.totalCalories} / {summary.calorieGoal} kcal
+              {/* Hourly Hydration Nudge */}
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => {
+                  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  void neuroBodyEngine.addWater(250, 'water');
+                  Alert.alert('Hydrated!', '+250ml water logged for your fast.');
+                }}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 10,
+                  backgroundColor: fp.card,
+                  borderRadius: 20,
+                  borderWidth: 1,
+                  borderColor: fp.border,
+                  paddingHorizontal: 14,
+                  paddingVertical: 11,
+                }}
+              >
+                <Ionicons name="water-outline" size={20} color="#0EA5E9" />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 13, fontWeight: '800', color: fp.ink }}>
+                    Hourly Hydration Check-In
+                  </Text>
+                  <Text style={{ fontSize: 11, color: fp.muted }}>
+                    Tap to log +250ml water while fasting
                   </Text>
                 </View>
-                <TouchableOpacity style={styles.addMealTrigger} onPress={() => setShowMealModal(true)}>
-                  <Text style={styles.addMealTriggerText}>+ Log Meal</Text>
-                </TouchableOpacity>
-              </View>
+                <Text style={{ fontSize: 12, fontWeight: '900', color: '#0EA5E9' }}>
+                  +250ml
+                </Text>
+              </TouchableOpacity>
 
-              {/* 3 Macro Bars */}
-              <View style={styles.macroBarsContainer}>
-                {/* Protein */}
-                <View style={styles.macroBarItem}>
-                  <View style={styles.macroBarLabelRow}>
-                    <Text style={styles.macroLabel}>🥩 Protein</Text>
-                    <Text style={styles.macroValue}>{summary.totalProtein} / {summary.proteinGoal}g</Text>
-                  </View>
-                  <View style={styles.macroTrack}>
-                    <View
-                      style={[
-                        styles.macroFill,
-                        {
-                          width: `${Math.min(100, (summary.totalProtein / (summary.proteinGoal || 1)) * 100)}%`,
-                          backgroundColor: '#EF4444',
-                        },
-                      ]}
-                    />
-                  </View>
-                </View>
+              <AutophagyStageTimeline
+                elapsedHours={summary.fastingElapsedHours}
+                isActive={Boolean(activeFast)}
+              />
 
-                {/* Carbs */}
-                <View style={styles.macroBarItem}>
-                  <View style={styles.macroBarLabelRow}>
-                    <Text style={styles.macroLabel}>🍞 Carbohydrates</Text>
-                    <Text style={styles.macroValue}>{summary.totalCarbs}g</Text>
-                  </View>
-                  <View style={styles.macroTrack}>
-                    <View
-                      style={[
-                        styles.macroFill,
-                        {
-                          width: `${Math.min(100, (summary.totalCarbs / 220) * 100)}%`,
-                          backgroundColor: '#F59E0B',
-                        },
-                      ]}
-                    />
-                  </View>
-                </View>
+              <FastingHistoryStatsCard stats={fastStats} history={fastHistory} />
 
-                {/* Fats */}
-                <View style={styles.macroBarItem}>
-                  <View style={styles.macroBarLabelRow}>
-                    <Text style={styles.macroLabel}>🥑 Healthy Fats</Text>
-                    <Text style={styles.macroValue}>{summary.totalFats}g</Text>
-                  </View>
-                  <View style={styles.macroTrack}>
-                    <View
-                      style={[
-                        styles.macroFill,
-                        {
-                          width: `${Math.min(100, (summary.totalFats / 70) * 100)}%`,
-                          backgroundColor: '#10B981',
-                        },
-                      ]}
-                    />
-                  </View>
-                </View>
-              </View>
+              <BreakFastSummarySheet
+                visible={fastSummaryOpen}
+                elapsedHours={lastFastHours}
+                onClose={() => setFastSummaryOpen(false)}
+                onConfirmEnd={(mood, note) => {
+                  if (activeFast) {
+                    void neuroBodyEngine
+                      .endFast(activeFast.sessionId, mood, note || undefined)
+                      .then(() => {
+                        void cancelFastingNotifications();
+                        void loadData();
+                        refreshFastHistory();
+                      });
+                  }
+                }}
+              />
             </View>
+          );
+        })()}
 
-            {/* Today's Meals List */}
-            <View style={styles.actionCard}>
-              <Text style={styles.sectionHeaderTitle}>🍽️ Today’s Logged Fuel ({summary.meals.length})</Text>
-              {summary.meals.length === 0 ? (
-                <Text style={styles.emptyNoticeText}>No meals logged today. Tap “+ Log Meal” to track your macros!</Text>
-              ) : (
-                summary.meals.map((m) => (
-                  <View key={m.mealId} style={styles.mealRow}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.mealNameText}>{m.name}</Text>
-                      <Text style={styles.mealMacroDetails}>
-                        {m.calories} kcal • {m.protein}g P • {m.carbs}g C • {m.fats}g F
+        {/* ────────── TAB 3: COZY HYDRATION & MULTI-FLUIDS ────────── */}
+        {activeTab === 'hydration' && (() => {
+          const isDark = theme.isDark;
+          const cardBg = isDark ? theme.glassSurface ?? theme.card : '#FFFFFF';
+          const borderCol = isDark ? theme.cardBorder : '#FFE8D1';
+          const ink = isDark ? theme.textPrimary : '#4A3B52';
+          const muted = isDark ? theme.textSecondary : '#6B5B73';
+          const overGoal = summary.waterPercentage >= 100;
+          const bevColors: Record<string, { top: string; mid: string; deep: string }> = {
+            water: { top: '#C4E7FF', mid: '#A8D8FF', deep: '#60A5FA' },
+            electrolytes: { top: '#FFF5CC', mid: '#FFE89A', deep: '#FACC15' },
+            green_tea: { top: '#DCF5D8', mid: '#B8E6B0', deep: '#4ADE80' },
+            coffee: { top: '#8C6239', mid: '#5C3A21', deep: '#3E2514' },
+            herbal_tea: { top: '#FFE3E8', mid: '#FFC9D1', deep: '#F472B6' },
+            tea: { top: '#DCF5D8', mid: '#B8E6B0', deep: '#4ADE80' },
+          };
+          const activeColors = bevColors[selectedFluid] ?? bevColors.water;
+
+          return (
+            <View style={[styles.tabContentContainer, { gap: 12 }]}>
+              <View
+                style={{
+                  backgroundColor: cardBg,
+                  borderRadius: 24,
+                  borderWidth: 1,
+                  borderColor: borderCol,
+                  padding: 16,
+                  gap: 12,
+                  shadowColor: '#000',
+                  shadowOffset: { width: 0, height: 8 },
+                  shadowOpacity: 0.06,
+                  shadowRadius: 20,
+                  elevation: 3,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={{ fontSize: 18, fontWeight: '900', color: ink }}>
+                      Fluid Intake Matrix
+                    </Text>
+                    <Text style={{ fontSize: 15.5, fontWeight: '800', color: isDark ? '#C4B5FD' : '#6D28D9' }}>
+                      {summary.waterTotalMl} / {summary.waterTargetMl} ml ({summary.waterPercentage}%)
+                    </Text>
+                    {overGoal && (
+                      <View
+                        style={{
+                          alignSelf: 'flex-start',
+                          marginTop: 4,
+                          paddingHorizontal: 10,
+                          paddingVertical: 3,
+                          borderRadius: 999,
+                          backgroundColor: '#FEF3C7',
+                          borderWidth: 1,
+                          borderColor: '#F59E0B',
+                        }}
+                      >
+                        <Text style={{ fontSize: 10.5, fontWeight: '900', color: '#B45309' }}>
+                          Over Goal! Amazing ✨
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+                </View>
+
+                {/* Existing Glass Animated + Kage Companion Beside It */}
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'flex-end',
+                    justifyContent: 'center',
+                    backgroundColor: isDark ? theme.surface : '#FFF8F0',
+                    borderRadius: 20,
+                    borderWidth: 1,
+                    borderColor: borderCol,
+                    paddingVertical: 8,
+                    gap: 6,
+                  }}
+                >
+                  <CrystalWaterGlass
+                    level={Math.max(0.06, Math.min(1, summary.waterPercentage / 100))}
+                    variant={overGoal ? 'morning' : 'workout'}
+                    width={120}
+                    height={148}
+                    pourTrigger={waterPourTrigger}
+                    popLabel={lastWaterLabel}
+                    goalReached={overGoal}
+                    liquidColorOverride={activeColors}
+                  />
+                  <ExpoImage
+                    source={resolveMascotSource(overGoal ? 'proud' : 'cheering', 100)}
+                    style={{ width: 64, height: 64, marginBottom: 14 }}
+                    contentFit="contain"
+                  />
+                </View>
+
+                {/* Gold-at-100% Progress Track */}
+                <View
+                  style={{
+                    height: 10,
+                    borderRadius: 5,
+                    backgroundColor: isDark ? theme.cardBorder : '#EFE7FA',
+                    overflow: 'hidden',
+                  }}
+                >
+                  <View
+                    style={{
+                      height: '100%',
+                      borderRadius: 5,
+                      width: `${Math.min(100, summary.waterPercentage)}%`,
+                      backgroundColor: overGoal ? '#F59E0B' : '#60A5FA',
+                    }}
+                  />
+                </View>
+
+                {/* Fluid Type Selector */}
+                <Text style={{ fontSize: 14.5, fontWeight: '800', color: ink, marginTop: 2 }}>
+                  Select Fluid Beverage
+                </Text>
+                <View style={styles.fluidTypeRow}>
+                  {(Object.keys(FLUID_TYPES) as FluidType[]).map((f) => {
+                    const meta = FLUID_TYPES[f];
+                    const isSelected = selectedFluid === f;
+                    return (
+                      <TouchableOpacity
+                        key={f}
+                        style={[
+                          styles.fluidChip,
+                          {
+                            backgroundColor: isSelected
+                              ? `${meta.color}22`
+                              : isDark
+                                ? theme.surface
+                                : '#FFF8F0',
+                            borderColor: isSelected ? meta.color : borderCol,
+                          },
+                        ]}
+                        onPress={() => {
+                          void Haptics.selectionAsync();
+                          setSelectedFluid(f);
+                        }}
+                      >
+                        <Text style={styles.fluidChipEmoji}>{meta.emoji}</Text>
+                        <Text
+                          style={[
+                            styles.fluidChipText,
+                            {
+                              color: isSelected ? (isDark ? meta.color : ink) : muted,
+                              fontWeight: isSelected ? '800' : '600',
+                            },
+                          ]}
+                        >
+                          {meta.label} ({meta.multiplier}x)
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                {/* Quick Tap Increment Buttons */}
+                <Text style={{ fontSize: 14.5, fontWeight: '800', color: ink, marginTop: 4 }}>
+                  Quick Add Intake
+                </Text>
+                <View style={styles.quickWaterRow}>
+                  {[
+                    { ml: 250, label: '+250ml Glass' },
+                    { ml: 500, label: '+500ml Bottle' },
+                    { ml: 750, label: '+750ml Flask' },
+                  ].map((btn) => (
+                    <TouchableOpacity
+                      key={btn.ml}
+                      activeOpacity={0.82}
+                      style={[
+                        styles.quickWaterBtn,
+                        {
+                          backgroundColor: isDark ? theme.primarySoft : '#E0F2FE',
+                          borderColor: '#60A5FA',
+                        },
+                      ]}
+                      onPress={() => {
+                        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                        setLastWaterLabel(`+${btn.ml}ml`);
+                        setWaterPourTrigger((c) => c + 1);
+                        void healthConnectService.pushHydration(btn.ml);
+                        void handleAddWater(btn.ml).then(() => refreshWaterExtras());
+                      }}
+                    >
+                      <Text
+                        style={[
+                          styles.quickWaterBtnText,
+                          { color: isDark ? '#7DD3FC' : '#0369A1', fontWeight: '800' },
+                        ]}
+                      >
+                        {btn.label}
                       </Text>
-                    </View>
-                    <TouchableOpacity onPress={() => handleDeleteMeal(m.mealId)}>
-                      <Ionicons name="trash-outline" size={18} color="#EF4444" />
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
+                {/* Custom ml & Undo Last Row */}
+                <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
+                  <TouchableOpacity
+                    style={{
+                      flex: 1,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 5,
+                      paddingVertical: 9,
+                      borderRadius: 999,
+                      backgroundColor: isDark ? theme.surface : '#FFF8F0',
+                      borderWidth: 1,
+                      borderColor: borderCol,
+                    }}
+                    onPress={() => setCustomWaterOpen((p) => !p)}
+                  >
+                    <Ionicons name="add-circle-outline" size={15} color={ink} />
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: ink }}>
+                      Custom ml
+                    </Text>
+                  </TouchableOpacity>
+
+                  {waterEntries.length > 0 && (
+                    <TouchableOpacity
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 5,
+                        paddingHorizontal: 14,
+                        paddingVertical: 9,
+                        borderRadius: 999,
+                        backgroundColor: isDark ? 'rgba(239,68,68,0.16)' : '#FFE3E6',
+                        borderWidth: 1,
+                        borderColor: '#FF7E87',
+                      }}
+                      onPress={() => {
+                        const last = waterEntries[waterEntries.length - 1];
+                        if (!last) return;
+                        void Haptics.selectionAsync();
+                        void neuroBodyEngine.removeWaterEntry(last.time).then(() => {
+                          refreshWaterExtras();
+                          void loadData();
+                        });
+                      }}
+                    >
+                      <Ionicons name="arrow-undo-outline" size={14} color="#E15B64" />
+                      <Text style={{ fontSize: 12, fontWeight: '800', color: '#E15B64' }}>
+                        Undo
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+
+                {customWaterOpen && (
+                  <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                    <TextInput
+                      style={{
+                        flex: 1,
+                        backgroundColor: isDark ? theme.surface : '#FFF8F0',
+                        borderWidth: 1,
+                        borderColor: borderCol,
+                        borderRadius: 12,
+                        paddingHorizontal: 12,
+                        paddingVertical: 8,
+                        color: ink,
+                        fontWeight: '800',
+                      }}
+                      value={customWaterDraft}
+                      onChangeText={setCustomWaterDraft}
+                      keyboardType="number-pad"
+                      placeholder="e.g. 330"
+                      placeholderTextColor={muted}
+                    />
+                    <TouchableOpacity
+                      style={{
+                        backgroundColor: '#0EA5E9',
+                        borderRadius: 999,
+                        paddingHorizontal: 16,
+                        paddingVertical: 9,
+                      }}
+                      onPress={() => {
+                        const val = Math.max(10, Math.min(3000, parseInt(customWaterDraft, 10) || 250));
+                        setLastWaterLabel(`+${val}ml`);
+                        setWaterPourTrigger((c) => c + 1);
+                        setCustomWaterOpen(false);
+                        void healthConnectService.pushHydration(val);
+                        void handleAddWater(val).then(() => refreshWaterExtras());
+                      }}
+                    >
+                      <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 12.5 }}>
+                        Add ml
+                      </Text>
                     </TouchableOpacity>
                   </View>
-                ))
-              )}
+                )}
+              </View>
+
+              <HydrationStatsCard
+                stats={waterStats}
+                currentTargetMl={summary.waterTargetMl || 2500}
+                onApplyTarget={(nextMl) => {
+                  void neuroBodyEngine.updateWaterTargetMl(nextMl).then(() => {
+                    refreshWaterExtras();
+                    void loadData();
+                  });
+                }}
+              />
+
+              <HydrationTimelineCard
+                entries={waterEntries}
+                onDelete={(id) => {
+                  void Haptics.selectionAsync();
+                  void neuroBodyEngine.removeWaterEntry(id).then(() => {
+                    refreshWaterExtras();
+                    void loadData();
+                  });
+                }}
+              />
             </View>
+          );
+        })()}
+
+        {/* ────────── TAB 4: COZY NUTRITION & MACROS ────────── */}
+        {activeTab === 'nutrition' && (
+          <View style={[styles.tabContentContainer, { gap: 12 }]}>
+            <CozyMacroFuelCard
+              totalCalories={summary.totalCalories}
+              calorieGoal={summary.calorieGoal}
+              totalProtein={summary.totalProtein}
+              proteinGoal={summary.proteinGoal}
+              totalCarbs={summary.totalCarbs}
+              totalFats={summary.totalFats}
+              onLogMeal={() => setFoodSearchOpen(true)}
+            />
+
+            <MacroTrendStatsCard
+              stats={nutriStats}
+              calorieGoal={summary.calorieGoal}
+              onApplyGoals={(goals) => {
+                void neuroBodyEngine.updateMacroGoals(goals).then(() => {
+                  refreshNutritionExtras();
+                  void loadData();
+                });
+              }}
+            />
+
+            <CozyLoggedFuelCard
+              meals={summary.meals}
+              onDeleteMeal={(id) =>
+                void handleDeleteMeal(id).then(() => refreshNutritionExtras())
+              }
+              onRepeatMeal={(meal) => {
+                const today = new Date().toISOString().slice(0, 10);
+                void neuroBodyEngine
+                  .addMeal({
+                    date: today,
+                    mealType: meal.mealType,
+                    name: meal.name,
+                    calories: meal.calories,
+                    protein: meal.protein,
+                    carbs: meal.carbs,
+                    fats: meal.fats,
+                  })
+                  .then(() => {
+                    refreshNutritionExtras();
+                    void loadData();
+                  });
+              }}
+            />
+
+            <QuickFoodSearchSheet
+              visible={foodSearchOpen}
+              recentMeals={recentFavMeals}
+              onClose={() => setFoodSearchOpen(false)}
+              onAddMeal={(meal) => {
+                const today = new Date().toISOString().slice(0, 10);
+                void neuroBodyEngine
+                  .addMeal({ ...meal, date: today })
+                  .then(() => {
+                    refreshNutritionExtras();
+                    void loadData();
+                  });
+              }}
+            />
           </View>
         )}
 
-        {/* ────────── TAB 5: VITALS & COMPOSITION (Withings Parity) ────────── */}
+        {/* ────────── TAB 5: COZY VITALS & COMPOSITION ────────── */}
         {activeTab === 'metrics' && (
-          <View style={styles.tabContentContainer}>
-            <View style={styles.vitalsHeroCard}>
-              <View style={styles.vitalsHeaderRow}>
-                <View>
-                  <Text style={styles.vitalsTitle}>Anthropometric Lab</Text>
-                  <Text style={styles.vitalsSubtitle}>
-                    Latest Weight: <Text style={{ color: '#00E699', fontWeight: 'bold' }}>{summary.latestMetric?.weightKg ?? '--'} kg</Text>
-                  </Text>
-                </View>
-                <TouchableOpacity style={styles.logVitalsTrigger} onPress={() => setShowMetricModal(true)}>
-                  <Text style={styles.logVitalsTriggerText}>+ Log Vitals</Text>
-                </TouchableOpacity>
-              </View>
-
-              {/* BMI & WHtR Badges */}
-              <View style={styles.vitalsBadgesRow}>
-                <View style={styles.vitalBadgePill}>
-                  <Text style={styles.vitalBadgeLabel}>WHO BMI Index</Text>
-                  <Text style={styles.vitalBadgeValue}>
-                    {summary.latestMetric?.bmi ?? '--'}
-                  </Text>
-                </View>
-                <View style={styles.vitalBadgePill}>
-                  <Text style={styles.vitalBadgeLabel}>Waist-to-Height (WHtR)</Text>
-                  <Text style={styles.vitalBadgeValue}>
-                    {summary.latestMetric?.whtr ?? '--'}
-                  </Text>
-                </View>
-              </View>
-
-              {/* Circumferences */}
-              <View style={styles.circumferenceGrid}>
-                <View style={styles.circItem}>
-                  <Text style={styles.circLabel}>Waist</Text>
-                  <Text style={styles.circVal}>{summary.latestMetric?.waistCm ?? '--'} cm</Text>
-                </View>
-                <View style={styles.circItem}>
-                  <Text style={styles.circLabel}>Hips</Text>
-                  <Text style={styles.circVal}>{summary.latestMetric?.hipsCm ?? '--'} cm</Text>
-                </View>
-                <View style={styles.circItem}>
-                  <Text style={styles.circLabel}>Chest</Text>
-                  <Text style={styles.circVal}>{summary.latestMetric?.chestCm ?? '--'} cm</Text>
-                </View>
-              </View>
-            </View>
+          <View style={[styles.tabContentContainer, { gap: 12 }]}>
+            <CozyAnthropometricLabCard
+              metric={summary.latestMetric}
+              onLogVitals={() => setShowMetricModal(true)}
+            />
+            <WeightTrendHistoryCard
+              history={metricHistory}
+              trend={weightTrend}
+              onDeleteMetric={(id) => {
+                void neuroBodyEngine.deleteMetric(id).then(() => {
+                  refreshMetricExtras();
+                  void loadData();
+                });
+              }}
+            />
           </View>
         )}
 
@@ -1380,7 +1886,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     alignItems: 'center',
   },
   headerTitle: {
-    color: '#FFF',
+    color: theme.isDark ? theme.textPrimary : '#4A3B52',
     fontSize: 17,
     fontWeight: '900',
     letterSpacing: 1.2,
@@ -1671,7 +2177,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     elevation: theme.isDark ? 4 : 2,
   },
   sectionHeaderTitle: {
-    color: '#FFF',
+    color: theme.isDark ? theme.textPrimary : '#4A3B52',
     fontSize: 14,
     fontWeight: '800',
     marginBottom: 10,

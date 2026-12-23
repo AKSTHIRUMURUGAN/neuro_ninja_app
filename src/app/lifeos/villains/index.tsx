@@ -505,12 +505,12 @@ export default function VillainsScreen() {
 
               <TouchableOpacity
                 style={styles.focusActionBtn}
-                onPress={() => router.push('/dojo-games' as any)}
+                onPress={() => router.push('/lifeos/arena' as any)}
                 activeOpacity={0.8}
               >
                 <MaterialCommunityIcons name="sword-cross" size={20} color="#F59E0B" />
                 <View style={{ flex: 1, marginLeft: 12 }}>
-                  <Text style={styles.focusActionTitle}>Ninja Brain Arcade</Text>
+                  <Text style={styles.focusActionTitle}>Neuro Arena</Text>
                   <Text style={styles.focusActionSub}>Sharp cognitive reflexes deal 60 Critical DMG</Text>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color="#64748B" />

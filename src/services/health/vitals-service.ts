@@ -68,7 +68,8 @@ export async function saveDailySteps(
   steps: number,
   goalSteps?: number,
   activeMinutes?: number,
-  date = todayKey()
+  date = todayKey(),
+  source: 'pedometer' | 'accelerometer' | 'health_connect' | 'manual' = 'manual'
 ): Promise<DailyStepsRecord> {
   const db = await getDatabase();
   const prev = await getDailySteps(date);
@@ -80,18 +81,20 @@ export async function saveDailySteps(
 
   await db.runAsync(
     `INSERT INTO health_steps_daily (date, steps, goal_steps, active_minutes, distance_km, source, updated_at)
-     VALUES (?, ?, ?, ?, ?, 'manual', ?)
+     VALUES (?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(date) DO UPDATE SET
        steps = excluded.steps,
        goal_steps = excluded.goal_steps,
        active_minutes = excluded.active_minutes,
        distance_km = excluded.distance_km,
+       source = excluded.source,
        updated_at = excluded.updated_at`,
     date,
     nextSteps,
     nextGoal,
     nextActive,
     distanceKm,
+    source,
     now
   );
 
@@ -101,7 +104,7 @@ export async function saveDailySteps(
     goalSteps: nextGoal,
     activeMinutes: nextActive,
     distanceKm,
-    source: 'manual',
+    source,
     updatedAt: now,
   };
 }
@@ -548,27 +551,72 @@ export async function syncHardwarePedometerSteps(): Promise<{
   available: boolean;
   permissionGranted: boolean;
   steps: number;
+  mode: 'pedometer' | 'accelerometer' | 'denied' | 'unavailable';
 }> {
-  if (Platform.OS === 'web') return { available: false, permissionGranted: false, steps: 0 };
-  try {
-    const avail = await Pedometer.isAvailableAsync();
-    if (!avail) return { available: false, permissionGranted: false, steps: 0 };
-    const perm = await Pedometer.requestPermissionsAsync();
-    if (!perm.granted) return { available: true, permissionGranted: false, steps: 0 };
-    const start = new Date();
-    start.setHours(0, 0, 0, 0);
-    const end = new Date();
-    const res = await Pedometer.getStepCountAsync(start, end);
-    const hwSteps = Math.max(0, Math.round(res?.steps || 0));
-    const current = await getDailySteps();
-    const merged = Math.max(current.steps, hwSteps);
-    if (merged > current.steps) {
-      await saveDailySteps(merged, current.goalSteps);
-    }
-    return { available: true, permissionGranted: true, steps: merged };
-  } catch {
-    return { available: false, permissionGranted: false, steps: 0 };
+  if (Platform.OS === 'web') {
+    return { available: false, permissionGranted: false, steps: 0, mode: 'unavailable' };
   }
+
+  const current = await getDailySteps();
+  let avail = false;
+  try {
+    avail = await Pedometer.isAvailableAsync();
+  } catch {
+    avail = false;
+  }
+
+  if (!avail) {
+    // Hardware step counter missing — callers can fall back to Accelerometer
+    return {
+      available: false,
+      permissionGranted: true,
+      steps: current.steps,
+      mode: 'accelerometer',
+    };
+  }
+
+  let granted = false;
+  try {
+    const perm = await Pedometer.requestPermissionsAsync();
+    granted = Boolean(perm?.granted);
+  } catch {
+    granted = false;
+  }
+
+  if (!granted) {
+    return {
+      available: true,
+      permissionGranted: false,
+      steps: current.steps,
+      mode: 'denied',
+    };
+  }
+
+  // IMPORTANT: Pedometer.getStepCountAsync(start, end) is iOS-only (CoreMotion).
+  // Calling it on Android always throws an unsupported exception!
+  if (Platform.OS === 'ios') {
+    try {
+      const start = new Date();
+      start.setHours(0, 0, 0, 0);
+      const end = new Date();
+      const res = await Pedometer.getStepCountAsync(start, end);
+      const hwSteps = Math.max(0, Math.round(res?.steps || 0));
+      const merged = Math.max(current.steps, hwSteps);
+      if (merged > current.steps) {
+        await saveDailySteps(merged, current.goalSteps, undefined, todayKey(), 'pedometer');
+      }
+      return { available: true, permissionGranted: true, steps: merged, mode: 'pedometer' };
+    } catch {
+      // fall through to persisted steps without falsely reporting no sensor
+    }
+  }
+
+  return {
+    available: true,
+    permissionGranted: true,
+    steps: current.steps,
+    mode: 'pedometer',
+  };
 }
 
 export async function subscribeLivePedometer(

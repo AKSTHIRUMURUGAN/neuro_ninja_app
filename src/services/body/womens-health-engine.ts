@@ -244,7 +244,11 @@ export class WomensHealthEngine {
       daysSinceLmp = Math.max(0, diffDays);
     }
 
-    const currentCycleDay = (daysSinceLmp % cycleLength) + 1;
+    // Stop silently wrapping past expected period day (Flo & Clue "Period X days late" logic)
+    const rawDay = daysSinceLmp + 1;
+    const isLate = rawDay > cycleLength;
+    const daysLate = isLate ? rawDay - cycleLength : 0;
+    const currentCycleDay = isLate ? rawDay : rawDay;
     const ovulationDay = Math.round(cycleLength - 14); // Standard luteal phase is ~14 days
 
     // Determine predicted cycle phase
@@ -262,19 +266,21 @@ export class WomensHealthEngine {
     // Fertile window calculation (5 days before ovulation + 1 day after)
     const fertileStart = ovulationDay - 5;
     const fertileEnd = ovulationDay + 1;
-    const isFertileWindow = currentCycleDay >= fertileStart && currentCycleDay <= fertileEnd;
+    const isFertileWindow = !isLate && currentCycleDay >= fertileStart && currentCycleDay <= fertileEnd;
 
     let conceptionProbability: 'low' | 'medium' | 'high' | 'peak' = 'low';
-    if (currentCycleDay === ovulationDay) {
-      conceptionProbability = 'peak';
-    } else if (currentCycleDay >= ovulationDay - 2 && currentCycleDay < ovulationDay) {
-      conceptionProbability = 'high';
-    } else if (isFertileWindow) {
-      conceptionProbability = 'medium';
+    if (!isLate) {
+      if (currentCycleDay === ovulationDay) {
+        conceptionProbability = 'peak';
+      } else if (currentCycleDay >= ovulationDay - 2 && currentCycleDay < ovulationDay) {
+        conceptionProbability = 'high';
+      } else if (isFertileWindow) {
+        conceptionProbability = 'medium';
+      }
     }
 
     // Days until next period
-    const daysUntilNextPeriod = Math.max(0, cycleLength - currentCycleDay + 1);
+    const daysUntilNextPeriod = isLate ? 0 : Math.max(0, cycleLength - currentCycleDay + 1);
 
     // Compute next period start date
     const nextPeriodDate = new Date();
@@ -347,7 +353,226 @@ export class WomensHealthEngine {
       phaseMeta: CYCLE_PHASE_META[predictedPhase],
       todayLog,
       pregnancy,
+      isLate,
+      daysLate,
     };
+  }
+
+  // ────────── Flo & Clue Parity: History, Learning, Patterns & Export ──────────
+  async getLogsInRange(startDate: string, endDate: string): Promise<Record<string, WomensHealthLog>> {
+    const db = await getDatabase();
+    try {
+      const rows = await db.getAllAsync<any>(
+        'SELECT * FROM womens_health_logs WHERE date >= ? AND date <= ? ORDER BY date ASC',
+        [startDate, endDate]
+      );
+      const map: Record<string, WomensHealthLog> = {};
+      for (const row of rows) {
+        let symptoms: string[] = [];
+        let moods: string[] = [];
+        try {
+          if (row.symptoms_json) symptoms = JSON.parse(row.symptoms_json);
+          if (row.moods_json) moods = JSON.parse(row.moods_json);
+        } catch {
+          // ignore malformed json
+        }
+        map[row.date] = {
+          logId: row.log_id,
+          date: row.date,
+          isPeriodStart: Boolean(row.is_period_start),
+          isPeriodEnd: Boolean(row.is_period_end),
+          flowLevel: (row.flow_level as any) ?? undefined,
+          symptoms,
+          moods,
+          bbtCelsius: row.bbt_celsius ?? undefined,
+          cervicalMucus: (row.cervical_mucus as any) ?? undefined,
+          notes: row.notes ?? undefined,
+          createdAt: row.created_at,
+        };
+      }
+      return map;
+    } catch {
+      return {};
+    }
+  }
+
+  async markPeriodEnded(date?: string): Promise<WomensHealthLog> {
+    const targetDate = date || this.getTodayStr();
+    return this.saveTodayLog({ isPeriodEnd: true }, targetDate);
+  }
+
+  async getCycleHistoryAndStats(): Promise<{
+    cyclesCount: number;
+    avgCycleLength: number;
+    avgPeriodLength: number;
+    minCycle: number;
+    maxCycle: number;
+    variation: number;
+    isIrregular: boolean;
+    recentLengths: { startDate: string; lengthDays: number }[];
+  }> {
+    const db = await getDatabase();
+    const profile = await this.getProfile();
+    const fallbackCycle = profile.averageCycleLength || 28;
+    const fallbackPeriod = profile.averagePeriodLength || 5;
+
+    try {
+      const starts = await db.getAllAsync<{ date: string }>(
+        'SELECT date FROM womens_health_logs WHERE is_period_start = 1 ORDER BY date ASC'
+      );
+      const ends = await db.getAllAsync<{ date: string }>(
+        'SELECT date FROM womens_health_logs WHERE is_period_end = 1 ORDER BY date ASC'
+      );
+
+      const lengths: { startDate: string; lengthDays: number }[] = [];
+      for (let i = 0; i < starts.length - 1; i += 1) {
+        const d1 = new Date(starts[i].date).getTime();
+        const d2 = new Date(starts[i + 1].date).getTime();
+        const gap = Math.round((d2 - d1) / 86_400_000);
+        if (gap >= 15 && gap <= 60) {
+          lengths.push({ startDate: starts[i].date, lengthDays: gap });
+        }
+      }
+
+      const periodDurs: number[] = [];
+      for (const s of starts) {
+        const sTime = new Date(s.date).getTime();
+        const matchEnd = ends.find((e) => {
+          const eTime = new Date(e.date).getTime();
+          const gap = Math.round((eTime - sTime) / 86_400_000);
+          return gap >= 1 && gap <= 12;
+        });
+        if (matchEnd) {
+          periodDurs.push(
+            Math.round((new Date(matchEnd.date).getTime() - sTime) / 86_400_000) + 1
+          );
+        }
+      }
+
+      if (lengths.length === 0) {
+        return {
+          cyclesCount: starts.length,
+          avgCycleLength: fallbackCycle,
+          avgPeriodLength: periodDurs.length
+            ? Math.round(periodDurs.reduce((a, b) => a + b, 0) / periodDurs.length)
+            : fallbackPeriod,
+          minCycle: fallbackCycle,
+          maxCycle: fallbackCycle,
+          variation: 0,
+          isIrregular: Boolean(profile.isIrregular),
+          recentLengths: [],
+        };
+      }
+
+      const vals = lengths.map((l) => l.lengthDays);
+      const avg = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+      const minCycle = Math.min(...vals);
+      const maxCycle = Math.max(...vals);
+      const variation = maxCycle - minCycle;
+      const isIrregular = variation > 7 || avg < 21 || avg > 35;
+
+      // Adaptively learn average cycle length when >= 2 valid cycles are logged
+      if (lengths.length >= 2 && avg !== profile.averageCycleLength) {
+        await this.saveProfile({ averageCycleLength: avg, isIrregular });
+      }
+
+      return {
+        cyclesCount: lengths.length,
+        avgCycleLength: avg,
+        avgPeriodLength: periodDurs.length
+          ? Math.round(periodDurs.reduce((a, b) => a + b, 0) / periodDurs.length)
+          : fallbackPeriod,
+        minCycle,
+        maxCycle,
+        variation,
+        isIrregular,
+        recentLengths: lengths.slice(-6).reverse(),
+      };
+    } catch {
+      return {
+        cyclesCount: 0,
+        avgCycleLength: fallbackCycle,
+        avgPeriodLength: fallbackPeriod,
+        minCycle: fallbackCycle,
+        maxCycle: fallbackCycle,
+        variation: 0,
+        isIrregular: false,
+        recentLengths: [],
+      };
+    }
+  }
+
+  async getRecentBbtHistory(days = 14): Promise<{ date: string; temp: number }[]> {
+    const db = await getDatabase();
+    try {
+      const rows = await db.getAllAsync<{ date: string; bbt_celsius: number }>(
+        'SELECT date, bbt_celsius FROM womens_health_logs WHERE bbt_celsius IS NOT NULL ORDER BY date DESC LIMIT ?',
+        [days]
+      );
+      return rows
+        .map((r) => ({ date: r.date, temp: Number(r.bbt_celsius) }))
+        .filter((r) => Number.isFinite(r.temp) && r.temp > 34 && r.temp < 41)
+        .reverse();
+    } catch {
+      return [];
+    }
+  }
+
+  async getSymptomPatterns(): Promise<{ symptom: string; count: number; tip: string }[]> {
+    const db = await getDatabase();
+    try {
+      const rows = await db.getAllAsync<{ symptoms_json: string | null }>(
+        'SELECT symptoms_json FROM womens_health_logs WHERE symptoms_json IS NOT NULL ORDER BY date DESC LIMIT 90'
+      );
+      const counts: Record<string, number> = {};
+      for (const r of rows) {
+        if (!r.symptoms_json) continue;
+        try {
+          const list = JSON.parse(r.symptoms_json) as string[];
+          for (const s of list) counts[s] = (counts[s] || 0) + 1;
+        } catch {
+          // ignore
+        }
+      }
+      return Object.entries(counts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .map(([symptom, count]) => ({
+          symptom,
+          count,
+          tip:
+            symptom === 'cramps'
+              ? 'Warmth & gentle stretching often ease recurring cramps.'
+              : symptom === 'headache'
+                ? 'Hydration & restful breaks help reduce cycle headaches.'
+                : symptom === 'bloating'
+                  ? 'Warm herbal tea & lower sodium soothe bloating.'
+                  : 'Logged frequently across recent check-ins.',
+        }));
+    } catch {
+      return [];
+    }
+  }
+
+  async exportDoctorSummaryText(): Promise<string> {
+    const [stats, history, patterns] = await Promise.all([
+      this.calculateCycleStats(),
+      this.getCycleHistoryAndStats(),
+      this.getSymptomPatterns(),
+    ]);
+    return [
+      `NEURONINJA CYCLE SUMMARY (${this.getTodayStr()})`,
+      `======================================`,
+      `Current Cycle Day: ${stats.currentCycleDay} of ${stats.totalCycleDays}${stats.isLate ? ` (${stats.daysLate}d late)` : ''}`,
+      `Current Phase: ${stats.phaseMeta.name}`,
+      `Average Cycle Length: ${history.avgCycleLength} days (${history.minCycle}-${history.maxCycle}d, variation ±${Math.round(history.variation / 2)}d)`,
+      `Average Period Length: ${history.avgPeriodLength} days`,
+      `Regularity: ${history.isIrregular ? 'Variable / Irregular' : 'Regular'}`,
+      `Top Recurring Symptoms:`,
+      ...(patterns.length > 0
+        ? patterns.map((p) => `- ${p.symptom}: logged ${p.count}x`)
+        : ['- No recurring symptoms logged yet']),
+    ].join('\n');
   }
 }
 

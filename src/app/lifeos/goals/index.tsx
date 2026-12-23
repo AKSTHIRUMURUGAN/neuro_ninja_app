@@ -1,987 +1,659 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  TextInput,
-  Modal,
-  Alert,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Image } from 'expo-image';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { goalService } from '../../../services/goals/goal-service';
+import { computeGoalPace } from '../../../services/goals/goal-pace';
 import type {
-  GoalItem,
+  CreateGoalInput,
   GoalCategory,
-  GoalType,
-  GoalMeasureType,
-  GoalMilestone,
+  GoalItem,
+  UpdateGoalInput,
 } from '../../../services/goals/goal-types';
 import { getHabits, type HabitItemV3 } from '../../../services/habits/habit-service';
-import { usePersonalityLanguage } from '../../../context/language-context';
+import { getAllTasks } from '../../../services/tasks/task-engine';
+import { challengeEngine } from '../../../services/challenges/challenge-engine';
+import { bucketListService } from '../../../services/bucket-list/bucket-list-service';
+import { manifestService } from '../../../services/manifest/manifest-service';
+import type { LinkableOption } from '../../../components/goals/GoalLinker';
 import { useNinjaAlert } from '../../../context/ninja-alert-context';
+import { CozyScreenBackdrop } from '../../../components/ui/CozyScreenBackdrop';
 import { MountainGoalCard } from '../../../components/cozy-widgets/MountainGoalCard';
-import type { NinjaThemeTokens } from '../../../constants/theme';
+import { GoalEditorModal } from '../../../components/goals/GoalEditorModal';
+import { GoalDetailSheet } from '../../../components/goals/GoalDetailSheet';
+import { resolveMascotSource } from '../../../constants/mascots';
+import { hexToRgba, type NinjaThemeTokens } from '../../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
+
+type HorizonTab = 'all' | 'short-term' | 'long-term' | 'completed';
 
 const CATEGORIES: { label: string; value: GoalCategory | 'all' }[] = [
   { label: 'All', value: 'all' },
   { label: 'Personal', value: 'personal' },
   { label: 'Career', value: 'career' },
   { label: 'Health', value: 'health' },
-  { label: 'Education', value: 'education' },
-  { label: 'Financial', value: 'financial' },
+  { label: 'Study', value: 'education' },
+  { label: 'Finance', value: 'financial' },
+  { label: 'People', value: 'relationships' },
 ];
 
 export default function GoalsScreen() {
   const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
-  const { tPersona } = usePersonalityLanguage();
   const { showToast } = useNinjaAlert();
   const router = useRouter();
+
   const [goals, setGoals] = useState<GoalItem[]>([]);
   const [habits, setHabits] = useState<HabitItemV3[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [taskOpts, setTaskOpts] = useState<LinkableOption[]>([]);
+  const [challengeOpts, setChallengeOpts] = useState<LinkableOption[]>([]);
+  const [bucketStats, setBucketStats] = useState({ total: 0, achieved: 0 });
+  const [manifestStats, setManifestStats] = useState({ affirmationCount: 0, todayRitual: 0 });
+  const [horizon, setHorizon] = useState<HorizonTab>('all');
   const [selectedCat, setSelectedCat] = useState<GoalCategory | 'all'>('all');
-  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [editingGoal, setEditingGoal] = useState<GoalItem | null>(null);
+  const [detailGoalId, setDetailGoalId] = useState<string | null>(null);
 
-  // Form state
-  const [newTitle, setNewTitle] = useState('');
-  const [newWhy, setNewWhy] = useState('');
-  const [newMeasureType, setNewMeasureType] = useState<GoalMeasureType>('milestones');
-  const [newTargetValue, setNewTargetValue] = useState('100');
-  const [newUnit, setNewUnit] = useState('sessions');
-  const [newMilestoneInput, setNewMilestoneInput] = useState('');
-  const [newMilestones, setNewMilestones] = useState<GoalMilestone[]>([]);
-  const [newLinkedHabits, setNewLinkedHabits] = useState<string[]>([]);
-  const [newSetAsBoss, setNewSetAsBoss] = useState(true);
-  const [newType, setNewType] = useState<GoalType>('short-term');
-  const [newCat, setNewCat] = useState<GoalCategory>('personal');
-  const [newTargetDays, setNewTargetDays] = useState('30');
-
-  const loadGoals = useCallback(async () => {
-    try {
-      const data = await goalService.getGoals(
-        selectedCat !== 'all' ? { category: selectedCat } : undefined
-      );
-      setGoals(data);
-    } catch (e) {
-      console.error('[GoalsScreen] load error:', e);
-    } finally {
-      setLoading(false);
-    }
-  }, [selectedCat]);
-
-  useEffect(() => {
-    let isMounted = true;
-    Promise.all([
-      goalService.getGoals(selectedCat !== 'all' ? { category: selectedCat } : undefined),
+  const refresh = useCallback(() => {
+    void Promise.all([
+      goalService.getGoals(),
       getHabits(),
-    ])
-      .then(([data, habitRows]) => {
-        if (isMounted) {
-          setGoals(data);
-          setHabits(habitRows);
-          setLoading(false);
-        }
-      })
-      .catch(e => {
-        console.error('[GoalsScreen] load error:', e);
-        if (isMounted) setLoading(false);
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [selectedCat]);
-
-  const handleAddMilestoneDraft = () => {
-    const t = newMilestoneInput.trim();
-    if (!t) return;
-    setNewMilestones((prev) => [
-      ...prev,
-      { id: `ms_${Date.now()}_${prev.length}`, title: t, done: false },
-    ]);
-    setNewMilestoneInput('');
-  };
-
-  const handleCreate = async () => {
-    if (!newTitle.trim()) {
-      Alert.alert('Required', 'Please enter a goal title.');
-      return;
-    }
-    if (!newWhy.trim()) {
-      Alert.alert('Required', 'Please enter why this goal matters to you.');
-      return;
-    }
-
-    const days = parseInt(newTargetDays, 10) || 30;
-    const targetDate = new Date(Date.now() + days * 86400000).toISOString().split('T')[0];
-
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    await goalService.createGoal({
-      title: newTitle.trim(),
-      whyText: newWhy.trim(),
-      measureType: newMeasureType,
-      targetValue: newMeasureType === 'number' ? Math.max(1, parseInt(newTargetValue, 10) || 100) : undefined,
-      unit: newMeasureType === 'number' ? newUnit.trim() || 'times' : undefined,
-      milestones: newMeasureType === 'milestones' ? newMilestones : [],
-      linkedHabits: newLinkedHabits,
-      isActiveBoss: newSetAsBoss,
-      type: newType,
-      category: newCat,
-      targetDate,
-      coinReward: newType === 'long-term' ? 300 : 150,
-      xpReward: newType === 'long-term' ? 600 : 300,
-    });
-
-    setNewTitle('');
-    setNewWhy('');
-    setNewMilestones([]);
-    setNewLinkedHabits([]);
-    setShowCreateModal(false);
-    loadGoals();
-  };
-
-  const handleStepProgress = async (goal: GoalItem) => {
-    if (goal.status === 'completed') return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-
-    const nextProgress = Math.min(100, goal.progress + 25);
-    await goalService.updateGoalProgress(goal.id, nextProgress);
-
-    if (nextProgress >= 100) {
-      Alert.alert(
-        '🎯 Goal Accomplished!',
-        `Congratulations! You earned +${goal.coinReward} Focus Coins & +${goal.xpReward} Karma XP!`
+      getAllTasks().catch(() => []),
+      challengeEngine.getChallenges().catch(() => []),
+      bucketListService.getSummary().catch(() => ({ total: 0, achieved: 0, active: 0 })),
+      manifestService.getSummary().catch(() => ({ affirmationCount: 0, todayRitual: 0 })),
+    ]).then(([g, h, t, c, b, m]) => {
+      setGoals(g);
+      setHabits(h);
+      setTaskOpts(
+        t.slice(0, 30).map((item) => ({ id: item.taskId, label: item.title }))
       );
+      setChallengeOpts(
+        c.slice(0, 30).map((ch) => ({ id: ch.id, label: ch.title }))
+      );
+      setBucketStats({ total: b.total, achieved: b.achieved });
+      setManifestStats(m);
+    });
+  }, []);
+
+  useFocusEffect(refresh);
+
+  const activeBoss = useMemo(
+    () =>
+      goals.find((g) => g.isActiveBoss && g.status !== 'completed') ??
+      goals.find((g) => g.status !== 'completed') ??
+      null,
+    [goals]
+  );
+
+  const activeGoals = useMemo(
+    () => goals.filter((g) => g.status !== 'completed'),
+    [goals]
+  );
+
+  const onTrackCount = useMemo(
+    () =>
+      activeGoals.filter((g) => {
+        const s = computeGoalPace(g).status;
+        return s === 'ahead' || s === 'on_track';
+      }).length,
+    [activeGoals]
+  );
+
+  const avgPct = useMemo(
+    () =>
+      activeGoals.length === 0
+        ? 0
+        : Math.round(
+            activeGoals.reduce((acc, g) => acc + g.progress, 0) / activeGoals.length
+          ),
+    [activeGoals]
+  );
+
+  const visibleGoals = useMemo(() => {
+    return goals.filter((g) => {
+      if (selectedCat !== 'all' && g.category !== selectedCat) return false;
+      if (horizon === 'completed') return g.status === 'completed';
+      if (g.status === 'completed') return false;
+      if (horizon === 'all') return true;
+      return g.type === horizon;
+    });
+  }, [goals, horizon, selectedCat]);
+
+  const habitNames = useMemo(
+    () => Object.fromEntries(habits.map((h) => [h.id, h.title])),
+    [habits]
+  );
+  const taskNames = useMemo(
+    () => Object.fromEntries(taskOpts.map((t) => [t.id, t.label])),
+    [taskOpts]
+  );
+  const challengeNames = useMemo(
+    () => Object.fromEntries(challengeOpts.map((c) => [c.id, c.label])),
+    [challengeOpts]
+  );
+
+  const detailGoal = useMemo(
+    () => (detailGoalId ? goals.find((g) => g.id === detailGoalId) ?? null : null),
+    [goals, detailGoalId]
+  );
+
+  const handleCreate = async (input: CreateGoalInput) => {
+    await goalService.createGoal(input);
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    showToast({
+      title: 'Goal created!',
+      message: input.title,
+      mood: 'celebrate',
+    });
+    if (horizon !== 'all') {
+      setHorizon(input.type === 'long-term' ? 'long-term' : 'short-term');
     }
-    loadGoals();
+    refresh();
   };
 
-  const completedCount = goals.filter(g => g.status === 'completed').length;
-  const overallAvg =
-    goals.length > 0
-      ? Math.round(goals.reduce((acc, curr) => acc + curr.progress, 0) / goals.length)
-      : 0;
+  const handleUpdate = async (goalId: string, patch: UpdateGoalInput) => {
+    await goalService.updateGoal(goalId, patch);
+    void Haptics.selectionAsync();
+    showToast({
+      title: 'Goal updated!',
+      message: patch.title ?? 'Changes saved.',
+      mood: 'happy',
+    });
+    setEditingGoal(null);
+    refresh();
+  };
+
+  const handleTogglePause = (goalId: string) => {
+    void Haptics.selectionAsync();
+    void goalService.togglePauseGoal(goalId).then((updated) => {
+      if (!updated) return;
+      showToast({
+        title: updated.status === 'paused' ? 'Goal paused' : 'Goal resumed!',
+        mood: updated.status === 'paused' ? 'protective' : 'happy',
+      });
+      refresh();
+    });
+  };
+
+  const handleToggleMilestone = (goalId: string, milestoneId: string) => {
+    void Haptics.selectionAsync();
+    void goalService.toggleMilestone(goalId, milestoneId).then(refresh);
+  };
+
+  const handleCheckInNumber = (goalId: string, delta: number) => {
+    void Haptics.selectionAsync();
+    void goalService.incrementNumericProgress(goalId, delta).then(() => {
+      showToast({
+        title: `+${delta} logged!`,
+        message: 'Every step climbs the mountain.',
+        mood: 'happy',
+      });
+      refresh();
+    });
+  };
+
+  const handleSetBoss = (goalId: string) => {
+    void goalService.setActiveBossGoal(goalId).then(() => {
+      showToast({ title: 'Mountain Boss pinned!', mood: 'happy' });
+      refresh();
+    });
+  };
+
+  const handleComplete = (goalId: string) => {
+    void goalService.completeGoal(goalId).then((res) => {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      showToast({
+        title: 'Summit reached!',
+        message: `+${res.coinsAwarded} coins · +${res.xpAwarded} XP`,
+        mood: 'celebrate',
+      });
+      refresh();
+    });
+  };
+
+  const handleDelete = (goalId: string) => {
+    void goalService.deleteGoal(goalId).then(() => {
+      showToast({ title: 'Goal dropped!', mood: 'angry' });
+      refresh();
+    });
+  };
+
+  const bossPace = activeBoss ? computeGoalPace(activeBoss) : null;
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.safeArea}>
+      <CozyScreenBackdrop moduleColor={theme.moduleColors?.habits} />
+
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
+        <TouchableOpacity style={styles.iconPill} onPress={() => router.back()}>
           <Ionicons name="arrow-back" size={20} color={theme.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Goals & Objectives</Text>
-        <TouchableOpacity
-          style={styles.addBtn}
-          onPress={() => setShowCreateModal(true)}
-          activeOpacity={0.8}
-        >
-          <Ionicons name="add" size={22} color="#070A11" />
+        <View style={{ flex: 1 }}>
+          <Text style={styles.kicker}>VISION &amp; SPRINTS</Text>
+          <Text style={styles.headerTitle}>Goals</Text>
+        </View>
+        <TouchableOpacity style={styles.addBtn} onPress={() => setCreateOpen(true)}>
+          <Ionicons name="add" size={20} color={theme.primaryText} />
+          <Text style={styles.addBtnText}>New</Text>
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Metric Progress Hero */}
-        <View style={styles.heroCard}>
-          <View style={styles.heroLeft}>
-            <Text style={styles.heroBadge}>STRATEGIC OKR</Text>
-            <Text style={styles.heroHeadline}>
-              {completedCount} of {goals.length} Goals Complete
-            </Text>
-            <Text style={styles.heroSub}>Average completion momentum at {overallAvg}%</Text>
-          </View>
-          <View style={styles.heroPill}>
-            <Text style={styles.heroPillVal}>{overallAvg}%</Text>
-          </View>
+      {/* Summary Strip */}
+      <View style={styles.summaryRow}>
+        <View style={styles.summaryChip}>
+          <Ionicons name="flag-outline" size={13} color={theme.primary} />
+          <Text style={styles.summaryText}>{activeGoals.length} active</Text>
         </View>
+        <View style={styles.summaryChip}>
+          <Ionicons name="trending-up-outline" size={13} color="#0EA5E9" />
+          <Text style={styles.summaryText}>{onTrackCount} on track</Text>
+        </View>
+        <View style={styles.summaryChip}>
+          <Ionicons name="sparkles-outline" size={13} color="#E09F3E" />
+          <Text style={styles.summaryText}>{avgPct}% avg</Text>
+        </View>
+      </View>
 
-        {/* Category Filter Chips */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterRow}
-        >
-          {CATEGORIES.map(cat => {
-            const active = selectedCat === cat.value;
-            return (
-              <TouchableOpacity
-                key={cat.value}
-                style={[styles.filterChip, active && styles.filterChipActive]}
-                onPress={() => setSelectedCat(cat.value)}
-                activeOpacity={0.7}
-              >
-                <Text style={[styles.filterText, active && styles.filterTextActive]}>
-                  {cat.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-
-        {/* Goal Items List */}
-        {goals.length > 0 && (
-          <MountainGoalCard
-            title={goals[0].title}
-            whyText={goals[0].whyText}
-            progress={goals[0].progress}
-          />
-        )}
-        {goals.map(goal => {
-          const isDone = goal.status === 'completed';
-          const doneMs = goal.milestones.filter(m => m.done).length;
-          const countLabel =
-            goal.measureType === 'number'
-              ? `${Math.round(goal.currentValue)} / ${Math.round(goal.targetValue)} ${goal.unit || 'done'}`
-              : goal.milestones.length > 0
-                ? `${doneMs} / ${goal.milestones.length} milestones`
-                : `${goal.progress}%`;
-
+      {/* Segmented Horizon Switcher */}
+      <View style={styles.segmentWrap}>
+        {(
+          [
+            { id: 'all', label: 'All' },
+            { id: 'short-term', label: 'Short' },
+            { id: 'long-term', label: 'Long' },
+            { id: 'completed', label: 'Done' },
+          ] as { id: HorizonTab; label: string }[]
+        ).map((tab) => {
+          const active = horizon === tab.id;
           return (
-            <View key={goal.id} style={[styles.goalCard, isDone && styles.goalCardDone]}>
-              <View style={styles.goalTopRow}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <View style={styles.catBadge}>
-                    <Text style={styles.catText}>{goal.category.toUpperCase()}</Text>
-                  </View>
-                  {goal.isActiveBoss && (
-                    <View style={[styles.catBadge, { backgroundColor: `${theme.danger}22` }]}>
-                      <Text style={[styles.catText, { color: theme.danger }]}>BOSS QUEST</Text>
-                    </View>
-                  )}
-                </View>
-                <View style={styles.rewardPill}>
-                  <Text style={styles.rewardText}>+{goal.coinReward} Coins</Text>
-                </View>
-              </View>
-
-              <Text style={[styles.goalTitle, isDone && styles.goalTitleDone]}>{goal.title}</Text>
-              <Text style={styles.goalWhy}>
-                {goal.whyText || 'Keep showing up for your future self.'}
-              </Text>
-
-              {goal.milestones.length > 0 && (
-                <View style={{ gap: 6, marginBottom: 12 }}>
-                  {goal.milestones.map(ms => (
-                    <TouchableOpacity
-                      key={ms.id}
-                      activeOpacity={0.75}
-                      onPress={async () => {
-                        await Haptics.selectionAsync().catch(() => {});
-                        const res = await goalService.toggleMilestone(goal.id, ms.id);
-                        if (goal.isActiveBoss && res.damageDealt > 0) {
-                          showToast({
-                            title: 'Boss Damaged!',
-                            message: tPersona('toast.goal_boss_hit', { count: res.damageDealt }),
-                            type: 'success',
-                            icon: 'sword-cross',
-                          });
-                        }
-                        await loadGoals();
-                      }}
-                      style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
-                    >
-                      <Ionicons
-                        name={ms.done ? 'checkbox' : 'square-outline'}
-                        size={18}
-                        color={ms.done ? theme.primary : theme.textMuted}
-                      />
-                      <Text
-                        style={{
-                          fontSize: 13,
-                          color: ms.done ? theme.textMuted : theme.textPrimary,
-                          textDecorationLine: ms.done ? 'line-through' : 'none',
-                          flex: 1,
-                        }}
-                      >
-                        {ms.title}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              )}
-
-              {/* Progress Bar */}
-              <View style={styles.progressContainer}>
-                <View style={styles.progressLabelRow}>
-                  <Text style={styles.progressLabel}>PROGRESS</Text>
-                  <Text style={styles.progressVal}>{countLabel}</Text>
-                </View>
-                <View style={styles.progressBarTrack}>
-                  <View style={[styles.progressBarFill, { width: `${goal.progress}%` }]} />
-                </View>
-              </View>
-
-              {/* Bottom Target Date & Action */}
-              <View style={styles.goalBottomRow}>
-                <View style={styles.targetDateBox}>
-                  <Ionicons name="calendar-outline" size={14} color={theme.textMuted} />
-                  <Text style={styles.targetDateText}>
-                    {goal.targetDate || 'Continuous'}
-                  </Text>
-                </View>
-
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  {!goal.isActiveBoss && !isDone && (
-                    <TouchableOpacity
-                      onPress={async () => {
-                        await goalService.setActiveBossGoal(goal.id);
-                        await loadGoals();
-                      }}
-                      style={{
-                        paddingHorizontal: 10,
-                        paddingVertical: 6,
-                        borderRadius: 8,
-                        borderWidth: 1,
-                        borderColor: theme.cardBorder,
-                      }}
-                    >
-                      <Text style={{ fontSize: 11, fontWeight: '700', color: theme.textSecondary }}>
-                        Set Boss
-                      </Text>
-                    </TouchableOpacity>
-                  )}
-
-                  {!isDone ? (
-                    <TouchableOpacity
-                      style={styles.stepBtn}
-                      onPress={async () => {
-                        if (goal.measureType === 'number') {
-                          const res = await goalService.incrementNumericProgress(goal.id, 1);
-                          if (goal.isActiveBoss && res.damageDealt > 0) {
-                            showToast({
-                              title: 'Boss Damaged!',
-                              message: tPersona('toast.goal_boss_hit', { count: res.damageDealt }),
-                              type: 'success',
-                              icon: 'sword-cross',
-                            });
-                          }
-                          await loadGoals();
-                        } else {
-                          await handleStepProgress(goal);
-                        }
-                      }}
-                      activeOpacity={0.8}
-                    >
-                      <Ionicons name="flash" size={14} color={theme.bg} style={{ marginRight: 4 }} />
-                      <Text style={styles.stepBtnText}>
-                        {goal.measureType === 'number' ? '+1 Log' : '+25% Step'}
-                      </Text>
-                    </TouchableOpacity>
-                  ) : (
-                    <View style={styles.completedBadge}>
-                      <Ionicons name="checkmark-circle" size={16} color={theme.primary} />
-                      <Text style={styles.completedText}>Completed</Text>
-                    </View>
-                  )}
-                </View>
-              </View>
-            </View>
-          );
-        })}
-
-        {goals.length === 0 && !loading && (
-          <View style={styles.emptyBox}>
-            <Ionicons name="flag-outline" size={48} color="#334155" />
-            <Text style={styles.emptyTitle}>No goals found</Text>
-            <Text style={styles.emptySub}>Set your first ambitious objective to conquer!</Text>
-          </View>
-        )}
-      </ScrollView>
-
-      {/* Create Goal Modal */}
-      <Modal visible={showCreateModal} transparent animationType="slide">
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Set New Objective</Text>
-
-            <Text style={styles.inputLabel}>GOAL TITLE</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="e.g. Meditate 100 times"
-              placeholderTextColor={theme.textMuted}
-              value={newTitle}
-              onChangeText={setNewTitle}
-            />
-
-            <Text style={styles.inputLabel}>WHY IT MATTERS (REQUIRED)</Text>
-            <TextInput
-              style={[styles.input, { height: 66 }]}
-              placeholder="Why do you really want this?"
-              placeholderTextColor={theme.textMuted}
-              multiline
-              value={newWhy}
-              onChangeText={setNewWhy}
-            />
-
-            <Text style={styles.inputLabel}>MEASURE TYPE</Text>
-            <View style={[styles.pillRow, { marginBottom: 10 }]}>
-              <TouchableOpacity
-                style={[styles.smallPill, newMeasureType === 'milestones' && styles.smallPillActive]}
-                onPress={() => setNewMeasureType('milestones')}
-              >
-                <Text style={[styles.pillText, newMeasureType === 'milestones' && styles.pillTextActive]}>
-                  Milestones
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.smallPill, newMeasureType === 'number' && styles.smallPillActive]}
-                onPress={() => setNewMeasureType('number')}
-              >
-                <Text style={[styles.pillText, newMeasureType === 'number' && styles.pillTextActive]}>
-                  Number Target
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            {newMeasureType === 'milestones' ? (
-              <View style={{ marginBottom: 10 }}>
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  <TextInput
-                    style={[styles.input, { flex: 1, marginBottom: 0 }]}
-                    placeholder="Add a small step..."
-                    placeholderTextColor={theme.textMuted}
-                    value={newMilestoneInput}
-                    onChangeText={setNewMilestoneInput}
-                    onSubmitEditing={handleAddMilestoneDraft}
-                  />
-                  <TouchableOpacity
-                    onPress={handleAddMilestoneDraft}
-                    style={[styles.stepBtn, { borderRadius: 12, paddingHorizontal: 14 }]}
-                  >
-                    <Text style={styles.stepBtnText}>Add</Text>
-                  </TouchableOpacity>
-                </View>
-                {newMilestones.length > 0 && (
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-                    {newMilestones.map(m => (
-                      <TouchableOpacity
-                        key={m.id}
-                        onPress={() => setNewMilestones(prev => prev.filter(x => x.id !== m.id))}
-                        style={[styles.smallPill, { flex: undefined, paddingHorizontal: 10 }]}
-                      >
-                        <Text style={styles.pillText}>{m.title} ×</Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                )}
-              </View>
-            ) : (
-              <View style={[styles.rowInputs, { marginBottom: 8 }]}>
-                <TextInput
-                  style={[styles.input, { flex: 1, marginBottom: 0 }]}
-                  placeholder="Target (e.g. 100)"
-                  placeholderTextColor={theme.textMuted}
-                  keyboardType="numeric"
-                  value={newTargetValue}
-                  onChangeText={setNewTargetValue}
-                />
-                <TextInput
-                  style={[styles.input, { flex: 1, marginBottom: 0 }]}
-                  placeholder="Unit (e.g. sessions)"
-                  placeholderTextColor={theme.textMuted}
-                  value={newUnit}
-                  onChangeText={setNewUnit}
-                />
-              </View>
-            )}
-
-            {habits.length > 0 && (
-              <View style={{ marginBottom: 10 }}>
-                <Text style={styles.inputLabel}>LINK HABITS (AUTO-PROGRESS)</Text>
-                <View style={[styles.pillRow, { flexWrap: 'wrap' }]}>
-                  {habits.slice(0, 8).map(h => {
-                    const linked = newLinkedHabits.includes(h.id);
-                    return (
-                      <TouchableOpacity
-                        key={h.id}
-                        style={[
-                          styles.smallPill,
-                          linked && styles.smallPillActive,
-                          { flex: undefined, paddingHorizontal: 10 },
-                        ]}
-                        onPress={() =>
-                          setNewLinkedHabits(prev =>
-                            linked ? prev.filter(id => id !== h.id) : [...prev, h.id]
-                          )
-                        }
-                      >
-                        <Text style={[styles.pillText, linked && styles.pillTextActive]}>
-                          {h.title}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              </View>
-            )}
-
             <TouchableOpacity
-              onPress={() => setNewSetAsBoss(v => !v)}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}
+              key={tab.id}
+              style={[styles.segBtn, active && styles.segBtnActive]}
+              onPress={() => setHorizon(tab.id)}
             >
-              <Ionicons
-                name={newSetAsBoss ? 'checkbox' : 'square-outline'}
-                size={20}
-                color={newSetAsBoss ? theme.primary : theme.textMuted}
-              />
-              <Text style={{ fontSize: 13, fontWeight: '700', color: theme.textPrimary }}>
-                Set as Dojo Boss Quest
+              <Text style={[styles.segText, active && styles.segTextActive]}>
+                {tab.label}
               </Text>
             </TouchableOpacity>
+          );
+        })}
+      </View>
 
-            <Text style={styles.inputLabel}>CATEGORY</Text>
-            <View style={[styles.pillRow, { flexWrap: 'wrap' }]}>
-              {(['personal', 'career', 'health', 'education', 'financial'] as GoalCategory[]).map(cat => (
-                <TouchableOpacity
-                  key={cat}
-                  style={[styles.smallPill, newCat === cat && styles.smallPillActive, { flex: undefined, minWidth: 70, paddingHorizontal: 10 }]}
-                  onPress={() => setNewCat(cat)}
-                >
-                  <Text style={[styles.pillText, newCat === cat && styles.pillTextActive]}>
-                    {cat}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+      {/* Compact Life Area Filter Chips */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.catStrip}
+        contentContainerStyle={styles.catContent}
+      >
+        {CATEGORIES.map((c) => {
+          const active = selectedCat === c.value;
+          return (
+            <TouchableOpacity
+              key={c.value}
+              style={[styles.catChip, active && styles.catChipActive]}
+              onPress={() => setSelectedCat(c.value)}
+            >
+              <Text style={[styles.catText, active && styles.catTextActive]}>{c.label}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
 
-            <View style={styles.rowInputs}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.inputLabel}>TIMEFRAME</Text>
-                <View style={styles.pillRow}>
-                  <TouchableOpacity
-                    style={[styles.smallPill, newType === 'short-term' && styles.smallPillActive]}
-                    onPress={() => setNewType('short-term')}
-                  >
-                    <Text style={[styles.pillText, newType === 'short-term' && styles.pillTextActive]}>
-                      Short-Term
-                    </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.smallPill, newType === 'long-term' && styles.smallPillActive]}
-                    onPress={() => setNewType('long-term')}
-                  >
-                    <Text style={[styles.pillText, newType === 'long-term' && styles.pillTextActive]}>
-                      Long-Term
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scroll}>
+        {/* Upgraded Mountain Boss Climber */}
+        {activeBoss && horizon !== 'completed' && (
+          <MountainGoalCard
+            title={activeBoss.title}
+            whyText={activeBoss.whyText}
+            progress={activeBoss.progress}
+            daysLeft={bossPace?.daysLeft}
+            paceLabel={bossPace?.label}
+            paceColor={bossPace?.color}
+            milestoneCount={activeBoss.milestones.length}
+            onPress={() => setDetailGoalId(activeBoss.id)}
+          />
+        )}
 
-              <View style={{ width: 100 }}>
-                <Text style={styles.inputLabel}>DAYS TARGET</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="30"
-                  keyboardType="numeric"
-                  placeholderTextColor="#64748B"
-                  value={newTargetDays}
-                  onChangeText={setNewTargetDays}
-                />
-              </View>
-            </View>
-
-            <View style={styles.modalActions}>
-              <TouchableOpacity
-                style={styles.cancelBtn}
-                onPress={() => setShowCreateModal(false)}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.cancelText}>Cancel</Text>
+        {visibleGoals.length === 0 ? (
+          <View style={styles.emptyBox}>
+            <Image
+              source={resolveMascotSource(horizon === 'completed' ? 'proud' : 'waving', 100)}
+              style={{ width: 96, height: 96 }}
+              contentFit="contain"
+            />
+            <Text style={styles.emptyTitle}>
+              {horizon === 'completed'
+                ? 'No completed goals yet'
+                : `No ${horizon} goals yet`}
+            </Text>
+            <Text style={styles.emptySub}>
+              {horizon === 'completed'
+                ? 'Finish your first sprint to plant your flag here!'
+                : 'Set a clear target and Kage will climb with you.'}
+            </Text>
+            {horizon !== 'completed' && (
+              <TouchableOpacity style={styles.emptyBtn} onPress={() => setCreateOpen(true)}>
+                <Text style={styles.emptyBtnText}>+ Create Goal</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.createBtn} onPress={handleCreate} activeOpacity={0.8}>
-                <Text style={styles.createText}>Create Goal</Text>
-              </TouchableOpacity>
-            </View>
+            )}
           </View>
+        ) : (
+          visibleGoals.map((g) => {
+            const pace = computeGoalPace(g);
+            const msDone = g.milestones.filter((m) => m.done).length;
+            return (
+              <TouchableOpacity
+                key={g.id}
+                style={styles.goalCard}
+                activeOpacity={0.86}
+                onPress={() => setDetailGoalId(g.id)}
+              >
+                <View style={styles.goalTop}>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <View style={styles.badgeRow}>
+                      <Text style={styles.catKicker}>{g.category.toUpperCase()}</Text>
+                      <View
+                        style={[
+                          styles.pacePill,
+                          { backgroundColor: hexToRgba(pace.color, theme.isDark ? 0.22 : 0.14) },
+                        ]}
+                      >
+                        <Text style={[styles.paceText, { color: pace.color }]}>
+                          {pace.label}
+                        </Text>
+                      </View>
+                    </View>
+                    <Text style={styles.goalTitle}>{g.title}</Text>
+                    {g.whyText ? (
+                      <Text style={styles.goalWhy} numberOfLines={1}>
+                        {g.whyText}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <Text style={styles.pctText}>{g.progress}%</Text>
+                </View>
+
+                <View style={styles.progressTrack}>
+                  <View style={[styles.progressFill, { width: `${Math.min(100, g.progress)}%` }]} />
+                </View>
+
+                <View style={styles.goalFoot}>
+                  <Text style={styles.footMeta}>
+                    {g.measureType === 'milestones'
+                      ? `${msDone}/${g.milestones.length} milestones`
+                      : `${g.currentValue}/${g.targetValue} ${g.unit || 'units'}`}
+                    {pace.daysLeft !== null && g.status !== 'completed'
+                      ? ` · ${pace.daysLeft}d left`
+                      : ''}
+                  </Text>
+                  {g.measureType === 'number' && g.status !== 'completed' && (
+                    <TouchableOpacity
+                      style={styles.quickPlusBtn}
+                      onPress={() => handleCheckInNumber(g.id, 1)}
+                    >
+                      <Text style={styles.quickPlusText}>+1</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              </TouchableOpacity>
+            );
+          })
+        )}
+        {/* 2 Cozy Companion Cards Below Goals */}
+        <Text style={styles.companionKicker}>DREAM &amp; ALIGN</Text>
+        <View style={styles.companionRow}>
+          <TouchableOpacity
+            style={styles.companionCard}
+            activeOpacity={0.85}
+            onPress={() => router.push('/lifeos/bucket-list' as any)}
+          >
+            <View
+              style={[
+                styles.companionIcon,
+                { backgroundColor: hexToRgba('#F97316', theme.isDark ? 0.22 : 0.12) },
+              ]}
+            >
+              <Ionicons name="compass-outline" size={20} color="#F97316" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.companionTitle}>Bucket List</Text>
+              <Text style={styles.companionSub} numberOfLines={1}>
+                {bucketStats.total} dreams · {bucketStats.achieved} lived
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={theme.textMuted} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.companionCard}
+            activeOpacity={0.85}
+            onPress={() => router.push('/lifeos/manifest' as any)}
+          >
+            <View
+              style={[
+                styles.companionIcon,
+                { backgroundColor: hexToRgba('#8B5CF6', theme.isDark ? 0.22 : 0.12) },
+              ]}
+            >
+              <Ionicons name="sparkles-outline" size={20} color="#8B5CF6" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.companionTitle}>Manifest</Text>
+              <Text style={styles.companionSub} numberOfLines={1}>
+                {manifestStats.affirmationCount} saved · {Math.min(18, manifestStats.todayRitual)}/18
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={theme.textMuted} />
+          </TouchableOpacity>
         </View>
-      </Modal>
-    </View>
+      </ScrollView>
+
+      <GoalEditorModal
+        visible={createOpen}
+        defaultType={horizon === 'long-term' ? 'long-term' : 'short-term'}
+        editingGoal={editingGoal}
+        habits={habits}
+        tasks={taskOpts}
+        challenges={challengeOpts}
+        onClose={() => {
+          setCreateOpen(false);
+          setEditingGoal(null);
+        }}
+        onCreate={handleCreate}
+        onUpdate={handleUpdate}
+      />
+
+      <GoalDetailSheet
+        goal={detailGoal}
+        habitNames={habitNames}
+        taskNames={taskNames}
+        challengeNames={challengeNames}
+        onClose={() => setDetailGoalId(null)}
+        onEdit={(g) => {
+          setEditingGoal(g);
+          setCreateOpen(true);
+        }}
+        onTogglePause={handleTogglePause}
+        onToggleMilestone={handleToggleMilestone}
+        onCheckInNumber={handleCheckInNumber}
+        onSetBoss={handleSetBoss}
+        onComplete={handleComplete}
+        onDelete={handleDelete}
+        onNavigateModule={(route) => router.push(route as any)}
+      />
+    </SafeAreaView>
   );
 }
 
-const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.bg,
-  },
-  header: {
-    paddingTop: 52,
-    paddingHorizontal: 20,
-    paddingBottom: 16,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: theme.bg,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.cardBorder,
-  },
-  backBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: theme.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    color: theme.textPrimary,
-    fontSize: 18,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-  },
-  addBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: theme.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  scrollContent: {
-    padding: 20,
-    paddingBottom: 60,
-  },
-  heroCard: {
-    backgroundColor: theme.glassSurface ?? theme.card,
-    borderRadius: 20,
-    padding: 18,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderWidth: 1,
-    borderColor: 'rgba(0, 230, 153, 0.25)',
-    marginBottom: 20,
-    shadowColor: theme.ambientGlow ?? theme.primarySoft,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 1,
-    shadowRadius: 18,
-    elevation: theme.isDark ? 4 : 2,
-  },
-  heroLeft: {
-    flex: 1,
-  },
-  heroBadge: {
-    color: theme.primary,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1,
-    marginBottom: 4,
-  },
-  heroHeadline: {
-    color: theme.textPrimary,
-    fontSize: 17,
-    fontWeight: '800',
-    marginBottom: 4,
-  },
-  heroSub: {
-    color: theme.textSecondary,
-    fontSize: 12,
-  },
-  heroPill: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: theme.primarySoft,
-    borderWidth: 2,
-    borderColor: theme.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: 12,
-  },
-  heroPillVal: {
-    color: theme.primary,
-    fontSize: 16,
-    fontWeight: '900',
-  },
-  filterRow: {
-    gap: 8,
-    marginBottom: 20,
-  },
-  filterChip: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: theme.surface,
-    borderWidth: 1,
-    borderColor: theme.cardBorder,
-  },
-  filterChipActive: {
-    backgroundColor: theme.primarySoft,
-    borderColor: theme.primary,
-  },
-  filterText: {
-    color: theme.textSecondary,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  filterTextActive: {
-    color: theme.primary,
-    fontWeight: '700',
-  },
-  goalCard: {
-    backgroundColor: theme.glassSurface ?? theme.card,
-    borderRadius: 24,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: theme.cardBorder,
-      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
-      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
-    marginBottom: 16,
-    shadowColor: theme.ambientGlow ?? theme.primarySoft,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 1,
-    shadowRadius: 18,
-    elevation: theme.isDark ? 4 : 2,
-  },
-  goalCardDone: {
-    borderColor: theme.primaryGlow,
-    opacity: 0.85,
-  },
-  goalTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  catBadge: {
-    backgroundColor: 'rgba(129, 140, 248, 0.15)',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-  },
-  catText: {
-    color: '#818CF8',
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-  },
-  rewardPill: {
-    backgroundColor: 'rgba(245, 158, 11, 0.12)',
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 12,
-  },
-  rewardText: {
-    color: theme.warning,
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  goalTitle: {
-    color: theme.textPrimary,
-    fontSize: 17,
-    fontWeight: '700',
-    lineHeight: 22,
-    marginBottom: 4,
-  },
-  goalTitleDone: {
-    textDecorationLine: 'line-through',
-    color: theme.textSecondary,
-  },
-  goalWhy: {
-    color: theme.textSecondary,
-    fontSize: 13,
-    fontStyle: 'italic',
-    lineHeight: 18,
-    marginBottom: 12,
-  },
-  goalDesc: {
-    color: theme.textSecondary,
-    fontSize: 13,
-    lineHeight: 18,
-    marginBottom: 14,
-  },
-  progressContainer: {
-    marginBottom: 14,
-  },
-  progressLabelRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 6,
-  },
-  progressLabel: {
-    color: theme.textMuted,
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  progressVal: {
-    color: theme.textPrimary,
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  progressBarTrack: {
-    height: 10,
-    backgroundColor: theme.bg,
-    borderRadius: 999,
-    overflow: 'hidden',
-  },
-  progressBarFill: {
-    height: '100%',
-    backgroundColor: theme.primary,
-    borderRadius: 999,
-  },
-  goalBottomRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.04)',
-  },
-  targetDateBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  targetDateText: {
-    color: theme.textMuted,
-    fontSize: 12,
-  },
-  stepBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.primary,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
-  },
-  stepBtnText: {
-    color: theme.bg,
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  completedBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  completedText: {
-    color: theme.primary,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  emptyBox: {
-    paddingVertical: 60,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emptyTitle: {
-    color: theme.textPrimary,
-    fontSize: 16,
-    fontWeight: '700',
-    marginTop: 12,
-  },
-  emptySub: {
-    color: theme.textMuted,
-    fontSize: 13,
-    marginTop: 4,
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(7, 10, 17, 0.85)',
-    justifyContent: 'flex-end',
-  },
-  modalCard: {
-    backgroundColor: theme.glassSurface ?? theme.card,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: theme.cardBorder,
-      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
-      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
-    shadowColor: theme.ambientGlow ?? theme.primarySoft,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 1,
-    shadowRadius: 18,
-    elevation: theme.isDark ? 4 : 2,
-  },
-  modalTitle: {
-    color: theme.textPrimary,
-    fontSize: 18,
-    fontWeight: '800',
-    marginBottom: 18,
-  },
-  inputLabel: {
-    color: theme.textMuted,
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    marginBottom: 6,
-  },
-  input: {
-    backgroundColor: theme.bg,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    color: theme.textPrimary,
-    fontSize: 14,
-    borderWidth: 1,
-    borderColor: theme.cardBorder,
-    marginBottom: 16,
-  },
-  rowInputs: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  pillRow: {
-    flexDirection: 'row',
-    gap: 6,
-    marginBottom: 16,
-  },
-  smallPill: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 10,
-    backgroundColor: theme.bg,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: theme.cardBorder,
-  },
-  smallPillActive: {
-    borderColor: theme.primary,
-    backgroundColor: 'rgba(0, 230, 153, 0.1)',
-  },
-  pillText: {
-    color: theme.textSecondary,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  pillTextActive: {
-    color: theme.primary,
-    fontWeight: '700',
-  },
-  modalActions: {
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: 8,
-  },
-  cancelBtn: {
-    flex: 1,
-    paddingVertical: 14,
-    borderRadius: 12,
-    backgroundColor: theme.cardBorder,
-    alignItems: 'center',
-  },
-  cancelText: {
-    color: theme.textSecondary,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  createBtn: {
-    flex: 1.5,
-    paddingVertical: 14,
-    borderRadius: 12,
-    backgroundColor: theme.primary,
-    alignItems: 'center',
-  },
-  createText: {
-    color: theme.bg,
-    fontSize: 14,
-    fontWeight: '800',
-  },
-});
+const createStyles = (theme: NinjaThemeTokens) =>
+  StyleSheet.create({
+    safeArea: { flex: 1, backgroundColor: theme.bg },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 16,
+      paddingVertical: 10,
+      gap: 12,
+    },
+    iconPill: {
+      width: 38,
+      height: 38,
+      borderRadius: 19,
+      backgroundColor: theme.surface,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    kicker: { fontSize: 9.5, fontWeight: '800', color: theme.primary, letterSpacing: 1.2 },
+    headerTitle: { fontSize: 22, fontWeight: '900', color: theme.textPrimary },
+    addBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: 14,
+      paddingVertical: 9,
+      borderRadius: 999,
+      backgroundColor: theme.primary,
+    },
+    addBtnText: { fontSize: 13, fontWeight: '800', color: theme.primaryText },
+    summaryRow: {
+      flexDirection: 'row',
+      paddingHorizontal: 16,
+      gap: 8,
+      marginBottom: 8,
+    },
+    summaryChip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: 999,
+      backgroundColor: theme.surface,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    summaryText: { fontSize: 11.5, fontWeight: '700', color: theme.textSecondary },
+    segmentWrap: {
+      flexDirection: 'row',
+      marginHorizontal: 16,
+      marginBottom: 8,
+      padding: 4,
+      borderRadius: 999,
+      backgroundColor: theme.surface,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      gap: 4,
+    },
+    segBtn: { flex: 1, paddingVertical: 8, borderRadius: 999, alignItems: 'center' },
+    segBtnActive: { backgroundColor: theme.primary },
+    segText: { fontSize: 12.5, fontWeight: '700', color: theme.textSecondary },
+    segTextActive: { color: theme.primaryText, fontWeight: '800' },
+    catStrip: { flexGrow: 0, flexShrink: 0, maxHeight: 38, marginBottom: 6 },
+    catContent: { paddingHorizontal: 16, gap: 7, alignItems: 'center' },
+    catChip: {
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 999,
+      backgroundColor: theme.surface,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    catChipActive: { backgroundColor: theme.primarySoft, borderColor: theme.primary },
+    catText: { fontSize: 11.5, fontWeight: '700', color: theme.textSecondary },
+    catTextActive: { color: theme.primary, fontWeight: '800' },
+    scroll: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 36, gap: 10 },
+    goalCard: {
+      backgroundColor: theme.glassSurface ?? theme.card,
+      borderRadius: 22,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      padding: 14,
+      gap: 9,
+    },
+    goalTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+    badgeRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    catKicker: { fontSize: 9.5, fontWeight: '800', color: theme.primary, letterSpacing: 0.8 },
+    pacePill: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999 },
+    paceText: { fontSize: 9.5, fontWeight: '800' },
+    goalTitle: { fontSize: 16, fontWeight: '800', color: theme.textPrimary },
+    goalWhy: { fontSize: 12, fontStyle: 'italic', color: theme.textMuted },
+    pctText: { fontSize: 18, fontWeight: '900', color: theme.primary },
+    progressTrack: {
+      height: 7,
+      borderRadius: 4,
+      backgroundColor: theme.cardBorder,
+      overflow: 'hidden',
+    },
+    progressFill: { height: '100%', backgroundColor: theme.primary, borderRadius: 4 },
+    goalFoot: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    footMeta: { fontSize: 11.5, fontWeight: '600', color: theme.textSecondary },
+    quickPlusBtn: {
+      paddingHorizontal: 11,
+      paddingVertical: 5,
+      borderRadius: 999,
+      backgroundColor: theme.primarySoft,
+      borderWidth: 1,
+      borderColor: hexToRgba(theme.primary, 0.35),
+    },
+    quickPlusText: { fontSize: 11.5, fontWeight: '900', color: theme.primary },
+    emptyBox: { alignItems: 'center', paddingVertical: 42, gap: 8 },
+    emptyTitle: { fontSize: 18, fontWeight: '800', color: theme.textPrimary },
+    emptySub: { fontSize: 13, color: theme.textMuted, textAlign: 'center', marginBottom: 6 },
+    emptyBtn: {
+      paddingHorizontal: 20,
+      paddingVertical: 11,
+      borderRadius: 999,
+      backgroundColor: theme.primary,
+    },
+    emptyBtnText: { fontSize: 13.5, fontWeight: '800', color: theme.primaryText },
+    companionKicker: {
+      fontSize: 10,
+      fontWeight: '800',
+      letterSpacing: 1.2,
+      color: theme.textMuted,
+      marginTop: 10,
+    },
+    companionRow: {
+      flexDirection: 'row',
+      gap: 10,
+    },
+    companionCard: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 9,
+      backgroundColor: theme.glassSurface ?? theme.card,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      padding: 12,
+    },
+    companionIcon: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    companionTitle: { fontSize: 13.5, fontWeight: '800', color: theme.textPrimary },
+    companionSub: { fontSize: 10.5, fontWeight: '600', color: theme.textMuted },
+  });

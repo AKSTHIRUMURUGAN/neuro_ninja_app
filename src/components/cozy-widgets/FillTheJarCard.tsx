@@ -1,9 +1,12 @@
-import React, { useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { ClipPath, Defs, Rect } from 'react-native-svg';
+import React, { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 import { getCozyCardStyle } from '../ui/CozyGlassKit';
+import { FocusJarCanvas } from '../focus-jar/FocusJarCanvas';
+import { FocusJarShowcaseModal } from '../focus-jar/FocusJarShowcaseModal';
+import { getTimeOfDayJarVariant } from '../focus-jar/focus-jar-physics';
 import type { NinjaThemeTokens } from '../../constants/theme';
 
 interface FillTheJarCardProps {
@@ -15,7 +18,7 @@ interface FillTheJarCardProps {
 }
 
 export function FillTheJarCard({
-  title = 'Savings & Dare Jar',
+  title = 'Savings & Focus Jar',
   currentAmount,
   targetAmount,
   stepAmount = 50,
@@ -23,78 +26,66 @@ export function FillTheJarCard({
 }: FillTheJarCardProps) {
   const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
-  const [bounce] = useState(() => new Animated.Value(1));
+  const [dropTrigger, setDropTrigger] = useState(0);
+  const [showcaseOpen, setShowcaseOpen] = useState(false);
 
+  const variant = useMemo(() => getTimeOfDayJarVariant(), []);
   const pct = Math.max(0, Math.min(1, currentAmount / Math.max(1, targetAmount)));
-  const fillH = 66 * pct;
-  const fillY = 86 - fillH;
   const isFull = pct >= 1;
 
   const handleTap = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Animated.sequence([
-      Animated.spring(bounce, { toValue: 0.94, useNativeDriver: true, speed: 40 }),
-      Animated.spring(bounce, { toValue: 1, useNativeDriver: true, speed: 24, bounciness: 10 }),
-    ]).start();
+    setDropTrigger((c) => c + 1);
     onAddCoin?.(stepAmount);
   };
 
   return (
-    <Pressable onPress={handleTap}>
-      <Animated.View
-        style={[
-          getCozyCardStyle(theme),
-          styles.card,
-          { transform: [{ scale: bounce }] },
-        ]}
-      >
-        <Svg width={74} height={98} viewBox="0 0 74 98">
-          <Defs>
-            <ClipPath id="jarClip">
-              <Rect x="11" y="20" width="52" height="68" rx="14" />
-            </ClipPath>
-          </Defs>
-          {/* Lid */}
-          <Rect x="19" y="8" width="36" height="10" rx="4" fill={theme.warning} />
-          {/* Jar body */}
-          <Rect
-            x="10"
-            y="20"
-            width="54"
-            height="70"
-            rx="15"
-            fill={theme.bg}
-            stroke={theme.cardBorder}
-            strokeWidth={2}
+    <>
+      <Pressable onPress={handleTap}>
+        <View style={[getCozyCardStyle(theme), styles.card]}>
+          <FocusJarCanvas
+            level={pct}
+            variant={variant}
+            coinDropTrigger={dropTrigger}
+            showStarSticker={isFull}
+            width={88}
+            height={112}
           />
-          {/* Coins fill */}
-          <Rect
-            x="10"
-            y={fillY}
-            width="54"
-            height={fillH + 4}
-            fill={theme.warning}
-            opacity={0.85}
-            clipPath="url(#jarClip)"
-          />
-        </Svg>
 
-        <View style={{ flex: 1 }}>
-          <Text style={styles.kicker}>FILL THE JAR</Text>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.amount}>
-            Rs {Math.round(currentAmount)} / Rs {Math.round(targetAmount)}
-          </Text>
-          {isFull ? (
-            <View style={styles.stampBadge}>
-              <Text style={styles.stampText}>COMPLETE!</Text>
+          <View style={{ flex: 1 }}>
+            <View style={styles.topRow}>
+              <Text style={styles.kicker}>FILL THE JAR</Text>
+              <TouchableOpacity
+                style={styles.expandBtn}
+                hitSlop={8}
+                onPress={() => setShowcaseOpen(true)}
+              >
+                <Ionicons name="expand-outline" size={14} color={theme.textSecondary} />
+              </TouchableOpacity>
             </View>
-          ) : (
-            <Text style={styles.hint}>Tap jar to drop +Rs {stepAmount} coin</Text>
-          )}
+            <Text style={styles.title}>{title}</Text>
+            <Text style={styles.amount}>
+              Rs {Math.round(currentAmount)} / Rs {Math.round(targetAmount)}
+            </Text>
+            {isFull ? (
+              <View style={styles.stampBadge}>
+                <Text style={styles.stampText}>COMPLETE!</Text>
+              </View>
+            ) : (
+              <Text style={styles.hint}>Tap jar to drop +Rs {stepAmount} coin</Text>
+            )}
+          </View>
         </View>
-      </Animated.View>
-    </Pressable>
+      </Pressable>
+
+      <FocusJarShowcaseModal
+        visible={showcaseOpen}
+        initialVariant={variant}
+        currentLevel={pct}
+        onClose={() => setShowcaseOpen(false)}
+        onAddCoin={() => onAddCoin?.(stepAmount)}
+      />
+    </>
   );
 }
 
@@ -103,9 +94,24 @@ const createStyles = (theme: NinjaThemeTokens) =>
     card: {
       flexDirection: 'row',
       alignItems: 'center',
-      padding: 14,
-      gap: 14,
+      padding: 12,
+      gap: 10,
       marginBottom: 12,
+    },
+    topRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    expandBtn: {
+      width: 26,
+      height: 26,
+      borderRadius: 13,
+      backgroundColor: theme.surface,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     kicker: { fontSize: 10, fontWeight: '800', letterSpacing: 0.7, color: theme.warning },
     title: { fontSize: 15.5, fontWeight: '800', color: theme.textPrimary, marginTop: 2 },
@@ -119,7 +125,6 @@ const createStyles = (theme: NinjaThemeTokens) =>
       borderRadius: 8,
       paddingHorizontal: 8,
       paddingVertical: 2,
-      transform: [{ rotate: '-4deg' }],
     },
-    stampText: { fontSize: 11, fontWeight: '900', color: theme.primary, letterSpacing: 0.8 },
+    stampText: { fontSize: 10, fontWeight: '900', color: theme.primary, letterSpacing: 0.8 },
   });

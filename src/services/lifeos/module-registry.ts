@@ -156,6 +156,26 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
     route: '/lifeos/goals',
     category: 'productivity',
   },
+  {
+    id: 'bucket_list',
+    title: 'Bucket List',
+    subtitle: 'Life Dreams',
+    icon: 'compass-outline',
+    clayIcon: 'goal',
+    color: '#F97316',
+    route: '/lifeos/bucket-list',
+    category: 'productivity',
+  },
+  {
+    id: 'manifest',
+    title: 'Manifest',
+    subtitle: 'Affirm & Vision',
+    icon: 'sparkles-outline',
+    clayIcon: 'health',
+    color: '#8B5CF6',
+    route: '/lifeos/manifest',
+    category: 'health',
+  },
 
   // Health & Mind
   {
@@ -270,16 +290,6 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
     clayIcon: 'arena',
     color: '#10B981',
     route: '/lifeos/arena',
-    category: 'shinobi',
-  },
-  {
-    id: 'brain_arcade',
-    title: 'Brain Arcade',
-    subtitle: 'Mini Games',
-    icon: 'controller-classic-outline',
-    clayIcon: 'brain_arcade',
-    color: '#60A5FA',
-    route: '/dojo-games',
     category: 'shinobi',
   },
   {

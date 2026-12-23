@@ -454,6 +454,110 @@ export class DeepWorkEngine {
       return [];
     }
   }
+
+  /**
+   * Computes real Focus statistics, consecutive-day streaks, 7-day activity, and tag totals.
+   */
+  public async getFocusStatsSummary(): Promise<{
+    totalMinutes: number;
+    totalSessions: number;
+    completedSessions: number;
+    interruptedSessions: number;
+    avgMinutes: number;
+    longestMinutes: number;
+    completionRate: number;
+    currentStreak: number;
+    bestStreak: number;
+    todayMinutes: number;
+    last7DaysMinutes: { label: string; minutes: number }[];
+    tagBreakdown: { tag: string; minutes: number }[];
+  }> {
+    const sessions = await this.getRecentSessions(300);
+    const completed = sessions.filter((s) => s.status === 'completed');
+    const interrupted = sessions.filter((s) => s.status === 'abandoned');
+    const totalFinished = completed.length + interrupted.length;
+
+    let totalSeconds = 0;
+    let longestSeconds = 0;
+    let todaySeconds = 0;
+    const todayKey = new Date().toDateString();
+    const daySecondsMap = new Map<string, number>();
+    const tagSecondsMap = new Map<string, number>();
+    const successfulDays = new Set<string>();
+
+    for (const s of completed) {
+      const secs = Math.max(0, s.actualSeconds || s.plannedSeconds || 0);
+      totalSeconds += secs;
+      if (secs > longestSeconds) longestSeconds = secs;
+      const dKey = new Date(s.createdAt).toDateString();
+      daySecondsMap.set(dKey, (daySecondsMap.get(dKey) ?? 0) + secs);
+      successfulDays.add(dKey);
+      if (dKey === todayKey) todaySeconds += secs;
+      const tag = (s.intent || 'Deep Work').trim();
+      tagSecondsMap.set(tag, (tagSecondsMap.get(tag) ?? 0) + secs);
+    }
+
+    const today = new Date();
+    const last7DaysMinutes: { label: string; minutes: number }[] = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(today);
+      d.setDate(today.getDate() - i);
+      const secs = daySecondsMap.get(d.toDateString()) ?? 0;
+      last7DaysMinutes.push({
+        label: d.toLocaleDateString(undefined, { weekday: 'narrow' }),
+        minutes: Math.round(secs / 60),
+      });
+    }
+
+    // Current consecutive streak
+    let currentStreak = 0;
+    for (let i = 0; i < 120; i++) {
+      const d = new Date(today);
+      d.setDate(today.getDate() - i);
+      if (successfulDays.has(d.toDateString())) {
+        currentStreak += 1;
+      } else if (i > 0) {
+        break;
+      }
+    }
+
+    // Best streak across history
+    const sortedDayMs = Array.from(successfulDays)
+      .map((k) => new Date(k).getTime())
+      .sort((a, b) => a - b);
+    let bestStreak = 0;
+    let run = 0;
+    for (let i = 0; i < sortedDayMs.length; i++) {
+      if (i === 0) {
+        run = 1;
+      } else {
+        const diffDays = Math.round((sortedDayMs[i] - sortedDayMs[i - 1]) / 86_400_000);
+        run = diffDays === 1 ? run + 1 : 1;
+      }
+      if (run > bestStreak) bestStreak = run;
+    }
+
+    const tagBreakdown = Array.from(tagSecondsMap.entries())
+      .map(([tag, secs]) => ({ tag, minutes: Math.round(secs / 60) }))
+      .sort((a, b) => b.minutes - a.minutes)
+      .slice(0, 6);
+
+    const totalMinutes = Math.round(totalSeconds / 60);
+    return {
+      totalMinutes,
+      totalSessions: totalFinished,
+      completedSessions: completed.length,
+      interruptedSessions: interrupted.length,
+      avgMinutes: completed.length > 0 ? Math.round(totalMinutes / completed.length) : 0,
+      longestMinutes: Math.round(longestSeconds / 60),
+      completionRate: totalFinished > 0 ? Math.round((completed.length / totalFinished) * 100) : 100,
+      currentStreak,
+      bestStreak,
+      todayMinutes: Math.round(todaySeconds / 60),
+      last7DaysMinutes,
+      tagBreakdown,
+    };
+  }
 }
 
 export const deepWorkEngine = new DeepWorkEngine();

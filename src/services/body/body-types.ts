@@ -314,6 +314,8 @@ export interface CycleStats {
   phaseMeta: PhaseMeta;
   todayLog: WomensHealthLog | null;
   pregnancy?: PregnancyProfile;
+  isLate?: boolean;
+  daysLate?: number;
 }
 
 // ────────── Vitality Score (0-100 Composite) ──────────
