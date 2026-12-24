@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { UI_GAME_ICONS } from '../../assets/game-asset-registry';
+import { COZY_FORGE_ICONS, UI_GAME_ICONS } from '../../assets/game-asset-registry';
 import type { LandBuildingPlacement } from '../../services/shinobi-realm/realm-engine';
 import {
   getBuildingSprite,
@@ -18,6 +18,7 @@ interface VillageShopModalProps {
   buildings: LandBuildingPlacement[];
   coins: number;
   stone: number;
+  keepLevel?: number;
   onBuyBuilding: (meta: VillageBuildingMeta) => void;
 }
 
@@ -34,6 +35,7 @@ export function VillageShopModal({
   buildings,
   coins,
   stone,
+  keepLevel = 1,
   onBuyBuilding,
 }: VillageShopModalProps) {
   const { theme } = useNinjaTheme();
@@ -57,7 +59,7 @@ export function VillageShopModal({
                 <Text style={styles.pillText}>{coins}</Text>
               </View>
               <View style={styles.pill}>
-                <Image source={UI_GAME_ICONS.res_stone} style={styles.resIcon} resizeMode="contain" />
+                <Image source={COZY_FORGE_ICONS.forge_stone} style={styles.resIcon} resizeMode="contain" />
                 <Text style={styles.pillText}>{stone}</Text>
               </View>
               <Pressable onPress={onClose} style={styles.closeBtn}>
@@ -78,7 +80,7 @@ export function VillageShopModal({
                   <MaterialCommunityIcons
                     name={t.icon as any}
                     size={15}
-                    color={active ? '#052E16' : '#94A3B8'}
+                    color={active ? theme.primaryText : theme.textSecondary}
                   />
                   <Text style={[styles.tabText, active && styles.tabTextActive]}>
                     {t.label}
@@ -94,8 +96,21 @@ export function VillageShopModal({
                 (b) => b.definitionId === item.definitionId
               ).length;
               const atCap = ownedCount >= item.maxCount;
+              const keepLocked = (item.requiredKeepLevel ?? 1) > keepLevel;
               const canAfford = coins >= item.baseCoinCost && stone >= item.baseStoneCost;
               const sprite = getBuildingSprite(item.definitionId, 1);
+
+              const perkBadge = item.producesStonePerHr
+                ? `+${item.producesStonePerHr} Stone/h`
+                : item.producesShardsPer4Hr
+                  ? `+${item.producesShardsPer4Hr * 6} Shards/d`
+                  : item.producesCoinsPerHr
+                    ? `+${item.producesCoinsPerHr} Coins/h`
+                    : item.serenityPoints
+                      ? `+${item.serenityPoints} Serenity`
+                      : item.defenseDps
+                        ? `${item.defenseDps} DPS`
+                        : item.statLabel;
 
               return (
                 <View key={item.definitionId} style={styles.card}>
@@ -113,21 +128,21 @@ export function VillageShopModal({
                     <View style={styles.costRow}>
                       <Image source={UI_GAME_ICONS.res_gold} style={styles.costIcon} resizeMode="contain" />
                       <Text style={styles.costText}>{item.baseCoinCost}</Text>
-                      <Image source={UI_GAME_ICONS.res_stone} style={[styles.costIcon, { marginLeft: 8 }]} resizeMode="contain" />
+                      <Image source={COZY_FORGE_ICONS.forge_stone} style={[styles.costIcon, { marginLeft: 8 }]} resizeMode="contain" />
                       <Text style={styles.costText}>{item.baseStoneCost}</Text>
-                      <Text style={styles.sizeTag}>· {item.width}×{item.height}</Text>
+                      <Text style={styles.sizeTag}>· {perkBadge}</Text>
                     </View>
                   </View>
                   <Pressable
-                    disabled={atCap || !canAfford}
+                    disabled={atCap || keepLocked || !canAfford}
                     onPress={() => onBuyBuilding(item)}
                     style={[
                       styles.buyBtn,
-                      (atCap || !canAfford) && styles.buyBtnDisabled,
+                      (atCap || keepLocked || !canAfford) && styles.buyBtnDisabled,
                     ]}
                   >
-                    <Text style={styles.buyBtnText}>
-                      {atCap ? 'Maxed' : canAfford ? 'Buy' : 'Low'}
+                    <Text style={[styles.buyBtnText, (atCap || keepLocked || !canAfford) && { color: theme.textMuted }]}>
+                      {atCap ? 'Maxed' : keepLocked ? `Keep ${item.requiredKeepLevel}` : canAfford ? 'Buy' : 'Low'}
                     </Text>
                   </Pressable>
                 </View>
@@ -143,14 +158,14 @@ export function VillageShopModal({
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(2, 6, 23, 0.72)',
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderTopWidth: 1.5,
+    backgroundColor: theme.bg,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderTopWidth: 1,
     borderColor: theme.cardBorder,
     padding: 16,
     maxHeight: '78%',
@@ -162,24 +177,28 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     justifyContent: 'space-between',
   },
   eyebrow: { color: theme.primary, fontSize: 10, fontWeight: '800', letterSpacing: 1.2 },
-  title: { color: theme.textPrimary, fontSize: 18, fontWeight: '800' },
+  title: { color: theme.textPrimary, fontSize: 18, fontWeight: '900' },
   walletRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: theme.cardBorder,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderWidth: 1,
+    borderColor: theme.cardBorder,
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
-  resIcon: { width: 14, height: 14 },
-  pillText: { color: theme.textPrimary, fontSize: 12, fontWeight: '700' },
+  resIcon: { width: 15, height: 15 },
+  pillText: { color: theme.textPrimary, fontSize: 12, fontWeight: '800' },
   closeBtn: {
     width: 34,
     height: 34,
-    borderRadius: 10,
-    backgroundColor: theme.cardBorder,
+    borderRadius: 17,
+    backgroundColor: theme.surface,
+    borderWidth: 1,
+    borderColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -193,30 +212,33 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
-    backgroundColor: theme.cardBorder,
+    backgroundColor: theme.surface,
+    borderWidth: 1,
+    borderColor: theme.cardBorder,
     paddingVertical: 8,
-    borderRadius: 10,
+    borderRadius: 999,
   },
   tabBtnActive: {
     backgroundColor: theme.primary,
+    borderColor: theme.primary,
   },
-  tabText: { color: theme.textSecondary, fontSize: 12, fontWeight: '700' },
-  tabTextActive: { color: '#052E16' },
+  tabText: { color: theme.textSecondary, fontSize: 11.5, fontWeight: '700' },
+  tabTextActive: { color: theme.primaryText, fontWeight: '800' },
   list: { gap: 10, paddingBottom: 20 },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
-    borderRadius: 24,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 22,
     borderWidth: 1,
-    borderColor: '#1F2937',
-    padding: 10,
+    borderColor: theme.cardBorder,
+    padding: 12,
     shadowColor: theme.ambientGlow ?? theme.primarySoft,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 1,
-    shadowRadius: 18,
-    elevation: theme.isDark ? 4 : 2,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: theme.isDark ? 0.4 : 0.75,
+    shadowRadius: 12,
+    elevation: theme.isDark ? 3 : 2,
   },
   sprite: { width: 56, height: 56 },
   cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
@@ -224,17 +246,19 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   capText: { color: theme.info, fontSize: 11, fontWeight: '800' },
   cardDesc: { color: theme.textSecondary, fontSize: 11 },
   costRow: { flexDirection: 'row', alignItems: 'center', marginTop: 2 },
-  costIcon: { width: 13, height: 13, marginRight: 4 },
+  costIcon: { width: 14, height: 14, marginRight: 4 },
   costText: { color: theme.warning, fontSize: 11, fontWeight: '800' },
   sizeTag: { color: theme.textMuted, fontSize: 11, fontWeight: '700', marginLeft: 6 },
   buyBtn: {
     backgroundColor: theme.primary,
     paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 10,
+    paddingVertical: 9,
+    borderRadius: 999,
   },
   buyBtnDisabled: {
-    backgroundColor: '#334155',
+    backgroundColor: theme.surface,
+    borderWidth: 1,
+    borderColor: theme.cardBorder,
   },
-  buyBtnText: { color: '#052E16', fontWeight: '900', fontSize: 12 },
+  buyBtnText: { color: theme.primaryText, fontWeight: '900', fontSize: 12 },
 });

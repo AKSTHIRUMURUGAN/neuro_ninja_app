@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  Modal,
   View,
   Text,
   StyleSheet,
@@ -13,19 +12,17 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useNinjaBack } from '../../../hooks/use-ninja-back';
-import { QrCodeMatrix } from '../../../components/guardian/QrCodeMatrix';
 import { QrScannerModal } from '../../../components/guardian/QrScannerModal';
 import { arenaEngine, GAME_REGISTRY } from '../../../services/games/arena-engine';
-import {
-  arenaMultiplayerService,
-  type ArenaRoomState,
-} from '../../../services/games/arena-multiplayer-service';
+import { arenaMultiplayerService } from '../../../services/games/arena-multiplayer-service';
 import type { GameCategory, GameMetadata } from '../../../services/games/game-types';
-import { MatchModeSheet } from '../../../components/arena/MatchModeSheet';
+import {
+  UnifiedArenaLobbySheet,
+  type LobbyTabId,
+} from '../../../components/arena/UnifiedArenaLobbySheet';
 import { CozyScreenBackdrop } from '../../../components/ui/CozyScreenBackdrop';
 import { cleanGameTitle, resolveArenaIcon } from '../../../constants/arena-icons';
 import { resolveMascotSource } from '../../../constants/mascots';
-import { useNinjaAlert } from '../../../context/ninja-alert-context';
 import { hexToRgba, type NinjaThemeTokens } from '../../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
@@ -85,6 +82,11 @@ const DUAL_SUPPORTED_SLUGS = new Set([
   'codebreaker',
   'schulte-grid',
   'chess-ai',
+  'connect-4',
+  'dots-and-boxes',
+  'dual-math',
+  'math-blitz',
+  'mindsnap',
 ]);
 
 const CATEGORIES: { label: string; value: GameCategory | 'all' }[] = [
@@ -100,7 +102,6 @@ const CATEGORIES: { label: string; value: GameCategory | 'all' }[] = [
 export default function ArenaIndexScreen() {
   const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
-  const { showToast } = useNinjaAlert();
   const router = useRouter();
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/(tabs)/lifeos' });
 
@@ -108,11 +109,9 @@ export default function ArenaIndexScreen() {
   const [statsMap, setStatsMap] = useState<
     Record<string, { highScore: number; bestStars: number }>
   >({});
-  const [roomModalOpen, setRoomModalOpen] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
-  const [activeRoom, setActiveRoom] = useState<ArenaRoomState | null>(null);
-  const [roomGameSlug, setRoomGameSlug] = useState('sudoku');
   const [modeSheetGame, setModeSheetGame] = useState<GameMetadata | null>(null);
+  const [lobbyInitialTab, setLobbyInitialTab] = useState<LobbyTabId>('solo');
 
   useEffect(() => {
     let isMounted = true;
@@ -148,6 +147,7 @@ export default function ArenaIndexScreen() {
   const handleOpenGame = (game: GameMetadata) => {
     void Haptics.selectionAsync();
     if (DUAL_SUPPORTED_SLUGS.has(game.slug)) {
+      setLobbyInitialTab('solo');
       setModeSheetGame(game);
     } else {
       router.push(`/lifeos/arena/${game.slug}` as any);
@@ -237,15 +237,17 @@ export default function ArenaIndexScreen() {
             <TouchableOpacity
               style={styles.heroSecondaryBtn}
               activeOpacity={0.86}
-              onPress={async () => {
-                const room = await arenaMultiplayerService.createRoom('chess-ai');
-                setActiveRoom(room);
-                setRoomModalOpen(true);
-                showToast({
-                  title: 'Challenge room ready!',
-                  message: `Share code ${room.roomCode} with a friend.`,
-                  mood: 'celebrate',
-                });
+              onPress={() => {
+                void Haptics.selectionAsync();
+                const chessMeta =
+                  GAME_REGISTRY.find((g) => g.slug === 'chess-ai') ?? {
+                    slug: 'chess-ai',
+                    name: 'Ninja Chess',
+                    category: 'chess',
+                    description: 'Pro 8x8 Chess vs AI, LAN & Online friends',
+                  };
+                setLobbyInitialTab('online');
+                setModeSheetGame(chessMeta as GameMetadata);
               }}
             >
               <Ionicons name="people-outline" size={14} color={theme.primary} />
@@ -360,10 +362,13 @@ export default function ArenaIndexScreen() {
         </View>
       </ScrollView>
 
-      {/* Solo / Bot / 2P / LAN / Online Match Mode Sheet */}
-      <MatchModeSheet
+      {/* Unified Cozy 4-Tab Arena Lobby (Solo/AI, 2P Local, LAN/Wi-Fi, Online) */}
+      <UnifiedArenaLobbySheet
+        visible={Boolean(modeSheetGame)}
         game={modeSheetGame}
+        initialTab={lobbyInitialTab}
         onClose={() => setModeSheetGame(null)}
+        onOpenQrScanner={() => setScannerOpen(true)}
         onLaunch={(params) => {
           setModeSheetGame(null);
           const q = new URLSearchParams();
@@ -371,13 +376,13 @@ export default function ArenaIndexScreen() {
           if (params.seed !== undefined) q.set('seed', String(params.seed));
           if (params.botTier) q.set('botTier', params.botTier);
           if (params.isLanHost !== undefined) q.set('lanHost', params.isLanHost ? '1' : '0');
-          if (params.p1Name) q.set('p1', params.p1Name);
-          if (params.p2Name) q.set('p2', params.p2Name);
+          if (params.p1Name) q.set('p1Name', params.p1Name);
+          if (params.p2Name) q.set('p2Name', params.p2Name);
           router.push(`/lifeos/arena/${params.slug}?${q.toString()}` as any);
         }}
-        onCreateOnlineRoom={(slug) => {
+        onCreateOnlineRoom={(slug, preCreated) => {
           void (async () => {
-            const room = await arenaMultiplayerService.createRoom(slug);
+            const room = preCreated ?? (await arenaMultiplayerService.createRoom(slug));
             router.push(
               `/lifeos/arena/${room.gameSlug}?mode=room&roomId=${encodeURIComponent(room.roomId)}&roomCode=${encodeURIComponent(room.roomCode)}&seed=${room.seed}` as any
             );
@@ -393,83 +398,12 @@ export default function ArenaIndexScreen() {
         }}
       />
 
-      {/* Create Challenge Room QR Modal */}
-      <Modal
-        visible={roomModalOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setRoomModalOpen(false)}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalSheet}>
-            <View style={styles.modalHandle} />
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Challenge Room</Text>
-              <TouchableOpacity style={styles.iconPill} onPress={() => setRoomModalOpen(false)}>
-                <Ionicons name="close" size={20} color={theme.textSecondary} />
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.roomGamesRow}>
-              {[
-                { slug: 'sudoku', label: 'Sudoku' },
-                { slug: 'tile-1024', label: '1024' },
-                { slug: 'memory-grid', label: 'Memory' },
-                { slug: 'codebreaker', label: 'Codebreaker' },
-              ].map((g) => {
-                const active = roomGameSlug === g.slug;
-                return (
-                  <TouchableOpacity
-                    key={g.slug}
-                    style={[styles.filterPill, active && styles.filterPillActive]}
-                    onPress={async () => {
-                      setRoomGameSlug(g.slug);
-                      setActiveRoom(await arenaMultiplayerService.createRoom(g.slug));
-                    }}
-                  >
-                    <Text style={[styles.filterText, active && styles.filterTextActive]}>
-                      {g.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            {activeRoom ? (
-              <View style={styles.qrCenter}>
-                <View style={styles.qrFrame}>
-                  <QrCodeMatrix
-                    value={arenaMultiplayerService.buildRoomQrPayload(activeRoom)}
-                    size={165}
-                  />
-                </View>
-                <Text style={styles.roomCodeText}>{activeRoom.roomCode}</Text>
-                <Text style={styles.roomSubText}>
-                  Seed #{activeRoom.seed} · Friend scans QR or enters {activeRoom.roomCode} to play the exact same puzzle!
-                </Text>
-                <TouchableOpacity
-                  style={styles.startRoomBtn}
-                  onPress={() => {
-                    setRoomModalOpen(false);
-                    router.push(
-                      `/lifeos/arena/${activeRoom.gameSlug}?mode=room&seed=${activeRoom.seed}&roomId=${activeRoom.roomId}&roomCode=${activeRoom.roomCode}` as any
-                    );
-                  }}
-                >
-                  <Text style={styles.heroPrimaryText}>Start Room Match</Text>
-                </TouchableOpacity>
-              </View>
-            ) : null}
-          </View>
-        </View>
-      </Modal>
-
       <QrScannerModal
         visible={scannerOpen}
         onClose={() => setScannerOpen(false)}
         onScanned={async (raw) => {
           setScannerOpen(false);
-          const room = await arenaMultiplayerService.joinRoom(raw, roomGameSlug);
+          const room = await arenaMultiplayerService.joinRoom(raw, modeSheetGame?.slug ?? 'chess-ai');
           router.push(
             `/lifeos/arena/${room.gameSlug}?mode=room&seed=${room.seed}&roomId=${room.roomId}&roomCode=${room.roomCode}` as any
           );

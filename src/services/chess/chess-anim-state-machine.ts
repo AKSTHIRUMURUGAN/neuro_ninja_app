@@ -23,6 +23,8 @@ export interface AnimSpec {
   action: ChessAnimAction;
   loop: boolean;
   durationMs: number;
+  travelMs?: number;
+  settleMs?: number;
   next?: ChessAnimAction;
   removeAfter?: boolean;
 }
@@ -45,35 +47,35 @@ export function mapChessEventToAnim(event: ChessGameEvent): AnimSpec {
   switch (event) {
     case 'MOVE_1_TILE':
     case 'CASTLING':
-      return { action: 'walk', loop: true, durationMs: 420, next: 'idle' };
+      return { action: 'walk', loop: true, travelMs: 280, settleMs: 90, durationMs: 370, next: 'idle' };
     case 'MOVE_2_PLUS_TILES':
-      return { action: 'run', loop: true, durationMs: 520, next: 'idle' };
+      return { action: 'run', loop: true, travelMs: 340, settleMs: 110, durationMs: 450, next: 'idle' };
     case 'KNIGHT_MOVE':
-      return { action: 'jump', loop: false, durationMs: 600, next: 'idle' };
+      return { action: 'jump', loop: false, travelMs: 390, settleMs: 120, durationMs: 510, next: 'idle' };
     case 'PAWN_PROMOTION':
-      return { action: 'victory', loop: false, durationMs: 800, next: 'idle' };
+      return { action: 'victory', loop: false, travelMs: 300, settleMs: 500, durationMs: 800, next: 'idle' };
     case 'CAPTURE':
-      return { action: 'capture', loop: false, durationMs: 500, next: 'idle' };
+      return { action: 'capture', loop: false, travelMs: 290, settleMs: 310, durationMs: 600, next: 'idle' };
     case 'GIVE_CHECK':
-      return { action: 'attack', loop: false, durationMs: 500, next: 'idle' };
+      return { action: 'attack', loop: false, travelMs: 300, settleMs: 240, durationMs: 540, next: 'idle' };
     case 'IN_CHECK':
-      return { action: 'hurt', loop: false, durationMs: 400, next: 'defend' };
+      return { action: 'hurt', loop: false, travelMs: 0, settleMs: 420, durationMs: 420, next: 'defend' };
     case 'BLOCK_CHECK':
-      return { action: 'defend', loop: false, durationMs: 500, next: 'idle' };
+      return { action: 'defend', loop: false, travelMs: 280, settleMs: 220, durationMs: 500, next: 'idle' };
     case 'PIECE_CAPTURED':
-      return { action: 'die', loop: false, durationMs: 800, removeAfter: true };
+      return { action: 'die', loop: false, travelMs: 0, settleMs: 520, durationMs: 520, removeAfter: true };
     case 'WIN':
-      return { action: 'victory', loop: true, durationMs: 1000 };
+      return { action: 'victory', loop: true, travelMs: 0, settleMs: 1000, durationMs: 1000 };
     case 'LOSE':
-      return { action: 'die', loop: false, durationMs: 800 };
+      return { action: 'die', loop: false, travelMs: 0, settleMs: 800, durationMs: 800 };
     case 'ILLEGAL_MOVE':
-      return { action: 'hurt', loop: false, durationMs: 300, next: 'idle' };
+      return { action: 'hurt', loop: false, travelMs: 0, settleMs: 300, durationMs: 300, next: 'idle' };
     case 'GAME_START':
     case 'PIECE_SELECTED':
     case 'DRAW':
     case 'MOVE_COMPLETE':
     default:
-      return { action: 'idle', loop: true, durationMs: 1200 };
+      return { action: 'idle', loop: true, travelMs: 0, settleMs: 0, durationMs: 1200 };
   }
 }
 

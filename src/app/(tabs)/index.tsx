@@ -29,6 +29,11 @@ import {
   GhostHomeActivationCard,
   type GhostCardMode,
 } from '../../components/dojo/GhostHomeActivationCard';
+import {
+  ScrollGuardActivationCard,
+  type ScrollGuardCardMode,
+} from '../../components/dojo/ScrollGuardActivationCard';
+import { ScrollGuardSetupModal } from '../../components/scroll-guard/ScrollGuardSetupModal';
 import { MoodWeatherBar } from '../../components/dojo/MoodWeatherBar';
 import { CircularDayDial } from '../../components/cozy-widgets/CircularDayDial';
 import { FlipTripPostcard } from '../../components/cozy-widgets/FlipTripPostcard';
@@ -89,6 +94,11 @@ export default function DojoScreen() {
   const [activeBossGoal, setActiveBossGoal] = React.useState<GoalItem | null>(null);
   const [isUserInteracting, setIsUserInteracting] = React.useState(false);
   const [ghostMode, setGhostMode] = React.useState<GhostCardMode>('first_time');
+  const [scrollGuardMode, setScrollGuardMode] = React.useState<ScrollGuardCardMode>('first_time');
+  const [sgTodayReels, setSgTodayReels] = React.useState(0);
+  const [sgDailyBudget, setSgDailyBudget] = React.useState(30);
+  const [sgBrainScore, setSgBrainScore] = React.useState(100);
+  const [sgSetupOpen, setSgSetupOpen] = React.useState(false);
   const [pickerDismissedHelper, setPickerDismissedHelper] = React.useState(false);
   const awaitingPickerReturnRef = React.useRef(false);
   const { openQuickAdd, dojoBubbleOverride } = useQuickAdd();
@@ -121,6 +131,18 @@ export default function DojoScreen() {
         }
         return nextMode;
       });
+      if (Platform.OS === 'android') {
+        try {
+          const hasAcc = await blockerEngine.checkAccessibilityPermission();
+          const hudOn = blockerEngine.isFloatingHudEnabled();
+          setSgTodayReels(blockerEngine.getTodayReelsCount());
+          setSgDailyBudget(blockerEngine.getReelDailyBudget() || 30);
+          setSgBrainScore(blockerEngine.getBrainStateScore());
+          setScrollGuardMode(hasAcc && hudOn ? 'active' : hasAcc ? 'turned_off' : 'first_time');
+        } catch {
+          setScrollGuardMode('first_time');
+        }
+      }
     } catch {
       // non-fatal
     }
@@ -385,6 +407,20 @@ export default function DojoScreen() {
             onPressOpenGhostSettings={() => router.push('/focus/ghost-launcher' as any)}
           />
         )}
+
+        {/* 4b. Scroll Guard Card (same 3-state pattern as Ghost Launcher) */}
+        <ScrollGuardActivationCard
+          mode={scrollGuardMode}
+          todayReels={sgTodayReels}
+          dailyBudget={sgDailyBudget}
+          brainScore={sgBrainScore}
+          onPressTurnOn={() => setSgSetupOpen(true)}
+          onPressOpenHub={() => router.push('/focus/dopamine-guardian' as any)}
+        />
+        <ScrollGuardSetupModal
+          visible={sgSetupOpen}
+          onClose={() => setSgSetupOpen(false)}
+        />
 
         {/* 5. My Favourites */}
         <View style={[styles.sectionHeader, { marginTop: 4, marginBottom: 4 }]}>

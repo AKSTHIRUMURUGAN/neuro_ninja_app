@@ -340,7 +340,7 @@ export default function RemindersScreen() {
             setEditorOpen(true);
           }}
         >
-          <Ionicons name="add" size={22} color="#070A11" />
+          <Ionicons name="add" size={22} color={theme.primaryText} />
         </TouchableOpacity>
       </View>
 
@@ -401,7 +401,7 @@ export default function RemindersScreen() {
               onPress={() => void handleQuickAddWater()}
               activeOpacity={0.7}
             >
-              <Ionicons name="add" size={16} color="#070A11" />
+              <Ionicons name="add" size={16} color={theme.isDark ? '#070A11' : '#FFFFFF'} />
               <Text style={styles.waterAddBtnText}>+250ml</Text>
             </TouchableOpacity>
           </View>
@@ -666,7 +666,7 @@ export default function RemindersScreen() {
                   style={styles.doneBtn}
                   onPress={() => void handleCompleteNow(item)}
                 >
-                  <Ionicons name="checkmark" size={14} color="#070A11" />
+                  <Ionicons name="checkmark" size={14} color={theme.primaryText} />
                   <Text style={styles.doneBtnText}>Done</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -703,7 +703,10 @@ export default function RemindersScreen() {
 
         {reminders.length < 4 && (
           <TouchableOpacity
-            style={[styles.overlayBanner, { borderColor: '#334155', backgroundColor: '#0F1829', justifyContent: 'center' }]}
+            style={[
+              styles.overlayBanner,
+              { borderColor: theme.cardBorder, backgroundColor: theme.glassSurface ?? theme.card, justifyContent: 'center' },
+            ]}
             onPress={() => {
               void restoreDefaultReminders().then((list) => {
                 setReminders(list);
@@ -711,8 +714,8 @@ export default function RemindersScreen() {
               });
             }}
           >
-            <Ionicons name="refresh-outline" size={16} color="#00E699" />
-            <Text style={{ color: '#00E699', fontSize: 12.5, fontWeight: '800' }}>
+            <Ionicons name="refresh-outline" size={16} color={theme.primary} />
+            <Text style={{ color: theme.primary, fontSize: 12.5, fontWeight: '800' }}>
               Restore Default Reminders
             </Text>
           </TouchableOpacity>
@@ -833,15 +836,22 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(245, 158, 11, 0.35)',
   },
-  overlayBannerTitle: { fontSize: 13, fontWeight: '800', color: '#FCD34D' },
+  overlayBannerTitle: { fontSize: 13, fontWeight: '800', color: theme.isDark ? '#FCD34D' : '#B45309' },
   overlayBannerSub: { fontSize: 11, color: theme.textSecondary, marginTop: 2 },
   waterCard: {
-    backgroundColor: '#0F1E36',
+    backgroundColor: theme.glassSurface ?? theme.card,
     borderRadius: 24,
     padding: 15,
     borderWidth: 1,
-    borderColor: 'rgba(56, 189, 248, 0.3)',
+    borderColor: theme.isDark ? 'rgba(56, 189, 248, 0.35)' : 'rgba(14, 165, 233, 0.28)',
+    borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+    borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     gap: 10,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   waterTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   waterLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },
@@ -849,12 +859,12 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: 'rgba(56, 189, 248, 0.15)',
+    backgroundColor: theme.isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(14, 165, 233, 0.12)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   waterTitle: { fontSize: 14, fontWeight: '800', color: theme.textPrimary },
-  waterSub: { fontSize: 11, fontWeight: '600', color: theme.info, marginTop: 2 },
+  waterSub: { fontSize: 11, fontWeight: '600', color: theme.isDark ? theme.info : '#0284C7', marginTop: 2 },
   waterAddBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -864,11 +874,11 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderRadius: 10,
     gap: 4,
   },
-  waterAddBtnText: { fontSize: 12, fontWeight: '800', color: theme.bg },
+  waterAddBtnText: { fontSize: 12, fontWeight: '800', color: theme.isDark ? '#070A11' : '#FFFFFF' },
   waterBarBg: {
     height: 6,
     borderRadius: 99,
-    backgroundColor: 'rgba(15, 23, 42, 0.9)',
+    backgroundColor: theme.isDark ? 'rgba(255, 255, 255, 0.10)' : 'rgba(14, 165, 233, 0.16)',
     overflow: 'hidden',
   },
   waterBarFill: { height: '100%', backgroundColor: theme.info, borderRadius: 99 },
@@ -904,14 +914,14 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: theme.cardBorder,
+    backgroundColor: theme.surface,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: theme.cardBorder,
   },
   cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  cardTitle: { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
+  cardTitle: { fontSize: 15, fontWeight: '800', color: theme.textPrimary },
   cardDesc: { fontSize: 12, color: theme.textSecondary, lineHeight: 17, marginTop: 3, marginBottom: 8 },
   badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
   metaPill: {
@@ -934,20 +944,20 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: 8,
   },
-  doneBtnText: { fontSize: 11.5, fontWeight: '900', color: theme.bg },
+  doneBtnText: { fontSize: 11.5, fontWeight: '900', color: theme.primaryText },
   testBtn: {
-    backgroundColor: theme.cardBorder,
+    backgroundColor: theme.surface,
     paddingVertical: 5,
     paddingHorizontal: 9,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: theme.cardBorder,
   },
   testBtnText: { fontSize: 11, fontWeight: '700', color: theme.textPrimary },
   iconActionBtn: {
     padding: 5,
     borderRadius: 8,
-    backgroundColor: theme.cardBorder,
+    backgroundColor: theme.surface,
   },
   modalBackdrop: {
     flex: 1,

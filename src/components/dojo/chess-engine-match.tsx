@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   Animated,
   Modal,
@@ -11,7 +11,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { Square, Chess, type PieceSymbol } from 'chess.js';
+import { Square, Chess, type Color, type PieceSymbol } from 'chess.js';
 import * as Haptics from 'expo-haptics';
 import * as Clipboard from 'expo-clipboard';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -26,6 +26,9 @@ import {
   type ChessPieceStyle,
 } from '../../constants/chess-pieces';
 import type { ChessAnimAction } from '../../constants/chess-anims';
+import type { ActiveMoveAnim } from '../chess/ChessTravelLayer';
+import type { ChessEmoteKind } from '../chess/ChessEmotionBubble';
+import { computeChessWarMap } from '../../services/chess/chess-war-map';
 import {
   classifyMoveEvent,
   mapChessEventToAnim,
@@ -104,15 +107,27 @@ export function ChessEngineMatch({ onGameOver }: ChessEngineMatchProps) {
   const [legalMoves, setLegalMoves] = useState<Square[]>([]);
   const [lastMove, setLastMove] = useState<{ from: Square; to: Square } | null>(null);
   const [squareActions, setSquareActions] = useState<Partial<Record<Square, ChessAnimAction>>>({});
+  const [activeMoveAnim, setActiveMoveAnim] = useState<ActiveMoveAnim | null>(null);
+  const [emote, setEmote] = useState<{ kind: ChessEmoteKind; square: Square; seq: number } | null>(null);
+  const [perspectiveTilt, setPerspectiveTilt] = useState(false);
+  const animSeqRef = useRef(0);
+  const lastAnimDurationRef = useRef(380);
+
+  const handleMoveAnimArrived = useCallback((seq: number) => {
+    setActiveMoveAnim((cur) => (cur && cur.seq === seq ? null : cur));
+  }, []);
 
   const triggerMoveAnimation = (move: {
     piece: string;
+    color?: Color;
     from: Square;
     to: Square;
     flags?: string;
     captured?: string;
     promotion?: string;
   }) => {
+    const gaveCheck = chess.inCheck();
+    const isMate = chess.isCheckmate();
     const ev = classifyMoveEvent({
       piece: move.piece,
       from: move.from,
@@ -120,13 +135,48 @@ export function ChessEngineMatch({ onGameOver }: ChessEngineMatchProps) {
       flags: move.flags,
       captured: move.captured,
       promotion: move.promotion,
-      gaveCheck: chess.inCheck(),
+      gaveCheck,
     });
     const spec = mapChessEventToAnim(ev);
-    const nextActions: Partial<Record<Square, ChessAnimAction>> = {
-      [move.to]: spec.action,
-    };
-    if (chess.inCheck()) {
+    const seq = ++animSeqRef.current;
+    const travelMs = spec.travelMs ?? 290;
+    const settleMs = spec.settleMs ?? 100;
+    lastAnimDurationRef.current = move.captured ? 1100 : travelMs + settleMs;
+
+    const movingColor: Color = move.color ?? (chess.turn() === 'w' ? 'b' : 'w');
+    const capturedColor: Color = movingColor === 'w' ? 'b' : 'w';
+
+    // Run smooth physical travel overlay (ZERO walk-in-place on destination tile!)
+    setActiveMoveAnim({
+      seq,
+      from: move.from,
+      to: move.to,
+      color: movingColor,
+      piece: move.piece as any,
+      captured: move.captured as any,
+      capturedColor: move.captured ? capturedColor : undefined,
+      action: spec.action,
+      travelMs,
+      settleMs,
+      isKnightJump: move.piece === 'n',
+      gaveCheck,
+      isPromotion: Boolean(move.promotion),
+      isMate,
+    });
+
+    // Floating character emotion badge for cinematic moments
+    if (isMate || move.promotion) {
+      setEmote({ kind: 'crown', square: move.to, seq });
+    } else if (move.captured) {
+      setEmote({ kind: 'attack', square: move.to, seq });
+    } else if (gaveCheck) {
+      setEmote({ kind: 'check', square: move.to, seq });
+    }
+
+    const nextActions: Partial<Record<Square, ChessAnimAction>> = {};
+    if (isMate || move.promotion) {
+      nextActions[move.to] = 'victory';
+    } else if (gaveCheck) {
       const turn = chess.turn();
       const board = chess.board();
       for (let r = 0; r < 8; r += 1) {
@@ -134,16 +184,22 @@ export function ChessEngineMatch({ onGameOver }: ChessEngineMatchProps) {
           const sq = board[r][c];
           if (sq && sq.type === 'k' && sq.color === turn) {
             nextActions[sq.square] = 'hurt';
+            if (!move.captured) {
+              setEmote({ kind: 'in_check', square: sq.square, seq: seq + 100000 });
+            }
           }
         }
       }
     }
     setSquareActions(nextActions);
+
     setTimeout(() => {
       setSquareActions((prev) => {
         const cleaned = { ...prev };
-        delete cleaned[move.to];
-        if (chess.inCheck()) {
+        if (!isMate) {
+          delete cleaned[move.to];
+        }
+        if (gaveCheck && !isMate) {
           const turn = chess.turn();
           const board = chess.board();
           for (let r = 0; r < 8; r += 1) {
@@ -157,12 +213,16 @@ export function ChessEngineMatch({ onGameOver }: ChessEngineMatchProps) {
         }
         return cleaned;
       });
-    }, Math.max(450, spec.durationMs));
+    }, Math.max(420, spec.durationMs));
   };
   const [hintMove, setHintMove] = useState<{ from: Square; to: Square } | null>(null);
   const [inCheckSquare, setInCheckSquare] = useState<Square | null>(null);
   const [isAiThinking, setIsAiThinking] = useState(false);
   const [gameResult, setGameResult] = useState<string | null>(null);
+  const warMap = useMemo(
+    () => computeChessWarMap(fen, selectedSquare, gameResult),
+    [fen, selectedSquare, gameResult]
+  );
   const [history, setHistory] = useState<string[]>([]);
   const [fenHistory, setFenHistory] = useState<string[]>(() => [chess.fen()]);
   const [savedMatch, setSavedMatch] = useState<SavedChessMatch | null>(null);
@@ -277,6 +337,7 @@ export function ChessEngineMatch({ onGameOver }: ChessEngineMatchProps) {
   const triggerAiMove = (diff: ChessBotDifficulty = difficulty, baseFens?: string[]) => {
     if (chess.isGameOver()) return;
     setIsAiThinking(true);
+    const waitMs = Math.max(520, lastAnimDurationRef.current + 140);
     setTimeout(() => {
       const move = getBestAIMove(chess, diff);
       if (move) {
@@ -298,7 +359,7 @@ export function ChessEngineMatch({ onGameOver }: ChessEngineMatchProps) {
         evaluateEnd('ai', nextFens);
       }
       setIsAiThinking(false);
-    }, 260);
+    }, waitMs);
   };
 
   // Live chess clock when a timed mode is active and at least 1 move was played
@@ -570,9 +631,68 @@ export function ChessEngineMatch({ onGameOver }: ChessEngineMatchProps) {
               pieceStyle={pieceStyle}
               playerColor={playerColor}
               squareActions={squareActions}
+              warMap={warMap}
+              activeMoveAnim={activeMoveAnim}
+              emote={emote}
+              perspectiveTilt={perspectiveTilt}
+              onMoveAnimArrived={handleMoveAnimArrived}
               onSquarePress={handleSquarePress}
               disabled={Boolean(gameResult) || isAiThinking}
             />
+            <View style={styles.boardQuickRow}>
+              <TouchableOpacity
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  setPerspectiveTilt((v) => !v);
+                }}
+                style={[
+                  styles.boardQuickPill,
+                  perspectiveTilt && styles.boardQuickPillActive,
+                ]}
+              >
+                <Ionicons
+                  name="cube-outline"
+                  size={13}
+                  color={perspectiveTilt ? theme.primary : theme.textSecondary}
+                />
+                <Text
+                  style={[
+                    styles.boardQuickText,
+                    perspectiveTilt && { color: theme.primary },
+                  ]}
+                >
+                  {perspectiveTilt ? '2.5D View ON' : '2.5D View'}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  const idx = themeIds.indexOf(boardTheme);
+                  const next = themeIds[(idx + 1) % themeIds.length];
+                  setBoardTheme(next);
+                  showToast({ title: `Board: ${CHESS_BOARD_THEMES[next].label}`, mood: 'happy' });
+                }}
+                style={[
+                  styles.boardQuickPill,
+                  CHESS_BOARD_THEMES[boardTheme].isGlass && styles.boardQuickPillActive,
+                ]}
+              >
+                <Ionicons
+                  name={CHESS_BOARD_THEMES[boardTheme].isGlass ? 'sparkles-outline' : 'color-palette-outline'}
+                  size={13}
+                  color={CHESS_BOARD_THEMES[boardTheme].isGlass ? theme.primary : theme.textSecondary}
+                />
+                <Text
+                  style={[
+                    styles.boardQuickText,
+                    CHESS_BOARD_THEMES[boardTheme].isGlass && { color: theme.primary },
+                  ]}
+                >
+                  {CHESS_BOARD_THEMES[boardTheme].label}
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </GestureDetector>
 
@@ -701,17 +821,55 @@ export function ChessEngineMatch({ onGameOver }: ChessEngineMatchProps) {
               })}
             </View>
 
-            <Text style={styles.optLabel}>BOARD THEME</Text>
-            <View style={styles.miniRow}>
+            <Text style={styles.optLabel}>BOARD THEME (SWIPE OR TAP)</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.themeSwatchScroll}
+            >
               {themeIds.map((id) => {
+                const def = CHESS_BOARD_THEMES[id];
                 const active = boardTheme === id;
                 return (
-                  <TouchableOpacity key={id} style={[styles.miniChip, active && styles.chipActive]} onPress={() => setBoardTheme(id)}>
-                    <Text style={[styles.miniChipText, active && styles.chipTextActive]}>{CHESS_BOARD_THEMES[id].label}</Text>
+                  <TouchableOpacity
+                    key={id}
+                    style={[
+                      styles.themeSwatchCard,
+                      active && styles.themeSwatchCardActive,
+                    ]}
+                    onPress={() => {
+                      void Haptics.selectionAsync();
+                      setBoardTheme(id);
+                    }}
+                  >
+                    <View
+                      style={[
+                        styles.themeSwatchGrid,
+                        def.isGlass && styles.themeSwatchGlassRim,
+                      ]}
+                    >
+                      <View style={{ flexDirection: 'row', flex: 1 }}>
+                        <View style={{ flex: 1, backgroundColor: def.light }} />
+                        <View style={{ flex: 1, backgroundColor: def.dark }} />
+                      </View>
+                      <View style={{ flexDirection: 'row', flex: 1 }}>
+                        <View style={{ flex: 1, backgroundColor: def.dark }} />
+                        <View style={{ flex: 1, backgroundColor: def.light }} />
+                      </View>
+                    </View>
+                    <Text
+                      style={[
+                        styles.themeSwatchLabel,
+                        active && styles.chipTextActive,
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {def.label}
+                    </Text>
                   </TouchableOpacity>
                 );
               })}
-            </View>
+            </ScrollView>
 
             <View style={styles.miniRow}>
               <TouchableOpacity
@@ -849,6 +1007,70 @@ const createStyles = (theme: NinjaThemeTokens) =>
       borderColor: hexToRgba('#EF4444', 0.3),
     },
     optResignText: { fontSize: 12.5, fontWeight: '800', color: '#E15B64' },
+    boardQuickRow: {
+      marginTop: 10,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+    },
+    boardQuickPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      paddingHorizontal: 12,
+      paddingVertical: 5,
+      borderRadius: 999,
+      backgroundColor: theme.glassSurface ?? theme.card,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    boardQuickPillActive: {
+      backgroundColor: theme.primarySoft,
+      borderColor: theme.primary,
+    },
+    boardQuickText: {
+      fontSize: 11,
+      fontWeight: '800',
+      color: theme.textSecondary,
+    },
+    themeSwatchScroll: {
+      gap: 8,
+      paddingVertical: 2,
+      paddingRight: 8,
+    },
+    themeSwatchCard: {
+      alignItems: 'center',
+      gap: 5,
+      paddingHorizontal: 8,
+      paddingVertical: 7,
+      borderRadius: 14,
+      backgroundColor: theme.surface,
+      borderWidth: 1.5,
+      borderColor: theme.cardBorder,
+      minWidth: 74,
+    },
+    themeSwatchCardActive: {
+      backgroundColor: theme.primary,
+      borderColor: theme.primary,
+    },
+    themeSwatchGrid: {
+      width: 40,
+      height: 40,
+      borderRadius: 8,
+      overflow: 'hidden',
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    themeSwatchGlassRim: {
+      borderColor: 'rgba(255, 255, 255, 0.8)',
+      borderBottomWidth: 2.5,
+    },
+    themeSwatchLabel: {
+      fontSize: 10.5,
+      fontWeight: '800',
+      color: theme.textSecondary,
+    },
     controlsBar: { gap: 6 },
     miniRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
     chip: {

@@ -10,18 +10,41 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { useFocusEffect } from 'expo-router';
+import { Image } from 'expo-image';
+import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect, useRouter } from 'expo-router';
+import * as Haptics from 'expo-haptics';
 import { useNinjaBack } from '../../hooks/use-ninja-back';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
-import { NinjaPalette } from '../../constants/theme';
-import type { NinjaThemeTokens } from '../../constants/theme';
+import {
+  DEFAULT_SCROLL_EXTRA_RULES,
+  getScrollExtraRules,
+  getScrollRangeStats,
+  saveScrollExtraRules,
+  syncTodayScrollSnapshot,
+  type ScrollGuardExtraRules,
+  type ScrollRange,
+  type ScrollRangeStats,
+} from '../../services/doomscroll/scroll-analytics-service';
+import { CozyScreenBackdrop } from '../../components/ui/CozyScreenBackdrop';
+import { CozyGlassCard } from '../../components/ui/CozyGlassKit';
+import { ScrollAnalyticsView } from '../../components/scroll-guard/ScrollAnalyticsView';
+import { ScrollShareCard } from '../../components/scroll-guard/ScrollShareCard';
+import { resolveMascotSource } from '../../constants/mascots';
+import { hexToRgba, type NinjaThemeTokens } from '../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
-export default function DopamineGuardianScreen() {
+type GuardTab = 'today' | 'analytics' | 'rules' | 'share';
+
+export default function ScrollGuardScreen() {
   const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
-  const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/(tabs)/settings' });
+  const router = useRouter();
+  const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/(tabs)/lifeos' });
+
+  const [tab, setTab] = useState<GuardTab>('today');
+  const [range, setRange] = useState<ScrollRange>('week');
+  const [stats, setStats] = useState<ScrollRangeStats | null>(null);
 
   const [hudEnabled, setHudEnabled] = useState(true);
   const [showScrollCounter, setShowScrollCounter] = useState(true);
@@ -30,6 +53,7 @@ export default function DopamineGuardianScreen() {
   const [todayReels, setTodayReels] = useState(0);
   const [brainState, setBrainState] = useState(100);
   const [customCap, setCustomCap] = useState('30');
+  const [accEnabled, setAccEnabled] = useState(true);
 
   const [eyeEnabled, setEyeEnabled] = useState(false);
   const [eyeMode, setEyeMode] = useState<'EYE_SAFE' | 'LOW_DOPAMINE'>('EYE_SAFE');
@@ -38,33 +62,62 @@ export default function DopamineGuardianScreen() {
   const [autoOnScroll, setAutoOnScroll] = useState(true);
   const [scrollLimit, setScrollLimit] = useState(10);
 
-  const loadState = useCallback(() => {
-    if (Platform.OS !== 'android') return;
-    setHudEnabled(blockerEngine.isFloatingHudEnabled());
-    setShowScrollCounter(blockerEngine.isHudShowScrollCounterEnabled());
-    setSurgicalReels(blockerEngine.isSurgicalReelsBlockEnabled());
-    const budget = blockerEngine.getReelDailyBudget();
-    setReelBudget(budget);
-    setCustomCap(String(budget));
-    setTodayReels(blockerEngine.getTodayReelsCount());
-    setBrainState(blockerEngine.getBrainStateScore());
+  const [extraRules, setExtraRules] = useState<ScrollGuardExtraRules>(
+    DEFAULT_SCROLL_EXTRA_RULES
+  );
 
-    const eye = blockerEngine.getEyeShieldConfig();
-    setEyeEnabled(eye.enabled);
-    setEyeMode(eye.mode);
-    setEyeIntensity(eye.intensity);
-    setAllAppChild(eye.allAppChildMode);
-    setAutoOnScroll(eye.autoOnScrollLimit);
-    setScrollLimit(eye.scrollLimit);
+  const refreshAnalytics = useCallback(async (targetRange: ScrollRange) => {
+    try {
+      await syncTodayScrollSnapshot();
+      const s = await getScrollRangeStats(targetRange);
+      setStats(s);
+    } catch {
+      // safe offline fallback
+    }
   }, []);
 
+  const loadState = useCallback(() => {
+    if (Platform.OS === 'android') {
+      setHudEnabled(blockerEngine.isFloatingHudEnabled());
+      setShowScrollCounter(blockerEngine.isHudShowScrollCounterEnabled());
+      setSurgicalReels(blockerEngine.isSurgicalReelsBlockEnabled());
+      const budget = blockerEngine.getReelDailyBudget();
+      setReelBudget(budget);
+      setCustomCap(String(budget));
+      setTodayReels(blockerEngine.getTodayReelsCount());
+      setBrainState(blockerEngine.getBrainStateScore());
+      try {
+        const eng = blockerEngine as unknown as {
+          isAccessibilityServiceEnabled?: () => boolean;
+        };
+        if (typeof eng.isAccessibilityServiceEnabled === 'function') {
+          setAccEnabled(eng.isAccessibilityServiceEnabled());
+        }
+      } catch {
+        setAccEnabled(false);
+      }
+
+      const eye = blockerEngine.getEyeShieldConfig();
+      setEyeEnabled(eye.enabled);
+      setEyeMode(eye.mode);
+      setEyeIntensity(eye.intensity);
+      setAllAppChild(eye.allAppChildMode);
+      setAutoOnScroll(eye.autoOnScrollLimit);
+      setScrollLimit(eye.scrollLimit);
+    }
+    void getScrollExtraRules().then(setExtraRules);
+    void refreshAnalytics(range);
+  }, [range, refreshAnalytics]);
+
   useFocusEffect(
-    React.useCallback(() => {
+    useCallback(() => {
       loadState();
     }, [loadState])
   );
 
-  const applyEye = (overrides: Partial<Parameters<typeof blockerEngine.setEyeShieldConfig>[0]>) => {
+  const applyEye = (
+    overrides: Partial<Parameters<typeof blockerEngine.setEyeShieldConfig>[0]>
+  ) => {
     try {
       blockerEngine.setEyeShieldConfig({
         enabled: overrides.enabled ?? eyeEnabled,
@@ -75,402 +128,469 @@ export default function DopamineGuardianScreen() {
         scrollLimit: overrides.scrollLimit ?? scrollLimit,
         limitScope: 'session',
       });
-    } catch (e) {
-      console.warn('[DopamineGuardian] setEyeShieldConfig failed:', e);
+    } catch {
+      // safe guard
     }
   };
 
-  const budgetPct = reelBudget > 0 ? Math.min(100, Math.round((todayReels / reelBudget) * 100)) : 0;
+  const budgetPct =
+    reelBudget > 0 ? Math.min(100, Math.round((todayReels / reelBudget) * 100)) : 0;
+  const accent = budgetPct >= 100 ? '#E57373' : budgetPct >= 70 ? '#F2B84B' : '#10B981';
 
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
+      <CozyScreenBackdrop moduleColor={accent} />
+
+      {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={handleSmartBack}>
           <Ionicons name="arrow-back" size={20} color={theme.textPrimary} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
-          <Text style={styles.badge}>REGAIN &amp; BRAINPAL PARITY</Text>
-          <Text style={styles.title}>Dopamine &amp; HUD Guardian</Text>
+          <Text style={styles.kicker}>KAVAL · REELS &amp; SHORTS SHIELD</Text>
+          <Text style={styles.title}>Scroll Guard</Text>
         </View>
+        <TouchableOpacity
+          style={styles.calmBtn}
+          onPress={() => router.push('/lifeos/health/calm' as any)}
+        >
+          <Ionicons name="leaf-outline" size={16} color="#6AB592" />
+        </TouchableOpacity>
+      </View>
+
+      {/* 4 Tabs */}
+      <View style={styles.tabsRow}>
+        {([
+          { id: 'today', label: 'Today' },
+          { id: 'analytics', label: 'Analytics' },
+          { id: 'rules', label: 'Rules' },
+          { id: 'share', label: 'Share' },
+        ] as const).map((t) => {
+          const active = tab === t.id;
+          return (
+            <TouchableOpacity
+              key={t.id}
+              style={[
+                styles.tabBtn,
+                active && {
+                  backgroundColor: hexToRgba(accent, theme.isDark ? 0.28 : 0.2),
+                  borderColor: accent,
+                },
+              ]}
+              onPress={() => {
+                void Haptics.selectionAsync();
+                setTab(t.id);
+              }}
+            >
+              <Text style={[styles.tabText, active && { color: theme.textPrimary }]}>
+                {t.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        {/* Hero Brain State & Reels Gauge */}
-        <View style={styles.heroCard}>
-          <View style={styles.heroStatsRow}>
-            <View style={styles.heroStat}>
-              <Text style={[styles.heroNum, { color: '#38BDF8' }]}>{brainState}%</Text>
-              <Text style={styles.heroLabel}>Brain State</Text>
-            </View>
-            <View style={styles.heroDivider} />
-            <View style={styles.heroStat}>
-              <Text style={[styles.heroNum, { color: '#F59E0B' }]}>{todayReels}</Text>
-              <Text style={styles.heroLabel}>Reels Today</Text>
-            </View>
-            <View style={styles.heroDivider} />
-            <View style={styles.heroStat}>
-              <Text style={[styles.heroNum, { color: '#10B981' }]}>{reelBudget}</Text>
-              <Text style={styles.heroLabel}>Daily Target</Text>
-            </View>
-          </View>
-          <View style={styles.track}>
-            <View
-              style={[
-                styles.fill,
-                {
-                  width: `${budgetPct}%`,
-                  backgroundColor: budgetPct >= 90 ? '#EF4444' : budgetPct >= 65 ? '#F59E0B' : '#10B981',
-                },
-              ]}
-            />
-          </View>
-          <Text style={styles.heroSub}>
-            {todayReels <= reelBudget
-              ? `${Math.max(0, reelBudget - todayReels)} reels remaining in your mindful budget`
-              : 'Daily reel cap exceeded — Grayscale & Lock protection active'}
-          </Text>
-        </View>
+        {tab === 'today' && (
+          <View style={styles.stack}>
+            {/* Companion Hero Gauge */}
+            <CozyGlassCard moduleColor={accent} style={styles.heroCard}>
+              <View style={styles.heroTop}>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={[styles.heroKicker, { color: accent }]}>
+                    {accEnabled ? 'GUARD ACTIVE' : 'RE-BIND ACCESSIBILITY'}
+                  </Text>
+                  <Text style={styles.heroCount}>
+                    {todayReels}
+                    <Text style={styles.heroCap}> / {reelBudget}</Text>
+                  </Text>
+                  <Text style={styles.heroSub}>
+                    Reels &amp; Shorts today · {brainState}% Focus
+                  </Text>
+                </View>
+                <View style={[styles.mascotWrap, { backgroundColor: hexToRgba(accent, 0.16) }]}>
+                  <Image
+                    source={resolveMascotSource('kaval', 78)}
+                    style={styles.mascot}
+                    contentFit="contain"
+                  />
+                </View>
+              </View>
+              <View style={styles.progressTrack}>
+                <View
+                  style={[
+                    styles.progressFill,
+                    { width: `${budgetPct}%`, backgroundColor: accent },
+                  ]}
+                />
+              </View>
+            </CozyGlassCard>
 
-        {/* Floating HUD & Scroll Counter */}
-        <View style={styles.card}>
-          <Text style={styles.cardHeading}>FLOATING HUD &amp; SCROLL COUNTER</Text>
+            {/* Quick Accessibility Status Banner */}
+            {!accEnabled && (
+              <TouchableOpacity
+                style={styles.warnBanner}
+                onPress={() => router.push('/(tabs)/settings' as any)}
+              >
+                <Ionicons name="warning-outline" size={18} color="#F59E0B" />
+                <Text style={styles.warnText}>
+                  Enable NeuroNinja Reels Guardian in Accessibility Settings to count live swipes.
+                </Text>
+              </TouchableOpacity>
+            )}
 
-          <View style={styles.switchRow}>
-            <View style={{ flex: 1, paddingRight: 10 }}>
-              <Text style={styles.rowTitle}>Floating Focus Pill</Text>
-              <Text style={styles.rowSub}>
-                Shows live timer &amp; status over distracting apps
-              </Text>
-            </View>
-            <Switch
-              value={hudEnabled}
-              onValueChange={(v) => {
-                setHudEnabled(v);
-                blockerEngine.setFloatingHudEnabled(v);
-              }}
-              thumbColor={hudEnabled ? NinjaPalette.emerald : '#64748B'}
-              trackColor={{ false: theme.glassChipBg, true: theme.primarySoft }}
-            />
-          </View>
-
-          <View style={[styles.switchRow, { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.06)', paddingTop: 12, marginTop: 12 }]}>
-            <View style={{ flex: 1, paddingRight: 10 }}>
-              <Text style={styles.rowTitle}>Show Scroll Counter on HUD</Text>
-              <Text style={styles.rowSub}>
-                Turn off for a minimal timer-only pill without reel count
-              </Text>
-            </View>
-            <Switch
-              value={showScrollCounter}
-              disabled={!hudEnabled}
-              onValueChange={(v) => {
-                setShowScrollCounter(v);
-                blockerEngine.setHudShowScrollCounter(v);
-              }}
-              thumbColor={showScrollCounter ? '#38BDF8' : '#64748B'}
-              trackColor={{ false: '#334155', true: '#0C4A6E' }}
-            />
-          </View>
-        </View>
-
-        {/* Short-Video & Reels Guardian */}
-        <View style={styles.card}>
-          <Text style={styles.cardHeading}>REELS &amp; SHORTS GUARDIAN</Text>
-
-          <View style={styles.switchRow}>
-            <View style={{ flex: 1, paddingRight: 10 }}>
-              <Text style={styles.rowTitle}>Block Reels &amp; Shorts Only</Text>
-              <Text style={styles.rowSub}>
-                Exits Instagram Reels &amp; YouTube Shorts while keeping DMs &amp; study videos open
-              </Text>
-            </View>
-            <Switch
-              value={surgicalReels}
-              onValueChange={(v) => {
-                setSurgicalReels(v);
-                blockerEngine.setSurgicalReelsBlockEnabled(v);
-              }}
-              thumbColor={surgicalReels  ? theme.primary : theme.textMuted}
-              trackColor={{ false: theme.glassChipBg, true: theme.primarySoft }}
-            />
-          </View>
-
-          <Text style={styles.subLabel}>DAILY REELS CAP</Text>
-          <View style={styles.chipRow}>
-            {[15, 30, 50, 100].map((cap) => {
-              const active = reelBudget === cap;
-              return (
-                <TouchableOpacity
-                  key={cap}
-                  style={[styles.chip, active && styles.chipActive]}
-                  onPress={() => {
-                    setReelBudget(cap);
-                    setCustomCap(String(cap));
-                    blockerEngine.setReelDailyBudget(cap);
+            {/* Instant Toggles */}
+            <CozyGlassCard style={styles.card}>
+              <View style={styles.toggleRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.rowTitle}>Floating HUD (Dojo Pill)</Text>
+                  <Text style={styles.rowSub}>Live icon pill over Reels &amp; Shorts</Text>
+                </View>
+                <Switch
+                  value={hudEnabled}
+                  onValueChange={(v) => {
+                    setHudEnabled(v);
+                    if (Platform.OS === 'android') blockerEngine.setFloatingHudEnabled(v);
                   }}
-                >
-                  <Text style={[styles.chipText, active && styles.chipTextActive]}>{cap}</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+                  thumbColor={accent}
+                />
+              </View>
+              <View style={styles.toggleRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.rowTitle}>Show Scroll Counter</Text>
+                  <Text style={styles.rowSub}>Display today’s count inside the pill</Text>
+                </View>
+                <Switch
+                  value={showScrollCounter}
+                  onValueChange={(v) => {
+                    setShowScrollCounter(v);
+                    if (Platform.OS === 'android') blockerEngine.setHudShowScrollCounter(v);
+                  }}
+                  thumbColor={accent}
+                />
+              </View>
+              <View style={styles.toggleRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.rowTitle}>Surgical Reels Block</Text>
+                  <Text style={styles.rowSub}>Blocks Reels/Shorts · keeps DMs &amp; Search safe</Text>
+                </View>
+                <Switch
+                  value={surgicalReels}
+                  onValueChange={(v) => {
+                    setSurgicalReels(v);
+                    if (Platform.OS === 'android') blockerEngine.setSurgicalReelsBlockEnabled(v);
+                  }}
+                  thumbColor={accent}
+                />
+              </View>
+            </CozyGlassCard>
 
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
-            <TextInput
-              style={[styles.input, { flex: 1 }]}
-              value={customCap}
-              onChangeText={(t) => setCustomCap(t.replace(/[^0-9]/g, ''))}
-              keyboardType="number-pad"
-              placeholder="Custom cap"
-              placeholderTextColor="#64748B"
-            />
+            {/* Quick Link to Real-Money Dare */}
             <TouchableOpacity
-              style={styles.applyBtn}
-              onPress={() => {
-                const parsed = parseInt(customCap, 10);
-                const val = Number.isFinite(parsed) ? Math.max(1, Math.min(500, parsed)) : 30;
-                setReelBudget(val);
-                setCustomCap(String(val));
-                blockerEngine.setReelDailyBudget(val);
-              }}
+              style={styles.dareCard}
+              onPress={() => router.push('/lifeos/wallet' as any)}
             >
-              <Text style={styles.applyBtnText}>Apply</Text>
+              <Ionicons name="shield-checkmark-outline" size={20} color="#F2B84B" />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.rowTitle}>Want Real Accountability?</Text>
+                <Text style={styles.rowSub}>Back your daily budget with a Dare in Wallet.</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
             </TouchableOpacity>
           </View>
-        </View>
+        )}
 
-        {/* Eye & Low-Dopamine Shield */}
-        <View style={styles.card}>
-          <View style={styles.switchRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.cardHeading}>EYE &amp; GRAYSCALE SHIELD</Text>
-              <Text style={styles.rowSub}>Warm blue-light filter or low-dopamine monochrome</Text>
-            </View>
-            <Switch
-              value={eyeEnabled}
-              onValueChange={(v) => {
-                setEyeEnabled(v);
-                applyEye({ enabled: v });
-              }}
-              thumbColor={eyeEnabled ? theme.warning : theme.textMuted}
-              trackColor={{ false: theme.glassChipBg, true: theme.primarySoft }}
-            />
+        {tab === 'analytics' && (
+          <ScrollAnalyticsView
+            range={range}
+            stats={stats}
+            onChangeRange={(r) => {
+              setRange(r);
+              void refreshAnalytics(r);
+            }}
+          />
+        )}
+
+        {tab === 'rules' && (
+          <View style={styles.stack}>
+            {/* Daily Budget */}
+            <CozyGlassCard style={styles.card}>
+              <Text style={styles.cardHead}>DAILY REEL BUDGET</Text>
+              <View style={styles.chipRow}>
+                {[10, 20, 30, 50].map((cap) => (
+                  <TouchableOpacity
+                    key={cap}
+                    style={[
+                      styles.chip,
+                      reelBudget === cap && {
+                        borderColor: accent,
+                        backgroundColor: hexToRgba(accent, 0.2),
+                      },
+                    ]}
+                    onPress={() => {
+                      setReelBudget(cap);
+                      setCustomCap(String(cap));
+                      if (Platform.OS === 'android') blockerEngine.setReelDailyBudget(cap);
+                    }}
+                  >
+                    <Text style={styles.chipText}>{cap}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              <View style={styles.customRow}>
+                <TextInput
+                  style={styles.input}
+                  value={customCap}
+                  onChangeText={setCustomCap}
+                  keyboardType="number-pad"
+                  placeholder="Custom limit"
+                  placeholderTextColor={theme.textMuted}
+                />
+                <TouchableOpacity
+                  style={[styles.saveCapBtn, { backgroundColor: accent }]}
+                  onPress={() => {
+                    const parsed = Math.max(1, parseInt(customCap, 10) || 30);
+                    setReelBudget(parsed);
+                    if (Platform.OS === 'android') blockerEngine.setReelDailyBudget(parsed);
+                  }}
+                >
+                  <Text style={styles.saveCapText}>Set</Text>
+                </TouchableOpacity>
+              </View>
+            </CozyGlassCard>
+
+            {/* Mindful Pause (ScreenZen-style) */}
+            <CozyGlassCard style={styles.card}>
+              <Text style={styles.cardHead}>MINDFUL PAUSE (FRICTION)</Text>
+              <Text style={styles.rowSub}>Gentle pause before Reels or Shorts open.</Text>
+              <View style={styles.chipRow}>
+                {([0, 5, 15, 30] as const).map((sec) => (
+                  <TouchableOpacity
+                    key={sec}
+                    style={[
+                      styles.chip,
+                      extraRules.mindfulPauseSec === sec && {
+                        borderColor: accent,
+                        backgroundColor: hexToRgba(accent, 0.2),
+                      },
+                    ]}
+                    onPress={() =>
+                      void saveScrollExtraRules({ mindfulPauseSec: sec }).then(setExtraRules)
+                    }
+                  >
+                    <Text style={styles.chipText}>{sec === 0 ? 'Off' : `${sec}s`}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </CozyGlassCard>
+
+            {/* Recall Check (ScrollGuard-style) */}
+            <CozyGlassCard style={styles.card}>
+              <Text style={styles.cardHead}>RECALL CHECK (ANTI-AUTOPILOT)</Text>
+              <Text style={styles.rowSub}>Ask “Remember the last reel you saw?” every N swipes.</Text>
+              <View style={styles.chipRow}>
+                {([0, 10, 20, 30] as const).map((n) => (
+                  <TouchableOpacity
+                    key={n}
+                    style={[
+                      styles.chip,
+                      extraRules.recallCheckEvery === n && {
+                        borderColor: accent,
+                        backgroundColor: hexToRgba(accent, 0.2),
+                      },
+                    ]}
+                    onPress={() =>
+                      void saveScrollExtraRules({ recallCheckEvery: n }).then(setExtraRules)
+                    }
+                  >
+                    <Text style={styles.chipText}>{n === 0 ? 'Off' : `Every ${n}`}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </CozyGlassCard>
+
+            {/* Eye Care & Low-Dopamine Shield */}
+            <CozyGlassCard style={styles.card}>
+              <Text style={styles.cardHead}>EYE SHIELD &amp; GRAYSCALE</Text>
+              <View style={styles.toggleRow}>
+                <Text style={styles.rowTitle}>Enable Eye Shield</Text>
+                <Switch
+                  value={eyeEnabled}
+                  onValueChange={(v) => {
+                    setEyeEnabled(v);
+                    applyEye({ enabled: v });
+                  }}
+                  thumbColor={accent}
+                />
+              </View>
+              <View style={styles.chipRow}>
+                {(['EYE_SAFE', 'LOW_DOPAMINE'] as const).map((m) => (
+                  <TouchableOpacity
+                    key={m}
+                    style={[
+                      styles.chip,
+                      eyeMode === m && {
+                        borderColor: accent,
+                        backgroundColor: hexToRgba(accent, 0.2),
+                      },
+                    ]}
+                    onPress={() => {
+                      setEyeMode(m);
+                      applyEye({ mode: m });
+                    }}
+                  >
+                    <Text style={styles.chipText}>
+                      {m === 'EYE_SAFE' ? 'Warm Eye Safe' : 'Low Dopamine'}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              <View style={styles.toggleRow}>
+                <Text style={styles.rowTitle}>Auto-on after {scrollLimit} scrolls</Text>
+                <Switch
+                  value={autoOnScroll}
+                  onValueChange={(v) => {
+                    setAutoOnScroll(v);
+                    applyEye({ autoOnScrollLimit: v });
+                  }}
+                  thumbColor={accent}
+                />
+              </View>
+            </CozyGlassCard>
           </View>
+        )}
 
-          <View style={[styles.chipRow, { marginTop: 12 }]}>
-            {(
-              [
-                { id: 'EYE_SAFE', label: 'Warm Eye-Safe' },
-                { id: 'LOW_DOPAMINE', label: 'Low-Dopamine Gray' },
-              ] as const
-            ).map((m) => (
-              <TouchableOpacity
-                key={m.id}
-                style={[styles.chip, { flex: 1 }, eyeMode === m.id && styles.chipActive]}
-                onPress={() => {
-                  setEyeMode(m.id);
-                  applyEye({ mode: m.id });
-                }}
-              >
-                <Text style={[styles.chipText, eyeMode === m.id && styles.chipTextActive]}>
-                  {m.label}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          <View style={[styles.chipRow, { marginTop: 10 }]}>
-            {[
-              { val: 25, label: 'Gentle 25%' },
-              { val: 35, label: 'Study 35%' },
-              { val: 55, label: 'Night 55%' },
-            ].map((opt) => (
-              <TouchableOpacity
-                key={opt.val}
-                style={[styles.chip, { flex: 1 }, eyeIntensity === opt.val && styles.chipActive]}
-                onPress={() => {
-                  setEyeIntensity(opt.val);
-                  applyEye({ intensity: opt.val });
-                }}
-              >
-                <Text style={[styles.chipText, eyeIntensity === opt.val && styles.chipTextActive]}>
-                  {opt.label}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          <View style={[styles.switchRow, { marginTop: 14 }]}>
-            <View style={{ flex: 1, paddingRight: 10 }}>
-              <Text style={styles.rowTitle}>Auto-Grayscale After Scroll Limit</Text>
-              <Text style={styles.rowSub}>Turns screen monochrome after {scrollLimit} reels/session</Text>
-            </View>
-            <Switch
-              value={autoOnScroll}
-              onValueChange={(v) => {
-                setAutoOnScroll(v);
-                applyEye({ autoOnScrollLimit: v });
-              }}
-              thumbColor={autoOnScroll  ? theme.primary : theme.textMuted}
-              trackColor={{ false: theme.glassChipBg, true: theme.primarySoft }}
-            />
-          </View>
-
-          <View style={[styles.switchRow, { marginTop: 12 }]}>
-            <View style={{ flex: 1, paddingRight: 10 }}>
-              <Text style={styles.rowTitle}>All-App Child &amp; Student Eye Shield</Text>
-              <Text style={styles.rowSub}>Keep filter active across apps (pauses on UPI/banks)</Text>
-            </View>
-            <Switch
-              value={allAppChild}
-              onValueChange={(v) => {
-                setAllAppChild(v);
-                applyEye({ allAppChildMode: v });
-              }}
-              thumbColor={allAppChild ? '#F59E0B' : '#64748B'}
-              trackColor={{ false: '#334155', true: 'rgba(245,158,11,0.35)' }}
-            />
-          </View>
-
-          <TouchableOpacity
-            style={styles.sysGrayBtn}
-            onPress={() => blockerEngine.openSystemGrayscaleSettings()}
-          >
-            <MaterialCommunityIcons name="invert-colors" size={16} color="#CBD5E1" />
-            <Text style={styles.sysGrayText}>Open Android System Grayscale Settings</Text>
-          </TouchableOpacity>
-        </View>
+        {tab === 'share' && <ScrollShareCard stats={stats} />}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
-  root: { flex: 1, backgroundColor: theme.bg },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.cardBorder,
-  },
-  backBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badge: { color: theme.primary, fontSize: 10, fontWeight: '800', letterSpacing: 1.2 },
-  title: { color: theme.textPrimary, fontSize: 19, fontWeight: '900' },
-  scroll: { padding: 16, paddingBottom: 40 },
-  heroCard: {
-    backgroundColor: theme.glassSurface ?? theme.card,
-    borderRadius: 24,
-    padding: 16,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(16,185,129,0.28)',
-    shadowColor: theme.ambientGlow ?? theme.primarySoft,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 1,
-    shadowRadius: 18,
-    elevation: theme.isDark ? 4 : 2,
-  },
-  heroStatsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around' },
-  heroStat: { alignItems: 'center' },
-  heroNum: { fontSize: 22, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  heroLabel: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
-  heroDivider: { width: 1, height: 28, backgroundColor: theme.cardBorder },
-  track: {
-    height: 6,
-    borderRadius: 999,
-    backgroundColor: theme.cardBorder,
-    marginTop: 14,
-    overflow: 'hidden',
-  },
-  fill: { height: '100%', borderRadius: 999 },
-  heroSub: { color: theme.textSecondary, fontSize: 11.5, marginTop: 8, textAlign: 'center' },
-  card: {
-    backgroundColor: theme.glassSurface ?? theme.card,
-    borderRadius: 24,
-    padding: 16,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: theme.cardBorder,
-      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
-      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
-    shadowColor: theme.ambientGlow ?? theme.primarySoft,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 1,
-    shadowRadius: 18,
-    elevation: theme.isDark ? 4 : 2,
-  },
-  cardHeading: {
-    color: theme.primary,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 1.2,
-    marginBottom: 10,
-  },
-  switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  rowTitle: { color: theme.textPrimary, fontSize: 13.5, fontWeight: '700' },
-  rowSub: { color: theme.textSecondary, fontSize: 11.5, marginTop: 2 },
-  subLabel: {
-    color: theme.textSecondary,
-    fontSize: 10.5,
-    fontWeight: '800',
-    letterSpacing: 1,
-    marginTop: 14,
-    marginBottom: 8,
-  },
-  chipRow: { flexDirection: 'row', gap: 8 },
-  chip: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    backgroundColor: theme.bg,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.09)',
-    alignItems: 'center',
-  },
-  chipActive: {
-    backgroundColor: 'rgba(16,185,129,0.16)',
-    borderColor: theme.primary,
-  },
-  chipText: { color: theme.textSecondary, fontSize: 12, fontWeight: '700' },
-  chipTextActive: { color: theme.primary },
-  input: {
-    backgroundColor: theme.bg,
-    color: theme.textPrimary,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    fontSize: 13,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.09)',
-  },
-  applyBtn: {
-    backgroundColor: theme.primary,
-    borderRadius: 10,
-    paddingHorizontal: 16,
-    justifyContent: 'center',
-  },
-  applyBtnText: { color: theme.bg, fontSize: 12.5, fontWeight: '900' },
-  sysGrayBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: theme.bg,
-    borderRadius: 11,
-    paddingVertical: 11,
-    marginTop: 14,
-    borderWidth: 1,
-    borderColor: theme.cardBorder,
-  },
-  sysGrayText: { color: theme.textSecondary, fontSize: 12, fontWeight: '700' },
-});
+const createStyles = (theme: NinjaThemeTokens) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: theme.bg },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 16,
+      paddingTop: 8,
+      paddingBottom: 10,
+      gap: 10,
+    },
+    backBtn: {
+      width: 40,
+      height: 40,
+      borderRadius: 14,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: theme.glassChipBg ?? theme.surfaceElevated,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    calmBtn: {
+      width: 40,
+      height: 40,
+      borderRadius: 14,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: hexToRgba('#6AB592', 0.16),
+      borderWidth: 1,
+      borderColor: hexToRgba('#6AB592', 0.35),
+    },
+    kicker: { fontSize: 10, fontWeight: '800', letterSpacing: 0.9, color: theme.textMuted },
+    title: { fontSize: 21, fontWeight: '800', color: theme.textPrimary, letterSpacing: -0.3 },
+    tabsRow: {
+      flexDirection: 'row',
+      paddingHorizontal: 16,
+      gap: 8,
+      marginBottom: 12,
+    },
+    tabBtn: {
+      flex: 1,
+      paddingVertical: 9,
+      borderRadius: 14,
+      alignItems: 'center',
+      backgroundColor: theme.glassChipBg ?? theme.surfaceElevated,
+      borderWidth: 1.2,
+      borderColor: theme.cardBorder,
+    },
+    tabText: { fontSize: 12.5, fontWeight: '700', color: theme.textSecondary },
+    scroll: { paddingHorizontal: 16, paddingBottom: 42 },
+    stack: { gap: 12 },
+    heroCard: { padding: 18, gap: 14 },
+    heroTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    heroKicker: { fontSize: 10.5, fontWeight: '800', letterSpacing: 0.8 },
+    heroCount: { fontSize: 38, fontWeight: '900', color: theme.textPrimary, letterSpacing: -1 },
+    heroCap: { fontSize: 20, fontWeight: '700', color: theme.textMuted },
+    heroSub: { fontSize: 12.5, fontWeight: '600', color: theme.textSecondary },
+    mascotWrap: {
+      width: 88,
+      height: 88,
+      borderRadius: 28,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    mascot: { width: 78, height: 78 },
+    progressTrack: {
+      height: 8,
+      borderRadius: 999,
+      backgroundColor: theme.cardBorder,
+      overflow: 'hidden',
+    },
+    progressFill: { height: '100%', borderRadius: 999 },
+    warnBanner: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      padding: 12,
+      borderRadius: 16,
+      backgroundColor: hexToRgba('#F59E0B', 0.12),
+      borderWidth: 1,
+      borderColor: hexToRgba('#F59E0B', 0.35),
+    },
+    warnText: { flex: 1, fontSize: 12, fontWeight: '700', color: '#F59E0B', lineHeight: 16 },
+    card: { padding: 16, gap: 12 },
+    cardHead: { fontSize: 10.5, fontWeight: '800', letterSpacing: 0.8, color: theme.textMuted },
+    toggleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+    rowTitle: { fontSize: 14, fontWeight: '700', color: theme.textPrimary },
+    rowSub: { fontSize: 12, color: theme.textSecondary, marginTop: 1 },
+    dareCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      padding: 14,
+      borderRadius: 20,
+      backgroundColor: theme.glassSurface ?? theme.card,
+      borderWidth: 1.2,
+      borderColor: hexToRgba('#F2B84B', 0.35),
+    },
+    chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    chip: {
+      paddingHorizontal: 14,
+      paddingVertical: 9,
+      borderRadius: 999,
+      backgroundColor: theme.glassChipBg ?? theme.surfaceElevated,
+      borderWidth: 1.2,
+      borderColor: theme.cardBorder,
+    },
+    chipText: { fontSize: 12.5, fontWeight: '700', color: theme.textPrimary },
+    customRow: { flexDirection: 'row', gap: 8 },
+    input: {
+      flex: 1,
+      height: 44,
+      borderRadius: 14,
+      borderWidth: 1.2,
+      borderColor: theme.cardBorder,
+      backgroundColor: theme.glassChipBg ?? theme.surfaceElevated,
+      paddingHorizontal: 12,
+      fontSize: 14,
+      color: theme.textPrimary,
+    },
+    saveCapBtn: {
+      paddingHorizontal: 20,
+      borderRadius: 14,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    saveCapText: { fontSize: 13.5, fontWeight: '800', color: '#06120E' },
+  });

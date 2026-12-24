@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -12,6 +12,7 @@ import {
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { CozyIcon } from '../../../components/ui/CozyIcon';
 import { CozyScreenBackdrop } from '../../../components/ui/CozyScreenBackdrop';
 import { CyclePhaseHeroRing } from '../../../components/cycle/CyclePhaseHeroRing';
@@ -64,6 +65,7 @@ import type {
   CervicalMucus,
 } from '../../../services/body/body-types';
 import {
+  FASTING_BIO_STAGES,
   FASTING_PROTOCOLS,
   FLUID_TYPES,
   HEALTH_MODES,
@@ -79,14 +81,89 @@ import {
   MOOD_RATING_META,
   BREATHING_PATTERNS,
 } from '../../../services/health/health-types';
-import type { NinjaThemeTokens } from '../../../constants/theme';
+import { hexToRgba, type NinjaThemeTokens } from '../../../constants/theme';
 import { useThemedStyles } from '../../../context/theme-context';
 
-type BodyTab = 'cycle' | 'fasting' | 'hydration' | 'nutrition' | 'metrics' | 'mind';
+type BodyTab = 'cycle' | 'fasting' | 'hydration' | 'nutrition' | 'metrics';
+
+let cachedBodySummary: BodyDaySummary | null = null;
+
+function createInstantDefaultSummary(): BodyDaySummary {
+  const today = new Date().toISOString().split('T')[0];
+  return {
+    date: today,
+    vitalityScore: {
+      total: 0,
+      hydration: 0,
+      fasting: 0,
+      nutrition: 0,
+      bodycare: 0,
+      mindfulness: 0,
+      status: 'moderate',
+      statusLabel: 'SYNCING VITALITY...',
+      statusColor: '#38BDF8',
+      buffDescription: 'Updating your live stats in the background',
+    },
+    waterTotalMl: 0,
+    waterTargetMl: 2500,
+    waterPercentage: 0,
+    activeFast: null,
+    fastingElapsedHours: 0,
+    fastingBioStage: FASTING_BIO_STAGES[0],
+    totalCalories: 0,
+    calorieGoal: 1950,
+    totalProtein: 0,
+    proteinGoal: 120,
+    totalCarbs: 0,
+    totalFats: 0,
+    meals: [],
+    latestMetric: null,
+    profile: {
+      userId: 'default_user',
+      gender: 'female',
+      age: 26,
+      heightCm: 165,
+      targetWeightKg: 58,
+      defaultWaterTargetMl: 2500,
+      preferredFastingProtocol: '16:8',
+      calorieGoal: 1950,
+      proteinGoal: 120,
+      carbsGoal: 200,
+      fatsGoal: 60,
+      activityLevel: 'moderately_active',
+      updatedAt: new Date().toISOString(),
+    },
+  };
+}
 
 export default function NeuroBodyScreen() {
+  const router = useRouter();
   const styles = useThemedStyles(createStyles);
   const [activeTab, setActiveTab] = useState<BodyTab>('cycle');
+  const loadedTabsRef = useRef<Set<BodyTab>>(new Set());
+  const [isSyncing, setIsSyncing] = useState<boolean>(!cachedBodySummary);
+  const [vitalityPulse] = useState(() => new Animated.Value(1));
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(vitalityPulse, {
+          toValue: 1.06,
+          duration: 1800,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(vitalityPulse, {
+          toValue: 1,
+          duration: 1800,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [vitalityPulse]);
   const [cycleSubTab, setCycleSubTab] = useState<'today' | 'calendar' | 'care'>('today');
   const [cycleSettingsOpen, setCycleSettingsOpen] = useState(false);
   const [bbtHistory, setBbtHistory] = useState<number[]>([]);
@@ -137,10 +214,6 @@ export default function NeuroBodyScreen() {
     });
   }, []);
 
-  useEffect(() => {
-    refreshMetricExtras();
-  }, [refreshMetricExtras]);
-
   const refreshNutritionExtras = useCallback(() => {
     void Promise.all([
       neuroBodyEngine.getRecentFavoriteMeals(6),
@@ -151,10 +224,6 @@ export default function NeuroBodyScreen() {
     });
   }, []);
 
-  useEffect(() => {
-    refreshNutritionExtras();
-  }, [refreshNutritionExtras]);
-
   const refreshWaterExtras = useCallback(() => {
     void Promise.all([
       neuroBodyEngine.getWaterLog(),
@@ -164,10 +233,6 @@ export default function NeuroBodyScreen() {
       setWaterStats(stats);
     });
   }, []);
-
-  useEffect(() => {
-    refreshWaterExtras();
-  }, [refreshWaterExtras]);
   const [fastHistory, setFastHistory] = useState<FastingSession[]>([]);
   const [fastStats, setFastStats] = useState({
     totalCompleted: 0,
@@ -187,16 +252,31 @@ export default function NeuroBodyScreen() {
     });
   }, []);
 
+  // Lazy-load heavy history extras only when the user opens that tab
   useEffect(() => {
-    refreshFastHistory();
-  }, [refreshFastHistory]);
+    if (loadedTabsRef.current.has(activeTab)) return;
+    loadedTabsRef.current.add(activeTab);
+    const timer = setTimeout(() => {
+      if (activeTab === 'cycle') {
+        void womensHealthEngine.getRecentBbtHistory(14).then((rows) => {
+          setBbtHistory(rows.map((r) => r.temp));
+        });
+      } else if (activeTab === 'fasting') {
+        refreshFastHistory();
+      } else if (activeTab === 'hydration') {
+        refreshWaterExtras();
+      } else if (activeTab === 'nutrition') {
+        refreshNutritionExtras();
+      } else if (activeTab === 'metrics') {
+        refreshMetricExtras();
+      }
+    }, 60);
+    return () => clearTimeout(timer);
+  }, [activeTab, refreshFastHistory, refreshWaterExtras, refreshNutritionExtras, refreshMetricExtras]);
 
-  useEffect(() => {
-    void womensHealthEngine.getRecentBbtHistory(14).then((rows) => {
-      setBbtHistory(rows.map((r) => r.temp));
-    });
-  }, []);
-  const [summary, setSummary] = useState<BodyDaySummary | null>(null);
+  const [summary, setSummary] = useState<BodyDaySummary>(
+    () => cachedBodySummary ?? createInstantDefaultSummary()
+  );
 
   // Modals
   const [showMealModal, setShowMealModal] = useState(false);
@@ -265,8 +345,10 @@ export default function NeuroBodyScreen() {
 
   // ────────── Data Loading ──────────
   const loadData = useCallback(async () => {
+    setIsSyncing(true);
     try {
       const data = await neuroBodyEngine.getDaySummary();
+      cachedBodySummary = data;
       setSummary(data);
 
       if (data.womensHealth?.todayLog) {
@@ -280,6 +362,8 @@ export default function NeuroBodyScreen() {
       }
     } catch (e) {
       console.warn('[NeuroBodyScreen] load error:', e);
+    } finally {
+      setIsSyncing(false);
     }
   }, []);
 
@@ -521,16 +605,6 @@ export default function NeuroBodyScreen() {
   };
 
   const { theme } = useNinjaTheme();
-  if (!summary) {
-    return (
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.loadingContainer}>
-          <Text style={styles.loadingText}>Synthesizing Vitality Core...</Text>
-        </View>
-      </SafeAreaView>
-    );
-  }
-
   const { vitalityScore, womensHealth, activeFast, fastingBioStage } = summary;
 
   return (
@@ -548,7 +622,9 @@ export default function NeuroBodyScreen() {
           <CozyIcon name="body" size={30} bare />
           <View>
             <Text style={styles.headerTitle}>NEUROBODY OS</Text>
-            <Text style={styles.headerSubtitle}>VITALITY SYSTEM</Text>
+            <Text style={styles.headerSubtitle}>
+              {isSyncing ? 'SYNCING IN BACKGROUND…' : 'VITALITY SYSTEM'}
+            </Text>
           </View>
         </View>
         <TouchableOpacity
@@ -558,61 +634,110 @@ export default function NeuroBodyScreen() {
           }}
           style={styles.refreshButton}
         >
-          <Ionicons name="refresh" size={20} color="#00E699" />
+          <Ionicons name="refresh" size={20} color={theme.primary} />
         </TouchableOpacity>
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* ────────── 1. The Vitality Core (Hero Header) ────────── */}
+        {/* ────────── 1. The Cozy Vitality Core (Animated Hero Card) ────────── */}
         <View style={styles.vitalityHeroCard}>
           <View style={styles.vitalityTopRow}>
-            <View style={styles.vitalityScoreRing}>
-              <Text style={[styles.vitalityScoreNumber, { color: vitalityScore.statusColor }]}>
-                {vitalityScore.total}
-              </Text>
-              <Text style={styles.vitalityScoreMax}>/100</Text>
+            <View style={styles.vitalityRingWrap}>
+              <Animated.View
+                style={[
+                  styles.vitalityRingHalo,
+                  {
+                    backgroundColor: hexToRgba(vitalityScore.statusColor, theme.isDark ? 0.16 : 0.12),
+                    transform: [{ scale: vitalityPulse }],
+                  },
+                ]}
+              />
+              <View
+                style={[
+                  styles.vitalityScoreRing,
+                  { borderColor: vitalityScore.statusColor },
+                ]}
+              >
+                <Text style={[styles.vitalityScoreNumber, { color: vitalityScore.statusColor }]}>
+                  {vitalityScore.total}
+                </Text>
+                <Text style={styles.vitalityScoreMax}>/100</Text>
+              </View>
             </View>
             <View style={styles.vitalityHeroInfo}>
-              <View style={[styles.statusBadge, { borderColor: vitalityScore.statusColor }]}>
+              <View
+                style={[
+                  styles.statusBadge,
+                  {
+                    borderColor: hexToRgba(vitalityScore.statusColor, 0.45),
+                    backgroundColor: hexToRgba(vitalityScore.statusColor, theme.isDark ? 0.14 : 0.10),
+                  },
+                ]}
+              >
                 <View style={[styles.statusDot, { backgroundColor: vitalityScore.statusColor }]} />
-                <Text style={[styles.statusBadgeText, { color: vitalityScore.statusColor }]}>
+                <Text
+                  style={[
+                    styles.statusBadgeText,
+                    { color: theme.isDark ? vitalityScore.statusColor : theme.textPrimary },
+                  ]}
+                >
                   {vitalityScore.statusLabel}
                 </Text>
               </View>
               <Text style={styles.buffDescriptionText}>{vitalityScore.buffDescription}</Text>
               <Text style={styles.vitalitySubtext}>
-                Consolidated bio-intelligence from 7 clinical systems.
+                {isSyncing ? 'Updating your live body stats…' : 'Tap any pillar below to jump right in.'}
               </Text>
             </View>
           </View>
 
-          {/* 5 Micro Score Breakdown Chips */}
+          {/* 5 Interactive Cozy Pillar Progress Bars */}
           <View style={styles.scorePillsRow}>
-            <View style={styles.scorePill}>
-              <Text style={styles.scorePillEmoji}>💧</Text>
-              <Text style={styles.scorePillLabel}>Hydro</Text>
-              <Text style={styles.scorePillVal}>{vitalityScore.hydration}/20</Text>
-            </View>
-            <View style={styles.scorePill}>
-              <Text style={styles.scorePillEmoji}>⏳</Text>
-              <Text style={styles.scorePillLabel}>Fast</Text>
-              <Text style={styles.scorePillVal}>{vitalityScore.fasting}/20</Text>
-            </View>
-            <View style={styles.scorePill}>
-              <Text style={styles.scorePillEmoji}>🥩</Text>
-              <Text style={styles.scorePillLabel}>Fuel</Text>
-              <Text style={styles.scorePillVal}>{vitalityScore.nutrition}/20</Text>
-            </View>
-            <View style={styles.scorePill}>
-              <Text style={styles.scorePillEmoji}>⚖️</Text>
-              <Text style={styles.scorePillLabel}>Vitals</Text>
-              <Text style={styles.scorePillVal}>{vitalityScore.bodycare}/20</Text>
-            </View>
-            <View style={styles.scorePill}>
-              <Text style={styles.scorePillEmoji}>🌸</Text>
-              <Text style={styles.scorePillLabel}>Mind</Text>
-              <Text style={styles.scorePillVal}>{vitalityScore.mindfulness}/20</Text>
-            </View>
+            {(
+              [
+                { key: 'hydration', emoji: '💧', label: 'Hydro', val: vitalityScore.hydration, color: '#38BDF8', targetTab: 'hydration' as BodyTab },
+                { key: 'fasting', emoji: '⏳', label: 'Fast', val: vitalityScore.fasting, color: '#F59E0B', targetTab: 'fasting' as BodyTab },
+                { key: 'nutrition', emoji: '🥗', label: 'Fuel', val: vitalityScore.nutrition, color: '#10B981', targetTab: 'nutrition' as BodyTab },
+                { key: 'bodycare', emoji: '⚖️', label: 'Vitals', val: vitalityScore.bodycare, color: '#8B5CF6', targetTab: 'metrics' as BodyTab },
+                { key: 'mindfulness', emoji: '🌸', label: 'Mind ↗', val: vitalityScore.mindfulness, color: '#EC4899', targetTab: null },
+              ] as const
+            ).map((p) => {
+              const pct = Math.max(8, Math.min(100, Math.round((p.val / 20) * 100)));
+              const isSelected = p.targetTab !== null && activeTab === p.targetTab;
+              return (
+                <TouchableOpacity
+                  key={p.key}
+                  style={[
+                    styles.scorePill,
+                    isSelected && {
+                      backgroundColor: hexToRgba(p.color, theme.isDark ? 0.16 : 0.11),
+                      borderColor: hexToRgba(p.color, 0.45),
+                    },
+                  ]}
+                  activeOpacity={0.75}
+                  onPress={() => {
+                    void Haptics.selectionAsync();
+                    if (p.targetTab) {
+                      setActiveTab(p.targetTab);
+                    } else {
+                      router.push('/lifeos/health' as any);
+                    }
+                  }}
+                >
+                  <Text style={styles.scorePillEmoji}>{p.emoji}</Text>
+                  <Text style={styles.scorePillLabel}>{p.label}</Text>
+                  <Text style={styles.scorePillVal}>{p.val}/20</Text>
+                  <View style={styles.miniBarTrack}>
+                    <View
+                      style={[
+                        styles.miniBarFill,
+                        { width: `${pct}%`, backgroundColor: p.color },
+                      ]}
+                    />
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
           </View>
         </View>
 
@@ -684,19 +809,6 @@ export default function NeuroBodyScreen() {
             <Text style={styles.tabEmoji}>⚖️</Text>
             <Text style={[styles.tabButtonText, activeTab === 'metrics' && styles.tabButtonTextActive]}>
               Vitals & BMI
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.tabButton, activeTab === 'mind' && styles.tabButtonActive]}
-            onPress={() => {
-              void Haptics.selectionAsync();
-              setActiveTab('mind');
-            }}
-          >
-            <Text style={styles.tabEmoji}>🫁</Text>
-            <Text style={[styles.tabButtonText, activeTab === 'mind' && styles.tabButtonTextActive]}>
-              Breath & Mind
             </Text>
           </TouchableOpacity>
         </ScrollView>
@@ -1560,88 +1672,6 @@ export default function NeuroBodyScreen() {
           </View>
         )}
 
-        {/* ────────── TAB 6: BREATHWORK & NERVOUS SYSTEM (Calm Parity) ────────── */}
-        {activeTab === 'mind' && (
-          <View style={styles.tabContentContainer}>
-            {/* Daily Mood Checkin */}
-            <View style={styles.actionCard}>
-              <Text style={styles.sectionHeaderTitle}>🧘 Daily Nervous System Mood</Text>
-              <View style={styles.moodsRow}>
-                {(Object.keys(MOOD_RATING_META) as MoodRating[]).map((m) => {
-                  const meta = MOOD_RATING_META[m];
-                  const isSelected = selectedMood === m;
-                  return (
-                    <TouchableOpacity
-                      key={m}
-                      style={[styles.moodRatingBtn, isSelected && { borderColor: meta.color, backgroundColor: theme.primarySoft }]}
-                      onPress={() => handleSaveMentalCheckin(m)}
-                    >
-                      <Text style={styles.moodRatingEmoji}>{meta.emoji}</Text>
-                      <Text style={[styles.moodRatingText, isSelected && { color: meta.color, fontWeight: 'bold' }]}>
-                        {meta.label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-
-            {/* Interactive Breathwork Pacer */}
-            <View style={styles.breathworkHeroCard}>
-              <Text style={styles.breathworkTitle}>🫁 Clinical Breathwork Pacer</Text>
-              <Text style={styles.breathworkSubtitle}>
-                {BREATHING_PATTERNS[breathPattern].name}
-              </Text>
-
-              {/* Pattern Selector */}
-              <View style={styles.breathPatternRow}>
-                {(['box', 'relax', 'resonance'] as BreathingPattern[]).map((p) => (
-                  <TouchableOpacity
-                    key={p}
-                    style={[styles.breathPatternChip, breathPattern === p && styles.breathPatternChipActive]}
-                    onPress={() => {
-                      void Haptics.selectionAsync();
-                      setBreathPattern(p);
-                    }}
-                  >
-                    <Text style={[styles.breathPatternChipText, breathPattern === p && styles.breathPatternChipTextActive]}>
-                      {p.toUpperCase()}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-
-              {/* Animated Breath Sphere */}
-              <View style={styles.sphereContainer}>
-                <Animated.View
-                  style={[
-                    styles.breathSphere,
-                    {
-                      borderColor: BREATHING_PATTERNS[breathPattern].color,
-                      transform: [{ scale: breathAnim }],
-                    },
-                  ]}
-                >
-                  <Text style={[styles.breathPhaseText, { color: BREATHING_PATTERNS[breathPattern].color }]}>
-                    {breathPhase}
-                  </Text>
-                </Animated.View>
-              </View>
-
-              <TouchableOpacity
-                style={[styles.breathActionBtn, isBreathingActive && styles.breathActionBtnActive]}
-                onPress={() => {
-                  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-                  setIsBreathingActive(!isBreathingActive);
-                }}
-              >
-                <Text style={styles.breathActionBtnText}>
-                  {isBreathingActive ? 'Stop Breath Session' : 'Begin Breathing Cadence'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
       </ScrollView>
 
       {/* ────────── MODAL 1: WOMEN'S HEALTH MODE ────────── */}
@@ -1913,16 +1943,16 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   // Vitality Hero Card
   vitalityHeroCard: {
     backgroundColor: theme.glassSurface ?? theme.card,
-    borderRadius: 20,
+    borderRadius: 26,
     padding: 18,
     borderWidth: 1,
     borderColor: theme.cardBorder,
-      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
-      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
+    borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+    borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     marginBottom: 16,
     shadowColor: theme.ambientGlow ?? theme.primarySoft,
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 1,
+    shadowOpacity: theme.isDark ? 0.55 : 0.9,
     shadowRadius: 18,
     elevation: theme.isDark ? 4 : 2,
   },
@@ -1931,12 +1961,24 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     alignItems: 'center',
     marginBottom: 16,
   },
+  vitalityRingWrap: {
+    width: 90,
+    height: 90,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  vitalityRingHalo: {
+    position: 'absolute',
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+  },
   vitalityScoreRing: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: 74,
+    height: 74,
+    borderRadius: 37,
     backgroundColor: theme.bg,
-    borderWidth: 3,
+    borderWidth: 3.5,
     borderColor: theme.primary,
     alignItems: 'center',
     justifyContent: 'center',
@@ -1953,14 +1995,14 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   vitalityHeroInfo: {
     flex: 1,
-    marginLeft: 16,
+    marginLeft: 14,
   },
   statusBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 12,
+    borderRadius: 999,
     borderWidth: 1,
     alignSelf: 'flex-start',
     marginBottom: 6,
@@ -1972,23 +2014,25 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginRight: 6,
   },
   statusBadgeText: {
-    fontSize: 11,
+    fontSize: 10.5,
     fontWeight: '900',
     letterSpacing: 0.5,
   },
   buffDescriptionText: {
-    color: '#FFF',
-    fontSize: 13,
-    fontWeight: '700',
+    color: theme.textPrimary,
+    fontSize: 13.5,
+    fontWeight: '800',
     marginBottom: 2,
   },
   vitalitySubtext: {
     color: theme.textSecondary,
-    fontSize: 11,
+    fontSize: 11.5,
+    lineHeight: 15,
   },
   scorePillsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    gap: 6,
     paddingTop: 12,
     borderTopWidth: 1,
     borderColor: theme.cardBorder,
@@ -1996,20 +2040,38 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   scorePill: {
     alignItems: 'center',
     flex: 1,
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    borderRadius: 14,
+    backgroundColor: theme.surface,
+    borderWidth: 1,
+    borderColor: theme.cardBorder,
+    gap: 2,
   },
   scorePillEmoji: {
-    fontSize: 16,
-    marginBottom: 2,
+    fontSize: 15,
   },
   scorePillLabel: {
     color: theme.textMuted,
-    fontSize: 10,
-    fontWeight: '600',
+    fontSize: 9.5,
+    fontWeight: '700',
   },
   scorePillVal: {
-    color: '#FFF',
-    fontSize: 11,
+    color: theme.textPrimary,
+    fontSize: 10.5,
     fontWeight: '800',
+  },
+  miniBarTrack: {
+    width: '82%',
+    height: 4,
+    borderRadius: 99,
+    backgroundColor: theme.cardBorder,
+    overflow: 'hidden',
+    marginTop: 2,
+  },
+  miniBarFill: {
+    height: '100%',
+    borderRadius: 99,
   },
 
   // Tab Bar
@@ -2092,7 +2154,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     backgroundColor: theme.cardBorder,
   },
   modePickerTriggerText: {
-    color: '#FFF',
+    color: theme.textPrimary,
     fontSize: 11,
     fontWeight: '700',
   },
@@ -2105,7 +2167,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginBottom: 6,
   },
   cycleDayText: {
-    color: '#FFF',
+    color: theme.textPrimary,
     fontSize: 12,
   },
   daysToPeriodText: {
@@ -2150,7 +2212,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderColor: theme.cardBorder,
   },
   neuroTipTitle: {
-    color: '#FFF',
+    color: theme.textPrimary,
     fontSize: 12,
     fontWeight: '800',
     marginBottom: 2,
@@ -2204,7 +2266,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderColor: '#F43F5E',
   },
   periodToggleBtnText: {
-    color: '#FFF',
+    color: theme.textPrimary,
     fontSize: 13,
     fontWeight: '700',
   },
@@ -2294,7 +2356,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
     borderColor: theme.cardBorder,
-    color: '#FFF',
+    color: theme.textPrimary,
     fontSize: 13,
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -2372,7 +2434,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginVertical: 14,
   },
   fastingElapsedBig: {
-    color: '#FFF',
+    color: theme.textPrimary,
     fontSize: 42,
     fontWeight: '900',
   },
@@ -2402,7 +2464,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     alignItems: 'center',
   },
   endFastBtnText: {
-    color: '#FFF',
+    color: '#FFFFFF',
     fontSize: 13,
     fontWeight: '900',
   },
@@ -2423,7 +2485,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginRight: 10,
   },
   bioStageName: {
-    color: '#FFF',
+    color: theme.textPrimary,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -2454,7 +2516,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginBottom: 14,
   },
   hydrationTitle: {
-    color: '#FFF',
+    color: theme.textPrimary,
     fontSize: 16,
     fontWeight: '900',
   },
@@ -2541,7 +2603,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginBottom: 14,
   },
   macroTitle: {
-    color: '#FFF',
+    color: theme.textPrimary,
     fontSize: 16,
     fontWeight: '900',
   },
@@ -2571,7 +2633,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginBottom: 4,
   },
   macroLabel: {
-    color: '#FFF',
+    color: theme.textPrimary,
     fontSize: 11,
     fontWeight: '600',
   },
@@ -2599,7 +2661,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderColor: theme.cardBorder,
   },
   mealNameText: {
-    color: '#FFF',
+    color: theme.textPrimary,
     fontSize: 13,
     fontWeight: '700',
   },
@@ -2637,7 +2699,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginBottom: 14,
   },
   vitalsTitle: {
-    color: '#FFF',
+    color: theme.textPrimary,
     fontSize: 16,
     fontWeight: '900',
   },
@@ -2676,7 +2738,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginBottom: 2,
   },
   vitalBadgeValue: {
-    color: '#FFF',
+    color: theme.textPrimary,
     fontSize: 14,
     fontWeight: '800',
   },
@@ -2696,7 +2758,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     fontSize: 10,
   },
   circVal: {
-    color: '#FFF',
+    color: theme.textPrimary,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -2741,7 +2803,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     elevation: theme.isDark ? 4 : 2,
   },
   breathworkTitle: {
-    color: '#FFF',
+    color: theme.textPrimary,
     fontSize: 16,
     fontWeight: '900',
   },
@@ -2842,7 +2904,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginBottom: 6,
   },
   modalTitle: {
-    color: '#FFF',
+    color: theme.textPrimary,
     fontSize: 16,
     fontWeight: '900',
   },
@@ -2862,7 +2924,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     fontSize: 22,
   },
   modeOptionLabel: {
-    color: '#FFF',
+    color: theme.textPrimary,
     fontSize: 13,
     fontWeight: '700',
   },
@@ -2883,7 +2945,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderColor: theme.primary,
   },
   protoOptionTitle: {
-    color: '#FFF',
+    color: theme.textPrimary,
     fontSize: 13,
     fontWeight: '700',
   },

@@ -89,7 +89,8 @@ class NinjaAccessibilityService : AccessibilityService() {
         AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
       info.feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
       info.notificationTimeout = 100
-      info.flags = AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
+      info.flags = AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS or
+        AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS
       info.packageNames = getMonitoredPackages(context)
       serviceInfo = info
       Log.d(TAG, "refreshServiceScope: active packages=${info.packageNames?.joinToString(",")}")

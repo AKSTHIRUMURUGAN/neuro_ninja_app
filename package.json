@@ -83,7 +83,10 @@
     "postinstall": "node scripts/apply-patches.js",
     "android:apk:fast": "powershell -ExecutionPolicy Bypass -File ./scripts/build-local-apk.ps1",
     "android:aab:prod": "powershell -ExecutionPolicy Bypass -File ./scripts/build-prod-aab.ps1",
+    "build:debug": "powershell -ExecutionPolicy Bypass -File ./scripts/build-debug-apk.ps1",
+    "push:debug": "powershell -ExecutionPolicy Bypass -File ./scripts/push-debug-apk.ps1",
     "build:apk": "powershell -ExecutionPolicy Bypass -File ./scripts/build-standalone-apk.ps1",
+    "push:apk": "powershell -ExecutionPolicy Bypass -File ./scripts/push-apk.ps1",
     "build:aab": "powershell -ExecutionPolicy Bypass -File ./scripts/build-prod-aab.ps1",
     "relaunch": "powershell -ExecutionPolicy Bypass -File ./scripts/relaunch.ps1"
   },

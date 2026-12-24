@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import type { LandBuildingPlacement } from '../../services/shinobi-realm/realm-engine';
 import { walletService } from '../../services/wallet/wallet-service';
@@ -16,6 +17,7 @@ import { useThemedStyles } from '../../context/theme-context';
 interface IsometricBattleOverlayProps {
   buildings: LandBuildingPlacement[];
   playerLevel: number;
+  barracksLevel?: number;
   deploySpot?: { gx: number; gy: number; seq: number } | null;
   onHpChange: (overrides: Record<string, { hp: number; maxHp: number }>) => void;
   onSimulationUpdate: (
@@ -27,21 +29,25 @@ interface IsometricBattleOverlayProps {
   onExit: () => void;
 }
 
-const TROOPS: { id: TroopEntity['kind']; name: string; dps: number; icon: string }[] = [
-  { id: 'striker', name: 'Shadow Striker', dps: 140, icon: '🥷' },
-  { id: 'ranger', name: 'Kunai Ranger', dps: 110, icon: '🎯' },
-  { id: 'guard', name: 'Iron Guard', dps: 95, icon: '🛡️' },
+type MCIIconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
+
+const TROOPS: { id: TroopEntity['kind']; name: string; dps: number; icon: MCIIconName; color: string }[] = [
+  { id: 'striker', name: 'Shadow Striker', dps: 140, icon: 'sword-cross', color: '#EF4444' },
+  { id: 'ranger', name: 'Kunai Ranger', dps: 110, icon: 'bullseye-arrow', color: '#38BDF8' },
+  { id: 'guard', name: 'Iron Guard', dps: 95, icon: 'shield-half-full', color: '#10B981' },
 ];
 
 export function IsometricBattleOverlay({
   buildings,
   playerLevel,
+  barracksLevel = 0,
   deploySpot,
   onHpChange,
   onSimulationUpdate,
   onSettled,
   onExit,
 }: IsometricBattleOverlayProps) {
+  const maxSquadCap = Math.min(24, 12 + barracksLevel * 2);
   const styles = useThemedStyles(createStyles);
   const [selectedTroop, setSelectedTroop] = useState(TROOPS[0]);
   const [troops, setTroops] = useState<TroopEntity[]>([]);
@@ -96,7 +102,7 @@ export function IsometricBattleOverlay({
   }, [troops.length, buildings, playerLevel]);
 
   const spawnTroopAt = (troop: (typeof TROOPS)[number], gx: number, gy: number) => {
-    if (simRef.current.troops.length >= 16 || settledRef.current) return;
+    if (simRef.current.troops.length >= maxSquadCap || settledRef.current) return;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setTroops((prev) => [
       ...prev,
@@ -171,7 +177,7 @@ export function IsometricBattleOverlay({
             {'☆'.repeat(3 - stars)}
           </Text>
           <Text style={styles.sub}>
-            Destruction: {destructionPct}% · Deployed: {troops.length}/16 (Tap map or troop)
+            Destruction: {destructionPct}% · Deployed: {troops.length}/{maxSquadCap} (Tap map or troop)
           </Text>
         </View>
         <Pressable onPress={() => void finishAndClaim()} style={styles.endBtn}>
@@ -188,7 +194,7 @@ export function IsometricBattleOverlay({
               onPress={() => quickDeploy(t)}
               style={[styles.troopBtn, active && styles.troopBtnActive]}
             >
-              <Text style={styles.troopIcon}>{t.icon}</Text>
+              <MaterialCommunityIcons name={t.icon} size={22} color={t.color} />
               <Text style={styles.troopName}>{t.name}</Text>
               <Text style={styles.troopDps}>{t.dps} DPS</Text>
             </Pressable>

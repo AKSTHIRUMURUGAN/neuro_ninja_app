@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Platform } from 'react-native';
+import { Linking, PermissionsAndroid, Platform } from 'react-native';
 
 export const BLE_GATT_SERVICES = {
   HEART_RATE: '0000180d-0000-1000-8000-00805f9b34fb',
@@ -12,6 +12,8 @@ export const BLE_GATT_CHARS = {
   BATTERY_LEVEL: '00002a19-0000-1000-8000-00805f9b34fb',
 } as const;
 
+export type BleReadiness = 'ready' | 'powered_off' | 'permission_denied' | 'unsupported';
+
 export interface BleWatchDevice {
   id: string;
   name: string;
@@ -19,7 +21,11 @@ export interface BleWatchDevice {
   batteryPct?: number;
   liveBpm?: number;
   connected?: boolean;
+  isKnownWatch?: boolean;
 }
+
+const WATCH_NAME_REGEX =
+  /boat|wave|storm|xtend|crest|noise|colorfit|fire.?boltt|fastrack|boult|amazfit|zepp|mi\s?band|redmi|xiaomi|watch|garmin|polar|wahoo|coospo|fitbit|band|tracker|galaxy|pixel|coros|suunto/i;
 
 const PAIRED_KEY = '@neuroninja_ble_watch_paired_v1';
 
@@ -105,30 +111,111 @@ export const bleWatchService = {
     await AsyncStorage.setItem(PAIRED_KEY, JSON.stringify(device));
   },
 
+  async ensureBluetoothReady(): Promise<BleReadiness> {
+    const mgr = getBleManager();
+    if (!mgr) return 'unsupported';
+
+    if (Platform.OS === 'android') {
+      try {
+        if (Platform.Version >= 31) {
+          const results = await PermissionsAndroid.requestMultiple([
+            PermissionsAndroid.PERMISSIONS.BLUETOOTH_SCAN,
+            PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT,
+          ]);
+          const scanOk = results[PermissionsAndroid.PERMISSIONS.BLUETOOTH_SCAN] === PermissionsAndroid.RESULTS.GRANTED;
+          const connOk = results[PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT] === PermissionsAndroid.RESULTS.GRANTED;
+          if (!scanOk || !connOk) return 'permission_denied';
+        } else {
+          const loc = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION);
+          if (loc !== PermissionsAndroid.RESULTS.GRANTED) return 'permission_denied';
+        }
+      } catch {
+        return 'permission_denied';
+      }
+    }
+
+    try {
+      const state = await mgr.state();
+      if (state === 'PoweredOn') return 'ready';
+      if (state === 'PoweredOff' || state === 'Resetting') return 'powered_off';
+      if (state === 'Unauthorized') return 'permission_denied';
+      return 'powered_off';
+    } catch {
+      return 'powered_off';
+    }
+  },
+
+  async openBluetoothSettings(): Promise<void> {
+    if (Platform.OS === 'android') {
+      try {
+        await Linking.sendIntent('android.settings.BLUETOOTH_SETTINGS');
+        return;
+      } catch {
+        // fallback below
+      }
+    }
+    await Linking.openSettings().catch(() => {});
+  },
+
   async scanForWatches(
     onDevice: (device: BleWatchDevice) => void,
-    durationMs = 8000
-  ): Promise<{ started: boolean; reason?: string }> {
-    const mgr = getBleManager();
-    if (!mgr) {
-      return {
-        started: false,
-        reason: 'Install react-native-ble-plx & rebuild APK to scan Bluetooth watches.',
-      };
+    durationMs = 12000,
+    options?: { includeAllNearby?: boolean }
+  ): Promise<{ started: boolean; readiness?: BleReadiness; reason?: string }> {
+    const readiness = await this.ensureBluetoothReady();
+    if (readiness !== 'ready') {
+      const msg =
+        readiness === 'powered_off'
+          ? 'Bluetooth is turned off. Turn on Bluetooth to scan watches.'
+          : readiness === 'permission_denied'
+            ? 'Allow Nearby Devices permission to scan watches.'
+            : 'Bluetooth module is unavailable in this build.';
+      return { started: false, readiness, reason: msg };
     }
+
+    const mgr = getBleManager();
     const seen = new Set<string>();
+    const includeAll = Boolean(options?.includeAllNearby);
+
     try {
+      // Check already-connected standard HR devices first
+      try {
+        const connectedList = await mgr.connectedDevices([
+          BLE_GATT_SERVICES.HEART_RATE,
+          BLE_GATT_SERVICES.BATTERY,
+        ]);
+        for (const dev of connectedList ?? []) {
+          if (!dev?.id || seen.has(dev.id)) continue;
+          seen.add(dev.id);
+          const nm = dev.name || dev.localName || 'Connected Watch';
+          onDevice({
+            id: dev.id,
+            name: nm,
+            rssi: -45,
+            connected: true,
+            isKnownWatch: true,
+          });
+        }
+      } catch {
+        // ignore connectedDevices failure on some OEMs
+      }
+
+      // Unfiltered scan catches boAt, Noise, Fire-Boltt, Amazfit, Xiaomi, Garmin, Polar, Wahoo
       mgr.startDeviceScan(
-        [BLE_GATT_SERVICES.HEART_RATE],
+        null,
         { allowDuplicates: false },
         (error: any, dev: any) => {
           if (error || !dev?.id || seen.has(dev.id)) return;
+          const rawName = (dev.name || dev.localName || '').trim();
+          const isKnownWatch = Boolean(rawName && WATCH_NAME_REGEX.test(rawName));
+          if (!includeAll && !isKnownWatch) return;
           seen.add(dev.id);
           onDevice({
             id: dev.id,
-            name: dev.name || dev.localName || 'BLE Heart Rate Watch',
+            name: rawName || 'Nearby BLE Device',
             rssi: dev.rssi ?? null,
             connected: false,
+            isKnownWatch,
           });
         }
       );
@@ -139,9 +226,9 @@ export const bleWatchService = {
           // ignore stop errors
         }
       }, durationMs);
-      return { started: true };
+      return { started: true, readiness: 'ready' };
     } catch (e: any) {
-      return { started: false, reason: e?.message || 'Bluetooth scan failed.' };
+      return { started: false, readiness: 'unsupported', reason: e?.message || 'Bluetooth scan failed.' };
     }
   },
 

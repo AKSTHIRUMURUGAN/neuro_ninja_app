@@ -27,15 +27,12 @@ import { SpriteSheetAnimator } from './SpriteSheetAnimator';
 import { Image as ExpoImage } from 'expo-image';
 import {
   NINJA_ANIMATIONS,
-  SCROLL_HYDRA_ANIMATIONS,
-  SCROLL_HYDRA_GIFS,
-  DEMON_KING_ANIMATIONS,
-  SHADOW_BEAST_ANIMATIONS,
   WEAPON_ATTACK_ANIMATIONS,
   UI_GAME_ICONS,
   getBossMasterSprite,
   getWeaponSpriteForId,
 } from '../../assets/game-asset-registry';
+import { resolveCozyBoss } from '../../assets/cozy-boss-registry';
 import type { NinjaThemeTokens } from '../../constants/theme';
 import { useThemedStyles } from '../../context/theme-context';
 
@@ -503,96 +500,29 @@ export function BattleArenaView({
           <View style={styles.slashGlow} />
         </Animated.View>
 
-        {/* Boss Target (Right Fighter) */}
+        {/* Boss Target (Right Fighter) — Cozy 3D Clay 8-Frame Sprite */}
         <Animated.View style={[styles.fighterWrapper, styles.bossWrapper, bossStyle]}>
-          {!isWeekly &&
-          (bossName.toLowerCase().includes('hydra') || bossName.toLowerCase().includes('vortex')) ? (
-            isDefeated ? (
-              <ExpoImage
-                source={SCROLL_HYDRA_GIFS.defeat}
-                style={{ width: 120, height: 120, transform: [{ scaleX: -1 }] }}
-                contentFit="contain"
-              />
-            ) : hydraState === 'reaction' ? (
-              <ExpoImage
-                source={SCROLL_HYDRA_GIFS.reaction}
-                style={{ width: 120, height: 120, transform: [{ scaleX: -1 }] }}
-                contentFit="contain"
-              />
-            ) : hydraState === 'roar' || isEnraged ? (
-              <ExpoImage
-                source={SCROLL_HYDRA_GIFS.roar}
-                style={{ width: 120, height: 120, transform: [{ scaleX: -1 }] }}
-                contentFit="contain"
-              />
-            ) : (
+          {(() => {
+            const cozyBoss = resolveCozyBoss(bossName, isWeekly);
+            const activeFrames = isDefeated
+              ? cozyBoss.defeat
+              : hydraState === 'attack' || isEnraged
+                ? cozyBoss.attack
+                : hydraState === 'reaction'
+                  ? cozyBoss.hit
+                  : cozyBoss.idle;
+            return (
               <SpriteSheetAnimator
-                frames={
-                  hydraState === 'attack'
-                    ? SCROLL_HYDRA_ANIMATIONS.attack
-                    : SCROLL_HYDRA_ANIMATIONS.idle
-                }
-                fps={hydraState === 'attack' ? 14 : 7}
-                loop={hydraState !== 'attack'}
-                size={116}
-                flipX={true}
+                frames={activeFrames}
+                fps={isDefeated ? 3 : isEnraged || hydraState === 'attack' ? 8 : 3.5}
+                loop={!isDefeated && hydraState !== 'attack' && hydraState !== 'reaction'}
+                size={isWeekly ? 136 : 124}
                 onComplete={() => {
-                  if (hydraState === 'attack') setHydraState('idle');
+                  if (hydraState !== 'idle') setHydraState('idle');
                 }}
               />
-            )
-          ) : isWeekly || bossName.toLowerCase().includes('demon') ? (
-            <SpriteSheetAnimator
-              frames={
-                isDefeated
-                  ? DEMON_KING_ANIMATIONS.defeat
-                  : isEnraged
-                  ? DEMON_KING_ANIMATIONS.special
-                  : hydraState === 'attack'
-                  ? DEMON_KING_ANIMATIONS.attack
-                  : hydraState === 'reaction'
-                  ? DEMON_KING_ANIMATIONS.hit
-                  : DEMON_KING_ANIMATIONS.idle
-              }
-              fps={isEnraged || hydraState === 'attack' ? 12 : 7}
-              loop={!isDefeated && hydraState !== 'attack' && hydraState !== 'reaction'}
-              size={124}
-              flipX={true}
-              onComplete={() => {
-                if (hydraState !== 'idle') setHydraState('idle');
-              }}
-            />
-          ) : bossName.toLowerCase().includes('shadow') || bossName.toLowerCase().includes('beast') ? (
-            <SpriteSheetAnimator
-              frames={
-                isDefeated
-                  ? SHADOW_BEAST_ANIMATIONS.defeat
-                  : isEnraged
-                  ? SHADOW_BEAST_ANIMATIONS.special
-                  : hydraState === 'attack'
-                  ? SHADOW_BEAST_ANIMATIONS.attack
-                  : hydraState === 'reaction'
-                  ? SHADOW_BEAST_ANIMATIONS.hit
-                  : SHADOW_BEAST_ANIMATIONS.idle
-              }
-              fps={isEnraged || hydraState === 'attack' ? 12 : 7}
-              loop={!isDefeated && hydraState !== 'attack' && hydraState !== 'reaction'}
-              size={120}
-              flipX={true}
-              onComplete={() => {
-                if (hydraState !== 'idle') setHydraState('idle');
-              }}
-            />
-          ) : (
-            <Image
-              source={getBossMasterSprite(bossName, isWeekly) || bossSprite}
-              style={[
-                styles.bossSprite,
-                isDefeated && { opacity: 0.35, tintColor: '#64748B' },
-              ]}
-              resizeMode="contain"
-            />
-          )}
+            );
+          })()}
           {/* Boss Hit-Flash Overlay */}
           <Animated.View style={[styles.bossHitFlash, bossFlashStyle]} pointerEvents="none" />
           <View style={styles.bossShadow} />
@@ -671,17 +601,24 @@ function FloatingDamageText({
 
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
-    backgroundColor: '#0D131F',
-    borderRadius: 20,
-    borderWidth: 1.5,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 26,
+    borderWidth: 1,
     borderColor: theme.cardBorder,
+    borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+    borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
     padding: 16,
     marginBottom: 16,
     overflow: 'hidden',
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: theme.isDark ? 0.5 : 0.85,
+    shadowRadius: 18,
+    elevation: theme.isDark ? 4 : 2,
   },
   mistOverlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(7, 10, 17, 0.4)',
+    backgroundColor: theme.isDark ? 'rgba(7, 10, 17, 0.22)' : 'rgba(255, 255, 255, 0.16)',
   },
   topInfoBar: {
     marginBottom: 12,
@@ -717,19 +654,19 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     fontWeight: '800',
   },
   muteBtn: {
-    padding: 5,
-    borderRadius: 10,
-    backgroundColor: theme.cardBorder,
+    padding: 6,
+    borderRadius: 12,
+    backgroundColor: theme.surface,
     borderWidth: 1,
     borderColor: theme.cardBorder,
   },
   phaseBanner: {
     marginTop: 10,
-    backgroundColor: 'rgba(15, 23, 42, 0.75)',
+    backgroundColor: theme.surface,
     borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
   },
   phaseBannerTitle: {
     fontSize: 10,
@@ -810,8 +747,8 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     left: 10,
     right: 10,
     height: 2,
-    backgroundColor: '#334155',
-    opacity: 0.6,
+    backgroundColor: theme.cardBorder,
+    opacity: 0.7,
   },
   fighterWrapper: {
     alignItems: 'center',

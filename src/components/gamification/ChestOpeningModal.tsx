@@ -24,7 +24,12 @@ import type { PlayerChest } from '../../services/gamification/gamification-types
 import { unifiedGamificationEngine } from '../../services/gamification/unified-gamification-engine';
 import { gameAudio } from '../../services/audio/game-audio-engine';
 import { SpriteSheetAnimator } from './SpriteSheetAnimator';
-import { CHEST_ASSETS, CHEST_COLLECTION_V2, UI_GAME_ICONS } from '../../assets/game-asset-registry';
+import {
+  COZY_CHEST_TIERS_6,
+  COZY_FORGE_ICONS,
+  getChestFramesForTier,
+  UI_GAME_ICONS,
+} from '../../assets/game-asset-registry';
 import type { NinjaThemeTokens } from '../../constants/theme';
 import { useThemedStyles } from '../../context/theme-context';
 
@@ -38,10 +43,21 @@ interface ChestOpeningModalProps {
 const { width } = Dimensions.get('window');
 
 const CHEST_SPRITES = {
-  bamboo: CHEST_COLLECTION_V2.tiers.common,
-  jade: CHEST_COLLECTION_V2.tiers.rare,
-  shadow: CHEST_COLLECTION_V2.tiers.epic,
-  mythic: CHEST_COLLECTION_V2.tiers.mythical,
+  bamboo: COZY_CHEST_TIERS_6.bamboo.closed,
+  sakura: COZY_CHEST_TIERS_6.sakura.closed,
+  jade: COZY_CHEST_TIERS_6.jade.closed,
+  shadow: COZY_CHEST_TIERS_6.shadow.closed,
+  sun: COZY_CHEST_TIERS_6.sun.closed,
+  mythic: COZY_CHEST_TIERS_6.mythic.closed,
+};
+
+const CHEST_OPENED_SPRITES = {
+  bamboo: COZY_CHEST_TIERS_6.bamboo.opened,
+  sakura: COZY_CHEST_TIERS_6.sakura.opened,
+  jade: COZY_CHEST_TIERS_6.jade.opened,
+  shadow: COZY_CHEST_TIERS_6.shadow.opened,
+  sun: COZY_CHEST_TIERS_6.sun.opened,
+  mythic: COZY_CHEST_TIERS_6.mythic.opened,
 };
 
 const COIN_GOLD_IMG = UI_GAME_ICONS.res_gold;
@@ -52,6 +68,11 @@ const CHEST_THEMES = {
     color: '#10B981',
     glowColor: 'rgba(16, 185, 129, 0.25)',
   },
+  sakura: {
+    title: 'Sakura Iron Chest',
+    color: '#F472B6',
+    glowColor: 'rgba(244, 114, 182, 0.30)',
+  },
   jade: {
     title: 'Jade Dragon Chest',
     color: '#00E699',
@@ -61,6 +82,11 @@ const CHEST_THEMES = {
     title: 'Shadow Shinobi Vault',
     color: '#818CF8',
     glowColor: 'rgba(129, 140, 248, 0.35)',
+  },
+  sun: {
+    title: 'Celestial Sun Chest',
+    color: '#38BDF8',
+    glowColor: 'rgba(56, 189, 248, 0.38)',
   },
   mythic: {
     title: 'Mythic Akuma Emperor Vault',
@@ -100,6 +126,8 @@ export default function ChestOpeningModal({
 
   const theme = (chest && CHEST_THEMES[chest.tier]) || CHEST_THEMES.bamboo;
   const chestSprite = (chest && CHEST_SPRITES[chest.tier]) || CHEST_SPRITES.bamboo;
+  const chestOpenedSprite = (chest && CHEST_OPENED_SPRITES[chest.tier]) || CHEST_OPENED_SPRITES.bamboo;
+  const chestFrames = getChestFramesForTier(chest?.tier);
 
   const handleOpen = async () => {
     if (!chest || isOpening || loot) return;
@@ -203,10 +231,10 @@ export default function ChestOpeningModal({
                 <Animated.View style={chestAnimStyle}>
                   {isOpening ? (
                     <SpriteSheetAnimator
-                      frames={CHEST_COLLECTION_V2.openingFrames}
-                      fps={10}
+                      frames={chestFrames}
+                      fps={8}
                       loop={false}
-                      size={130}
+                      size={165}
                     />
                   ) : (
                     <Image source={chestSprite} style={styles.chestSprite} resizeMode="contain" />
@@ -232,71 +260,58 @@ export default function ChestOpeningModal({
             </View>
           ) : (
             <Animated.View style={[styles.lootContainer, lootAnimStyle]}>
-              {/* Radial Sunburst Rays in background */}
-              <Animated.View style={[styles.sunburstContainer, rayAnimStyle]}>
-                {[0, 45, 90, 135].map((deg) => (
-                  <View
-                    key={deg}
-                    style={[
-                      styles.sunburstRay,
-                      { transform: [{ rotate: `${deg}deg` }] },
-                    ]}
-                  />
-                ))}
-              </Animated.View>
-
-              <Text style={styles.lootCelebration}>🎉 TREASURE UNLOCKED! 🎉</Text>
-
-              <View style={{ alignItems: 'center', marginBottom: 8 }}>
-                <SpriteSheetAnimator
-                  frames={CHEST_ASSETS.burstFrames}
-                  fps={14}
-                  loop={false}
-                  size={68}
-                />
+              <View style={[styles.openedHalo, { backgroundColor: theme.glowColor }]}>
                 <Image
-                  source={CHEST_ASSETS.wooden_open}
-                  style={{ width: 52, height: 52, marginTop: -54 }}
+                  source={chestOpenedSprite}
+                  style={{ width: 98, height: 98 }}
                   resizeMode="contain"
                 />
               </View>
 
-              {/* Focus Coins with 3D Coin Asset */}
-              <View style={styles.lootItemRow}>
-                <Image source={COIN_GOLD_IMG} style={styles.coinSprite} resizeMode="contain" />
-                <Text style={styles.lootItemText}>+{loot.coins} Focus Coins</Text>
-              </View>
+              <Text style={styles.lootCelebration}>Treasure Claimed</Text>
+              <Text style={styles.lootSubtitle}>Added safely to your Realm inventory</Text>
 
-              <View style={styles.lootItemRow}>
-                <Image source={UI_GAME_ICONS.res_energy} style={styles.coinSprite} resizeMode="contain" />
-                <Text style={styles.lootItemText}>+{loot.xp} Karma XP</Text>
-              </View>
-
-              <View style={styles.lootItemRow}>
-                <Image source={UI_GAME_ICONS.res_stone} style={styles.coinSprite} resizeMode="contain" />
-                <Text style={styles.lootItemText}>+{loot.castleStone} Castle Stones</Text>
-              </View>
-
-              {loot.soulShards ? (
-                <View style={styles.lootItemRow}>
-                  <MaterialCommunityIcons name="diamond-stone" size={24} color="#EC4899" />
-                  <Text style={styles.lootItemText}>+{loot.soulShards} Soul Shards</Text>
+              <View style={styles.lootGrid}>
+                <View style={styles.lootTile}>
+                  <Image source={COIN_GOLD_IMG} style={styles.coinSprite} resizeMode="contain" />
+                  <Text style={styles.lootTileVal}>+{loot.coins}</Text>
+                  <Text style={styles.lootTileLbl}>Coins</Text>
                 </View>
-              ) : null}
+
+                <View style={styles.lootTile}>
+                  <Image source={UI_GAME_ICONS.res_energy} style={styles.coinSprite} resizeMode="contain" />
+                  <Text style={styles.lootTileVal}>+{loot.xp}</Text>
+                  <Text style={styles.lootTileLbl}>Karma XP</Text>
+                </View>
+
+                <View style={styles.lootTile}>
+                  <Image source={COZY_FORGE_ICONS.forge_stone} style={styles.coinSprite} resizeMode="contain" />
+                  <Text style={styles.lootTileVal}>+{loot.castleStone}</Text>
+                  <Text style={styles.lootTileLbl}>Stone</Text>
+                </View>
+
+                {loot.soulShards ? (
+                  <View style={styles.lootTile}>
+                    <Image source={COZY_FORGE_ICONS.soul_shard} style={styles.coinSprite} resizeMode="contain" />
+                    <Text style={styles.lootTileVal}>+{loot.soulShards}</Text>
+                    <Text style={styles.lootTileLbl}>Shards</Text>
+                  </View>
+                ) : null}
+              </View>
 
               {loot.itemTitle ? (
                 <View style={styles.specialItemCard}>
-                  <FontAwesome5 name="award" size={20} color="#F59E0B" />
+                  <FontAwesome5 name="award" size={18} color="#F59E0B" />
                   <Text style={styles.specialItemText}>{loot.itemTitle}</Text>
                 </View>
               ) : null}
 
               <TouchableOpacity
-                style={[styles.openBtn, { backgroundColor: '#00E699' }]}
+                style={[styles.openBtn, { backgroundColor: theme.color }]}
                 onPress={handleClaim}
-                activeOpacity={0.8}
+                activeOpacity={0.85}
               >
-                <Text style={styles.openBtnText}>CLAIM & RETURN TO DOJO</Text>
+                <Text style={styles.openBtnText}>Claim Rewards</Text>
               </TouchableOpacity>
             </Animated.View>
           )}
@@ -315,31 +330,37 @@ export default function ChestOpeningModal({
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(7, 10, 17, 0.94)',
+    backgroundColor: 'rgba(0, 0, 0, 0.48)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
   },
   container: {
     width: width - 40,
-    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
-    borderRadius: 24,
-    borderWidth: 1.5,
-    padding: 24,
+    backgroundColor: theme.bg,
+    borderRadius: 28,
+    borderWidth: 1,
+    borderColor: theme.cardBorder,
+    padding: 22,
     alignItems: 'center',
     overflow: 'hidden',
     position: 'relative',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: theme.isDark ? 0.45 : 0.16,
+    shadowRadius: 24,
+    elevation: 10,
   },
   badge: {
-    fontSize: 11,
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+    fontSize: 10.5,
     fontWeight: '800',
-    letterSpacing: 2,
-    marginBottom: 6,
+    letterSpacing: 1.4,
+    marginBottom: 4,
+    textTransform: 'uppercase',
   },
   title: {
     fontSize: 20,
-    fontWeight: '800',
+    fontWeight: '900',
     color: theme.textPrimary,
     textAlign: 'center',
   },
@@ -355,23 +376,23 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     width: '100%',
   },
   chestHalo: {
-    width: 150,
-    height: 150,
-    borderRadius: 75,
+    width: 170,
+    height: 170,
+    borderRadius: 85,
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
-    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: theme.cardBorder,
+    marginBottom: 14,
   },
   chestSprite: {
-    width: 120,
-    height: 120,
+    width: 136,
+    height: 136,
   },
   instruction: {
     fontSize: 13,
-    color: theme.textMuted,
-    marginBottom: 16,
+    color: theme.textSecondary,
+    marginBottom: 14,
     textAlign: 'center',
   },
   openBtn: {
@@ -381,72 +402,79 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     gap: 8,
     width: '100%',
     paddingVertical: 14,
-    borderRadius: 14,
-    marginTop: 10,
+    borderRadius: 999,
+    marginTop: 8,
   },
   openBtnText: {
-    fontSize: 13,
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
-    fontWeight: '800',
-    color: theme.bg,
-    letterSpacing: 1,
+    fontSize: 14,
+    fontWeight: '900',
+    color: theme.primaryText,
+    letterSpacing: 0.4,
   },
   closeBtn: {
-    marginTop: 14,
+    marginTop: 12,
     padding: 8,
   },
   closeBtnText: {
     color: theme.textMuted,
     fontSize: 13,
+    fontWeight: '600',
   },
   lootContainer: {
     width: '100%',
     alignItems: 'center',
     position: 'relative',
   },
-  sunburstContainer: {
-    position: 'absolute',
-    top: -50,
-    width: 200,
-    height: 200,
+  openedHalo: {
+    width: 124,
+    height: 124,
+    borderRadius: 62,
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: -1,
-    opacity: 0.25,
-  },
-  sunburstRay: {
-    position: 'absolute',
-    width: 220,
-    height: 8,
-    backgroundColor: theme.warning,
-    borderRadius: 4,
+    marginBottom: 10,
   },
   lootCelebration: {
-    fontSize: 14,
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
-    fontWeight: '800',
-    color: theme.warning,
-    letterSpacing: 1.5,
-    marginBottom: 16,
+    fontSize: 20,
+    fontWeight: '900',
+    color: theme.textPrimary,
   },
-  lootItemRow: {
+  lootSubtitle: {
+    fontSize: 12.5,
+    color: theme.textSecondary,
+    marginTop: 2,
+    marginBottom: 14,
+  },
+  lootGrid: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
+    flexWrap: 'wrap',
+    gap: 10,
     width: '100%',
-    backgroundColor: theme.cardBorder,
-    paddingVertical: 11,
-    paddingHorizontal: 16,
-    borderRadius: 12,
     marginBottom: 8,
+    justifyContent: 'center',
+  },
+  lootTile: {
+    width: '47%',
+    alignItems: 'center',
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderWidth: 1,
+    borderColor: theme.cardBorder,
+    borderRadius: 20,
+    paddingVertical: 12,
+    gap: 2,
   },
   coinSprite: {
-    width: 26,
-    height: 26,
+    width: 30,
+    height: 30,
+    marginBottom: 2,
   },
-  lootItemText: {
+  lootTileVal: {
     color: theme.textPrimary,
-    fontSize: 15,
+    fontSize: 17,
+    fontWeight: '900',
+  },
+  lootTileLbl: {
+    color: theme.textMuted,
+    fontSize: 11,
     fontWeight: '700',
   },
   specialItemCard: {
@@ -456,11 +484,11 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     backgroundColor: 'rgba(245, 158, 11, 0.12)',
     borderColor: theme.warning,
     borderWidth: 1,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 24,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    borderRadius: 18,
     width: '100%',
-    marginVertical: 10,
+    marginVertical: 8,
   },
   specialItemText: {
     color: theme.warning,

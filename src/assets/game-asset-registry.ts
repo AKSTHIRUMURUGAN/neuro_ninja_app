@@ -1,4 +1,6 @@
 import type { ImageSourcePropType } from 'react-native';
+import { resolveCozyBoss } from './cozy-boss-registry';
+import { COZY_WEAPON_COLLECTION } from '../services/gamification/cozy-weapon-catalog';
 
 export const NINJA_ANIMATIONS = {
   master: require('../../assets/game/v2/characters/ninja/ninja_master.png'),
@@ -259,46 +261,45 @@ export const BOSS_MASTER_SPRITES = {
 };
 
 export function getBossMasterSprite(bossName: string, isWeekly = false): ImageSourcePropType {
-  const n = bossName.toLowerCase();
-  if (n.includes('demon')) {
-    return DEMON_KING_ANIMATIONS.master;
-  }
-  if (n.includes('shadow') || n.includes('beast')) {
-    return SHADOW_BEAST_ANIMATIONS.master;
-  }
-  if (isWeekly || n.includes('akuma') || n.includes('colossus') || n.includes('devourer')) {
-    return BOSS_MASTER_SPRITES.akuma_titan;
-  }
-  if (n.includes('chronos') || n.includes('time')) return BOSS_MASTER_SPRITES.chronos_eater;
-  if (n.includes('sloth') || n.includes('bed')) return BOSS_MASTER_SPRITES.slothmor;
-  if (n.includes('siren') || n.includes('algorithm')) return BOSS_MASTER_SPRITES.algo_siren;
-  if (n.includes('gorgon') || n.includes('procrastination')) return BOSS_MASTER_SPRITES.stone_gorgon;
-  if (n.includes('imp')) return BOSS_MASTER_SPRITES.dopamine_imp;
-  return BOSS_MASTER_SPRITES.scroll_hydra;
+  return resolveCozyBoss(bossName, isWeekly).portrait;
 }
 
 export function getWeaponSpriteForId(weaponIdOrName: string): ImageSourcePropType {
   const k = weaponIdOrName.toLowerCase();
-  if (k.includes('dragon') || k.includes('kusanagi')) return LEGENDARY_WEAPON_PACK.dragon_katana;
-  if (k.includes('frost') || k.includes('icy') || k.includes('flowblade')) return LEGENDARY_WEAPON_PACK.frost_blade;
-  if (k.includes('thunder')) return LEGENDARY_WEAPON_PACK.thunder_blade;
-  if (k.includes('phoenix')) return LEGENDARY_WEAPON_PACK.phoenix_blade;
-  if (k.includes('spear') || k.includes('celestial')) return LEGENDARY_WEAPON_PACK.celestial_spear;
-  if (k.includes('scythe') || k.includes('void')) return LEGENDARY_WEAPON_PACK.void_scythe;
-  if (k.includes('shadow') || k.includes('muramasa')) return LEGENDARY_WEAPON_PACK.shadow_blade;
-  if (k.includes('staff')) return LEGENDARY_WEAPON_PACK.spirit_staff;
-  if (k.includes('shuriken')) return CORE_WEAPON_PACK.shuriken;
-  if (k.includes('dual')) return CORE_WEAPON_PACK.dual_blades;
-  if (k.includes('chain') || k.includes('kusarigama')) return CORE_WEAPON_PACK.ninja_chain;
-  if (k.includes('scroll')) return CORE_WEAPON_PACK.magic_scroll;
-  if (k.includes('smoke') || k.includes('bomb')) return CORE_WEAPON_PACK.smoke_bomb;
-  if (k.includes('bow')) return CORE_WEAPON_PACK.bow_arrow;
-  if (k.includes('kunai')) return CORE_WEAPON_PACK.kunai;
-  if (k.includes('hammer')) return WEAPON_ICONS.stone_hammer;
-  if (k.includes('gold')) return WEAPON_ICONS.golden_katana_sparkle;
-  if (k.includes('silver')) return WEAPON_ICONS.silver_katana;
-  if (k.includes('katana')) return CORE_WEAPON_PACK.katana;
-  return WEAPON_ICONS.wooden_katana;
+  const byId = COZY_WEAPON_COLLECTION.find(
+    (w) => w.id.toLowerCase() === k || w.name.toLowerCase() === k
+  );
+  if (byId) return byId.sprite;
+  const match = (needle: string) =>
+    COZY_WEAPON_COLLECTION.find((w) => w.id === needle)?.sprite ?? COZY_WEAPON_COLLECTION[0].sprite;
+
+  if (k.includes('akuma') || k.includes('crown')) return match('w40_akuma_crown_blade');
+  if (k.includes('sunfire') || k.includes('emperor')) return match('w33_sunfire_katana');
+  if (k.includes('dragon') || k.includes('kusanagi')) return match('w35_dragon_sovereign_glaive');
+  if (k.includes('frost') || k.includes('icy') || k.includes('flowblade')) return match('w14_frost_kunai_set');
+  if (k.includes('thunder')) return match('w38_thunderbolt_twin_blades');
+  if (k.includes('phoenix')) return match('w37_phoenix_feather_fan');
+  if (k.includes('spear') || k.includes('koi')) return match('w30_koi_banner_spear');
+  if (k.includes('celestial') || k.includes('lotus')) return match('w39_celestial_lotus_hammer');
+  if (k.includes('scythe') || k.includes('void')) return match('w34_shadow_eclipse_scythe');
+  if (k.includes('shadow') || k.includes('muramasa')) return match('w34_shadow_eclipse_scythe');
+  if (k.includes('staff')) return match('w25_matcha_spirit_staff');
+  if (k.includes('shuriken') || k.includes('halo')) return match('w36_void_shuriken_halo');
+  if (k.includes('dual')) return match('w11_jade_twin_daggers');
+  if (k.includes('chain') || k.includes('kusarigama')) return match('w15_copper_kusarigama');
+  if (k.includes('scroll') || k.includes('talisman')) return match('w31_foxfire_talisman');
+  if (k.includes('bow')) return match('w27_lantern_bow');
+  if (k.includes('crossbow')) return match('w28_moonbeam_crossbow');
+  if (k.includes('kunai')) return match('w04_practice_kunai');
+  if (k.includes('hammer') || k.includes('forge')) return match('w17_stoneforge_hammer');
+  if (k.includes('axe')) return match('w18_jade_guardian_axe');
+  if (k.includes('shield') || k.includes('buckler')) return match('w21_mossy_oak_shield');
+  if (k.includes('fan')) return match('w26_wind_war_fan');
+  if (k.includes('sakura')) return match('w10_sakura_wakizashi');
+  if (k.includes('gold')) return match('w19_golden_kanabo');
+  if (k.includes('silver') || k.includes('steel')) return match('w09_steel_katana');
+  if (k.includes('katana')) return match('w09_steel_katana');
+  return match('w01_wooden_bokken');
 }
 
 export function getChestSpriteForTier(tier: string): ImageSourcePropType {
@@ -554,20 +555,133 @@ export const WEAPON_ATTACK_ANIMATIONS = {
   ] as ImageSourcePropType[],
 };
 
+export const COZY_FORGE_ICONS = {
+  chest_bamboo: require('../../assets/game/cozy-chests/chest_bamboo.webp'),
+  chest_jade: require('../../assets/game/cozy-chests/chest_jade.webp'),
+  chest_shadow: require('../../assets/game/cozy-chests/chest_shadow.webp'),
+  chest_mythic: require('../../assets/game/cozy-chests/chest_mythic.webp'),
+  forge_anvil: require('../../assets/game/cozy-chests/forge_anvil.webp'),
+  forge_hammer: require('../../assets/game/cozy-chests/forge_hammer.webp'),
+  forge_stone: require('../../assets/game/cozy-chests/forge_stone.webp'),
+  soul_shard: require('../../assets/game/cozy-chests/soul_shard.webp'),
+};
+
+export const COZY_CHEST_TIERS_6 = {
+  bamboo: {
+    closed: require('../../assets/game/cozy-chests/tiers/bamboo/open_01.webp'),
+    opened: require('../../assets/game/cozy-chests/tiers/bamboo/open_08.webp'),
+    frames: [
+      require('../../assets/game/cozy-chests/tiers/bamboo/open_01.webp'),
+      require('../../assets/game/cozy-chests/tiers/bamboo/open_02.webp'),
+      require('../../assets/game/cozy-chests/tiers/bamboo/open_03.webp'),
+      require('../../assets/game/cozy-chests/tiers/bamboo/open_04.webp'),
+      require('../../assets/game/cozy-chests/tiers/bamboo/open_05.webp'),
+      require('../../assets/game/cozy-chests/tiers/bamboo/open_06.webp'),
+      require('../../assets/game/cozy-chests/tiers/bamboo/open_07.webp'),
+      require('../../assets/game/cozy-chests/tiers/bamboo/open_08.webp'),
+    ] as ImageSourcePropType[],
+  },
+  sakura: {
+    closed: require('../../assets/game/cozy-chests/tiers/sakura/open_01.webp'),
+    opened: require('../../assets/game/cozy-chests/tiers/sakura/open_08.webp'),
+    frames: [
+      require('../../assets/game/cozy-chests/tiers/sakura/open_01.webp'),
+      require('../../assets/game/cozy-chests/tiers/sakura/open_02.webp'),
+      require('../../assets/game/cozy-chests/tiers/sakura/open_03.webp'),
+      require('../../assets/game/cozy-chests/tiers/sakura/open_04.webp'),
+      require('../../assets/game/cozy-chests/tiers/sakura/open_05.webp'),
+      require('../../assets/game/cozy-chests/tiers/sakura/open_06.webp'),
+      require('../../assets/game/cozy-chests/tiers/sakura/open_07.webp'),
+      require('../../assets/game/cozy-chests/tiers/sakura/open_08.webp'),
+    ] as ImageSourcePropType[],
+  },
+  jade: {
+    closed: require('../../assets/game/cozy-chests/tiers/jade/open_01.webp'),
+    opened: require('../../assets/game/cozy-chests/tiers/jade/open_08.webp'),
+    frames: [
+      require('../../assets/game/cozy-chests/tiers/jade/open_01.webp'),
+      require('../../assets/game/cozy-chests/tiers/jade/open_02.webp'),
+      require('../../assets/game/cozy-chests/tiers/jade/open_03.webp'),
+      require('../../assets/game/cozy-chests/tiers/jade/open_04.webp'),
+      require('../../assets/game/cozy-chests/tiers/jade/open_05.webp'),
+      require('../../assets/game/cozy-chests/tiers/jade/open_06.webp'),
+      require('../../assets/game/cozy-chests/tiers/jade/open_07.webp'),
+      require('../../assets/game/cozy-chests/tiers/jade/open_08.webp'),
+    ] as ImageSourcePropType[],
+  },
+  shadow: {
+    closed: require('../../assets/game/cozy-chests/tiers/shadow/open_01.webp'),
+    opened: require('../../assets/game/cozy-chests/tiers/shadow/open_08.webp'),
+    frames: [
+      require('../../assets/game/cozy-chests/tiers/shadow/open_01.webp'),
+      require('../../assets/game/cozy-chests/tiers/shadow/open_02.webp'),
+      require('../../assets/game/cozy-chests/tiers/shadow/open_03.webp'),
+      require('../../assets/game/cozy-chests/tiers/shadow/open_04.webp'),
+      require('../../assets/game/cozy-chests/tiers/shadow/open_05.webp'),
+      require('../../assets/game/cozy-chests/tiers/shadow/open_06.webp'),
+      require('../../assets/game/cozy-chests/tiers/shadow/open_07.webp'),
+      require('../../assets/game/cozy-chests/tiers/shadow/open_08.webp'),
+    ] as ImageSourcePropType[],
+  },
+  sun: {
+    closed: require('../../assets/game/cozy-chests/tiers/sun/open_01.webp'),
+    opened: require('../../assets/game/cozy-chests/tiers/sun/open_08.webp'),
+    frames: [
+      require('../../assets/game/cozy-chests/tiers/sun/open_01.webp'),
+      require('../../assets/game/cozy-chests/tiers/sun/open_02.webp'),
+      require('../../assets/game/cozy-chests/tiers/sun/open_03.webp'),
+      require('../../assets/game/cozy-chests/tiers/sun/open_04.webp'),
+      require('../../assets/game/cozy-chests/tiers/sun/open_05.webp'),
+      require('../../assets/game/cozy-chests/tiers/sun/open_06.webp'),
+      require('../../assets/game/cozy-chests/tiers/sun/open_07.webp'),
+      require('../../assets/game/cozy-chests/tiers/sun/open_08.webp'),
+    ] as ImageSourcePropType[],
+  },
+  mythic: {
+    closed: require('../../assets/game/cozy-chests/tiers/mythic/open_01.webp'),
+    opened: require('../../assets/game/cozy-chests/tiers/mythic/open_08.webp'),
+    frames: [
+      require('../../assets/game/cozy-chests/tiers/mythic/open_01.webp'),
+      require('../../assets/game/cozy-chests/tiers/mythic/open_02.webp'),
+      require('../../assets/game/cozy-chests/tiers/mythic/open_03.webp'),
+      require('../../assets/game/cozy-chests/tiers/mythic/open_04.webp'),
+      require('../../assets/game/cozy-chests/tiers/mythic/open_05.webp'),
+      require('../../assets/game/cozy-chests/tiers/mythic/open_06.webp'),
+      require('../../assets/game/cozy-chests/tiers/mythic/open_07.webp'),
+      require('../../assets/game/cozy-chests/tiers/mythic/open_08.webp'),
+    ] as ImageSourcePropType[],
+  },
+};
+
+export function getChestFramesForTier(tier?: string): ImageSourcePropType[] {
+  switch (tier) {
+    case 'sakura':
+      return COZY_CHEST_TIERS_6.sakura.frames;
+    case 'jade':
+      return COZY_CHEST_TIERS_6.jade.frames;
+    case 'shadow':
+      return COZY_CHEST_TIERS_6.shadow.frames;
+    case 'sun':
+    case 'legendary':
+      return COZY_CHEST_TIERS_6.sun.frames;
+    case 'mythic':
+    case 'mythical':
+      return COZY_CHEST_TIERS_6.mythic.frames;
+    default:
+      return COZY_CHEST_TIERS_6.bamboo.frames;
+  }
+}
+
 export const CHEST_COLLECTION_V2 = {
   tiers: {
-    common: require('../../assets/game/v2/chests/new/chest_common.png'),
-    rare: require('../../assets/game/v2/chests/new/chest_rare.png'),
-    epic: require('../../assets/game/v2/chests/new/chest_epic.png'),
-    legendary: require('../../assets/game/v2/chests/new/chest_legendary.png'),
-    mythical: require('../../assets/game/v2/chests/new/chest_mythical.png'),
+    common: COZY_CHEST_TIERS_6.bamboo.closed,
+    normal: COZY_CHEST_TIERS_6.sakura.closed,
+    rare: COZY_CHEST_TIERS_6.jade.closed,
+    epic: COZY_CHEST_TIERS_6.shadow.closed,
+    legendary: COZY_CHEST_TIERS_6.sun.closed,
+    mythical: COZY_CHEST_TIERS_6.mythic.closed,
   },
-  openingFrames: [
-    require('../../assets/game/v2/chests/new/opening/frame_00.png'),
-    require('../../assets/game/v2/chests/new/opening/frame_01.png'),
-    require('../../assets/game/v2/chests/new/opening/frame_02.png'),
-    require('../../assets/game/v2/chests/new/opening/frame_03.png'),
-  ] as ImageSourcePropType[],
+  openingFrames: COZY_CHEST_TIERS_6.jade.frames,
   rewardIcons: {
     coins: require('../../assets/game/v2/ui/rewards/reward_coins.png'),
     gems: require('../../assets/game/v2/ui/rewards/reward_gems.png'),

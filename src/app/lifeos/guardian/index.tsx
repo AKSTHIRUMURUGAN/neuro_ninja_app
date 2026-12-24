@@ -114,6 +114,25 @@ export default function GuardianScreen() {
           </View>
         </View>
 
+        {/* Privacy Shield Shortcut (Camera, Mic, Unknown Apps) */}
+        <TouchableOpacity
+          style={styles.heroCard}
+          onPress={() => router.push('/lifeos/guardian/privacy-shield' as any)}
+          activeOpacity={0.82}
+        >
+          <View style={[styles.heroIconBox, { backgroundColor: 'rgba(229, 115, 115, 0.14)' }]}>
+            <Ionicons name="camera-outline" size={24} color="#E57373" />
+          </View>
+          <View style={styles.heroText}>
+            <Text style={[styles.heroSub, { color: '#E57373' }]}>CAMERA · MIC · UNKNOWN APPS</Text>
+            <Text style={styles.heroHeadline}>Privacy Shield</Text>
+            <Text style={styles.heroDesc}>
+              See which apps use your Camera, Mic, Location or SMS — Red, Yellow &amp; Green audit.
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+        </TouchableOpacity>
+
         {/* Action Row */}
         <View style={{ flexDirection: 'row', gap: 10, marginBottom: 12 }}>
           <TouchableOpacity

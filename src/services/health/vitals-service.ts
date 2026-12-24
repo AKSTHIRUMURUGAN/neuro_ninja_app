@@ -246,6 +246,11 @@ export async function saveVitalReading(v: Partial<VitalReading>): Promise<void> 
   );
 }
 
+export async function deleteVitalReading(id: string): Promise<void> {
+  const db = await getDatabase();
+  await db.runAsync('DELETE FROM health_vitals_readings WHERE id = ?', id);
+}
+
 // ---------------------------------------------------------------------------
 // 4. Medications & Supplements
 // ---------------------------------------------------------------------------

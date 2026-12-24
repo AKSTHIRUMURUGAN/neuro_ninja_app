@@ -12,7 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useNinjaAlert } from '../context/ninja-alert-context';
 import type { NinjaThemeTokens } from '../constants/theme';
-import { useThemedStyles } from '../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../context/theme-context';
 
 interface VaultItem {
   id: string;
@@ -24,6 +24,7 @@ interface VaultItem {
 const VAULT_STORAGE_KEY = '@neuroninja_privacy_vault_v1';
 
 export function PrivacyVault({ onClose }: { onClose: () => void }) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const { showToast } = useNinjaAlert();
   const [items, setItems] = useState<VaultItem[]>([]);
@@ -76,11 +77,11 @@ export function PrivacyVault({ onClose }: { onClose: () => void }) {
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.titleRow}>
-          <Ionicons name="lock-closed" size={24} color="#00E699" />
+          <Ionicons name="lock-closed" size={24} color={theme.primary} />
           <Text style={styles.headerTitle}>Encrypted Privacy Vault</Text>
         </View>
         <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
-          <Ionicons name="close" size={24} color="#94A3B8" />
+          <Ionicons name="close" size={24} color={theme.textSecondary} />
         </TouchableOpacity>
       </View>
 
@@ -93,14 +94,14 @@ export function PrivacyVault({ onClose }: { onClose: () => void }) {
           <TextInput
             style={styles.input}
             placeholder="Item Label (e.g., Safe Note)"
-            placeholderTextColor="#64748B"
+            placeholderTextColor={theme.textMuted}
             value={newTitle}
             onChangeText={setNewTitle}
           />
           <TextInput
             style={[styles.input, styles.textArea]}
             placeholder="Encrypted Content / Secret Text"
-            placeholderTextColor="#64748B"
+            placeholderTextColor={theme.textMuted}
             multiline
             value={newSecret}
             onChangeText={setNewSecret}
@@ -116,7 +117,7 @@ export function PrivacyVault({ onClose }: { onClose: () => void }) {
         </View>
       ) : (
         <TouchableOpacity style={styles.newBtn} onPress={() => setShowAdd(true)}>
-          <Ionicons name="add" size={20} color="#070A11" />
+          <Ionicons name="add" size={20} color={theme.primaryText} />
           <Text style={styles.newBtnText}>Store New Secret</Text>
         </TouchableOpacity>
       )}
@@ -124,7 +125,7 @@ export function PrivacyVault({ onClose }: { onClose: () => void }) {
       <ScrollView contentContainerStyle={styles.list}>
         {items.length === 0 ? (
           <View style={styles.emptyState}>
-            <Ionicons name="shield-outline" size={48} color="#334155" />
+            <Ionicons name="shield-outline" size={48} color={theme.textMuted} />
             <Text style={styles.emptyText}>Vault is empty</Text>
           </View>
         ) : (
@@ -191,23 +192,25 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   newBtnText: {
     fontSize: 14,
     fontWeight: '800',
-    color: theme.bg,
+    color: theme.primaryText,
   },
   addBox: {
-    backgroundColor: theme.cardBorder,
-    borderRadius: 20,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 22,
     padding: 16,
     gap: 12,
     marginBottom: 20,
+    borderWidth: 1,
+    borderColor: theme.cardBorder,
   },
   input: {
-    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
-    borderRadius: 12,
+    backgroundColor: theme.surface,
+    borderRadius: 14,
     padding: 14,
     color: theme.textPrimary,
     fontSize: 14,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: theme.cardBorder,
   },
   textArea: {
     height: 80,
@@ -221,13 +224,13 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     flex: 1,
     backgroundColor: theme.primary,
     paddingVertical: 12,
-    borderRadius: 12,
+    borderRadius: 14,
     alignItems: 'center',
   },
   saveBtnText: {
     fontSize: 13,
     fontWeight: '800',
-    color: theme.bg,
+    color: theme.primaryText,
   },
   cancelBtn: {
     paddingVertical: 12,

@@ -22,8 +22,24 @@ export interface ShoppingItem {
   unit: string; // 'pcs' | 'kg' | 'g' | 'liters' | 'pack' | 'box'
   isChecked: boolean;
   notes?: string;
+  estimatedPrice?: number;
   updatedAt: string;
 }
+
+export const SHOPPING_UNITS = ['pcs', 'kg', 'g', 'liters', 'ml', 'pack', 'box', 'bunch', 'jar', 'tub', 'dozen'] as const;
+
+export const GROCERY_CATEGORY_ORDER: GroceryCategory[] = [
+  'produce',
+  'protein',
+  'dairy',
+  'bakery',
+  'pantry',
+  'frozen',
+  'beverages',
+  'snacks',
+  'supplements',
+  'household',
+];
 
 export interface ShoppingList {
   listId: string;

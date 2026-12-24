@@ -277,7 +277,8 @@ export default function LifeOSHubScreen() {
           { id: 'shopping', title: 'Shopping', statusText: 'Grocery lists', clayIcon: 'shopping', route: '/lifeos/shopping' },
           { id: 'body', title: 'Body OS', statusText: 'Fasting & water', clayIcon: 'body', route: '/lifeos/body' },
           { id: 'mind', title: 'Mind', statusText: 'Breath & mood', clayIcon: 'mind', route: '/lifeos/health' },
-          { id: 'vitals', title: 'Vitals', statusText: 'Steps & meds', clayIcon: 'vitals', route: '/lifeos/vitals' },
+          { id: 'vitals', title: 'Vitals', statusText: 'BPM, SpO₂ & watch', clayIcon: 'vitals', route: '/lifeos/vitals' },
+          { id: 'health_records', title: 'Records', statusText: 'Labs & vault', clayIcon: 'notes', route: '/lifeos/health-records' },
         ],
       },
       {
@@ -285,11 +286,10 @@ export default function LifeOSHubScreen() {
         items: [
           { id: 'arena', title: 'Arena', statusText: 'Brain games', clayIcon: 'arena', route: '/lifeos/arena' },
           { id: 'referrals', title: 'Referrals', statusText: '+100 coins', clayIcon: 'refer', route: '/lifeos/referrals' },
-          { id: 'realm', title: 'Realm', statusText: 'Village & PvP', clayIcon: 'realm', route: '/realm' },
-          { id: 'villains', title: 'Bosses', statusText: 'Live raids', clayIcon: 'boss', route: '/lifeos/villains' },
-          { id: 'castle', title: 'Citadel', statusText: 'Fortress vault', clayIcon: 'citadel', route: '/lifeos/castle' },
-          { id: 'forge', title: 'Forge', statusText: 'Weapons gear', clayIcon: 'forge', route: '/lifeos/forge' },
-          { id: 'clan', title: 'Clan', statusText: 'Co-op raids', clayIcon: 'clan', route: '/lifeos/friends' },
+          { id: 'realm', title: 'Realm', statusText: 'Village & hub', clayIcon: 'realm', route: '/realm' },
+          { id: 'villains', title: 'Bosses', statusText: 'Daily & raids', clayIcon: 'boss', route: '/lifeos/villains' },
+          { id: 'forge', title: 'Armory', statusText: 'Weapons & chests', clayIcon: 'forge', route: '/realm/armory' },
+          { id: 'clan', title: 'Clan', statusText: 'Friends & duels', clayIcon: 'clan', route: '/social' },
           { id: 'profile', title: 'Profile', statusText: 'Belt ranks', clayIcon: 'belt', route: '/lifeos/profile' },
           { id: 'challenges', title: 'Quests', statusText: 'Detox bounties', clayIcon: 'challenge', route: '/lifeos/challenges' },
           { id: 'verification', title: 'Verify', statusText: 'Buddy audit', clayIcon: 'verification', route: '/lifeos/verification' },
@@ -303,6 +303,7 @@ export default function LifeOSHubScreen() {
         actionLabel: '★ Pin to Dojo',
         items: [
           { id: 'focus', title: 'Deep Focus', statusText: 'Pomodoro', clayIcon: 'focus', route: '/focus/pomodoro' },
+          { id: 'scroll_guard', title: 'Scroll Guard', statusText: 'Reels & Shorts', clayIcon: 'scroll_guard', route: '/focus/dopamine-guardian' },
           { id: 'reminders', title: 'Reminders', statusText: 'Hydration', clayIcon: 'reminders', route: '/reminders' },
           { id: 'ghost', title: 'Ghost Mode', statusText: 'Clean home', clayIcon: 'ghost', route: '/focus/ghost-launcher' },
           { id: 'duels', title: 'Battle Arena', statusText: 'Stakes', clayIcon: 'battle_arena', route: '/(tabs)/challenges' },

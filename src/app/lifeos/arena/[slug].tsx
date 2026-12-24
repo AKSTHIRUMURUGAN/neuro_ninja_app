@@ -101,6 +101,10 @@ export default function GamePlayerScreen() {
   const [peekP1Score, setPeekP1Score] = useState(false);
   const [syncTimeLeftSec, setSyncTimeLeftSec] = useState<number | null>(null);
   const [floatingEmojis, setFloatingEmojis] = useState<FloatingEmojiItem[]>([]);
+  const [localReady, setLocalReady] = useState(true);
+  const [localChatMsgs, setLocalChatMsgs] = useState<
+    { id: string; senderId: string; senderName: string; text: string; ts: number; isQuick?: boolean }[]
+  >([]);
   const roomStartedFallbackMsRef = useRef<number | null>(null);
   const seenEmojiIdsRef = useRef<Set<string>>(new Set());
 
@@ -111,6 +115,18 @@ export default function GamePlayerScreen() {
     const unsub = lanMultiplayerService.onPacket((pkt) => {
       if (pkt.type === 'FINISH' && pkt.payload) {
         setLanPeerResult({ name: pkt.senderName, score: Number(pkt.payload.score || 0) });
+      } else if (pkt.type === 'CHAT' && pkt.payload?.text) {
+        setLocalChatMsgs((prev) => [
+          ...prev.slice(-19),
+          {
+            id: `lmsg_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+            senderId: pkt.senderName,
+            senderName: pkt.senderName,
+            text: String(pkt.payload?.text),
+            ts: Date.now(),
+            isQuick: Boolean(pkt.payload?.isQuick),
+          },
+        ]);
       } else if (pkt.type === 'EMOJI' && pkt.payload?.emoji) {
         const id = `lan_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
         setFloatingEmojis((prev) => [
@@ -474,6 +490,43 @@ export default function GamePlayerScreen() {
             room={remoteRoom}
             gameTitle={resolveMobileSlug(slug || 'sudoku').toUpperCase()}
             qrPayload={arenaMultiplayerService.buildRoomQrPayload(remoteRoom)}
+            transport={remoteRoom.onlineSynced ? 'online' : 'offline_local'}
+            chatMessages={[...(remoteRoom.chatMessages ?? []), ...localChatMsgs].slice(-12)}
+            localReady={localReady}
+            onToggleReady={() => {
+              const next = !localReady;
+              setLocalReady(next);
+              if (roomCode) {
+                void arenaMultiplayerService.setPlayerReady(roomCode, next).then((r) => {
+                  if (r) setRemoteRoom(r);
+                });
+              }
+            }}
+            onSendChat={(text, isQuick) => {
+              setLocalChatMsgs((prev) => [
+                ...prev.slice(-19),
+                {
+                  id: `me_${Date.now()}`,
+                  senderId: remoteRoom.localPlayerId ?? 'me',
+                  senderName: 'You',
+                  text,
+                  ts: Date.now(),
+                  isQuick,
+                },
+              ]);
+              if (roomCode) {
+                void arenaMultiplayerService.sendChatMessage(roomCode, text, isQuick);
+              }
+            }}
+            onSendEmoji={(emoji) => {
+              setFloatingEmojis((prev) => [
+                ...prev.slice(-3),
+                { id: `me_${Date.now()}`, emoji, senderName: 'You' },
+              ]);
+              if (roomCode) {
+                void arenaMultiplayerService.sendEmojiReaction(roomCode, emoji);
+              }
+            }}
             onStartMatch={() => {
               if (roomCode) {
                 void arenaMultiplayerService.startRoom(roomCode, 90_000).then((r) => {

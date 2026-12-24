@@ -53,6 +53,8 @@ export interface ArenaRoomState {
   matchStartedAtMs?: number;
   matchDurationMs?: number;
   emojiReactions?: ArenaEmojiReaction[];
+  chatMessages?: { id: string; senderId: string; senderName: string; text: string; ts: number; isQuick?: boolean }[];
+  readyMap?: Record<string, boolean>;
   players: ArenaRoomPlayer[];
 }
 
@@ -133,6 +135,13 @@ class ArenaMultiplayerService {
       emojiReactions: Array.isArray(raw.boardState?.emojiReactions)
         ? (raw.boardState?.emojiReactions as ArenaEmojiReaction[])
         : [],
+      chatMessages: Array.isArray(raw.boardState?.chatMessages)
+        ? (raw.boardState?.chatMessages as ArenaRoomState['chatMessages'])
+        : [],
+      readyMap:
+        raw.boardState?.readyMap && typeof raw.boardState.readyMap === 'object'
+          ? (raw.boardState.readyMap as Record<string, boolean>)
+          : undefined,
       players: raw.players.map((p) => ({
         userId: p.userId,
         name: p.userName,
@@ -294,6 +303,36 @@ class ArenaMultiplayerService {
     return this.submitTurnMove(roomCode, {
       type: 'emoji',
       reaction,
+    });
+  }
+
+  async sendChatMessage(
+    roomCode: string,
+    text: string,
+    isQuick = false
+  ): Promise<ArenaRoomState | null> {
+    const clean = text.trim().slice(0, 80);
+    if (!clean) return null;
+    const { guestId, guestName } = await this.getGuestIdentity();
+    return this.submitTurnMove(roomCode, {
+      type: 'chat',
+      message: {
+        id: `msg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        senderId: guestId,
+        senderName: guestName,
+        text: clean,
+        ts: Date.now(),
+        isQuick,
+      },
+    });
+  }
+
+  async setPlayerReady(roomCode: string, ready: boolean): Promise<ArenaRoomState | null> {
+    const { guestId } = await this.getGuestIdentity();
+    return this.submitTurnMove(roomCode, {
+      type: 'ready',
+      userId: guestId,
+      ready,
     });
   }
 

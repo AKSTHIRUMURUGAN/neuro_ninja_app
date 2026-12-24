@@ -19,7 +19,11 @@ import { gameAudio } from '../../../services/audio/game-audio-engine';
 import { BattleArenaView } from '../../../components/gamification/BattleArenaView';
 import { LevelUpCelebrationModal } from '../../../components/gamification/LevelUpCelebrationModal';
 import { getStoryChapterForLevel, UI_GAME_ICONS, getBossMasterSprite } from '../../../assets/game-asset-registry';
+import { COZY_BOSS_LIST } from '../../../assets/cozy-boss-registry';
+import { SpriteSheetAnimator } from '../../../components/gamification/SpriteSheetAnimator';
 import { ShinobiRealmNav } from '../../../components/gamification/ShinobiRealmNav';
+import { CozyScreenBackdrop } from '../../../components/ui/CozyScreenBackdrop';
+import { COZY_DETAIL_ICONS } from '../../../constants/cozy-icons';
 import type { PlayerChest } from '../../../services/gamification/gamification-types';
 import { useNinjaBack } from '../../../hooks/use-ninja-back';
 import { useNinjaAlert } from '../../../context/ninja-alert-context';
@@ -43,6 +47,7 @@ export default function VillainsScreen() {
   const { showToast } = useNinjaAlert();
 
   const [activeTab, setActiveTab] = useState<'daily' | 'weekly' | 'bestiary' | 'profile' | 'logs'>('daily');
+  const [previewBossId, setPreviewBossId] = useState<string | null>(null);
   const [staminaInfo, setStaminaInfo] = useState<{ stamina: number; maxStamina: number }>({
     stamina: 50,
     maxStamina: 100,
@@ -158,12 +163,18 @@ export default function VillainsScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <CozyScreenBackdrop moduleColor="#E57373" />
       {/* Screen Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={handleSmartBack} activeOpacity={0.7}>
           <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
-        <View style={{ flex: 1, marginLeft: 12 }}>
+        <Image
+          source={COZY_DETAIL_ICONS.boss}
+          style={{ width: 34, height: 34, marginLeft: 10 }}
+          resizeMode="contain"
+        />
+        <View style={{ flex: 1, marginLeft: 8 }}>
           <Text style={styles.badge}>GAMIFIED FOCUS ARENA</Text>
           <Text style={styles.title}>Villains & Raid Titans</Text>
         </View>
@@ -262,7 +273,7 @@ export default function VillainsScreen() {
           style={styles.realmShortcutBtn}
           onPress={() => {
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            router.push('/lifeos/castle' as any);
+            router.push('/realm/land' as any);
           }}
           activeOpacity={0.8}
         >
@@ -274,7 +285,7 @@ export default function VillainsScreen() {
           style={styles.realmShortcutBtn}
           onPress={() => {
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            router.push('/lifeos/forge' as any);
+            router.push('/realm/armory' as any);
           }}
           activeOpacity={0.8}
         >
@@ -626,6 +637,48 @@ export default function VillainsScreen() {
         {/* Bestiary & Trophy Hall */}
         {activeTab === 'bestiary' && (
           <View>
+            {/* Cozy 10-Boss & Raid Titan Animated Roster */}
+            <Text style={[styles.inboxTitle, { marginTop: 14, marginBottom: 8 }]}>
+              Cozy Bosses &amp; Raid Titans (10 · Tap to Animate)
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
+              {COZY_BOSS_LIST.map((b) => {
+                const playing = previewBossId === b.id;
+                return (
+                  <TouchableOpacity
+                    key={b.id}
+                    activeOpacity={0.82}
+                    onPress={() => {
+                      void Haptics.selectionAsync();
+                      setPreviewBossId(playing ? null : b.id);
+                    }}
+                    style={{
+                      width: '48%',
+                      backgroundColor: theme.glassSurface ?? theme.card,
+                      borderRadius: 20,
+                      padding: 12,
+                      borderWidth: 1,
+                      borderColor: playing ? b.color : theme.cardBorder,
+                      alignItems: 'center',
+                      gap: 4,
+                    }}
+                  >
+                    {playing ? (
+                      <SpriteSheetAnimator frames={b.allFrames} fps={6} loop size={80} />
+                    ) : (
+                      <Image source={b.portrait} style={{ width: 80, height: 80 }} resizeMode="contain" />
+                    )}
+                    <Text style={{ color: theme.textPrimary, fontSize: 13, fontWeight: '800' }} numberOfLines={1}>
+                      {b.name}
+                    </Text>
+                    <Text style={{ color: b.color, fontSize: 10.5, fontWeight: '800' }}>
+                      {playing ? 'Playing 8f…' : b.isWeekly ? `RAID · ${b.element}` : `DAILY · ${b.element}`}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
             <View style={styles.inboxHeader}>
               <Text style={styles.inboxTitle}>Vanquished Bestiary ({bestiary.length})</Text>
             </View>
@@ -637,8 +690,8 @@ export default function VillainsScreen() {
                     flexDirection: 'row',
                     alignItems: 'center',
                     gap: 12,
-                    backgroundColor: '#0F1829',
-                    borderRadius: 14,
+                    backgroundColor: theme.glassSurface ?? theme.card,
+                    borderRadius: 18,
                     padding: 12,
                     marginBottom: 10,
                     borderWidth: 1,
@@ -651,8 +704,8 @@ export default function VillainsScreen() {
                     resizeMode="contain"
                   />
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: '#F8FAFC', fontSize: 15, fontWeight: '800' }}>{entry.name}</Text>
-                    <Text style={{ color: '#94A3B8', fontSize: 12 }}>{entry.title}</Text>
+                    <Text style={{ color: theme.textPrimary, fontSize: 15, fontWeight: '800' }}>{entry.name}</Text>
+                    <Text style={{ color: theme.textSecondary, fontSize: 12 }}>{entry.title}</Text>
                     {entry.trophyTitle ? (
                       <Text style={{ color: '#F59E0B', fontSize: 11, fontWeight: '700', marginTop: 3 }}>
                         🏆 {entry.trophyTitle}
@@ -802,14 +855,14 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.cardBorder,
   },
   backBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: theme.surface,
+    backgroundColor: theme.glassSurface ?? theme.surface,
+    borderWidth: 1,
+    borderColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -836,10 +889,14 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   hudCard: {
     backgroundColor: theme.glassSurface ?? theme.card,
+    marginHorizontal: 14,
+    marginTop: 8,
+    marginBottom: 10,
     paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.cardBorder,
+    paddingVertical: 14,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: theme.cardBorder,
     shadowColor: theme.ambientGlow ?? theme.primarySoft,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 1,
@@ -906,12 +963,14 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   tabBar: {
     flexDirection: 'row',
-    backgroundColor: theme.surface,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.cardBorder,
-    gap: 8,
+    backgroundColor: theme.glassSurface ?? theme.surface,
+    marginHorizontal: 14,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: theme.cardBorder,
+    gap: 6,
   },
   tabItem: {
     paddingHorizontal: 10,
@@ -1325,8 +1384,8 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   realmShortcutsRow: {
     flexDirection: 'row',
     gap: 8,
-    paddingHorizontal: 16,
-    marginBottom: 12,
+    paddingHorizontal: 14,
+    marginBottom: 10,
   },
   realmShortcutBtn: {
     flex: 1,
@@ -1334,9 +1393,9 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: theme.surface,
+    backgroundColor: theme.glassSurface ?? theme.surface,
     paddingVertical: 10,
-    borderRadius: 12,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: theme.cardBorder,
   },

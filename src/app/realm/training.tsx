@@ -13,7 +13,10 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { realmEngine, type TrainingResponse } from '@/services/shinobi-realm/realm-engine';
 import { FIGHTING_STYLES, REALM_ATTRIBUTE_META } from '@/services/shinobi-realm/realm-config';
-import type { NinjaThemeTokens } from '../../constants/theme';
+import { CozyScreenBackdrop } from '../../components/ui/CozyScreenBackdrop';
+import { COZY_DETAIL_ICONS } from '../../constants/cozy-icons';
+import { Image as ExpoImage } from 'expo-image';
+import { hexToRgba, type NinjaThemeTokens } from '../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export default function RealmTrainingScreen() {
@@ -64,20 +67,26 @@ export default function RealmTrainingScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.container}>
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <CozyScreenBackdrop moduleColor="#818CF8" />
+      <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <Pressable onPress={() => router.back()} style={styles.backBtn}>
             <MaterialCommunityIcons name="arrow-left" size={22} color={theme.textPrimary} />
           </Pressable>
-          <View>
+          <ExpoImage
+            source={COZY_DETAIL_ICONS.challenge}
+            style={{ width: 34, height: 34 }}
+            contentFit="contain"
+          />
+          <View style={{ flex: 1 }}>
             <Text style={styles.eyebrow}>TRAINING REALM</Text>
-            <Text style={styles.title}>Attributes & Skill Tree</Text>
+            <Text style={styles.title}>Attributes &amp; Skill Tree</Text>
           </View>
         </View>
 
         {loading || !state ? (
-          <ActivityIndicator color="#3B82F6" style={{ marginTop: 40 }} />
+          <ActivityIndicator color={theme.primary} style={{ marginTop: 40 }} />
         ) : (
           <>
             <Text style={styles.sectionTitle}>Six Shinobi Attributes</Text>
@@ -173,77 +182,92 @@ export default function RealmTrainingScreen() {
 }
 
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: theme.bgAlt },
-  container: { padding: 16, gap: 14 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  safe: { flex: 1, backgroundColor: theme.bg },
+  container: { padding: 16, paddingBottom: 40, gap: 14 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   backBtn: {
     width: 40,
     height: 40,
-    borderRadius: 12,
-    backgroundColor: '#131A2A',
+    borderRadius: 20,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderWidth: 1,
+    borderColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  eyebrow: { color: '#3B82F6', fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
-  title: { color: theme.textPrimary, fontSize: 20, fontWeight: '800' },
+  eyebrow: { color: theme.primary, fontSize: 10, fontWeight: '800', letterSpacing: 1.2 },
+  title: { color: theme.textPrimary, fontSize: 20, fontWeight: '900' },
   sectionTitle: { color: theme.textPrimary, fontSize: 15, fontWeight: '800', marginTop: 4 },
   attrGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   attrCard: {
     width: '48%',
-    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
-    borderRadius: 24,
-    padding: 12,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 22,
+    padding: 13,
     borderWidth: 1,
-    borderColor: '#1F2937',
+    borderColor: theme.cardBorder,
     gap: 6,
     shadowColor: theme.ambientGlow ?? theme.primarySoft,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 1,
-    shadowRadius: 18,
-    elevation: theme.isDark ? 4 : 2,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: theme.isDark ? 0.4 : 0.75,
+    shadowRadius: 12,
+    elevation: theme.isDark ? 3 : 2,
   },
   attrTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   attrLabel: { fontSize: 14, fontWeight: '800' },
   attrLvl: { color: theme.textPrimary, fontSize: 13, fontWeight: '800' },
   attrSource: { color: theme.textSecondary, fontSize: 11 },
-  barBg: { height: 6, backgroundColor: theme.cardBorder, borderRadius: 999, overflow: 'hidden' },
+  barBg: { height: 7, backgroundColor: theme.surface, borderRadius: 999, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 999 },
   styleRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   styleChip: {
     width: '48%',
-    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
-    borderRadius: 12,
-    padding: 10,
-    borderWidth: 1,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 18,
+    padding: 12,
+    borderWidth: 1.2,
   },
   styleName: { fontSize: 13, fontWeight: '800' },
   styleFocus: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
-  emptyText: { color: theme.textSecondary, fontSize: 13 },
+  emptyText: {
+    color: theme.textSecondary,
+    fontSize: 13,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: theme.cardBorder,
+    padding: 14,
+    lineHeight: 19,
+  },
   skillCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
+    backgroundColor: theme.glassSurface ?? theme.card,
     padding: 14,
-    borderRadius: 24,
+    borderRadius: 22,
     borderWidth: 1,
-    borderColor: '#1F2937',
+    borderColor: theme.cardBorder,
     shadowColor: theme.ambientGlow ?? theme.primarySoft,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 1,
-    shadowRadius: 18,
-    elevation: theme.isDark ? 4 : 2,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: theme.isDark ? 0.4 : 0.75,
+    shadowRadius: 12,
+    elevation: theme.isDark ? 3 : 2,
   },
   skillName: { color: theme.textPrimary, fontSize: 14, fontWeight: '800' },
   skillTier: { color: theme.info, fontSize: 11 },
   skillDesc: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
   skillMeta: { color: theme.textMuted, fontSize: 11, marginTop: 4 },
   unlockBtn: {
-    backgroundColor: '#2563EB',
-    paddingHorizontal: 12,
+    backgroundColor: theme.primary,
+    paddingHorizontal: 13,
     paddingVertical: 8,
-    borderRadius: 10,
+    borderRadius: 999,
   },
-  unlockedBtn: { backgroundColor: '#065F46' },
-  unlockText: { color: '#FFFFFF', fontWeight: '700', fontSize: 12 },
+  unlockedBtn: {
+    backgroundColor: hexToRgba('#10B981', theme.isDark ? 0.25 : 0.16),
+    borderWidth: 1,
+    borderColor: '#10B981',
+  },
+  unlockText: { color: theme.primaryText, fontWeight: '800', fontSize: 12 },
 });

@@ -1,4 +1,4 @@
-export type ChestTier = 'bamboo' | 'jade' | 'shadow' | 'mythic';
+export type ChestTier = 'bamboo' | 'sakura' | 'jade' | 'shadow' | 'sun' | 'mythic';
 export type ChestStatus = 'unopened' | 'opened';
 export type DomainKey = 'finance' | 'health' | 'mind' | 'focus';
 

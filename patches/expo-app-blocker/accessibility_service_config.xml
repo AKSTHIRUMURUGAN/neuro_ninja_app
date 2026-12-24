@@ -4,6 +4,6 @@
     android:accessibilityEventTypes="typeViewScrolled|typeWindowStateChanged|typeViewSelected|typeWindowContentChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:notificationTimeout="100"
-    android:accessibilityFlags="flagReportViewIds"
+    android:accessibilityFlags="flagReportViewIds|flagIncludeNotImportantViews"
     android:packageNames="com.google.android.youtube,com.instagram.android,com.neuroninja.app"
     android:canRetrieveWindowContent="true" />

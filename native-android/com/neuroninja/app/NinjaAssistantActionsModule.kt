@@ -173,21 +173,32 @@ class NinjaAssistantActionsModule(
   @ReactMethod
   fun openCamera(front: Boolean, captureMode: String, promise: Promise) {
     try {
-      val action = when (captureMode) {
+      val primaryAction = when (captureMode) {
         "video" -> MediaStore.INTENT_ACTION_VIDEO_CAMERA
         "photo" -> MediaStore.ACTION_IMAGE_CAPTURE
         else -> MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA
       }
-      val intent = Intent(action).apply {
-        if (front) {
-          putExtra("android.intent.extras.CAMERA_FACING", 1)
-          putExtra("android.intent.extras.LENS_FACING_FRONT", 1)
-          putExtra("android.intent.extra.USE_FRONT_CAMERA", true)
+      val actions = listOf(primaryAction, MediaStore.ACTION_IMAGE_CAPTURE)
+      for (action in actions) {
+        try {
+          val intent = Intent(action).apply {
+            if (front) {
+              putExtra("android.intent.extras.CAMERA_FACING", 1)
+              putExtra("android.intent.extras.LENS_FACING_FRONT", 1)
+              putExtra("android.intent.extra.USE_FRONT_CAMERA", true)
+            }
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+          }
+          if (intent.resolveActivity(reactCtx.packageManager) != null) {
+            reactCtx.startActivity(intent)
+            promise.resolve(true)
+            return
+          }
+        } catch (_: Exception) {
+          // Try next fallback action
         }
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
       }
-      reactCtx.startActivity(intent)
-      promise.resolve(true)
+      promise.resolve(false)
     } catch (_: Exception) {
       promise.resolve(false)
     }

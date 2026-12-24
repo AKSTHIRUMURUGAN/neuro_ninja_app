@@ -26,6 +26,7 @@ import { SkyHeaderScene } from '../../components/cozy-widgets/SkyHeaderScene';
 import { TodayCozyWidget } from '../../components/launcher/TodayCozyWidget';
 import { CozyGlassCard } from '../../components/ui/CozyGlassKit';
 import { CozyIcon } from '../../components/ui/CozyIcon';
+import { searchNinjaModules } from '../../services/lifeos/module-registry';
 import { hexToRgba } from '../../constants/theme';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
 import { useNinja } from '../../context/ninja-context';
@@ -601,6 +602,11 @@ export default function GhostLauncherScreen() {
     }
   };
 
+  const matchedLifeOsModules = useMemo(
+    () => searchNinjaModules(searchQuery, 6),
+    [searchQuery]
+  );
+
   const filteredApps = useMemo(() => {
     let list = apps.filter((a) => !a.isHidden);
 
@@ -1031,7 +1037,7 @@ export default function GhostLauncherScreen() {
             <Ionicons name="search" size={16} color={globalTheme.textMuted} />
             <TextInput
               style={[styles.searchInput, { color: globalTheme.textPrimary }]}
-              placeholder="Search distraction-free apps..."
+              placeholder="Search apps, LifeOS & contacts..."
               placeholderTextColor={globalTheme.textMuted}
               value={searchQuery}
               onChangeText={setSearchQuery}
@@ -1078,19 +1084,86 @@ export default function GhostLauncherScreen() {
                 Loading distraction-free drawer...
               </Text>
             </View>
-          ) : filteredApps.length === 0 && matchedContacts.length === 0 ? (
+          ) : filteredApps.length === 0 && matchedContacts.length === 0 && matchedLifeOsModules.length === 0 ? (
             <View style={styles.emptyBox}>
               <Text style={[styles.emptyText, { color: globalTheme.textSecondary }]}>
                 {searchQuery.trim().length > 0
-                  ? `No apps or contacts found matching "${searchQuery}"`
+                  ? `No apps, LifeOS modules, or contacts found matching "${searchQuery}"`
                   : 'No apps pinned yet'}
               </Text>
             </View>
           ) : null}
 
+          {searchQuery.trim().length > 0 && matchedLifeOsModules.length > 0 && (
+            <>
+              <View style={styles.contactHeaderRow}>
+                <Ionicons name="sparkles-outline" size={14} color={globalTheme.primary} />
+                <Text style={[styles.contactHeaderText, { color: globalTheme.textMuted }]}>
+                  LifeOS Modules ({matchedLifeOsModules.length})
+                </Text>
+              </View>
+              {matchedLifeOsModules.map((mod) => (
+                <TouchableOpacity
+                  key={mod.id}
+                  style={[
+                    styles.appRow,
+                    {
+                      borderBottomColor: globalTheme.cardBorder,
+                      paddingVertical: 10,
+                    },
+                  ]}
+                  activeOpacity={0.75}
+                  onPress={() => {
+                    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    setSearchQuery('');
+                    router.push(mod.route as any);
+                  }}
+                >
+                  <View style={{ marginRight: 12 }}>
+                    <CozyIcon name={mod.clayIcon} size={34} bare />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.appName, { color: globalTheme.textPrimary }]}>
+                      {mod.title}
+                    </Text>
+                    <Text
+                      style={{
+                        color: globalTheme.textMuted,
+                        fontSize: 11.5,
+                        marginTop: 1,
+                      }}
+                    >
+                      {mod.subtitle}
+                    </Text>
+                  </View>
+                  <View
+                    style={{
+                      backgroundColor: globalTheme.primarySoft,
+                      paddingHorizontal: 8,
+                      paddingVertical: 3,
+                      borderRadius: 999,
+                      marginRight: 6,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        color: globalTheme.primary,
+                        fontSize: 10,
+                        fontWeight: '800',
+                      }}
+                    >
+                      LifeOS
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={16} color={globalTheme.textMuted} />
+                </TouchableOpacity>
+              ))}
+            </>
+          )}
+
           {searchQuery.trim().length > 0 &&
             filteredApps.length > 0 &&
-            (matchedContacts.length > 0 || !hasContactsPermission) && (
+            (matchedContacts.length > 0 || matchedLifeOsModules.length > 0 || !hasContactsPermission) && (
               <View style={styles.contactHeaderRow}>
                 <Ionicons name="apps-sharp" size={14} color={globalTheme.textMuted} />
                 <Text style={[styles.contactHeaderText, { color: globalTheme.textMuted }]}>

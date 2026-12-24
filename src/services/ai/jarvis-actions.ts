@@ -133,7 +133,7 @@ export async function executeJarvisMatch(match: JarvisMatch): Promise<JarvisActi
         return {
           ok,
           displayTitle: 'Media Control',
-          spokenReply: ok ? `Media ${action.replace('_', ' ')} done.` : 'Media control needs the updated Debug build.',
+          spokenReply: ok ? `Media ${action.replace('_', ' ')} done.` : 'No active media player found.',
         };
       }
       return {
@@ -154,7 +154,7 @@ export async function executeJarvisMatch(match: JarvisMatch): Promise<JarvisActi
           return { ok: true, displayTitle: 'Volume', spokenReply: `Volume ${match.volumeDirection} done.` };
         }
       }
-      return { ok: false, displayTitle: 'Volume', spokenReply: 'Volume control needs the updated Android build.' };
+      return { ok: false, displayTitle: 'Volume', spokenReply: 'Could not adjust volume right now. Please try again.' };
     }
 
     case 'COMPOSE_EMAIL':
@@ -242,7 +242,7 @@ export async function executeJarvisMatch(match: JarvisMatch): Promise<JarvisActi
           spokenReply: ok ? `Started a ${label}.` : 'Could not start system timer.',
         };
       }
-      return { ok: false, displayTitle: 'Timer', spokenReply: 'System timer needs the updated Android build.' };
+      return { ok: false, displayTitle: 'Timer', spokenReply: 'Could not find a Clock app to set that timer.' };
     }
 
     case 'TOGGLE_FLASHLIGHT': {
@@ -255,7 +255,7 @@ export async function executeJarvisMatch(match: JarvisMatch): Promise<JarvisActi
           spokenReply: ok ? `Flashlight turned ${on ? 'ON' : 'OFF'}.` : 'Could not toggle flashlight.',
         };
       }
-      return { ok: false, displayTitle: 'Flashlight', spokenReply: 'Flashlight needs the updated Android build.' };
+      return { ok: false, displayTitle: 'Flashlight', spokenReply: 'Flashlight is unavailable or in use by another app.' };
     }
 
     case 'OPEN_SYSTEM_SETTING': {
@@ -287,7 +287,7 @@ export async function executeJarvisMatch(match: JarvisMatch): Promise<JarvisActi
           return { ok: true, displayTitle: 'Battery', spokenReply: `Battery is at ${pct}%.` };
         }
       }
-      return { ok: false, displayTitle: 'Battery', spokenReply: 'Battery status needs the updated Android build.' };
+      return { ok: false, displayTitle: 'Battery', spokenReply: 'Could not read battery status right now.' };
     }
 
     case 'CALCULATE': {
@@ -315,7 +315,7 @@ export async function executeJarvisMatch(match: JarvisMatch): Promise<JarvisActi
       return {
         ok: false,
         displayTitle: 'Camera',
-        spokenReply: 'Opening camera needs the updated Android Debug build.',
+        spokenReply: 'Could not open Camera. Please check that a Camera app is available.',
       };
     }
 
@@ -324,7 +324,7 @@ export async function executeJarvisMatch(match: JarvisMatch): Promise<JarvisActi
         const ok = await NativeAssistant.openCamera(false, 'video').catch(() => false);
         if (ok) return { ok: true, displayTitle: 'Video Camera', spokenReply: 'Opening video camera.' };
       }
-      return { ok: false, displayTitle: 'Video Camera', spokenReply: 'Video camera needs the updated Android build.' };
+      return { ok: false, displayTitle: 'Video Camera', spokenReply: 'Could not open the video camera.' };
     }
 
     case 'OPEN_QR_SCANNER': {
@@ -332,7 +332,7 @@ export async function executeJarvisMatch(match: JarvisMatch): Promise<JarvisActi
         const ok = await NativeAssistant.openCamera(false, 'photo').catch(() => false);
         if (ok) return { ok: true, displayTitle: 'QR Scanner', spokenReply: 'Opening camera to scan QR.' };
       }
-      return { ok: false, displayTitle: 'QR Scanner', spokenReply: 'QR scanner needs the updated Android build.' };
+      return { ok: false, displayTitle: 'QR Scanner', spokenReply: 'Could not open the camera to scan QR.' };
     }
 
     case 'TAKE_SCREENSHOT': {

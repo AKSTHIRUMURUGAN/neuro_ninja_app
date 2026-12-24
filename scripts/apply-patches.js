@@ -6,6 +6,7 @@ const blockerRoot = path.join(__dirname, '..', 'node_modules', 'expo-app-blocker
 const javaTargetDir = path.join(blockerRoot, 'android', 'src', 'main', 'java', 'expo', 'modules', 'appblocker');
 const xmlTargetFile = path.join(blockerRoot, 'android', 'src', 'main', 'res', 'xml', 'accessibility_service_config.xml');
 const stringsTargetFile = path.join(blockerRoot, 'android', 'src', 'main', 'res', 'values', 'strings.xml');
+const drawableTargetDir = path.join(blockerRoot, 'android', 'src', 'main', 'res', 'drawable');
 const manifestTargetFile = path.join(blockerRoot, 'android', 'src', 'main', 'AndroidManifest.xml');
 const tsIndexTargetFile = path.join(blockerRoot, 'src', 'index.ts');
 
@@ -24,6 +25,10 @@ if (fs.existsSync(patchesDir) && fs.existsSync(blockerRoot)) {
       fs.mkdirSync(path.dirname(stringsTargetFile), { recursive: true });
       fs.copyFileSync(src, stringsTargetFile);
       console.log(`[apply-patches] Synced ${file} to res/values`);
+    } else if (file.endsWith('.webp')) {
+      fs.mkdirSync(drawableTargetDir, { recursive: true });
+      fs.copyFileSync(src, path.join(drawableTargetDir, file));
+      console.log(`[apply-patches] Synced ${file} to res/drawable`);
     } else if (file === 'AndroidManifest.xml') {
       fs.copyFileSync(src, manifestTargetFile);
       console.log(`[apply-patches] Synced ${file} to android/src/main`);

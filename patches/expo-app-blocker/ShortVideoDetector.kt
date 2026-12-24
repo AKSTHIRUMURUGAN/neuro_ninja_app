@@ -272,7 +272,7 @@ object ShortVideoDetector {
       val found = root.findAccessibilityNodeInfosByViewId("$packageName:id/$id")
       if (!found.isNullOrEmpty()) {
         for (node in found) {
-          if (node.isVisibleToUser) {
+          if (node.isVisibleToUser && node.childCount > 0) {
             node.getBoundsInScreen(rect)
             if (rect.height() >= minHeight) {
               recycleNodes(found)
@@ -337,7 +337,10 @@ object ShortVideoDetector {
     fun scanModalMarkers(node: AccessibilityNodeInfo?, depth: Int) {
       if (node == null || depth > MODAL_SCAN_DEPTH || hasLargeSheetId) return
       val resId = node.viewIdResourceName?.lowercase() ?: ""
-      if (!packageName.contains("youtube") && (
+      if (!packageName.contains("youtube") &&
+          !resId.contains("bottom_sheet_camera_container") &&
+          !resId.contains("camera_container") &&
+          node.childCount > 0 && (
           resId.contains("bottom_sheet") ||
           resId.contains("comments_recycler") ||
           resId.contains("sharesheet") ||
@@ -551,6 +554,14 @@ object ShortVideoDetector {
       }
     }
 
+    val isFullScreenVerticalScroll = if (sourceNode != null) {
+      val b = Rect()
+      sourceNode.getBoundsInScreen(b)
+      b.height() >= (screenHeight * 0.65f).toInt() && b.width() >= (screenWidth * 0.80f).toInt()
+    } else {
+      false
+    }
+
     return when {
       packageName.contains("youtube") -> {
         val hasViewport = hasActiveShortsViewport(rootNode, packageName)
@@ -558,14 +569,15 @@ object ShortVideoDetector {
           sourceClass.contains("recyclerview") || sourceClass.contains("viewpager") ||
           sourceClass.contains("componenthost") || sourceClass.contains("viewgroup") ||
           sourceClass.contains("framelayout") || sourceId.isBlank()
-        hasViewport && isScrollClass
+        (hasViewport && isScrollClass) || (isFullScreenVerticalScroll && (sourceClass.contains("viewpager") || sourceClass.contains("recyclerview")))
       }
       packageName.contains("instagram") -> {
         val isReelsActive = activeShortVideoPackage == packageName ||
           hasInstagramReelIndicators(rootNode, packageName)
-        isReelsActive && (sourceId.contains("clips") || sourceId.contains("reel") ||
+        (isReelsActive && (sourceId.contains("clips") || sourceId.contains("reel") ||
           sourceClass.contains("viewpager") || sourceClass.contains("recyclerview") ||
-          sourceClass.contains("compose") || sourceClass.contains("componenthost"))
+          sourceClass.contains("compose") || sourceClass.contains("componenthost"))) ||
+          (isFullScreenVerticalScroll && (sourceClass.contains("viewpager") || sourceClass.contains("recyclerview")))
       }
       packageName.contains("zhiliaoapp.musically") || packageName.contains("tiktok") -> true
       packageName.contains("snapchat") -> isSnapchatSpotlightActive(rootNode, packageName)
@@ -587,13 +599,15 @@ object ShortVideoDetector {
 
     return when {
       packageName.contains("instagram") -> {
+        if (hasInstagramReelIndicators(rootNode, packageName)) {
+          activeShortVideoPackage = packageName
+          return true
+        }
         if (hasAnyDirectViewId(rootNode, packageName, INSTAGRAM_SAFE_INDICATORS)) {
           activeShortVideoPackage = null
           return false
         }
-        if (hasInstagramReelIndicators(rootNode, packageName) ||
-          className.contains("clips") || className.contains("reel")
-        ) {
+        if (className.contains("clips") || className.contains("reel")) {
           activeShortVideoPackage = packageName
           true
         } else {
@@ -636,7 +650,8 @@ object ShortVideoDetector {
     if (rootNode == null) return false
     return when {
       packageName.contains("instagram") -> {
-        hasAnyDirectViewId(rootNode, packageName, INSTAGRAM_SAFE_INDICATORS)
+        !hasInstagramReelIndicators(rootNode, packageName) &&
+          hasAnyDirectViewId(rootNode, packageName, INSTAGRAM_SAFE_INDICATORS)
       }
       packageName.contains("youtube") -> {
         !hasAnyDirectViewId(rootNode, packageName, YOUTUBE_SHORTS_DIRECT_IDS.take(4)) &&
@@ -959,11 +974,26 @@ object ShortVideoDetector {
     viewIds: List<String>
   ): Boolean {
     if (root == null) return false
+    val rect = Rect()
     for (id in viewIds) {
       val found = root.findAccessibilityNodeInfosByViewId("$packageName:id/$id")
       if (!found.isNullOrEmpty()) {
+        var visibleHit = false
+        for (node in found) {
+          try {
+            if (node.isVisibleToUser) {
+              node.getBoundsInScreen(rect)
+              if (rect.width() > 0 && rect.height() > 0) {
+                visibleHit = true
+                break
+              }
+            }
+          } catch (_: Exception) {
+            // ignore recycled node
+          }
+        }
         recycleNodes(found)
-        return true
+        if (visibleHit) return true
       }
     }
     return false

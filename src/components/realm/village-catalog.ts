@@ -16,6 +16,10 @@ export interface VillageBuildingMeta {
   description: string;
   statLabel: string;
   producesCoinsPerHr?: number;
+  producesStonePerHr?: number;
+  producesShardsPer4Hr?: number;
+  serenityPoints?: number;
+  requiredKeepLevel?: number;
   defenseDps?: number;
   baseHp: number;
 }
@@ -92,7 +96,9 @@ export const VILLAGE_SHOP_CATALOG: VillageBuildingMeta[] = [
     baseCoinCost: 200,
     description: 'Channels Soul Shards into rare crafting catalysts.',
     statLabel: 'Shard Conduit',
-    producesCoinsPerHr: 18,
+    producesCoinsPerHr: 10,
+    producesShardsPer4Hr: 1,
+    requiredKeepLevel: 2,
     baseHp: 600,
   },
   {
@@ -121,6 +127,7 @@ export const VILLAGE_SHOP_CATALOG: VillageBuildingMeta[] = [
     baseCoinCost: 150,
     description: 'Trains village Shinobi squads for raids & defense.',
     statLabel: 'Squad Cap',
+    requiredKeepLevel: 2,
     baseHp: 700,
   },
   {
@@ -135,6 +142,7 @@ export const VILLAGE_SHOP_CATALOG: VillageBuildingMeta[] = [
     baseCoinCost: 160,
     description: 'Unlocks additional active combat skill loadout slots.',
     statLabel: 'Skill Slots',
+    requiredKeepLevel: 2,
     baseHp: 720,
   },
   {
@@ -194,6 +202,7 @@ export const VILLAGE_SHOP_CATALOG: VillageBuildingMeta[] = [
     description: 'Fires rapid kunai volleys at invading Shinobi.',
     statLabel: 'Volley DPS',
     defenseDps: 32,
+    requiredKeepLevel: 2,
     baseHp: 680,
   },
   {
@@ -220,8 +229,9 @@ export const VILLAGE_SHOP_CATALOG: VillageBuildingMeta[] = [
     maxCount: 8,
     baseStoneCost: 10,
     baseCoinCost: 40,
-    description: 'Ancient pine bringing serenity and prestige to your village.',
-    statLabel: 'Prestige',
+    description: 'Ancient pine bringing serenity and +12 Serenity harvest boost.',
+    statLabel: '+12 Serenity',
+    serenityPoints: 12,
     baseHp: 200,
   },
   {
@@ -234,8 +244,9 @@ export const VILLAGE_SHOP_CATALOG: VillageBuildingMeta[] = [
     maxCount: 8,
     baseStoneCost: 8,
     baseCoinCost: 30,
-    description: 'Illuminates stone paths with warm dojo light.',
-    statLabel: 'Prestige',
+    description: 'Illuminates stone paths with warm dojo light (+8 Serenity).',
+    statLabel: '+8 Serenity',
+    serenityPoints: 8,
     baseHp: 200,
   },
   {
@@ -265,7 +276,8 @@ export const VILLAGE_SHOP_CATALOG: VillageBuildingMeta[] = [
     baseCoinCost: 95,
     description: 'Excavates Castle Stone blocks for village upgrades.',
     statLabel: 'Stone Quarry',
-    producesCoinsPerHr: 16,
+    producesCoinsPerHr: 8,
+    producesStonePerHr: 6,
     baseHp: 580,
   },
   {
@@ -280,6 +292,7 @@ export const VILLAGE_SHOP_CATALOG: VillageBuildingMeta[] = [
     baseCoinCost: 150,
     description: 'Adds a master builder to accelerate village construction.',
     statLabel: 'Builder Slot',
+    requiredKeepLevel: 2,
     baseHp: 420,
   },
   {
@@ -292,8 +305,9 @@ export const VILLAGE_SHOP_CATALOG: VillageBuildingMeta[] = [
     maxCount: 8,
     baseStoneCost: 12,
     baseCoinCost: 45,
-    description: 'Blossoming cherry tree bringing seasonal beauty.',
-    statLabel: 'Prestige',
+    description: 'Blossoming cherry tree bringing +15 Serenity harvest boost.',
+    statLabel: '+15 Serenity',
+    serenityPoints: 15,
     baseHp: 220,
   },
   {
@@ -306,8 +320,9 @@ export const VILLAGE_SHOP_CATALOG: VillageBuildingMeta[] = [
     maxCount: 8,
     baseStoneCost: 10,
     baseCoinCost: 35,
-    description: 'Tall emerald bamboo cluster for natural village borders.',
-    statLabel: 'Prestige',
+    description: 'Tall emerald bamboo cluster for +10 Serenity borders.',
+    statLabel: '+10 Serenity',
+    serenityPoints: 10,
     baseHp: 220,
   },
 ];
@@ -324,6 +339,18 @@ export function getUpgradeCost(definitionId: string, currentLevel: number) {
   return {
     stone: Math.round(baseStone * mult),
     coins: Math.round(baseCoins * mult),
+  };
+}
+
+export function getBuildingStatsAtLevel(meta: VillageBuildingMeta, level: number) {
+  const lv = Math.max(1, level);
+  return {
+    hp: meta.baseHp + (lv - 1) * 120,
+    coinsPerHr: meta.producesCoinsPerHr ? meta.producesCoinsPerHr * lv : 0,
+    stonePerHr: meta.producesStonePerHr ? meta.producesStonePerHr * lv : 0,
+    shardsPerDay: meta.producesShardsPer4Hr ? meta.producesShardsPer4Hr * lv * 6 : 0,
+    defenseDps: meta.defenseDps ? meta.defenseDps * lv : 0,
+    serenity: meta.serenityPoints ?? 0,
   };
 }
 

@@ -35,6 +35,16 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
     category: 'focus',
   },
   {
+    id: 'scroll_guard',
+    title: 'Scroll Guard',
+    subtitle: 'Reels & Shorts',
+    icon: 'shield-sun-outline',
+    clayIcon: 'scroll_guard',
+    color: '#10B981',
+    route: '/focus/dopamine-guardian',
+    category: 'focus',
+  },
+  {
     id: 'notif_filter',
     title: 'Notif Filter',
     subtitle: 'Quiet Inbox',
@@ -352,7 +362,83 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
     route: '/lifeos/profile',
     category: 'shinobi',
   },
+  {
+    id: 'health_records',
+    title: 'Health Records',
+    subtitle: 'Labs & Vault',
+    icon: 'folder-heart-outline',
+    clayIcon: 'notes',
+    color: '#8B5CF6',
+    route: '/lifeos/health-records',
+    category: 'health',
+  },
+  {
+    id: 'privacy_shield',
+    title: 'Privacy Shield',
+    subtitle: 'Cam & Mic Audit',
+    icon: 'shield-lock-outline',
+    clayIcon: 'guardian',
+    color: '#EF4444',
+    route: '/lifeos/guardian/privacy-shield',
+    category: 'focus',
+  },
 ];
+
+const MODULE_KEYWORDS: Record<string, string[]> = {
+  deep_focus: ['pomodoro', 'timer', 'focus', 'detox', 'study'],
+  scroll_guard: ['reel', 'reels', 'short', 'shorts', 'insta', 'instagram', 'doom', 'scroll'],
+  notif_filter: ['notification', 'notif', 'quiet', 'inbox', 'mute'],
+  safe_internet: ['dns', 'vpn', 'block', 'adult', 'website', 'internet'],
+  app_armory: ['block', 'limit', 'armory', 'lock', 'vault', 'apps'],
+  privacy_shield: ['camera', 'mic', 'microphone', 'privacy', 'permission', 'audit'],
+  ai: ['jarvis', 'voice', 'buddy', 'assistant', 'chat', 'neuro'],
+  alarms: ['wake', 'clock', 'morning', 'mission', 'alarm'],
+  reminders: ['water', 'hydrate', 'hydration', 'birthday', 'nudge', 'remind'],
+  habits: ['streak', 'daily', 'routine', 'habit'],
+  tasks: ['todo', 'task', 'list', 'checklist'],
+  notes: ['memo', 'write', 'note'],
+  calendar: ['schedule', 'event', 'plan', 'calendar'],
+  vitals: ['heart', 'bpm', 'spo2', 'oxygen', 'watch', 'boat', 'fit', 'health connect', 'steps', 'hrv', 'vo2', 'stress', 'bp'],
+  body: ['period', 'cycle', 'fast', 'fasting', 'hydration', 'water', 'macro', 'calories', 'weight', 'bmi', 'body'],
+  medicine: ['pill', 'med', 'meds', 'dose', 'tablet', 'refill', 'vitamin', 'supplement'],
+  health_records: ['lab', 'report', 'prescription', 'vaccine', 'allergy', 'doctor', 'emergency', 'record', 'vault'],
+  sleep: ['bed', 'nap', 'curfew', 'snore', 'dream', 'rest', 'sleep'],
+  mind: ['breath', 'breathing', 'calm', 'meditate', 'meditation', 'mood', 'anxiety', 'amaidhi', 'mind'],
+  finance: ['money', 'budget', 'expense', 'bill', 'bank', 'spend', 'upi', 'wallet', 'cash'],
+  shopping: ['grocery', 'groceries', 'buy', 'cart', 'list', 'pantry', 'market', 'shop'],
+};
+
+/**
+ * Searches LifeOS modules by title, subtitle, category, or natural synonym keywords.
+ */
+export function searchNinjaModules(query: string, limit = 6): NinjaModuleItem[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+
+  const scored: { mod: NinjaModuleItem; score: number }[] = [];
+  for (const mod of ALL_NINJA_MODULES) {
+    const title = mod.title.toLowerCase();
+    const sub = mod.subtitle.toLowerCase();
+    const cat = mod.category.toLowerCase();
+    const keywords = MODULE_KEYWORDS[mod.id] ?? [];
+
+    let score = 0;
+    if (title === q) score = 100;
+    else if (title.startsWith(q)) score = 80;
+    else if (title.includes(q)) score = 60;
+    else if (keywords.some((k) => k.startsWith(q))) score = 45;
+    else if (keywords.some((k) => k.includes(q))) score = 35;
+    else if (sub.includes(q)) score = 25;
+    else if (cat.includes(q)) score = 15;
+
+    if (score > 0) scored.push({ mod, score });
+  }
+
+  return scored
+    .sort((a, b) => b.score - a.score || a.mod.title.localeCompare(b.mod.title))
+    .slice(0, limit)
+    .map((s) => s.mod);
+}
 
 const DOJO_FAVORITES_KEY = '@neuroninja_dojo_favorites_v1';
 

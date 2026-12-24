@@ -848,6 +848,33 @@ class UnifiedGamificationEngine {
     return { success: true, remainingStone: nextStone };
   }
 
+  async creditVillageResources(
+    stoneDelta: number,
+    shardDelta: number
+  ): Promise<{ stone: number; shards: number }> {
+    const db = await getDatabase();
+    const player = await this.getPlayerRpgState();
+    const addStone = Math.max(0, Math.round(stoneDelta));
+    const addShards = Math.max(0, Math.round(shardDelta));
+    const nextStone = player.castleStone + addStone;
+    const nextShards = player.soulShards + addShards;
+    if (addStone > 0) {
+      await db.runAsync(
+        `UPDATE player_rpg_state SET castle_stone = ?, updated_at = ? WHERE id = 'current_player'`,
+        [nextStone, new Date().toISOString()]
+      );
+    }
+    if (addShards > 0) {
+      await db.runAsync(
+        `INSERT INTO lifeos_state (key, value_json, updated_at)
+         VALUES ('player_soul_shards', ?, ?)
+         ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`,
+        [String(nextShards), new Date().toISOString()]
+      );
+    }
+    return { stone: nextStone, shards: nextShards };
+  }
+
   async upgradeCastleBuilding(buildingId: string): Promise<{ success: boolean; message: string }> {
     const db = await getDatabase();
     const [player, balance] = await Promise.all([

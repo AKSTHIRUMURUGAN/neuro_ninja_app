@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,15 +8,22 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
+import * as Haptics from 'expo-haptics';
 import { realmEngine, type BattleMatchData } from '@/services/shinobi-realm/realm-engine';
-import type { NinjaThemeTokens } from '../../constants/theme';
+import { CozyScreenBackdrop } from '../../components/ui/CozyScreenBackdrop';
+import { CozyGlassCard } from '../../components/ui/CozyGlassKit';
+import { COZY_DETAIL_ICONS } from '../../constants/cozy-icons';
+import { hexToRgba, type NinjaThemeTokens } from '../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
+import { useNinjaAlert } from '../../context/ninja-alert-context';
 
 export default function RealmBattleScreen() {
   const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
+  const { showToast } = useNinjaAlert();
   const { mode: initialMode, defenderId } = useLocalSearchParams<{ mode?: string; defenderId?: string }>();
   const [loading, setLoading] = useState(false);
   const [match, setMatch] = useState<BattleMatchData | null>(null);
@@ -25,12 +31,13 @@ export default function RealmBattleScreen() {
   const [replayEvents, setReplayEvents] = useState<Record<string, unknown>[] | null>(null);
 
   const start = async (mode: 'pve' | 'ranked_pvp' | 'friend_duel', targetId?: string) => {
+    void Haptics.selectionAsync();
     setLoading(true);
     setReplayEvents(null);
     try {
       const res = await realmEngine.startMatch(mode, undefined, targetId);
       if (!res.ok || !res.data) {
-        Alert.alert('Battle', res.error || 'Could not start match');
+        showToast({ title: res.error || 'Could not start match', mood: 'sad' });
         return;
       }
       setMatch(res.data);
@@ -47,6 +54,7 @@ export default function RealmBattleScreen() {
       }, 0);
       return () => clearTimeout(t);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialMode, defenderId]);
 
   const loadReplay = async () => {
@@ -59,11 +67,12 @@ export default function RealmBattleScreen() {
 
   const act = async (type: 'basic_attack' | 'skill' | 'defend', skillId?: string) => {
     if (!match || match.status !== 'active') return;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setLoading(true);
     try {
       const res = await realmEngine.submitBattleAction(match.matchId, type, skillId);
       if (!res.ok || !res.data) {
-        Alert.alert('Action', res.error || 'Turn failed');
+        showToast({ title: res.error || 'Turn failed', mood: 'sad' });
         return;
       }
       setMatch(res.data);
@@ -80,54 +89,74 @@ export default function RealmBattleScreen() {
     }
   };
 
-  return (
-    <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.container}>
-        <View style={styles.header}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <MaterialCommunityIcons name="arrow-left" size={22} color={theme.textPrimary} />
-          </Pressable>
-          <View>
-            <Text style={styles.eyebrow}>TACTICAL COMBAT</Text>
-            <Text style={styles.title}>PvE & Normalized Ranked PvP</Text>
-          </View>
-        </View>
+  const atkPct = match ? Math.max(0, Math.min(100, Math.round((match.attacker.hp / Math.max(1, match.attacker.maxHp)) * 100))) : 100;
+  const defPct = match ? Math.max(0, Math.min(100, Math.round((match.defender.hp / Math.max(1, match.defender.maxHp)) * 100))) : 100;
 
+  return (
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <CozyScreenBackdrop moduleColor="#E57373" />
+
+      <View style={styles.header}>
+        <Pressable onPress={() => router.back()} style={styles.backBtn}>
+          <Ionicons name="arrow-back" size={20} color={theme.textPrimary} />
+        </Pressable>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.eyebrow}>TACTICAL COMBAT</Text>
+          <Text style={styles.title}>Realm Battle Arena</Text>
+        </View>
+        <Image source={COZY_DETAIL_ICONS.challenge} style={styles.headerIcon} contentFit="contain" />
+      </View>
+
+      <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
         {!match ? (
           <View style={styles.modeBox}>
-            <Pressable style={styles.pveBtn} onPress={() => void start('pve')} disabled={loading}>
-              <Text style={styles.modeTitle}>Shadow Boss Encounter (PvE)</Text>
-              <Text style={styles.modeSub}>Server-validated turn combat & replay</Text>
-            </Pressable>
-            <Pressable style={styles.pvpBtn} onPress={() => void start('ranked_pvp')} disabled={loading}>
-              <Text style={styles.modeTitle}>Normalized Ranked PvP</Text>
-              <Text style={styles.modeSub}>Fair stat bands, trophies & deterministic seed</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.pvpBtn, { borderColor: '#10B981' }]}
-              onPress={() => void start('friend_duel')}
-              disabled={loading}
-            >
-              <Text style={styles.modeTitle}>Friend Duel v2 (No Penalty)</Text>
-              <Text style={styles.modeSub}>Async tactical duel with full replay</Text>
-            </Pressable>
+            <CozyGlassCard moduleColor="#E57373" style={styles.modeCard} onPress={() => void start('pve')}>
+              <Image source={COZY_DETAIL_ICONS.boss} style={styles.modeIcon} contentFit="contain" />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.modeTitle}>Shadow Boss Encounter (PvE)</Text>
+                <Text style={styles.modeSub}>Turn-based tactical combat & replay log</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
+            </CozyGlassCard>
+            <CozyGlassCard moduleColor="#38BDF8" style={styles.modeCard} onPress={() => void start('ranked_pvp')}>
+              <Image source={COZY_DETAIL_ICONS.challenge} style={styles.modeIcon} contentFit="contain" />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.modeTitle}>Normalized Ranked PvP</Text>
+                <Text style={styles.modeSub}>Fair stat bands, trophies & deterministic seed</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
+            </CozyGlassCard>
+            <CozyGlassCard moduleColor="#10B981" style={styles.modeCard} onPress={() => void start('friend_duel')}>
+              <Image source={COZY_DETAIL_ICONS.clan} style={styles.modeIcon} contentFit="contain" />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.modeTitle}>Friend Duel (No Penalty)</Text>
+                <Text style={styles.modeSub}>Cozy async duel with full replay</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
+            </CozyGlassCard>
           </View>
         ) : (
           <View style={styles.arena}>
             <View style={styles.fighters}>
-              <View style={styles.fighterCard}>
-                <Text style={styles.fName}>{match.attacker.name}</Text>
-                <Text style={styles.fHp}>
-                  HP {match.attacker.hp}/{match.attacker.maxHp}
+              <CozyGlassCard moduleColor="#10B981" style={styles.fighterCard}>
+                <Text style={styles.fName} numberOfLines={1}>{match.attacker.name}</Text>
+                <Text style={[styles.fHp, { color: '#10B981' }]}>
+                  {match.attacker.hp}/{match.attacker.maxHp} HP
                 </Text>
-              </View>
+                <View style={styles.hpTrack}>
+                  <View style={[styles.hpFill, { width: `${atkPct}%`, backgroundColor: '#10B981' }]} />
+                </View>
+              </CozyGlassCard>
               <Text style={styles.vs}>VS</Text>
-              <View style={styles.fighterCard}>
-                <Text style={styles.fName}>{match.defender.name}</Text>
-                <Text style={styles.fHp}>
-                  HP {match.defender.hp}/{match.defender.maxHp}
+              <CozyGlassCard moduleColor="#E57373" style={styles.fighterCard}>
+                <Text style={styles.fName} numberOfLines={1}>{match.defender.name}</Text>
+                <Text style={[styles.fHp, { color: '#E57373' }]}>
+                  {match.defender.hp}/{match.defender.maxHp} HP
                 </Text>
-              </View>
+                <View style={styles.hpTrack}>
+                  <View style={[styles.hpFill, { width: `${defPct}%`, backgroundColor: '#E57373' }]} />
+                </View>
+              </CozyGlassCard>
             </View>
 
             {match.status === 'active' ? (
@@ -151,41 +180,45 @@ export default function RealmBattleScreen() {
                 </Pressable>
               </View>
             ) : (
-              <View style={{ gap: 8 }}>
-                <Pressable style={styles.pveBtn} onPress={() => setMatch(null)}>
-                  <Text style={styles.modeTitle}>
-                    {match.winnerId === match.attacker.userId ? 'Victory!' : 'Defeat'} — New Match
-                  </Text>
-                </Pressable>
-                <Pressable
-                  style={[styles.pvpBtn, { borderColor: '#A855F7' }]}
-                  onPress={() => void loadReplay()}
-                >
-                  <Text style={styles.modeTitle}>View Deterministic Replay</Text>
-                  <Text style={styles.modeSub}>Fetch canonical turn-by-turn server log</Text>
-                </Pressable>
+              <View style={{ gap: 10 }}>
+                <CozyGlassCard moduleColor={match.winnerId === match.attacker.userId ? '#10B981' : '#E57373'} style={styles.modeCard} onPress={() => setMatch(null)}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.modeTitle}>
+                      {match.winnerId === match.attacker.userId ? 'Victory!' : 'Defeat'} — New Match
+                    </Text>
+                    <Text style={styles.modeSub}>Tap to return to mode picker</Text>
+                  </View>
+                  <Ionicons name="refresh" size={18} color={theme.textPrimary} />
+                </CozyGlassCard>
+                <CozyGlassCard moduleColor="#A855F7" style={styles.modeCard} onPress={() => void loadReplay()}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.modeTitle}>View Deterministic Replay</Text>
+                    <Text style={styles.modeSub}>Fetch canonical turn-by-turn server log</Text>
+                  </View>
+                  <Ionicons name="play-outline" size={18} color={theme.textPrimary} />
+                </CozyGlassCard>
                 {replayEvents ? (
-                  <View style={styles.logBox}>
+                  <CozyGlassCard style={styles.logBox}>
                     {replayEvents.map((ev, idx) => (
                       <Text key={idx} style={styles.logLine}>
                         #{String(ev.sequence ?? idx + 1)} {String(ev.type)}
                         {ev.damage ? ` (${ev.damage} DMG)` : ''}
                       </Text>
                     ))}
-                  </View>
+                  </CozyGlassCard>
                 ) : null}
               </View>
             )}
 
-            {loading ? <ActivityIndicator color="#EF4444" /> : null}
+            {loading ? <ActivityIndicator color="#E57373" /> : null}
 
-            <View style={styles.logBox}>
+            <CozyGlassCard style={styles.logBox}>
               {log.map((line, i) => (
                 <Text key={i} style={styles.logLine}>
                   • {line}
                 </Text>
               ))}
-            </View>
+            </CozyGlassCard>
           </View>
         )}
       </ScrollView>
@@ -193,69 +226,64 @@ export default function RealmBattleScreen() {
   );
 }
 
-const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: theme.bgAlt },
-  container: { padding: 16, gap: 14 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: '#131A2A',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  eyebrow: { color: theme.danger, fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
-  title: { color: theme.textPrimary, fontSize: 20, fontWeight: '800' },
-  modeBox: { gap: 12, marginTop: 10 },
-  pveBtn: {
-    backgroundColor: theme.cardBorder,
-    padding: 18,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: theme.danger,
-  },
-  pvpBtn: {
-    backgroundColor: theme.cardBorder,
-    padding: 18,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#3B82F6',
-  },
-  modeTitle: { color: theme.textPrimary, fontSize: 16, fontWeight: '800' },
-  modeSub: { color: theme.textSecondary, fontSize: 12, marginTop: 4 },
-  arena: { gap: 14 },
-  fighters: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  fighterCard: {
-    flex: 1,
-    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
-    padding: 14,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: '#1F2937',
-    shadowColor: theme.ambientGlow ?? theme.primarySoft,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 1,
-    shadowRadius: 18,
-    elevation: theme.isDark ? 4 : 2,
-  },
-  fName: { color: theme.textPrimary, fontSize: 14, fontWeight: '800' },
-  fHp: { color: theme.info, fontSize: 13, fontWeight: '700', marginTop: 4 },
-  vs: { color: theme.warning, fontWeight: '900', fontSize: 16 },
-  actions: { flexDirection: 'row', gap: 8 },
-  actBtn: {
-    flex: 1,
-    backgroundColor: '#DC2626',
-    paddingVertical: 12,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  actText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13 },
-  logBox: {
-    backgroundColor: theme.glassSurface ?? theme.surfaceElevated,
-    borderRadius: 12,
-    padding: 12,
-    gap: 4,
-  },
-  logLine: { color: theme.textSecondary, fontSize: 12 },
-});
+const createStyles = (theme: NinjaThemeTokens) =>
+  StyleSheet.create({
+    safe: { flex: 1, backgroundColor: theme.bg },
+    container: { padding: 16, paddingBottom: 40, gap: 14 },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      paddingHorizontal: 16,
+      paddingTop: 8,
+      paddingBottom: 6,
+    },
+    backBtn: {
+      width: 40,
+      height: 40,
+      borderRadius: 14,
+      backgroundColor: theme.glassSurface ?? theme.surface,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    headerIcon: { width: 34, height: 34 },
+    eyebrow: { color: '#DC2626', fontSize: 10.5, fontWeight: '800', letterSpacing: 1.2 },
+    title: { color: theme.textPrimary, fontSize: 20, fontWeight: '900' },
+    modeBox: { gap: 12, marginTop: 4 },
+    modeCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      padding: 16,
+      borderRadius: 22,
+    },
+    modeIcon: { width: 42, height: 42 },
+    modeTitle: { color: theme.textPrimary, fontSize: 15, fontWeight: '900' },
+    modeSub: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
+    arena: { gap: 14 },
+    fighters: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    fighterCard: { flex: 1, padding: 14, borderRadius: 22, gap: 5 },
+    fName: { color: theme.textPrimary, fontSize: 14, fontWeight: '900' },
+    fHp: { fontSize: 12.5, fontWeight: '800' },
+    hpTrack: {
+      height: 6,
+      borderRadius: 999,
+      backgroundColor: hexToRgba(theme.textMuted, 0.16),
+      overflow: 'hidden',
+    },
+    hpFill: { height: '100%', borderRadius: 999 },
+    vs: { color: '#D97706', fontWeight: '900', fontSize: 14 },
+    actions: { flexDirection: 'row', gap: 8 },
+    actBtn: {
+      flex: 1,
+      backgroundColor: '#DC2626',
+      paddingVertical: 13,
+      borderRadius: 999,
+      alignItems: 'center',
+    },
+    actText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13 },
+    logBox: { borderRadius: 18, padding: 14, gap: 5 },
+    logLine: { color: theme.textSecondary, fontSize: 12, fontWeight: '600' },
+  });

@@ -251,6 +251,13 @@ export default function MedicineScreen() {
         </View>
         <TouchableOpacity
           style={styles.headerIconBtn}
+          onPress={() => router.push('/lifeos/health-records' as any)}
+          hitSlop={8}
+        >
+          <Ionicons name="folder-open-outline" size={20} color={theme.textPrimary} />
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.headerIconBtn}
           onPress={() => void handleShareReport()}
           hitSlop={8}
         >

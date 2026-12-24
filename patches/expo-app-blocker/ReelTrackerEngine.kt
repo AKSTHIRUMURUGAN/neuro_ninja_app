@@ -65,7 +65,7 @@ class ReelTrackerEngine(
       return
     }
     val now = SystemClock.elapsedRealtime()
-    if (now - sessionEntranceTimeMs < 700L) {
+    if (now - sessionEntranceTimeMs < 350L) {
       Log.d(TAG, "Ignoring initial surface setup scroll in $packageName")
       return
     }

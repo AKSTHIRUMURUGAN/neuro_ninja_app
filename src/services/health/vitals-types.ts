@@ -40,7 +40,16 @@ export interface DailyStepsRecord {
   updatedAt: string;
 }
 
-export type VitalReadingKind = 'hr' | 'resting_hr' | 'bp' | 'spo2' | 'weight_extra';
+export type VitalReadingKind =
+  | 'hr'
+  | 'resting_hr'
+  | 'bp'
+  | 'spo2'
+  | 'hrv'
+  | 'vo2_max'
+  | 'temp_c'
+  | 'resp_rate'
+  | 'weight_extra';
 
 export interface VitalReading {
   id: string;

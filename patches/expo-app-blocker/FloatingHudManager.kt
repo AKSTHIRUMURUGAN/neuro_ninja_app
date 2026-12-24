@@ -24,6 +24,7 @@ import android.view.View
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -61,7 +62,8 @@ class FloatingHudManager(private val context: Context) {
   private var rootView: FrameLayout? = null
   private var pillLayout: LinearLayout? = null
   private var cardLayout: LinearLayout? = null
-  private var mascotIconText: TextView? = null
+  private var mascotIconView: ImageView? = null
+  private var mascotIconRing: GradientDrawable? = null
   private var timerText: TextView? = null
   private var scrollsText: TextView? = null
   private var scrollDivider: View? = null
@@ -104,6 +106,38 @@ class FloatingHudManager(private val context: Context) {
   private var initialTouchY: Float = 0f
   private var touchStartTime: Long = 0L
   private var isTicking: Boolean = false
+
+  private val idleDimRunnable = Runnable {
+    rootView?.animate()?.alpha(0.62f)?.setDuration(350L)?.start()
+  }
+
+  private fun wakeHudAlpha() {
+    handler.removeCallbacks(idleDimRunnable)
+    rootView?.animate()?.alpha(1.0f)?.setDuration(180L)?.start()
+    handler.postDelayed(idleDimRunnable, 6000L)
+  }
+
+  private fun pulseMilestoneIfNeeded(count: Int) {
+    if (count > 0 && count % 10 == 0) {
+      rootView?.animate()
+        ?.scaleX(1.09f)
+        ?.scaleY(1.09f)
+        ?.setDuration(160L)
+        ?.withEndAction {
+          rootView?.animate()?.scaleX(1.0f)?.scaleY(1.0f)?.setDuration(220L)?.start()
+        }
+        ?.start()
+    }
+  }
+
+  private fun clampToSafeBounds(params: WindowManager.LayoutParams) {
+    val dm = context.resources.displayMetrics
+    val maxX = (dm.widthPixels / 2) - dp(40f)
+    params.x = params.x.coerceIn(-maxX, maxX)
+    val minY = dp(8f)
+    val maxY = (dm.heightPixels - dp(120f)).coerceAtLeast(minY)
+    params.y = params.y.coerceIn(minY, maxY)
+  }
 
   private val tickRunnable = object : Runnable {
     override fun run() {
@@ -191,11 +225,18 @@ class FloatingHudManager(private val context: Context) {
     isExpanded = false
     isBreathing = false
 
+    if (!Settings.canDrawOverlays(context)) {
+      hide()
+      return
+    }
+
     try {
       val view = buildHudView()
       val params = buildLayoutParams()
+      clampToSafeBounds(params)
       windowManager.addView(view, params)
       rootView = view
+      wakeHudAlpha()
       isTicking = true
       handler.removeCallbacks(tickRunnable)
       handler.post(tickRunnable)
@@ -208,6 +249,7 @@ class FloatingHudManager(private val context: Context) {
   fun hide() {
     isTicking = false
     handler.removeCallbacks(tickRunnable)
+    handler.removeCallbacks(idleDimRunnable)
     lastMonitoredActiveMs = SystemClock.elapsedRealtime()
     if (currentPackage != null) {
       pausedPackage = currentPackage
@@ -363,18 +405,22 @@ class FloatingHudManager(private val context: Context) {
     }
   }
 
-  private fun isAccessibilityEnabled(): Boolean {
-    if (NinjaAccessibilityService.isRunning || NinjaAccessibilityService.activeInstance != null) return true
+  private fun getAccessibilityHealth(): String {
+    if (NinjaAccessibilityService.isRunning || NinjaAccessibilityService.activeInstance != null) {
+      return "active"
+    }
     return try {
       val enabledServices = Settings.Secure.getString(
         context.contentResolver,
         Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
       ) ?: ""
-      enabledServices.contains(context.packageName)
+      if (enabledServices.contains(context.packageName)) "unbound" else "disabled"
     } catch (_: Exception) {
-      false
+      "disabled"
     }
   }
+
+  private fun isAccessibilityEnabled(): Boolean = getAccessibilityHealth() != "disabled"
 
   private fun formatDuration(totalSeconds: Int): String {
     val safe = totalSeconds.coerceAtLeast(0)
@@ -435,15 +481,15 @@ class FloatingHudManager(private val context: Context) {
       scrollDivider?.visibility = View.VISIBLE
       scrollsText?.visibility = View.VISIBLE
       if (todayReelsCount > dareTarget) {
-        mascotIconText?.text = "!"
+        mascotIconRing?.setStroke(dp(1.8f), Color.parseColor("#EF4444"))
         scrollsText?.text = "₹$dareStake FORFEIT"
         scrollsText?.setTextColor(Color.parseColor("#EF4444"))
         dareOverrideColor = Color.parseColor("#EF4444")
       } else {
         val remaining = dareTarget - todayReelsCount
-        mascotIconText?.text = if (remaining <= 2) "!" else "•"
-        scrollsText?.text = "₹$dareStake ($todayReelsCount/$dareTarget)"
         val color = if (remaining <= 2) Color.parseColor("#EF4444") else Color.parseColor("#F59E0B")
+        mascotIconRing?.setStroke(dp(1.8f), color)
+        scrollsText?.text = "₹$dareStake ($todayReelsCount/$dareTarget)"
         scrollsText?.setTextColor(color)
         dareOverrideColor = color
       }
@@ -453,9 +499,14 @@ class FloatingHudManager(private val context: Context) {
     } else {
       scrollDivider?.visibility = View.VISIBLE
       scrollsText?.visibility = View.VISIBLE
-      if (!isAccessibilityEnabled()) {
-        mascotIconText?.text = "•"
+      val accHealth = getAccessibilityHealth()
+      if (accHealth == "disabled") {
+        mascotIconRing?.setStroke(dp(1.8f), Color.parseColor("#F59E0B"))
         scrollsText?.text = "Shield Off"
+        scrollsText?.setTextColor(Color.parseColor("#F59E0B"))
+      } else if (accHealth == "unbound") {
+        mascotIconRing?.setStroke(dp(1.8f), Color.parseColor("#F59E0B"))
+        scrollsText?.text = "Re-bind"
         scrollsText?.setTextColor(Color.parseColor("#F59E0B"))
       } else {
         val dailyCap = AppBlockerPrefs.getReelDailyBudget(context)
@@ -497,11 +548,8 @@ class FloatingHudManager(private val context: Context) {
       )
     }
 
-    if (!isDareActive) {
-      mascotIconText?.text = mascot
-      mascotIconText?.setTextColor(borderColor)
-    }
     val finalBorderColor = dareOverrideColor ?: borderColor
+    mascotIconRing?.setStroke(dp(1.8f), finalBorderColor)
     pillBackground?.setStroke(dp(1.8f), finalBorderColor)
     cardBackground?.setStroke(dp(1.8f), finalBorderColor)
 
@@ -569,19 +617,31 @@ class FloatingHudManager(private val context: Context) {
       background = bg
       elevation = dp(14f).toFloat()
 
-      // Reactive Mascot Icon (🥋 -> ⚠️ -> ⚔️ -> 💀)
-      val mascot = TextView(context).apply {
-        text = "🥋"
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-        layoutParams = LinearLayout.LayoutParams(
-          LinearLayout.LayoutParams.WRAP_CONTENT,
-          LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply {
-          rightMargin = dp(6f)
+      // Bundled Dojo emblem (assets/nav/dojo.webp -> ic_hud_dojo.webp) with reactive glowing ring
+      val iconWrap = FrameLayout(context).apply {
+        val ring = GradientDrawable().apply {
+          shape = GradientDrawable.OVAL
+          setColor(Color.parseColor("#111827"))
+          setStroke(dp(1.8f), Color.parseColor("#00E699"))
         }
+        mascotIconRing = ring
+        background = ring
+        clipToOutline = true
+        layoutParams = LinearLayout.LayoutParams(dp(26f), dp(26f)).apply {
+          rightMargin = dp(7f)
+        }
+        val img = ImageView(context).apply {
+          setImageResource(R.drawable.ic_hud_dojo)
+          scaleType = ImageView.ScaleType.CENTER_CROP
+          layoutParams = FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+          )
+        }
+        mascotIconView = img
+        addView(img)
       }
-      mascotIconText = mascot
-      addView(mascot)
+      addView(iconWrap)
 
       // Session Timer (00:00)
       val tView = TextView(context).apply {

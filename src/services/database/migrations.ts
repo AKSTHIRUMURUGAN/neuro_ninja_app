@@ -2547,5 +2547,21 @@ export async function runMigrations(db: SQLite.SQLiteDatabase): Promise<void> {
     `);
     await db.execAsync('PRAGMA user_version = 34');
   }
+
+  if (currentVersion < 35) {
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS scroll_stats_daily (
+        date TEXT PRIMARY KEY,
+        ig_reels INTEGER NOT NULL DEFAULT 0,
+        yt_shorts INTEGER NOT NULL DEFAULT 0,
+        blocked_attempts INTEGER NOT NULL DEFAULT 0,
+        budget INTEGER NOT NULL DEFAULT 30,
+        brain_score INTEGER NOT NULL DEFAULT 100,
+        hourly_json TEXT,
+        updated_at TEXT NOT NULL
+      );
+    `);
+    await db.execAsync('PRAGMA user_version = 35');
+  }
 }
 

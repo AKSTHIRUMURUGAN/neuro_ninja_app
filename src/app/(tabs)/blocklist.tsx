@@ -26,7 +26,7 @@ import {
 import { useNinja } from '../../context/ninja-context';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
-import { NinjaPalette, type NinjaThemeTokens } from '../../constants/theme';
+import { BottomTabInset, NinjaPalette, type NinjaThemeTokens } from '../../constants/theme';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
 import { AppIcon } from '../../components/ui/app-icon';
 import { AppConfigModal } from '../../components/armory/app-config-modal';
@@ -495,25 +495,25 @@ export default function BlocklistScreen() {
                       <Switch
                         value={strictProtections[prot.key]}
                         onValueChange={() => void toggleStrictProtection(prot.key)}
-                        thumbColor={strictProtections[prot.key] ? '#00E699' : '#94A3B8'}
-                        trackColor={{ false: '#1E293B', true: 'rgba(0, 230, 153, 0.35)' }}
+                        thumbColor={strictProtections[prot.key] ? theme.primary : theme.textMuted}
+                        trackColor={{ false: theme.cardBorder, true: theme.primarySoft }}
                       />
                     </View>
                   ))}
 
                   <Text style={[styles.regainSectionTitle, { marginTop: 10 }]}>ALL INSTALLED APPS (A–Z)</Text>
                   <View style={[styles.searchRow, { marginBottom: 4 }]}>
-                    <MaterialCommunityIcons name="magnify" size={20} color={NinjaPalette.textMuted} />
+                    <MaterialCommunityIcons name="magnify" size={20} color={theme.textMuted} />
                     <TextInput
                       style={styles.searchInput}
                       placeholder="Search apps by name..."
-                      placeholderTextColor={NinjaPalette.textMuted}
+                      placeholderTextColor={theme.textMuted}
                       value={searchQuery}
                       onChangeText={setSearchQuery}
                     />
                     {searchQuery.length > 0 && (
                       <TouchableOpacity onPress={() => setSearchQuery('')}>
-                        <MaterialCommunityIcons name="close-circle" size={18} color={NinjaPalette.textMuted} />
+                        <MaterialCommunityIcons name="close-circle" size={18} color={theme.textMuted} />
                       </TouchableOpacity>
                     )}
                   </View>
@@ -572,7 +572,7 @@ export default function BlocklistScreen() {
                             </View>
                           ) : (
                             <View style={styles.vaultBadge}>
-                              <MaterialCommunityIcons name="shield-lock" size={10} color="#00E699" />
+                              <MaterialCommunityIcons name="shield-lock" size={10} color={theme.primary} />
                               <Text style={styles.vaultBadgeText}>{isBlocked ? 'SEALED' : 'OPEN'}</Text>
                             </View>
                           )}
@@ -605,13 +605,13 @@ export default function BlocklistScreen() {
                           style={styles.gearBtn}
                           onPress={() => setSelectedAppForConfig(app)}
                         >
-                          <MaterialCommunityIcons name="shield-edit-outline" size={18} color="#94A3B8" />
+                          <MaterialCommunityIcons name="shield-edit-outline" size={18} color={theme.textSecondary} />
                         </TouchableOpacity>
                         <Switch
                           value={isBlocked}
                           onValueChange={() => toggleAndroidPackage(app.packageName)}
-                          thumbColor={isBlocked ? NinjaPalette.emerald : '#94A3B8'}
-                          trackColor={{ false: '#1E293B', true: 'rgba(0, 230, 153, 0.4)' }}
+                          thumbColor={isBlocked ? theme.primary : theme.textMuted}
+                          trackColor={{ false: theme.cardBorder, true: theme.primarySoft }}
                         />
                       </View>
                     </TouchableOpacity>
@@ -892,11 +892,23 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.04)',
+    paddingHorizontal: 12,
+    marginBottom: 8,
+    borderRadius: 20,
+    backgroundColor: theme.glassSurface ?? theme.card,
+    borderWidth: 1,
+    borderColor: theme.cardBorder,
+    borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+    borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
+    shadowColor: theme.ambientGlow ?? theme.primarySoft,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: theme.isDark ? 0.45 : 0.7,
+    shadowRadius: 10,
+    elevation: theme.isDark ? 2 : 1,
   },
   appRowBlocked: {
-    backgroundColor: 'rgba(0, 230, 153, 0.02)',
+    backgroundColor: theme.isDark ? 'rgba(0, 230, 153, 0.06)' : theme.primarySoft,
+    borderColor: theme.primaryGlow,
   },
   doomBadge: {
     flexDirection: 'row',
@@ -932,12 +944,12 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     fontWeight: '700',
   },
   customBadge: {
-    backgroundColor: theme.surfaceElevated,
+    backgroundColor: theme.surface,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: theme.cardBorder,
   },
   customBadgeText: {
     color: theme.textSecondary,
@@ -1027,12 +1039,12 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginTop: 2,
   },
   regainAddPill: {
-    backgroundColor: theme.surfaceElevated,
+    backgroundColor: theme.surface,
     borderRadius: 999,
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderWidth: 1,
-    borderColor: '#26354F',
+    borderColor: theme.cardBorder,
   },
   regainAddPillActive: {
     backgroundColor: theme.primary,
@@ -1045,8 +1057,8 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   bottomCtaBar: {
     paddingTop: 10,
-    paddingBottom: 10,
-    backgroundColor: theme.bg,
+    paddingBottom: BottomTabInset + 12,
+    backgroundColor: 'transparent',
   },
   startFocusBottomBtn: {
     flexDirection: 'row',
