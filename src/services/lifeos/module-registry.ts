@@ -35,6 +35,16 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
     category: 'focus',
   },
   {
+    id: 'templates',
+    title: 'Templates',
+    subtitle: 'Collections',
+    icon: 'layers-outline',
+    clayIcon: 'notes',
+    color: '#818CF8',
+    route: '/lifeos/templates',
+    category: 'productivity',
+  },
+  {
     id: 'scroll_guard',
     title: 'Scroll Guard',
     subtitle: 'Reels & Shorts',

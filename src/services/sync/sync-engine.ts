@@ -548,15 +548,23 @@ class SyncEngine {
             endpoint = `${apiUrl}/api/finance/net-worth-items`;
             break;
           case 'finance_category':
+            endpoint = `${apiUrl}/api/categories`;
+            break;
           case 'finance_member':
+            endpoint = `${apiUrl}/api/finance/members`;
+            break;
           case 'finance_goal':
+            endpoint = `${apiUrl}/api/goals`;
+            break;
           case 'finance_profile':
+            endpoint = `${apiUrl}/api/finance/profile`;
+            break;
           case 'finance_account':
+            endpoint = `${apiUrl}/api/finance/accounts`;
+            break;
           case 'finance_split':
-            // Local-first finance metadata: clear outbox cleanly until dedicated endpoints exist
-            await db.runAsync('DELETE FROM sync_outbox WHERE outbox_id = ?', item.outbox_id);
-            successCount++;
-            continue;
+            endpoint = `${apiUrl}/api/finance/splits`;
+            break;
           case 'body_water':
             endpoint = `${apiUrl}/api/body/water`;
             break;

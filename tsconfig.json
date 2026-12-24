@@ -19,6 +19,7 @@
   ],
   "exclude": [
     "scratch/**/*",
+    "neuro_ninja_web/**/*",
     "node_modules"
   ]
 }
