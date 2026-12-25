@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Canvas, Group } from '@shopify/react-native-skia';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { useDerivedValue, useSharedValue, withSpring } from 'react-native-reanimated';
+import { useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
+import { COZY_EASE, COZY_MS } from '../../constants/motion';
 import * as Haptics from 'expo-haptics';
 import type { LandBuildingPlacement } from '../../services/shinobi-realm/realm-engine';
 import {
@@ -268,14 +269,14 @@ export function GameCanvas({
 
   const applyZoomDelta = (delta: number) => {
     const next = Math.max(0.58, Math.min(2.1, savedScale.value + delta));
-    scale.set(withSpring(next));
+    scale.set(withTiming(next, { duration: COZY_MS.card, easing: COZY_EASE }));
     savedScale.set(next);
   };
 
   const resetCamera = () => {
-    translateX.set(withSpring(-335));
-    translateY.set(withSpring(65));
-    scale.set(withSpring(0.88));
+    translateX.set(withTiming(-335, { duration: COZY_MS.card, easing: COZY_EASE }));
+    translateY.set(withTiming(65, { duration: COZY_MS.card, easing: COZY_EASE }));
+    scale.set(withTiming(0.88, { duration: COZY_MS.card, easing: COZY_EASE }));
     savedTranslateX.set(-335);
     savedTranslateY.set(65);
     savedScale.set(0.88);

@@ -13,10 +13,8 @@ import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withTiming,
-  withRepeat,
-  withSpring,
-  Easing,
 } from 'react-native-reanimated';
+import { COZY_EASE, COZY_MS } from '../../constants/motion';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { gameAudio } from '../../services/audio/game-audio-engine';
@@ -53,12 +51,8 @@ export function LevelUpCelebrationModal({
       void gameAudio.playLevelUp();
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
-      badgeScale.value = withSpring(1, { damping: 10, stiffness: 140 });
-      rayRotate.value = withRepeat(
-        withTiming(360, { duration: 10000, easing: Easing.linear }),
-        -1,
-        false
-      );
+      badgeScale.value = withTiming(1, { duration: COZY_MS.modal, easing: COZY_EASE });
+      rayRotate.value = 0;
     } else {
       badgeScale.value = 0.5;
     }

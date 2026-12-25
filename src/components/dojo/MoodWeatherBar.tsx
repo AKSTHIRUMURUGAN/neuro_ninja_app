@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
@@ -68,7 +68,12 @@ export function MoodWeatherBar() {
   return (
     <View style={styles.container}>
       <Text style={styles.label}>Mood</Text>
-      <View style={styles.pillsRow}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.pillsRow}
+        style={{ flex: 1 }}
+      >
         {MOOD_OPTIONS.map((opt) => {
           const active = mood === opt.id;
           return (
@@ -83,13 +88,13 @@ export function MoodWeatherBar() {
                 size={14}
                 color={active ? theme.primary : theme.textMuted}
               />
-              <Text style={[styles.pillText, active && styles.pillTextActive]}>
+              <Text style={[styles.pillText, active && styles.pillTextActive]} numberOfLines={1}>
                 {opt.label}
               </Text>
             </TouchableOpacity>
           );
         })}
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -113,13 +118,14 @@ const createStyles = (theme: NinjaThemeTokens) =>
       fontSize: 12,
       fontWeight: '800',
       color: theme.textSecondary,
+      flexShrink: 0,
+      marginRight: 4,
     },
     pillsRow: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
-      flex: 1,
-      justifyContent: 'flex-end',
+      paddingRight: 2,
     },
     pill: {
       flexDirection: 'row',

@@ -125,7 +125,14 @@ export default function SleepScreen() {
 
       <ScrollView contentContainerStyle={styles.scroll}>
         <KageMicroCoachCard domain="sleep" />
-        <SleepArcSlider bedtimeHour={23} wakeHour={7} />
+        <SleepArcSlider
+          bedtimeHour={23}
+          wakeHour={7}
+          onChangeTimes={(bedHour, wakeHour) => {
+            const dur = ((wakeHour - bedHour + 24) % 24) || 24;
+            setHoursSleptInput(dur % 1 === 0 ? String(dur) : dur.toFixed(1));
+          }}
+        />
         <TouchableOpacity
           style={styles.card}
           onPress={() => router.push('/lifeos/health/calm?mode=breathe&pattern=relax' as any)}

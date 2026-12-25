@@ -35,7 +35,7 @@
     },
     "android": {
       "package": "com.neuroninja.app",
-      "versionCode": 8,
+      "versionCode": 9,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#0F172A",
@@ -181,7 +181,13 @@
       "expo-asset",
       "./plugins/withNotificationIcons",
       "./plugins/withNeuroNinjaNative",
-      "@sentry/react-native",
+      [
+        "@sentry/react-native/expo",
+        {
+          "organization": "tech-buddy-space",
+          "project": "react-native"
+        }
+      ],
       "@react-native-firebase/app",
       "@react-native-firebase/analytics",
       "@react-native-firebase/crashlytics",

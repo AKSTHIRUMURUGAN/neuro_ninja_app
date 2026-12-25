@@ -356,7 +356,7 @@ export default function NeuroNotesScreen() {
         <SafeAreaView style={styles.modalSafe}>
           <KeyboardAvoidingView
             style={{ flex: 1 }}
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           >
             {/* Modal Header */}
             <View style={styles.modalHeader}>

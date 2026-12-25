@@ -14,9 +14,8 @@ import Animated, {
   useAnimatedStyle,
   withTiming,
   withSequence,
-  withSpring,
-  Easing,
 } from 'react-native-reanimated';
+import { COZY_EASE, COZY_MS } from '../../constants/motion';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import type { NinjaFriend } from '../../services/gamification/gamification-types';
@@ -137,7 +136,7 @@ export function FriendCastleDuelModal({
 
           // Shinobi lunge
           shinobiX.value = withSequence(
-            withTiming(75, { duration: 100, easing: Easing.out(Easing.quad) }),
+            withTiming(75, { duration: 100, easing: COZY_EASE }),
             withTiming(25, { duration: 220 })
           );
 
@@ -171,7 +170,7 @@ export function FriendCastleDuelModal({
         } else if (ev.type === 'victory') {
           setDestructionDisplay(result.destructionPercent);
           setPhase('result');
-          resultScale.value = withSpring(1, { damping: 12, stiffness: 140 });
+          resultScale.value = withTiming(1, { duration: COZY_MS.modal, easing: COZY_EASE });
           if (result.starsEarned > 0) {
             void gameAudio.playLevelUp();
             setTimeout(() => void gameAudio.playCoinJingle(), 300);

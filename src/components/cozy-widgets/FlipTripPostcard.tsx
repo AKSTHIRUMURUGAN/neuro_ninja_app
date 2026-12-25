@@ -1,5 +1,13 @@
-import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
@@ -18,6 +26,8 @@ interface FlipTripPostcardProps {
   initialItems?: ChecklistItem[];
 }
 
+const STORAGE_KEY = '@nn_flip_packing_items_v1';
+
 const DEFAULT_ITEMS: ChecklistItem[] = [
   { id: '1', label: 'Charger & power bank', done: true },
   { id: '2', label: 'Water bottle', done: false },
@@ -34,6 +44,24 @@ export function FlipTripPostcard({
   const styles = useThemedStyles(createStyles);
   const [flipped, setFlipped] = useState(false);
   const [items, setItems] = useState<ChecklistItem[]>(initialItems);
+  const [newItemText, setNewItemText] = useState('');
+
+  useEffect(() => {
+    void AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
+      if (!raw) return;
+      try {
+        const parsed = JSON.parse(raw) as ChecklistItem[];
+        if (Array.isArray(parsed) && parsed.length > 0) setItems(parsed);
+      } catch {
+        // ignore invalid cache
+      }
+    });
+  }, []);
+
+  const persist = (next: ChecklistItem[]) => {
+    setItems(next);
+    void AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  };
 
   const doneCount = items.filter((i) => i.done).length;
 
@@ -44,7 +72,23 @@ export function FlipTripPostcard({
 
   const toggleItem = (id: string) => {
     void Haptics.selectionAsync();
-    setItems((prev) => prev.map((it) => (it.id === id ? { ...it, done: !it.done } : it)));
+    persist(items.map((it) => (it.id === id ? { ...it, done: !it.done } : it)));
+  };
+
+  const addItem = () => {
+    const label = newItemText.trim();
+    if (!label) return;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    persist([
+      ...items,
+      { id: `p-${Date.now()}`, label, done: false },
+    ]);
+    setNewItemText('');
+  };
+
+  const removeItem = (id: string) => {
+    void Haptics.selectionAsync();
+    persist(items.filter((it) => it.id !== id));
   };
 
   return (
@@ -68,27 +112,58 @@ export function FlipTripPostcard({
             <Text style={styles.kicker}>PACKING CHECKLIST</Text>
             <Text style={styles.backCount}>{doneCount}/{items.length}</Text>
           </View>
+
           {items.map((it) => (
-            <TouchableOpacity
-              key={it.id}
-              onPress={() => toggleItem(it.id)}
-              style={styles.checkRow}
-            >
-              <Ionicons
-                name={it.done ? 'checkbox' : 'square-outline'}
-                size={18}
-                color={it.done ? theme.primary : theme.textMuted}
-              />
-              <Text
-                style={[
-                  styles.checkText,
-                  it.done && { textDecorationLine: 'line-through', color: theme.textMuted },
-                ]}
+            <View key={it.id} style={styles.checkRow}>
+              <TouchableOpacity
+                onPress={() => toggleItem(it.id)}
+                style={styles.checkMain}
               >
-                {it.label}
-              </Text>
-            </TouchableOpacity>
+                <Ionicons
+                  name={it.done ? 'checkbox' : 'square-outline'}
+                  size={18}
+                  color={it.done ? theme.primary : theme.textMuted}
+                />
+                <Text
+                  style={[
+                    styles.checkText,
+                    it.done && { textDecorationLine: 'line-through', color: theme.textMuted },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {it.label}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => removeItem(it.id)}
+                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                accessibilityLabel={`Remove ${it.label}`}
+              >
+                <Ionicons name="close-circle-outline" size={16} color={theme.textMuted} />
+              </TouchableOpacity>
+            </View>
           ))}
+
+          {/* Inline Add New Packing Item */}
+          <Pressable onPress={(e) => e.stopPropagation()} style={styles.addRow}>
+            <TextInput
+              style={styles.addInput}
+              placeholder="Add packing item..."
+              placeholderTextColor={theme.textMuted}
+              value={newItemText}
+              onChangeText={setNewItemText}
+              onSubmitEditing={addItem}
+              returnKeyType="done"
+            />
+            <TouchableOpacity
+              onPress={addItem}
+              disabled={!newItemText.trim()}
+              style={[styles.addBtn, !newItemText.trim() && { opacity: 0.45 }]}
+              accessibilityLabel="Add packing item"
+            >
+              <Ionicons name="add" size={18} color={theme.primaryText} />
+            </TouchableOpacity>
+          </Pressable>
         </View>
       )}
     </Pressable>
@@ -120,6 +195,27 @@ const createStyles = (theme: NinjaThemeTokens) =>
     back: { gap: 6 },
     backHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 },
     backCount: { fontSize: 12, fontWeight: '800', color: theme.primary },
-    checkRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 3 },
-    checkText: { fontSize: 13.5, fontWeight: '600', color: theme.textPrimary },
+    checkRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingVertical: 2 },
+    checkMain: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 },
+    checkText: { fontSize: 13.5, fontWeight: '600', color: theme.textPrimary, flex: 1 },
+    addRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
+    addInput: {
+      flex: 1,
+      height: 36,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      backgroundColor: theme.surface,
+      paddingHorizontal: 10,
+      fontSize: 12.5,
+      color: theme.textPrimary,
+    },
+    addBtn: {
+      width: 36,
+      height: 36,
+      borderRadius: 10,
+      backgroundColor: theme.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
   });

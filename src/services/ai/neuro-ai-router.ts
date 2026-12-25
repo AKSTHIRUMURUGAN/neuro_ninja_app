@@ -161,6 +161,48 @@ function extractJsonPayload(rawText: string): { reply: string; toolCalls?: Parti
   return null;
 }
 
+const discoveredGeminiModelCache = new Map<string, string[]>();
+
+async function discoverGeminiModels(apiKey: string): Promise<string[]> {
+  const cacheKey = apiKey.slice(-10);
+  const cached = discoveredGeminiModelCache.get(cacheKey);
+  if (cached && cached.length > 0) return cached;
+
+  try {
+    const res = await fetchWithTimeout(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
+      { method: 'GET' }
+    );
+    if (!res.ok) return [];
+    const data = await res.json();
+    const list: Array<{ name?: string; supportedGenerationMethods?: string[] }> = Array.isArray(data?.models)
+      ? data.models
+      : [];
+    const flashModels = list
+      .filter(
+        (m) =>
+          typeof m?.name === 'string' &&
+          m.name.includes('gemini') &&
+          m.name.includes('flash') &&
+          !m.name.includes('tts') &&
+          !m.name.includes('image') &&
+          !m.name.includes('audio') &&
+          Array.isArray(m.supportedGenerationMethods) &&
+          m.supportedGenerationMethods.includes('generateContent')
+      )
+      .map((m) => m.name!.replace(/^models\//, ''))
+      // Prefer newest non-lite/lite Flash strings first
+      .sort((a, b) => b.localeCompare(a));
+
+    if (flashModels.length > 0) {
+      discoveredGeminiModelCache.set(cacheKey, flashModels);
+    }
+    return flashModels;
+  } catch {
+    return [];
+  }
+}
+
 async function callGemini(
   prompt: string,
   contextText: string,
@@ -168,9 +210,18 @@ async function callGemini(
   model: string,
   history: AiHistoryMessage[] = []
 ): Promise<string> {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    model || 'gemini-2.5-flash'
-  )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const discovered = await discoverGeminiModels(apiKey);
+  const candidates = Array.from(
+    new Set(
+      [
+        model?.trim(),
+        ...discovered,
+        'gemini-3.8-flash',
+        'gemini-3.5-flash-lite',
+        'gemini-2.5-flash',
+      ].filter(Boolean) as string[]
+    )
+  );
 
   const trimmedHistory = compactHistory(history);
   const historyBlock =
@@ -180,35 +231,54 @@ async function callGemini(
           .join('\n')}`
       : '';
 
-  const res = await fetchWithTimeout(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [
-        {
-          role: 'user',
-          parts: [
-            {
-              text: `${TOOL_SYSTEM_INSTRUCTIONS}\n\nSTATE:\n${contextText}${historyBlock}\n\nUSER:\n${prompt}`,
-            },
-          ],
-        },
-      ],
-      generationConfig: {
-        temperature: 0.3,
-        maxOutputTokens: 180,
-        responseMimeType: 'application/json',
-        thinkingConfig: { thinkingBudget: 0 },
-      },
-    }),
-  });
-  if (!res.ok) {
-    throw new Error(`Gemini HTTP ${res.status}`);
+  let lastStatus = 0;
+  for (const candidateModel of candidates) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      candidateModel
+    )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+    const generationConfig: Record<string, unknown> = {
+      temperature: 0.3,
+      maxOutputTokens: 180,
+      responseMimeType: 'application/json',
+    };
+    if (candidateModel.startsWith('gemini-2.5')) {
+      generationConfig.thinkingConfig = { thinkingBudget: 0 };
+    }
+
+    const res = await fetchWithTimeout(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                text: `${TOOL_SYSTEM_INSTRUCTIONS}\n\nSTATE:\n${contextText}${historyBlock}\n\nUSER:\n${prompt}`,
+              },
+            ],
+          },
+        ],
+        generationConfig,
+      }),
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) throw new Error('Gemini returned empty response');
+      return text;
+    }
+
+    lastStatus = res.status;
+    // Try next active discovered model if this model ID returned 404 or 400 (unsupported config)
+    if (res.status !== 404 && res.status !== 400) {
+      throw new Error(`Gemini HTTP ${res.status}`);
+    }
   }
-  const data = await res.json();
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new Error('Gemini returned empty response');
-  return text;
+
+  throw new Error(`Gemini HTTP ${lastStatus || 404}`);
 }
 
 async function callOpenRouter(

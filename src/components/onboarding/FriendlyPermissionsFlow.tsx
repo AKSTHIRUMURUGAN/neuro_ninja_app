@@ -402,7 +402,7 @@ export function FriendlyPermissionsFlow({
 }
 
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: theme.bg },
+  safeArea: { flex: 1, backgroundColor: 'transparent' },
   progressTrackWrap: { paddingHorizontal: 22, paddingTop: 14 },
   progressTrack: { height: 6, borderRadius: 999, backgroundColor: theme.cardBorder, overflow: 'hidden' },
   progressFill: { height: '100%', backgroundColor: theme.primary, borderRadius: 999 },
@@ -504,13 +504,13 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   celebAuthor: { color: theme.textSecondary, fontSize: 12, fontWeight: '700' },
   footer: { paddingHorizontal: 22, paddingBottom: 20, gap: 10 },
   primaryPill: {
-    backgroundColor: theme.textPrimary,
+    backgroundColor: theme.primary,
     borderRadius: 999,
     height: 54,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  primaryPillText: { color: theme.bg, fontSize: 16, fontWeight: '900' },
+  primaryPillText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
   whyBtn: {
     flexDirection: 'row',
     alignItems: 'center',

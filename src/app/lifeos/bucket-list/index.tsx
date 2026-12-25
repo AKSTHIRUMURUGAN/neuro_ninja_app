@@ -52,9 +52,7 @@ export default function BucketListScreen() {
 
   const counts = useMemo(() => {
     const achieved = items.filter((i) => i.status === 'achieved').length;
-    const active = items.filter(
-      (i) => i.status === 'in-progress' || i.status === 'planned'
-    ).length;
+    const active = items.filter((i) => i.status === 'in-progress').length;
     const dreams = items.filter((i) => i.status === 'dream').length;
     return { achieved, active, dreams };
   }, [items]);

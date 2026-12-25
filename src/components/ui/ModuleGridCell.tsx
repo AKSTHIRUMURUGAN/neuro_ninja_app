@@ -3,10 +3,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
-  withSequence,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated';
+import { COZY_TIMING_MICRO } from '../../constants/motion';
 import { CozyIcon } from './CozyIcon';
 import type { CozyIconName } from '../../constants/cozy-icons';
 
@@ -67,14 +66,11 @@ export const ModuleGridCell = memo(
     }));
 
     const handlePressIn = useCallback(() => {
-      scale.value = withTiming(0.92, { duration: 75 });
+      scale.value = withTiming(0.95, COZY_TIMING_MICRO);
     }, [scale]);
 
     const handlePressOut = useCallback(() => {
-      scale.value = withSequence(
-        withTiming(1.05, { duration: 105 }),
-        withSpring(1.0, { damping: 14, stiffness: 260 })
-      );
+      scale.value = withTiming(1.0, COZY_TIMING_MICRO);
     }, [scale]);
 
     const handlePress = useCallback(() => {

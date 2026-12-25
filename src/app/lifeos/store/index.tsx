@@ -172,6 +172,7 @@ export default function StoreScreen() {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
+        style={{ flexGrow: 0, flexShrink: 0 }}
         contentContainerStyle={styles.tabsRow}
       >
         {TABS.map((tab) => {
@@ -468,10 +469,12 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderRadius: 16,
   },
   coinBalanceText: { fontSize: 13, fontWeight: '800', color: theme.primary },
-  tabsRow: { paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
+  tabsRow: { paddingHorizontal: 16, paddingVertical: 10, gap: 8, alignItems: 'center' },
   tabPill: {
     paddingHorizontal: 14,
-    paddingVertical: 7,
+    paddingVertical: 8,
+    minHeight: 36,
+    justifyContent: 'center',
     borderRadius: 20,
     backgroundColor: theme.surface,
     borderWidth: 1,

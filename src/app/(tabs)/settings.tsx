@@ -12,6 +12,7 @@ import {
   Keyboard,
   Linking,
   Alert,
+  DeviceEventEmitter,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
@@ -1768,6 +1769,20 @@ export default function SettingsScreen() {
             <View style={{ flex: 1 }}>
               <Text style={styles.actionRowTitle}>Account &amp; Data Deletion</Text>
               <Text style={styles.actionRowSub}>Manage or permanently delete synced cloud data</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.actionRow}
+            onPress={() => {
+              DeviceEventEmitter.emit('nn_check_app_update');
+            }}
+          >
+            <MaterialCommunityIcons name="cloud-download-outline" size={22} color={theme.primary} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.actionRowTitle}>Check for App Updates</Text>
+              <Text style={styles.actionRowSub}>Verify if a newer Play Store test build is ready</Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
           </TouchableOpacity>

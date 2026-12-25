@@ -19,10 +19,10 @@ import Animated, {
   useDerivedValue,
   useReducedMotion,
   useSharedValue,
-  withSpring,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
+import { COZY_EASE, COZY_MS, COZY_TIMING_MICRO } from '../../constants/motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NAV_ICONS, type NavIconKey } from '../../constants/cozy-icons';
 import { useNinjaTheme } from '../../context/theme-context';
@@ -39,6 +39,21 @@ const BAR_HEIGHT = 68;
 const BAR_RADIUS = 24;
 const BUBBLE_SIZE = 56;
 const NOTCH_DEPTH = 22;
+
+/**
+ * Single source of truth for floating tab bar vertical clearance across
+ * Android 3-button navigation bars, gesture pills, and iOS home indicators.
+ */
+export function getTabBarBottomOffset(bottomInset: number): number {
+  if (Platform.OS === 'android') {
+    return Math.max(bottomInset, 20) + 12;
+  }
+  return Math.max(bottomInset, 12);
+}
+
+export function getTabBarClearance(bottomInset: number): number {
+  return getTabBarBottomOffset(bottomInset) + BAR_HEIGHT + 16;
+}
 
 const TAB_META: { name: string; navKey: NavIconKey; label: string; isDojo?: boolean }[] = [
   { name: 'lifeos', navKey: 'lifeos', label: 'LifeOS' },
@@ -240,9 +255,9 @@ export function MagicTabBar({
     if (reduceMotion) {
       reduceOpacity.set(0.4);
       bubbleX.set(targetX);
-      reduceOpacity.set(withTiming(1, { duration: 180 }));
+      reduceOpacity.set(withTiming(1, COZY_TIMING_MICRO));
     } else {
-      bubbleX.set(withSpring(targetX, SPRING_CONFIG));
+      bubbleX.set(withTiming(targetX, { duration: COZY_MS.card, easing: COZY_EASE }));
     }
   }, [activeSlotIndex, bubbleX, prevBubbleX, reduceMotion, reduceOpacity, slotWidth]);
 
@@ -278,11 +293,11 @@ export function MagicTabBar({
   }, []);
 
   const handlePressIn = useCallback(() => {
-    pressScale.set(withTiming(0.92, { duration: 16 }));
+    pressScale.set(withTiming(0.94, COZY_TIMING_MICRO));
   }, [pressScale]);
 
   const handlePressOut = useCallback(() => {
-    pressScale.set(withSpring(1, SPRING_CONFIG));
+    pressScale.set(withTiming(1, COZY_TIMING_MICRO));
   }, [pressScale]);
 
   const handleSelectSlot = useCallback(
@@ -292,7 +307,7 @@ export function MagicTabBar({
         if (reduceMotion) {
           bubbleX.set(targetX);
         } else {
-          bubbleX.set(withSpring(targetX, SPRING_CONFIG));
+          bubbleX.set(withTiming(targetX, { duration: COZY_MS.card, easing: COZY_EASE }));
         }
       }
       navigateToSlot(slotIdx, false);
@@ -305,7 +320,7 @@ export function MagicTabBar({
     .failOffsetY([-14, 14])
     .onStart(() => {
       dragStartX.set(bubbleX.value);
-      pressScale.set(withTiming(0.94, { duration: 16 }));
+      pressScale.set(withTiming(0.95, COZY_TIMING_MICRO));
       if (slotWidth > 0) {
         lastHapticSlot.set(
           Math.max(0, Math.min(TAB_META.length - 1, Math.floor(bubbleX.value / slotWidth)))
@@ -333,7 +348,7 @@ export function MagicTabBar({
       }
     })
     .onEnd((e) => {
-      pressScale.set(withSpring(1, SPRING_CONFIG));
+      pressScale.set(withTiming(1, COZY_TIMING_MICRO));
       if (slotWidth <= 0) return;
       const projected = bubbleX.value + e.velocityX * 0.08;
       const nearest = Math.max(
@@ -341,7 +356,7 @@ export function MagicTabBar({
         Math.min(TAB_META.length - 1, Math.floor(projected / slotWidth))
       );
       const targetX = slotWidth * (nearest + 0.5);
-      bubbleX.set(withSpring(targetX, { ...SPRING_CONFIG, velocity: e.velocityX }));
+      bubbleX.set(withTiming(targetX, { duration: COZY_MS.card, easing: COZY_EASE }));
       runOnJS(navigateToSlot)(nearest, true);
     });
 
@@ -410,7 +425,7 @@ export function MagicTabBar({
     setBarWidth(e.nativeEvent.layout.width);
   }, []);
 
-  const bottomMargin = Math.max(insets.bottom, 16);
+  const bottomMargin = getTabBarBottomOffset(insets.bottom);
   const blurTint = theme.isDark ? 'dark' : 'light';
   const surfaceGlass = theme.glassSurface ?? theme.surface;
 

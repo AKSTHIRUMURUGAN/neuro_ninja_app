@@ -371,7 +371,7 @@ export function TaskKageChatFab({ tasks, onTasksChanged }: TaskKageChatFabProps)
       >
         <KeyboardAvoidingView
           style={styles.sheetOverlay}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
           <TouchableOpacity
             style={styles.backdropTap}

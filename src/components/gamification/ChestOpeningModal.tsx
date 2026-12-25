@@ -15,9 +15,8 @@ import Animated, {
   withTiming,
   withSequence,
   withRepeat,
-  withSpring,
-  Easing,
 } from 'react-native-reanimated';
+import { COZY_EASE, COZY_MS } from '../../constants/motion';
 import { MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import type { PlayerChest } from '../../services/gamification/gamification-types';
@@ -170,16 +169,10 @@ export default function ChestOpeningModal({
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setLoot(result);
 
-      // Animate loot reveal
-      lootScale.value = withSpring(1, { damping: 12, stiffness: 150 });
-      lootOpacity.value = withTiming(1, { duration: 400 });
-
-      // Start spinning rays
-      rayRotate.value = withRepeat(
-        withTiming(360, { duration: 8000, easing: Easing.linear }),
-        -1,
-        false
-      );
+      // Animate loot reveal (250ms cozy ease-out, no spin/spring)
+      lootScale.value = withTiming(1, { duration: COZY_MS.modal, easing: COZY_EASE });
+      lootOpacity.value = withTiming(1, { duration: COZY_MS.modal, easing: COZY_EASE });
+      rayRotate.value = 0;
     } catch (e) {
       console.warn('[ChestOpeningModal] open error:', e);
     } finally {

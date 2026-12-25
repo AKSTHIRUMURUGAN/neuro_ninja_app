@@ -7,9 +7,9 @@ import Animated, {
   useSharedValue,
   withDelay,
   withSequence,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated';
+import { COZY_EASE, COZY_MS } from '../../constants/motion';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Square, PieceSymbol, Color } from 'chess.js';
 import type { ChessPieceStyle } from '../../constants/chess-pieces';
@@ -195,7 +195,7 @@ export function ChessBoard({
   const camRotateX = useSharedValue(perspectiveTilt ? 15 : 0);
 
   useEffect(() => {
-    camRotateX.value = withSpring(perspectiveTilt ? 15 : 0, { damping: 16, stiffness: 160 });
+    camRotateX.value = withTiming(perspectiveTilt ? 15 : 0, { duration: COZY_MS.card, easing: COZY_EASE });
   }, [perspectiveTilt, camRotateX]);
 
   useEffect(() => {

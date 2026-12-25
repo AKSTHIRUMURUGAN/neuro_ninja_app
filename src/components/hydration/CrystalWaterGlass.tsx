@@ -17,8 +17,9 @@ import {
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
+  withTiming,
 } from 'react-native-reanimated';
+import { COZY_TIMING_MICRO } from '../../constants/motion';
 import {
   BUBBLE_SEEDS,
   CONDENSATION_SEEDS,
@@ -226,7 +227,7 @@ export function CrystalWaterGlass({
     transform: [
       { translateY: glassTranslateY.value },
       { rotate: `${glassRotate.value}deg` },
-      { scale: withSpring(goalReached ? 1.03 : glassScale.value, { damping: 14, stiffness: 220 }) },
+      { scale: withTiming(goalReached ? 1.02 : glassScale.value, COZY_TIMING_MICRO) },
     ],
   }));
 

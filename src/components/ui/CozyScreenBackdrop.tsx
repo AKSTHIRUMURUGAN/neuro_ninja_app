@@ -5,6 +5,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import { COZY_EASE, COZY_MS } from '../../constants/motion';
 import { hexToRgba } from '../../constants/theme';
 import { useNinjaTheme } from '../../context/theme-context';
 
@@ -25,7 +26,7 @@ export const CozyScreenBackdrop = memo(function CozyScreenBackdrop({
 
   useEffect(() => {
     fade.set(0.65);
-    fade.set(withTiming(1, { duration: 400 }));
+    fade.set(withTiming(1, { duration: COZY_MS.themeCrossfade, easing: COZY_EASE }));
   }, [fade, theme.id, theme.primary, moduleColor]);
 
   const animStyle = useAnimatedStyle(() => ({

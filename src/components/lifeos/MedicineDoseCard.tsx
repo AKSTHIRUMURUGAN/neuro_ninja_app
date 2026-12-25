@@ -5,9 +5,9 @@ import * as Haptics from 'expo-haptics';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
-  withSequence,
-  withSpring,
+  withTiming,
 } from 'react-native-reanimated';
+import { COZY_TIMING_MICRO } from '../../constants/motion';
 import { hexToRgba, type NinjaThemeTokens } from '../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 import { CozyGlassCard } from '../ui/CozyGlassKit';
@@ -71,11 +71,9 @@ export const MedicineDoseCard = memo(function MedicineDoseCard({
 
   const triggerBounce = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    scale.value = withSequence(
-      withSpring(0.95, { stiffness: 420, damping: 18 }),
-      withSpring(1.03, { stiffness: 320, damping: 18 }),
-      withSpring(1, { stiffness: 280, damping: 22 })
-    );
+    scale.value = withTiming(0.97, COZY_TIMING_MICRO, () => {
+      scale.value = withTiming(1, COZY_TIMING_MICRO);
+    });
   };
 
   return (

@@ -5,8 +5,9 @@ import Animated, {
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
+  withTiming,
 } from 'react-native-reanimated';
+import { COZY_EASE, COZY_MS } from '../../constants/motion';
 import * as Haptics from 'expo-haptics';
 import { CASTLE_ASSETS, NINJA_ANIMATIONS, UI_GAME_ICONS } from '../../assets/game-asset-registry';
 import type { LandBuildingPlacement } from '../../services/shinobi-realm/realm-engine';
@@ -187,7 +188,7 @@ export function IsometricVillageCanvas({
 
   const applyZoomDelta = (delta: number) => {
     const next = Math.max(0.6, Math.min(2.1, scale.value + delta));
-    scale.set(withSpring(next));
+    scale.set(withTiming(next, { duration: COZY_MS.card, easing: COZY_EASE }));
     savedScale.set(next);
   };
 

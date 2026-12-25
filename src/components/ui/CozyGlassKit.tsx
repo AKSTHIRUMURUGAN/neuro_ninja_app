@@ -17,16 +17,13 @@ import * as Haptics from 'expo-haptics';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
-  withSequence,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated';
+import { COZY_EASE, COZY_MS, COZY_TIMING_MICRO } from '../../constants/motion';
 import { hexToRgba, type NinjaThemeTokens } from '../../constants/theme';
 import { useNinjaTheme } from '../../context/theme-context';
 import { CozyIcon } from './CozyIcon';
 import type { CozyIconName } from '../../constants/cozy-icons';
-
-const SPRING_SNAPPY = { stiffness: 320, damping: 22, mass: 0.9 } as const;
 
 /* -------------------------------------------------------------------------- */
 /* 1. CozyGlassCard                                                           */
@@ -181,10 +178,10 @@ export const CozyGlassCard = memo(function CozyGlassCard({
     <Animated.View style={animStyle}>
       <Pressable
         onPressIn={() => {
-          scale.set(withSpring(0.97, SPRING_SNAPPY));
+          scale.set(withTiming(0.97, COZY_TIMING_MICRO));
         }}
         onPressOut={() => {
-          scale.set(withSpring(1, SPRING_SNAPPY));
+          scale.set(withTiming(1, COZY_TIMING_MICRO));
         }}
         onPress={() => {
           void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -266,11 +263,11 @@ export const CozyPrimaryButton = memo(function CozyPrimaryButton({
       <Pressable
         disabled={disabled}
         onPressIn={() => {
-          pressY.set(withTiming(4, { duration: 40 }));
+          pressY.set(withTiming(4, COZY_TIMING_MICRO));
           void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         }}
         onPressOut={() => {
-          pressY.set(withSpring(0, SPRING_SNAPPY));
+          pressY.set(withTiming(0, COZY_TIMING_MICRO));
         }}
         onPress={onPress}
         style={[
@@ -311,10 +308,10 @@ export const CozySecondaryButton = memo(function CozySecondaryButton({
       <Pressable
         disabled={disabled}
         onPressIn={() => {
-          scale.set(withTiming(0.97, { duration: 40 }));
+          scale.set(withTiming(0.97, COZY_TIMING_MICRO));
         }}
         onPressOut={() => {
-          scale.set(withSpring(1, SPRING_SNAPPY));
+          scale.set(withTiming(1, COZY_TIMING_MICRO));
         }}
         onPress={onPress}
         style={[
@@ -358,7 +355,7 @@ export const CozyChip = memo(function CozyChip({
   const scale = useSharedValue(selected ? 1.05 : 1);
 
   useEffect(() => {
-    scale.set(withSpring(selected ? 1.05 : 1, SPRING_SNAPPY));
+    scale.set(withTiming(selected ? 1.02 : 1, COZY_TIMING_MICRO));
   }, [scale, selected]);
 
   const animStyle = useAnimatedStyle(() => ({
@@ -460,11 +457,11 @@ export const CozyListRow = memo(function CozyListRow({
         disabled={!onPress}
         onPressIn={() => {
           setPressed(true);
-          scale.set(withTiming(0.99, { duration: 40 }));
+          scale.set(withTiming(0.98, COZY_TIMING_MICRO));
         }}
         onPressOut={() => {
           setPressed(false);
-          scale.set(withSpring(1, SPRING_SNAPPY));
+          scale.set(withTiming(1, COZY_TIMING_MICRO));
         }}
         onPress={onPress}
         style={[
@@ -545,7 +542,7 @@ export const CozyToggle = memo(function CozyToggle({ value, onValueChange }: Coz
   const thumbX = useSharedValue(value ? 24 : 2);
 
   useEffect(() => {
-    thumbX.set(withSpring(value ? 24 : 2, SPRING_SNAPPY));
+    thumbX.set(withTiming(value ? 24 : 2, COZY_TIMING_MICRO));
   }, [thumbX, value]);
 
   const thumbStyle = useAnimatedStyle(() => ({
@@ -695,12 +692,7 @@ export const CozyWinCard = memo(function CozyWinCard({
   const pop = useSharedValue(0.8);
 
   useEffect(() => {
-    pop.set(
-      withSequence(
-        withSpring(1.05, SPRING_SNAPPY),
-        withSpring(1, SPRING_SNAPPY)
-      )
-    );
+    pop.set(withTiming(1, { duration: COZY_MS.card, easing: COZY_EASE }));
   }, [pop]);
 
   const animStyle = useAnimatedStyle(() => ({

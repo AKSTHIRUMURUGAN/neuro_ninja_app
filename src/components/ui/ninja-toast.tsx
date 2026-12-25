@@ -188,13 +188,14 @@ export function NinjaToast({ toast, onDismiss }: NinjaToastProps) {
     Animated.parallel([
       Animated.timing(translateY, {
         toValue: -130,
-        duration: 210,
-        easing: Easing.in(Easing.cubic),
+        duration: 150,
+        easing: Easing.bezier(0.22, 1, 0.36, 1),
         useNativeDriver: true,
       }),
       Animated.timing(opacity, {
         toValue: 0,
-        duration: 180,
+        duration: 150,
+        easing: Easing.bezier(0.22, 1, 0.36, 1),
         useNativeDriver: true,
       }),
     ]).start(() => {
@@ -248,64 +249,33 @@ export function NinjaToast({ toast, onDismiss }: NinjaToastProps) {
 
     const targetY = Math.max(insets.top + 8, 16);
 
+    const cozyEase = Easing.bezier(0.22, 1, 0.36, 1);
+
     Animated.parallel([
-      Animated.spring(translateY, {
+      Animated.timing(translateY, {
         toValue: targetY,
-        friction: 7,
-        tension: 72,
+        duration: 250,
+        easing: cozyEase,
         useNativeDriver: true,
       }),
       Animated.timing(opacity, {
         toValue: 1,
-        duration: 160,
+        duration: 250,
+        easing: cozyEase,
         useNativeDriver: true,
       }),
-      visual.motion === 'pop'
-        ? Animated.sequence([
-            Animated.spring(scaleAnim, {
-              toValue: 1.04,
-              friction: 6,
-              tension: 120,
-              useNativeDriver: true,
-            }),
-            Animated.spring(scaleAnim, {
-              toValue: 1,
-              friction: 7,
-              tension: 90,
-              useNativeDriver: true,
-            }),
-          ])
-        : Animated.timing(scaleAnim, {
-            toValue: 1,
-            duration: 180,
-            useNativeDriver: true,
-          }),
+      Animated.timing(scaleAnim, {
+        toValue: 1,
+        duration: 250,
+        easing: cozyEase,
+        useNativeDriver: true,
+      }),
     ]).start();
-
-    if (visual.motion === 'shake') {
-      Animated.sequence([
-        Animated.timing(shakeX, { toValue: -7, duration: 55, useNativeDriver: true }),
-        Animated.timing(shakeX, { toValue: 7, duration: 55, useNativeDriver: true }),
-        Animated.timing(shakeX, { toValue: -5, duration: 50, useNativeDriver: true }),
-        Animated.timing(shakeX, { toValue: 5, duration: 50, useNativeDriver: true }),
-        Animated.timing(shakeX, { toValue: 0, duration: 45, useNativeDriver: true }),
-      ]).start();
-    } else if (visual.motion === 'droop') {
-      Animated.sequence([
-        Animated.timing(tiltAnim, { toValue: -5, duration: 160, useNativeDriver: true }),
-        Animated.spring(tiltAnim, { toValue: -2, friction: 6, useNativeDriver: true }),
-      ]).start();
-    } else if (visual.motion === 'smirk') {
-      Animated.sequence([
-        Animated.timing(tiltAnim, { toValue: 6, duration: 120, useNativeDriver: true }),
-        Animated.spring(tiltAnim, { toValue: 0, friction: 6, useNativeDriver: true }),
-      ]).start();
-    }
 
     const barAnim = Animated.timing(progress, {
       toValue: 0,
       duration,
-      easing: Easing.linear,
+      easing: cozyEase,
       useNativeDriver: false,
     });
     barAnim.start();

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Platform, AppState, Text, TouchableOpacity, View, type AppStateStatus } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CozyScreenBackdrop } from '../components/ui/CozyScreenBackdrop';
 import { GhostHomeActivationCard } from '../components/dojo/GhostHomeActivationCard';
 import {
@@ -93,7 +94,14 @@ export default function OnboardingScreen() {
   };
 
   const handleJourneyComplete = (calibration: OnboardingCalibrationResult) => {
+    void AsyncStorage.setItem(
+      '@neuroninja_onboarding_calibration',
+      JSON.stringify({ ...calibration, completedAt: new Date().toISOString() })
+    ).catch(() => {});
     telemetry.trackEvent('onboarding_journey_completed', {
+      purposes: calibration.purposes.join(','),
+      screenTimeHours: calibration.screenTimeHours,
+      deletedAppsCount: calibration.deletedAppsCount,
       dailyGoalHours: calibration.dailyGoalHours,
       examPrep: calibration.examPrep ?? false,
       studySource: calibration.studySource ?? 'unspecified',

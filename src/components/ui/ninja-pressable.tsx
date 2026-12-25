@@ -4,8 +4,9 @@ import { Platform, Pressable, PressableProps, StyleProp, ViewStyle } from 'react
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
+  withTiming,
 } from 'react-native-reanimated';
+import { COZY_EASE, COZY_MS } from '../../constants/motion';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -49,11 +50,11 @@ export function NinjaPressable({
       }
       style={[animatedStyle, style]}
       onPressIn={(e) => {
-        scale.set(withSpring(scaleTo, { damping: 20, stiffness: 320 }));
+        scale.set(withTiming(scaleTo, { duration: COZY_MS.micro, easing: COZY_EASE }));
         onPressIn?.(e);
       }}
       onPressOut={(e) => {
-        scale.set(withSpring(1, { damping: 18, stiffness: 280 }));
+        scale.set(withTiming(1, { duration: COZY_MS.micro, easing: COZY_EASE }));
         onPressOut?.(e);
       }}
       onPress={(e) => {

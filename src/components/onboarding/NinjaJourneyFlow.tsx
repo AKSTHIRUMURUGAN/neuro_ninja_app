@@ -3,6 +3,8 @@ import {
   Animated,
   Easing,
   Image,
+  KeyboardAvoidingView,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -14,7 +16,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { NinjaMascotStage, type NinjaStageMode } from '../voice/NinjaMascotStage';
-import type { NinjaThemeTokens } from '../../constants/theme';
+import { CozyIcon } from '../ui/CozyIcon';
+import type { CozyIconName } from '../../constants/cozy-icons';
+import { type MascotBuddy, type MascotPose } from '../../constants/mascots';
+import { hexToRgba, type NinjaThemeTokens } from '../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 import { usePersonalityLanguage } from '../../context/language-context';
 import {
@@ -25,9 +30,14 @@ import {
 const WIDGET_CARD_IMG = require('../../../assets/onboarding/ninja_goal_widget.png');
 const STRICT_LOCK_IMG = require('../../../assets/onboarding/strict_lock_dial.png');
 
+export type PurposeDomainId = 'daily' | 'focus' | 'finance' | 'health' | 'mind' | 'study';
+
 export interface OnboardingCalibrationResult {
-  examPrep: boolean | null;
+  purposes: PurposeDomainId[];
+  screenTimeHours: number;
+  deletedAppsCount: '0' | '1-3' | '4+';
   dailyGoalHours: number;
+  examPrep: boolean | null;
   studySource: string | null;
   painPoints: string[];
 }
@@ -36,72 +46,117 @@ interface Props {
   onComplete: (result: OnboardingCalibrationResult) => void;
 }
 
-const TOTAL_STEPS = 14;
+const TOTAL_STEPS = 10;
 
-const STUDY_SOURCES = [
-  'YouTube',
-  'Study apps (PW, Unacademy, Coursera)',
-  'Coding / Laptop',
-  'College / School',
-  'Self-study',
-];
+interface PurposeOption {
+  id: PurposeDomainId;
+  title: string;
+  subtitle: string;
+  icon: CozyIconName;
+  buddy: MascotBuddy;
+  pose: MascotPose;
+  solution: string;
+}
 
-const PAIN_POINTS = [
-  'YouTube entertainment channels',
-  'Scrolling Shorts or Reels',
-  'Notifications',
-  "Can't start studying",
-  'Other',
+const PURPOSE_OPTIONS: PurposeOption[] = [
+  {
+    id: 'daily',
+    title: 'Daily Tasks & Habits',
+    subtitle: 'Top 3 priorities, routines & Kage AI',
+    icon: 'task',
+    buddy: 'kage',
+    pose: 'idle',
+    solution: 'Finite Top 3 tasks + calm streaks without guilt or clutter.',
+  },
+  {
+    id: 'focus',
+    title: 'Quit Doomscrolling',
+    subtitle: 'Block Reels & Shorts, keep DMs open',
+    icon: 'scroll_guard',
+    buddy: 'kaval',
+    pose: 'determined',
+    solution: 'Kaval guards endless feeds in real time while leaving chats untouched.',
+  },
+  {
+    id: 'finance',
+    title: 'Finance & Money',
+    subtitle: 'Daily expenses, budgets & savings',
+    icon: 'finance',
+    buddy: 'kani',
+    pose: 'smiling',
+    solution: 'Kani logs daily spending in seconds and keeps monthly budgets clear.',
+  },
+  {
+    id: 'health',
+    title: 'Health & Vitality',
+    subtitle: 'Hydration, fasting, sleep & vitals',
+    icon: 'body',
+    buddy: 'uyir',
+    pose: 'smiling',
+    solution: 'Uyir tracks water (+20 XP), fasting, sleep, and Health Connect vitals.',
+  },
+  {
+    id: 'mind',
+    title: 'Mind & Calm',
+    subtitle: '4-7-8 breathing, mood & journal',
+    icon: 'mind',
+    buddy: 'amaidhi',
+    pose: 'relieved',
+    solution: 'Amaidhi guides 4-7-8 breathwork, temple rain audio, and calm reflections.',
+  },
+  {
+    id: 'study',
+    title: 'Study & Brain Arena',
+    subtitle: 'Pomodoro, math alarms & 32 games',
+    icon: 'arena',
+    buddy: 'padippu',
+    pose: 'thinking',
+    solution: 'Padippu pairs 25/5 sprints and math alarms with 32 brain games.',
+  },
 ];
 
 const REVIEWS = [
   {
     name: 'Surya Kumar',
-    initials: 'S',
-    color: '#785A56',
-    text: 'Once you start using it, you get zero distractions. I went from barely 20 mins to 2hr deep focus sessions in two days.',
+    initials: 'SK',
+    text: 'Once you start using it, distractions disappear. I went from 20 mins to 2-hour calm focus blocks in two days.',
   },
   {
     name: 'Shraboni Nath',
     initials: 'SN',
-    color: '#0EA5E9',
-    text: 'NeuroNinja has been a game-changer for me. It keeps me focused and the Ninja coach UI makes consistency effortless.',
+    text: 'Having tasks, habits, health, and money in one calm home stopped my app-hopping completely.',
   },
   {
     name: 'Pratham',
-    initials: 'Pw',
-    color: '#0891B2',
-    text: 'Completed my first 3-hour study block without touching Reels once. Wish I had installed this earlier!',
-  },
-  {
-    name: 'Tejas Sarode',
-    initials: 'T',
-    color: '#2563EB',
-    text: 'Strict Mode + notification shielding helped me stay locked in during exam prep without feeling overwhelmed.',
+    initials: 'PR',
+    text: 'Completed my first 3-hour deep block without touching Reels once. Wish I had found NeuroNinja earlier.',
   },
 ];
 
 const MOCK_NOTIFICATIONS = [
-  { app: 'WhatsApp', msg: '24 new messages. You are missing out!', icon: 'logo-whatsapp', color: '#22C55E' },
-  { app: 'Instagram', msg: 'Maya and 12 others liked your story.', icon: 'logo-instagram', color: '#EC4899' },
-  { app: 'YouTube', msg: 'A new video just dropped. Watch now.', icon: 'logo-youtube', color: '#EF4444' },
-  { app: 'Snapchat', msg: 'Sofia sent you a Snap.', icon: 'logo-snapchat', color: '#FACC15' },
+  { app: 'Instagram', msg: '12 people liked your story — check now!', icon: 'logo-instagram', color: '#EC4899' },
+  { app: 'YouTube', msg: 'A new Short just dropped. Watch now.', icon: 'logo-youtube', color: '#EF4444' },
+  { app: 'Other Apps', msg: 'You have 14 overdue tasks!', icon: 'alert-circle', color: '#F59E0B' },
 ];
+
+const COZY_EASE = Easing.bezier(0.22, 1, 0.36, 1);
 
 export function NinjaJourneyFlow({ onComplete }: Props) {
   const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const { setLanguage, setUserName } = usePersonalityLanguage();
+
   const [step, setStep] = useState(0);
   const [vibePhase, setVibePhase] = useState<'none' | 'name' | 'vibe'>('none');
   const [nameInput, setNameInput] = useState('');
   const [selectedVibe, setSelectedVibe] = useState<AppPersonalityLanguage>(() =>
     detectDefaultOnboardingLanguage()
   );
-  const [examPrep, setExamPrep] = useState<boolean | null>(null);
+
+  const [purposes, setPurposes] = useState<PurposeDomainId[]>(['daily', 'focus']);
+  const [screenTimeHours, setScreenTimeHours] = useState<number>(5);
+  const [deletedAppsCount, setDeletedAppsCount] = useState<'0' | '1-3' | '4+'>('1-3');
   const [dailyGoalHours, setDailyGoalHours] = useState<number>(2);
-  const [studySource, setStudySource] = useState<string | null>(null);
-  const [painPoints, setPainPoints] = useState<string[]>([]);
   const [notifBlockedPhase, setNotifBlockedPhase] = useState(false);
   const [strictGlowPhase, setStrictGlowPhase] = useState(true);
 
@@ -112,7 +167,7 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
     const spinLoop = Animated.loop(
       Animated.timing(radarSpin, {
         toValue: 1,
-        duration: 4200,
+        duration: 14000,
         easing: Easing.linear,
         useNativeDriver: true,
       })
@@ -123,7 +178,7 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
 
   // Auto-animate 2-phase Notification Shield & Strict Lock showcase
   useEffect(() => {
-    if (step === 11) {
+    if (step === 7) {
       const initT = setTimeout(() => setNotifBlockedPhase(false), 0);
       const t = setInterval(() => setNotifBlockedPhase((v) => !v), 2200);
       return () => {
@@ -131,15 +186,32 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
         clearInterval(t);
       };
     }
-    if (step === 12) {
+    if (step === 8) {
       const initT = setTimeout(() => setStrictGlowPhase(false), 0);
-      const t = setTimeout(() => setStrictGlowPhase(true), 650);
+      const t = setTimeout(() => setStrictGlowPhase(true), 450);
       return () => {
         clearTimeout(initT);
         clearTimeout(t);
       };
     }
   }, [step]);
+
+  const transitionTo = (next: number) => {
+    Animated.timing(fadeAnim, {
+      toValue: 0,
+      duration: 150,
+      easing: COZY_EASE,
+      useNativeDriver: true,
+    }).start(() => {
+      setStep(next);
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 250,
+        easing: COZY_EASE,
+        useNativeDriver: true,
+      }).start();
+    });
+  };
 
   const goNext = () => {
     void Haptics.selectionAsync();
@@ -155,972 +227,857 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
     if (step === 1 && vibePhase === 'vibe') {
       void setLanguage(selectedVibe);
       setVibePhase('none');
-    }
-    if (step >= TOTAL_STEPS - 1) {
-      onComplete({ examPrep, dailyGoalHours, studySource, painPoints });
+      transitionTo(2);
       return;
     }
-    fadeAnim.setValue(0.35);
-    setStep((s) => s + 1);
-    Animated.timing(fadeAnim, {
-      toValue: 1,
-      duration: 240,
-      useNativeDriver: true,
-    }).start();
+    if (step < TOTAL_STEPS - 1) {
+      transitionTo(step + 1);
+    } else {
+      onComplete({
+        purposes: purposes.length > 0 ? purposes : ['daily'],
+        screenTimeHours,
+        deletedAppsCount,
+        dailyGoalHours,
+        examPrep: purposes.includes('study'),
+        studySource: purposes.join(','),
+        painPoints: purposes,
+      });
+    }
   };
 
   const goBack = () => {
+    void Haptics.selectionAsync();
     if (step === 1 && vibePhase === 'vibe') {
-      void Haptics.selectionAsync();
       setVibePhase('name');
       return;
     }
     if (step === 1 && vibePhase === 'name') {
-      void Haptics.selectionAsync();
       setVibePhase('none');
       return;
     }
-    if (step <= 0) return;
-    void Haptics.selectionAsync();
-    setStep((s) => Math.max(0, s - 1));
+    if (step > 0) {
+      transitionTo(step - 1);
+    }
   };
 
-  const togglePainPoint = (item: string) => {
+  const togglePurpose = (id: PurposeDomainId) => {
     void Haptics.selectionAsync();
-    setPainPoints((prev) =>
-      prev.includes(item) ? prev.filter((x) => x !== item) : [...prev, item]
+    setPurposes((prev) =>
+      prev.includes(id)
+        ? prev.length > 1
+          ? prev.filter((p) => p !== id)
+          : prev
+        : [...prev, id]
     );
   };
 
-  const canContinue =
-    step === 3
-      ? examPrep !== null
-      : step === 6
-        ? studySource !== null
-        : step === 7
-          ? painPoints.length > 0
-          : true;
-
-  const progressPct =
-    step === 3 ? 0.18 : step === 4 ? 0.38 : step === 6 ? 0.62 : step === 7 ? 0.82 : step === 9 ? 1 : 0;
+  const canContinue = step === 2 ? purposes.length > 0 : true;
+  const progressPct = step > 0 ? step / (TOTAL_STEPS - 1) : 0;
 
   const radarRotate = radarSpin.interpolate({
     inputRange: [0, 1],
     outputRange: ['0deg', '360deg'],
   });
 
-  const renderCoachHeader = (prompt: string, mode: NinjaStageMode = 'listening') => (
+  const yearsLost = Number((((screenTimeHours * 365) / 24) * 50 / 365).toFixed(1));
+  const selectedOptions = PURPOSE_OPTIONS.filter((o) => purposes.includes(o.id));
+
+  const renderCoachHeader = (question: string, mode: NinjaStageMode = 'listening') => (
     <View style={styles.coachRow}>
-      <NinjaMascotStage mode={mode} size={60} />
-      <View style={styles.coachBubbleRow}>
-        <Text style={styles.coachBubbleText}>{prompt}</Text>
+      <NinjaMascotStage mode={mode} size={66} />
+      <View style={styles.speechBubble}>
+        <Text style={styles.speechText}>{question}</Text>
       </View>
     </View>
   );
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      {/* Top Progress Bar on Quiz & Social Proof Steps */}
-      {(step === 3 || step === 4 || step === 6 || step === 7 || step === 9) && (
+      {step > 0 && (
         <View style={styles.topProgressWrap}>
-          <TouchableOpacity onPress={goBack} style={styles.backIconBtn}>
-            <Ionicons name="chevron-back" size={20} color="#94A3B8" />
+          <TouchableOpacity onPress={goBack} style={styles.backIconBtn} accessibilityLabel="Go back">
+            <Ionicons name="arrow-back" size={22} color={theme.textPrimary} />
           </TouchableOpacity>
           <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: `${progressPct * 100}%` }]} />
+            <View style={[styles.progressFill, { width: `${Math.round(progressPct * 100)}%` }]} />
           </View>
         </View>
       )}
 
       <Animated.View style={[styles.stageBody, { opacity: fadeAnim }]}>
-        {/* STEP 0: HERO RADAR SPLASH */}
+        {/* STEP 0: COZY HERO RADAR */}
         {step === 0 && (
           <View style={styles.centerScreen}>
-            <Text style={{ color: '#00E699', fontSize: 12, fontWeight: '900', letterSpacing: 2.4 }}>
-              NEURONINJA
-            </Text>
+            <Text style={styles.eyebrow}>NEURONINJA LIFE OS</Text>
             <Text style={styles.heroHeadline}>
-              <Text style={{ color: '#00E699' }}>Block distractions</Text> and{'\n'}
-              master focus with NeuroNinja
+              One quiet home for your{'\n'}focus, habits, health &amp; money.
             </Text>
 
             <View style={styles.radarContainer}>
-              <View style={[styles.radarRing, { width: 280, height: 280 }]} />
-              <View style={[styles.radarRing, { width: 210, height: 210 }]} />
-              <View style={[styles.radarRing, { width: 140, height: 140 }]} />
+              <View style={[styles.radarRing, { width: 276, height: 276 }]} />
+              <View style={[styles.radarRing, { width: 196, height: 196 }]} />
 
-              <Animated.View style={[styles.radarSweep, { transform: [{ rotate: radarRotate }] }]}>
+              <Animated.View
+                style={[styles.radarSweep, { transform: [{ rotate: radarRotate }] }]}
+              >
                 <View style={styles.radarBeam} />
               </Animated.View>
 
-              {/* Floating Distraction App Nodes */}
-              <View style={[styles.radarNode, { top: 48, left: 26, backgroundColor: '#E1306C' }]}>
-                <Ionicons name="logo-instagram" size={20} color="#FFF" />
+              <View style={[styles.orbitIcon, { top: 8, left: 120 }]}>
+                <CozyIcon name="task" size={26} />
               </View>
-              <View style={[styles.radarNode, { bottom: 42, left: 54, backgroundColor: '#1877F2' }]}>
-                <Ionicons name="logo-facebook" size={20} color="#FFF" />
+              <View style={[styles.orbitIcon, { top: 64, right: 12 }]}>
+                <CozyIcon name="scroll_guard" size={26} />
               </View>
-              <View style={[styles.radarNode, { bottom: 56, right: 44, backgroundColor: '#FF4500' }]}>
-                <Ionicons name="logo-reddit" size={20} color="#FFF" />
+              <View style={[styles.orbitIcon, { bottom: 64, right: 12 }]}>
+                <CozyIcon name="finance" size={26} />
               </View>
-              <View style={[styles.radarNode, { top: 68, right: 26, backgroundColor: '#1E293B' }]}>
-                <Ionicons name="logo-youtube" size={20} color="#EF4444" />
+              <View style={[styles.orbitIcon, { bottom: 8, left: 120 }]}>
+                <CozyIcon name="body" size={26} />
               </View>
-              <View style={[styles.radarNode, { top: 18, right: 92, backgroundColor: '#0F172A' }]}>
-                <Text style={{ color: '#94A3B8', fontWeight: '900', fontSize: 14 }}>𝕏</Text>
+              <View style={[styles.orbitIcon, { bottom: 64, left: 12 }]}>
+                <CozyIcon name="mind" size={26} />
+              </View>
+              <View style={[styles.orbitIcon, { top: 64, left: 12 }]}>
+                <CozyIcon name="arena" size={26} />
               </View>
 
-              <View style={styles.radarCenter}>
-                <NinjaMascotStage mode="idle" size={64} />
+              <View style={styles.centerMascotRing}>
+                <NinjaMascotStage mode="idle" size={96} />
               </View>
             </View>
-
-            <Text style={styles.privacyFootnote}>
-              100% On-Device Privacy · Built for Deep Focus
-            </Text>
           </View>
         )}
 
-        {/* STEP 1: MEET KAGE / NAME / CHOOSE YOUR VIBE */}
+        {/* STEP 1A: MEET KAGE */}
         {step === 1 && vibePhase === 'none' && (
           <View style={styles.centerScreen}>
             <View style={styles.centerSpeechBubble}>
               <Text style={styles.centerSpeechText}>
-                Hi! I&apos;m <Text style={{ color: '#00E699', fontWeight: '900' }}>Kage</Text>. 👋{'\n'}
-                Your NeuroNinja focus coach!
+                Hi! I&apos;m <Text style={{ color: theme.primary, fontWeight: '900' }}>Kage</Text>. Let&apos;s set up your calm 2027 system in under a minute.
               </Text>
               <View style={styles.bubbleTail} />
             </View>
-            <NinjaMascotStage mode="speaking" size={112} />
+            <NinjaMascotStage mode="idle" size={140} />
           </View>
         )}
 
+        {/* STEP 1B: NAME INPUT */}
         {step === 1 && vibePhase === 'name' && (
-          <View style={styles.quizScreen}>
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            style={styles.quizScreen}
+          >
             {renderCoachHeader('What should Kage call you?', 'speaking')}
-            <TextInput
-              value={nameInput}
-              onChangeText={setNameInput}
-              placeholder="Enter your name (e.g. Arjun)"
-              placeholderTextColor={theme.textMuted}
-              autoFocus
-              style={{
-                backgroundColor: theme.surface,
-                borderRadius: 18,
-                borderWidth: 1.5,
-                borderColor: theme.cardBorder,
-                paddingHorizontal: 18,
-                height: 56,
-                fontSize: 16,
-                fontWeight: '700',
-                color: theme.textPrimary,
-                marginTop: 12,
-              }}
-            />
-          </View>
+            <View style={styles.glassCard}>
+              <Text style={styles.inputLabel}>YOUR FIRST NAME</Text>
+              <TextInput
+                style={styles.nameInput}
+                placeholder="e.g. Maya, Arjun, Thiru..."
+                placeholderTextColor={theme.textSecondary}
+                value={nameInput}
+                onChangeText={setNameInput}
+                autoFocus
+                returnKeyType="done"
+                onSubmitEditing={goNext}
+                maxLength={24}
+              />
+              <Text style={styles.inputHint}>
+                Kage uses this for gentle morning greetings — never spam.
+              </Text>
+            </View>
+          </KeyboardAvoidingView>
         )}
 
+        {/* STEP 1C: VIBE / LANGUAGE */}
         {step === 1 && vibePhase === 'vibe' && (
           <View style={styles.quizScreen}>
-            {renderCoachHeader('Choose your vibe', 'speaking')}
-            <View style={styles.optionList}>
-              {(
-                [
-                  {
-                    id: 'en',
-                    title: 'English',
-                    bubble: 'Tell me, what should I add?',
-                  },
-                  {
-                    id: 'tanglish',
-                    title: 'Tanglish',
-                    bubble: 'Sollu bro, enna add pannanum?',
-                  },
-                  {
-                    id: 'ta',
-                    title: 'Tamil',
-                    bubble: 'சொல்லுங்க, என்ன add பண்ணனும்?',
-                  },
-                ] as const
-              ).map((opt) => {
-                const selected = selectedVibe === opt.id;
+            {renderCoachHeader('Choose how Kage talks to you', 'speaking')}
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.optionsList}>
+              {[
+                { id: 'tanglish' as AppPersonalityLanguage, title: 'Tanglish (Warm Buddy)', sub: 'Tamil + English friendly mix' },
+                { id: 'en' as AppPersonalityLanguage, title: 'English (Calm & Clear)', sub: 'Clean, focused guidance' },
+                { id: 'hinglish' as AppPersonalityLanguage, title: 'Hinglish', sub: 'Hindi + English conversational' },
+                { id: 'ta' as AppPersonalityLanguage, title: 'தமிழ் (Tamil)', sub: 'Pure Tamil companion' },
+                { id: 'hi' as AppPersonalityLanguage, title: 'हिन्दी (Hindi)', sub: 'Pure Hindi companion' },
+              ].map((item) => {
+                const selected = selectedVibe === item.id;
+                return (
+                  <TouchableOpacity
+                    key={item.id}
+                    style={[styles.optionCard, selected && styles.optionCardSelected]}
+                    onPress={() => {
+                      void Haptics.selectionAsync();
+                      setSelectedVibe(item.id);
+                    }}
+                    activeOpacity={0.85}
+                  >
+                    <View style={styles.optionTextWrap}>
+                      <Text style={styles.optionTitle}>{item.title}</Text>
+                      <Text style={styles.optionSub}>{item.sub}</Text>
+                    </View>
+                    <Ionicons
+                      name={selected ? 'checkmark-circle' : 'ellipse-outline'}
+                      size={22}
+                      color={selected ? theme.primary : theme.textSecondary}
+                    />
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+        )}
+
+        {/* STEP 2: PRIMARY PURPOSE (MULTI-SELECT WITH COZY ICONS) */}
+        {step === 2 && (
+          <View style={styles.quizScreen}>
+            {renderCoachHeader('What do you want NeuroNinja to help you with?', 'thinking')}
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.optionsList}>
+              {PURPOSE_OPTIONS.map((opt) => {
+                const selected = purposes.includes(opt.id);
                 return (
                   <TouchableOpacity
                     key={opt.id}
                     style={[styles.optionCard, selected && styles.optionCardSelected]}
-                    onPress={() => {
-                      void Haptics.selectionAsync();
-                      setSelectedVibe(opt.id);
-                    }}
+                    onPress={() => togglePurpose(opt.id)}
+                    activeOpacity={0.85}
                   >
-                    <View style={{ flex: 1, paddingRight: 10 }}>
-                      <Text style={styles.optionText}>{opt.title}</Text>
-                      <Text style={{ fontSize: 13, color: theme.textSecondary, marginTop: 4 }}>
-                        &ldquo;{opt.bubble}&rdquo;
-                      </Text>
+                    <View style={styles.iconCircle}>
+                      <CozyIcon name={opt.icon} size={28} />
+                    </View>
+                    <View style={styles.optionTextWrap}>
+                      <Text style={styles.optionTitle}>{opt.title}</Text>
+                      <Text style={styles.optionSub}>{opt.subtitle}</Text>
                     </View>
                     <Ionicons
-                      name={selected ? 'checkmark-circle' : 'ellipse-outline'}
+                      name={selected ? 'checkbox' : 'square-outline'}
                       size={22}
-                      color={selected ? theme.primary : theme.textMuted}
+                      color={selected ? theme.primary : theme.textSecondary}
                     />
                   </TouchableOpacity>
                 );
               })}
-            </View>
+            </ScrollView>
           </View>
         )}
 
-        {/* STEP 2: CALIBRATION INTRO */}
-        {step === 2 && (
-          <View style={styles.centerScreen}>
-            <View style={styles.centerSpeechBubble}>
-              <Text style={styles.centerSpeechText}>
-                Let&apos;s answer a few quick questions{'\n'}before we focus!
-              </Text>
-              <View style={styles.bubbleTail} />
-            </View>
-            <NinjaMascotStage mode="idle" size={112} />
-          </View>
-        )}
-
-        {/* STEP 3: QUIZ 1 — EXAMS */}
+        {/* STEP 3: SCREEN-TIME LIFE MATH & APP-HOPPING CHECK */}
         {step === 3 && (
           <View style={styles.quizScreen}>
-            {renderCoachHeader('Are you preparing for any exams or a big goal?', 'listening')}
-            <View style={styles.optionList}>
-              {[
-                { label: 'Yes', val: true },
-                { label: 'No', val: false },
-              ].map((opt) => {
-                const selected = examPrep === opt.val;
-                return (
-                  <TouchableOpacity
-                    key={opt.label}
-                    style={[styles.optionCard, selected && styles.optionCardSelected]}
-                    onPress={() => {
-                      void Haptics.selectionAsync();
-                      setExamPrep(opt.val);
-                    }}
-                  >
-                    <Text style={styles.optionText}>{opt.label}</Text>
-                    <Ionicons
-                      name={selected ? 'checkmark-circle' : 'ellipse-outline'}
-                      size={22}
-                      color={selected ? '#00E699' : '#475569'}
-                    />
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </View>
-        )}
-
-        {/* STEP 4: QUIZ 2 — DAILY FOCUS GOAL */}
-        {step === 4 && (
-          <View style={styles.quizScreen}>
-            {renderCoachHeader("What's your daily focus goal?", 'listening')}
-            <View style={styles.optionList}>
-              {[2, 4, 6, 8].map((hrs) => {
-                const selected = dailyGoalHours === hrs;
-                return (
-                  <TouchableOpacity
-                    key={hrs}
-                    style={[styles.optionCard, selected && styles.optionCardSelected]}
-                    onPress={() => {
-                      void Haptics.selectionAsync();
-                      setDailyGoalHours(hrs);
-                    }}
-                  >
-                    <Text style={styles.optionText}>{hrs} hr</Text>
-                    <Ionicons
-                      name={selected ? 'checkmark-circle' : 'ellipse-outline'}
-                      size={22}
-                      color={selected ? '#00E699' : '#475569'}
-                    />
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </View>
-        )}
-
-        {/* STEP 5: WIDGET / GOAL TRACKER PREVIEW */}
-        {step === 5 && (
-          <View style={styles.centerScreen}>
-            <View style={styles.phoneFrameMock}>
-              <View style={styles.widgetPreviewCard}>
-                <Image source={WIDGET_CARD_IMG} style={styles.widgetBgImg} resizeMode="cover" />
-                <View style={styles.widgetOverlay}>
-                  <View style={styles.widgetRing}>
-                    <Text style={styles.widgetRingMain}>{Math.max(1, Math.round(dailyGoalHours * 0.6))}h</Text>
-                    <Text style={styles.widgetRingSub}>of {dailyGoalHours}h</Text>
-                  </View>
-                  <Text style={styles.widgetHalfway}>Halfway!</Text>
+            {renderCoachHeader('Quick check — how much phone time each day?', 'thinking')}
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingBottom: 16 }}>
+              <View style={styles.glassCard}>
+                <Text style={styles.inputLabel}>DAILY SCREEN TIME</Text>
+                <View style={styles.pillRow}>
+                  {[3, 5, 6, 8].map((hrs) => {
+                    const active = screenTimeHours === hrs;
+                    return (
+                      <TouchableOpacity
+                        key={hrs}
+                        style={[styles.pillBtn, active && styles.pillBtnActive]}
+                        onPress={() => {
+                          void Haptics.selectionAsync();
+                          setScreenTimeHours(hrs);
+                        }}
+                      >
+                        <Text style={[styles.pillText, active && styles.pillTextActive]}>{hrs}h/day</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+                <View style={styles.mathCallout}>
+                  <Text style={styles.mathBig}>{yearsLost} years</Text>
+                  <Text style={styles.mathSub}>
+                    of a 50-year span spent on a screen. Kage helps you win half of that back.
+                  </Text>
                 </View>
               </View>
-            </View>
-            <Text style={styles.featureTitle}>
-              Keep track of your goal on{'\n'}your home screen
-            </Text>
-          </View>
-        )}
 
-        {/* STEP 6: QUIZ 3 — STUDY SOURCE */}
-        {step === 6 && (
-          <View style={styles.quizScreen}>
-            {renderCoachHeader('Where do you usually study or work?', 'listening')}
-            <ScrollView contentContainerStyle={styles.optionList} showsVerticalScrollIndicator={false}>
-              {STUDY_SOURCES.map((src) => {
-                const selected = studySource === src;
-                return (
-                  <TouchableOpacity
-                    key={src}
-                    style={[styles.optionCard, selected && styles.optionCardSelected]}
-                    onPress={() => {
-                      void Haptics.selectionAsync();
-                      setStudySource(src);
-                    }}
-                  >
-                    <Text style={[styles.optionText, { flex: 1 }]}>{src}</Text>
-                    <Ionicons
-                      name={selected ? 'checkmark-circle' : 'ellipse-outline'}
-                      size={22}
-                      color={selected ? '#00E699' : '#475569'}
-                    />
-                  </TouchableOpacity>
-                );
-              })}
+              <View style={styles.glassCard}>
+                <Text style={styles.inputLabel}>PRODUCTIVITY APPS DELETED BEFORE?</Text>
+                <View style={styles.pillRow}>
+                  {(['0', '1-3', '4+'] as const).map((cnt) => {
+                    const active = deletedAppsCount === cnt;
+                    return (
+                      <TouchableOpacity
+                        key={cnt}
+                        style={[styles.pillBtn, active && styles.pillBtnActive]}
+                        onPress={() => {
+                          void Haptics.selectionAsync();
+                          setDeletedAppsCount(cnt);
+                        }}
+                      >
+                        <Text style={[styles.pillText, active && styles.pillTextActive]}>{cnt} apps</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+                {deletedAppsCount === '4+' && (
+                  <Text style={[styles.inputHint, { color: theme.primary, fontWeight: '700' }]}>
+                    Kage: &ldquo;Let this be the last app you ever need to download.&rdquo;
+                  </Text>
+                )}
+              </View>
             </ScrollView>
           </View>
         )}
 
-        {/* STEP 7: QUIZ 4 — PAIN POINTS */}
-        {step === 7 && (
+        {/* STEP 4: HOW WE SOLVE YOUR PICKS (TAILORED 6 MASCOTS + COZY ICONS) */}
+        {step === 4 && (
           <View style={styles.quizScreen}>
-            {renderCoachHeader('What problems are you facing while studying?', 'thinking')}
-            <ScrollView contentContainerStyle={styles.optionList} showsVerticalScrollIndicator={false}>
-              {PAIN_POINTS.map((item) => {
-                const selected = painPoints.includes(item);
-                return (
-                  <TouchableOpacity
-                    key={item}
-                    style={[styles.optionCard, selected && styles.optionCardSelected]}
-                    onPress={() => togglePainPoint(item)}
-                  >
-                    <Text style={[styles.optionText, { flex: 1 }]}>{item}</Text>
-                    <Ionicons
-                      name={selected ? 'checkbox' : 'ellipse-outline'}
-                      size={22}
-                      color={selected ? '#00E699' : '#475569'}
-                    />
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-          </View>
-        )}
-
-        {/* STEP 8: EMPATHY STAT */}
-        {step === 8 && (
-          <View style={styles.centerScreen}>
-            <View style={styles.centerSpeechBubble}>
-              <Text style={styles.centerSpeechText}>
-                We&apos;ve seen these exact same{'\n'}problems in thousands of students &amp; builders
-              </Text>
-              <View style={styles.bubbleTail} />
-            </View>
-            <NinjaMascotStage mode="speaking" size={112} />
-          </View>
-        )}
-
-        {/* STEP 9: TESTIMONIALS WALL */}
-        {step === 9 && (
-          <View style={styles.quizScreen}>
-            {renderCoachHeader('NeuroNinja fixes all your distractions', 'celebrate')}
-            <ScrollView contentContainerStyle={styles.reviewList} showsVerticalScrollIndicator={false}>
-              {REVIEWS.map((r) => (
-                <View key={r.name} style={styles.reviewCard}>
-                  <View style={styles.reviewTop}>
-                    <View style={[styles.reviewAvatar, { backgroundColor: r.color }]}>
-                      <Text style={styles.reviewAvatarText}>{r.initials}</Text>
+            {renderCoachHeader('Here is how our ninjas solve your picks', 'celebrate')}
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.optionsList}>
+              {selectedOptions.map((opt) => (
+                <View key={opt.id} style={styles.solutionCard}>
+                  <NinjaMascotStage buddy={opt.buddy} mode="idle" size={54} />
+                  <View style={styles.optionTextWrap}>
+                    <View style={styles.solutionHeader}>
+                      <CozyIcon name={opt.icon} size={18} />
+                      <Text style={styles.optionTitle}>{opt.title}</Text>
                     </View>
-                    <Text style={styles.reviewName}>{r.name}</Text>
-                    <View style={{ flexDirection: 'row', gap: 2 }}>
-                      {[1, 2, 3, 4, 5].map((s) => (
-                        <Ionicons key={s} name="star" size={13} color="#F59E0B" />
-                      ))}
-                    </View>
+                    <Text style={styles.optionSub}>{opt.solution}</Text>
                   </View>
-                  <Text style={styles.reviewText}>{r.text}</Text>
                 </View>
               ))}
             </ScrollView>
           </View>
         )}
 
-        {/* STEP 10: SHORTS & REELS BLOCKER SHOWCASE */}
-        {step === 10 && (
-          <View style={styles.centerScreen}>
-            <Text style={styles.showcaseTopTitle}>Scrolling while studying?</Text>
-            <Text style={styles.showcaseTopGreen}>NeuroNinja blocks Shorts &amp; Reels</Text>
-
-            <View style={styles.phoneFrameTall}>
-              <View style={styles.reelsPill}>
-                <Text style={styles.reelsPillText}>REELS</Text>
+        {/* STEP 5: DAILY FOCUS GOAL & WIDGET PREVIEW */}
+        {step === 5 && (
+          <View style={styles.quizScreen}>
+            {renderCoachHeader('Pick a calm daily focus target', 'thinking')}
+            <View style={styles.glassCard}>
+              <View style={styles.pillRow}>
+                {[1, 2, 3, 4, 6].map((h) => {
+                  const active = dailyGoalHours === h;
+                  return (
+                    <TouchableOpacity
+                      key={h}
+                      style={[styles.pillBtn, active && styles.pillBtnActive]}
+                      onPress={() => {
+                        void Haptics.selectionAsync();
+                        setDailyGoalHours(h);
+                      }}
+                    >
+                      <Text style={[styles.pillText, active && styles.pillTextActive]}>{h}h</Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
-              <View style={styles.reelsIconWrap}>
-                <Ionicons name="logo-instagram" size={44} color="#EC4899" />
-                <View style={styles.lockBadge}>
-                  <Ionicons name="lock-closed" size={14} color="#FFF" />
-                </View>
-              </View>
-              <Text style={styles.phoneInnerTitle}>Instagram Reels{'\n'}are blocked!</Text>
-              <Text style={styles.phoneInnerSub}>YouTube Shorts &amp; Reels stay sealed during focus.</Text>
+            </View>
+            <View style={styles.phoneFrameMock}>
+              <Image source={WIDGET_CARD_IMG} style={styles.widgetPreviewImg} resizeMode="contain" />
             </View>
           </View>
         )}
 
-        {/* STEP 11: 2-PHASE NOTIFICATION SHIELD SHOWCASE */}
-        {step === 11 && (
+        {/* STEP 6: SHORTS & REELS BLOCKER SHOWCASE (PRESERVED) */}
+        {step === 6 && (
           <View style={styles.centerScreen}>
-            <Text style={styles.showcaseTopTitle}>Notifications distract you.</Text>
-            <Text style={styles.showcaseTopGreen}>NeuroNinja blocks them while you study</Text>
+            <Text style={styles.showcaseTopTitle}>Scrolling Reels without noticing?</Text>
+            <View style={styles.glassCard}>
+              <View style={styles.showcaseBadgeRow}>
+                <CozyIcon name="scroll_guard" size={28} />
+                <Text style={styles.showcaseCardTitle}>Surgical Scroll Guard</Text>
+              </View>
+              <Text style={styles.showcaseDesc}>
+                Kaval stops endless Reels &amp; Shorts when your daily limit hits — while keeping DMs, calls, and search completely open.
+              </Text>
+            </View>
+            <NinjaMascotStage buddy="kaval" mode="idle" size={110} />
+          </View>
+        )}
 
-            <TouchableOpacity
-              activeOpacity={0.9}
-              onPress={() => setNotifBlockedPhase((v) => !v)}
-              style={styles.phoneFrameTall}
-            >
+        {/* STEP 7: 2-PHASE NOTIFICATION SHIELD SHOWCASE (PRESERVED) */}
+        {step === 7 && (
+          <View style={styles.centerScreen}>
+            <Text style={styles.showcaseTopTitle}>
+              {notifBlockedPhase ? 'Kage keeps only 3 calm check-ins.' : 'Other apps spam you all day.'}
+            </Text>
+            <View style={styles.notifStack}>
               {!notifBlockedPhase ? (
-                <View style={{ width: '100%', alignItems: 'center', gap: 8 }}>
-                  <Text style={styles.lockClock}>9:41</Text>
-                  {MOCK_NOTIFICATIONS.map((n) => (
-                    <View key={n.app} style={styles.mockNotifCard}>
-                      <Ionicons name={n.icon as any} size={20} color={n.color} />
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.mockNotifApp}>{n.app}</Text>
-                        <Text style={styles.mockNotifMsg} numberOfLines={1}>{n.msg}</Text>
-                      </View>
+                MOCK_NOTIFICATIONS.map((n) => (
+                  <View key={n.app} style={styles.notifCard}>
+                    <Ionicons name={n.icon as any} size={22} color={n.color} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.notifApp}>{n.app}</Text>
+                      <Text style={styles.notifMsg}>{n.msg}</Text>
                     </View>
-                  ))}
-                </View>
-              ) : (
-                <View style={styles.notifShieldActive}>
-                  <View style={styles.shieldBellCircle}>
-                    <MaterialCommunityIcons name="bell-off" size={38} color="#00E699" />
                   </View>
-                  <Text style={styles.phoneInnerTitle}>Notifications are blocked.</Text>
-                  <Text style={styles.phoneInnerSub}>You can focus better now.</Text>
+                ))
+              ) : (
+                <View style={[styles.notifCard, styles.optionCardSelected]}>
+                  <CozyIcon name="notification" size={24} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.notifApp}>Kage · Max 3 / Day</Text>
+                    <Text style={styles.notifMsg}>7 AM Morning · 7 PM Check-in · 10 PM Sleep</Text>
+                  </View>
                 </View>
               )}
-            </TouchableOpacity>
+            </View>
           </View>
         )}
 
-        {/* STEP 12: STRICT MODE PADLOCK SHOWCASE */}
-        {step === 12 && (
+        {/* STEP 8: STRICT MODE PADLOCK SHOWCASE (PRESERVED) */}
+        {step === 8 && (
           <View style={styles.centerScreen}>
-            <Text style={styles.showcaseTopTitle}>Quitting before study time?</Text>
-            <Text style={styles.showcaseTopGreen}>Strict Mode won&apos;t allow it</Text>
-
-            <TouchableOpacity
-              activeOpacity={0.9}
-              onPress={() => setStrictGlowPhase((v) => !v)}
-              style={styles.lockShowcaseWrap}
-            >
-              <Image source={STRICT_LOCK_IMG} style={styles.strictLockImg} resizeMode="contain" />
-              {strictGlowPhase && (
-                <View style={styles.strictDialOverlay}>
-                  <Text style={styles.strictDialKicker}>Focus time</Text>
-                  <Text style={styles.strictDialTimer}>02:00:00</Text>
-                  <Text style={styles.strictDialSub}>Strict mode on</Text>
-                </View>
-              )}
-            </TouchableOpacity>
+            <Text style={styles.showcaseTopTitle}>Need unbreakable focus blocks?</Text>
+            <View style={[styles.strictFrame, strictGlowPhase && styles.strictFrameGlow]}>
+              <Image source={STRICT_LOCK_IMG} style={styles.strictImg} resizeMode="contain" />
+            </View>
+            <Text style={styles.showcaseDesc}>
+              Lock distracting apps for 25 minutes while your Dojo tree grows (+100 XP).
+            </Text>
           </View>
         )}
-        {/* STEP 13: YOUTUBE STUDY MODE SHOWCASE */}
-        {step === 13 && (
-          <View style={styles.centerScreen}>
-            <Text style={styles.showcaseTopTitle}>Studying on YouTube?</Text>
-            <Text style={styles.showcaseTopGreen}>We block distracting channels</Text>
 
-            <View style={styles.ytShowcaseCard}>
-              <View style={styles.ytThumbHeader}>
-                <Text style={styles.ytFormulaTitle}>Basic Formulae · Lecture 04</Text>
-                <View style={styles.ytPlayBadge}>
-                  <Ionicons name="play" size={14} color="#070A11" />
+        {/* STEP 9: TESTIMONIALS WALL */}
+        {step === 9 && (
+          <View style={styles.quizScreen}>
+            {renderCoachHeader('Trusted by focused builders & students', 'celebrate')}
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.optionsList}>
+              {REVIEWS.map((r) => (
+                <View key={r.name} style={styles.reviewCard}>
+                  <View style={styles.reviewHeader}>
+                    <View style={styles.avatarCircle}>
+                      <Text style={styles.avatarText}>{r.initials}</Text>
+                    </View>
+                    <Text style={styles.optionTitle}>{r.name}</Text>
+                  </View>
+                  <Text style={styles.optionSub}>{r.text}</Text>
                 </View>
-              </View>
-              <Text style={styles.ytFormulaMath}>∫ xⁿ dx = xⁿ⁺¹ / (n + 1) + C</Text>
-              <Text style={styles.ytFormulaSub}>Zero Shorts · Zero Sidebar Recommendations</Text>
-            </View>
-
-            <View style={styles.ytStudyPill}>
-              <Text style={styles.ytStudyPillText}>YouTube Study Mode is on</Text>
-              <View style={styles.ytGradCap}>
-                <Ionicons name="school" size={16} color="#070A11" />
-              </View>
-            </View>
+              ))}
+            </ScrollView>
           </View>
         )}
       </Animated.View>
 
       {/* Bottom Primary CTA */}
-      <View style={styles.bottomFooter}>
+      <View style={styles.footer}>
         <TouchableOpacity
           style={[styles.primaryBtn, !canContinue && styles.primaryBtnDisabled]}
-          disabled={!canContinue}
           onPress={goNext}
+          disabled={!canContinue}
           activeOpacity={0.85}
         >
-          <Text style={[styles.primaryBtnText, !canContinue && { color: '#64748B' }]}>
+          <Text style={styles.primaryBtnText}>
             {step === 0
               ? 'Get Started'
-              : step === 5
-                ? 'Set Daily Focus Goal'
-                : step === TOTAL_STEPS - 1
-                  ? 'Continue to Permissions'
-                  : 'Continue'}
+              : step === TOTAL_STEPS - 1
+                ? 'Continue to Permissions'
+                : 'Continue'}
           </Text>
+          <MaterialCommunityIcons name="arrow-right" size={18} color="#FFFFFF" />
         </TouchableOpacity>
-
-        {step === 5 && (
-          <TouchableOpacity onPress={goNext} style={styles.skipBtn}>
-            <Text style={styles.skipText}>Skip</Text>
-          </TouchableOpacity>
-        )}
       </View>
     </SafeAreaView>
   );
 }
 
-const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: theme.bg },
-  topProgressWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 18,
-    paddingTop: 10,
-    gap: 10,
-  },
-  backIconBtn: { padding: 4 },
-  progressTrack: {
-    flex: 1,
-    height: 6,
-    borderRadius: 999,
-    backgroundColor: theme.cardBorder,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    backgroundColor: theme.primary,
-    borderRadius: 999,
-  },
-  stageBody: {
-    flex: 1,
-    paddingHorizontal: 22,
-    justifyContent: 'center',
-  },
-  centerScreen: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 20,
-  },
-  heroHeadline: {
-    fontSize: 25,
-    fontWeight: '900',
-    color: theme.textPrimary,
-    textAlign: 'center',
-    lineHeight: 33,
-  },
-  radarContainer: {
-    width: 290,
-    height: 290,
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-  },
-  radarRing: {
-    position: 'absolute',
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: 'rgba(0, 230, 153, 0.22)',
-  },
-  radarSweep: {
-    position: 'absolute',
-    width: 280,
-    height: 280,
-    alignItems: 'center',
-  },
-  radarBeam: {
-    width: 3,
-    height: 140,
-    backgroundColor: 'rgba(0, 230, 153, 0.65)',
-    borderRadius: 999,
-    shadowColor: theme.primary,
-    shadowOpacity: 0.9,
-    shadowRadius: 10,
-  },
-  radarNode: {
-    position: 'absolute',
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.2)',
-  },
-  radarCenter: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  privacyFootnote: {
-    fontSize: 12,
-    color: theme.textMuted,
-    fontWeight: '700',
-  },
-  centerSpeechBubble: {
-    backgroundColor: theme.surface,
-    borderRadius: 20,
-    paddingHorizontal: 22,
-    paddingVertical: 18,
-    borderWidth: 1,
-    borderColor: theme.cardBorder,
-    maxWidth: 310,
-    alignItems: 'center',
-    position: 'relative',
-  },
-  centerSpeechText: {
-    color: theme.textPrimary,
-    fontSize: 17,
-    fontWeight: '700',
-    textAlign: 'center',
-    lineHeight: 24,
-  },
-  bubbleTail: {
-    position: 'absolute',
-    bottom: -8,
-    width: 14,
-    height: 14,
-    backgroundColor: theme.surface,
-    borderRightWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: theme.cardBorder,
-    transform: [{ rotate: '45deg' }],
-  },
-  quizScreen: {
-    flex: 1,
-    paddingTop: 22,
-    gap: 18,
-  },
-  coachRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  coachBubbleRow: {
-    flex: 1,
-    backgroundColor: theme.surface,
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderWidth: 1,
-    borderColor: theme.cardBorder,
-  },
-  coachBubbleText: {
-    color: theme.textPrimary,
-    fontSize: 15.5,
-    fontWeight: '700',
-    lineHeight: 21,
-  },
-  optionList: { gap: 10, paddingBottom: 16 },
-  optionCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: theme.glassSurface ?? theme.card,
-    borderRadius: 20,
-    paddingHorizontal: 18,
-    paddingVertical: 17,
-    borderWidth: 1.5,
-    borderColor: theme.cardBorder,
-      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
-      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
-    shadowColor: theme.ambientGlow ?? theme.primarySoft,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 1,
-    shadowRadius: 18,
-    elevation: theme.isDark ? 4 : 2,
-  },
-  optionCardSelected: {
-    borderColor: theme.primary,
-    backgroundColor: 'rgba(0, 230, 153, 0.1)',
-  },
-  optionText: {
-    color: theme.textPrimary,
-    fontSize: 15.5,
-    fontWeight: '700',
-  },
-  phoneFrameMock: {
-    width: 260,
-    height: 290,
-    borderRadius: 28,
-    borderWidth: 2,
-    borderColor: theme.cardBorder,
-    backgroundColor: theme.tabBarBg,
-    padding: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  widgetPreviewCard: {
-    width: 215,
-    height: 215,
-    borderRadius: 24,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: theme.primaryGlow,
-    position: 'relative',
-  },
-  widgetBgImg: { width: '100%', height: '100%' },
-  widgetOverlay: {
-    position: 'absolute',
-    inset: 0,
-    padding: 14,
-    justifyContent: 'space-between',
-  },
-  widgetRing: {
-    width: 90,
-    height: 90,
-    borderRadius: 45,
-    borderWidth: 6,
-    borderColor: theme.primary,
-    backgroundColor: 'rgba(7, 10, 17, 0.72)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  widgetRingMain: { color: theme.textPrimary, fontSize: 20, fontWeight: '900' },
-  widgetRingSub: { color: theme.textSecondary, fontSize: 11, fontWeight: '700' },
-  widgetHalfway: { color: theme.textPrimary, fontSize: 15, fontWeight: '900' },
-  featureTitle: {
-    fontSize: 22,
-    fontWeight: '900',
-    color: theme.textPrimary,
-    textAlign: 'center',
-    lineHeight: 30,
-  },
-  reviewList: { gap: 12, paddingBottom: 20 },
-  reviewCard: {
-    backgroundColor: theme.glassSurface ?? theme.card,
-    borderRadius: 24,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: theme.cardBorder,
-      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
-      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
-    gap: 8,
-    shadowColor: theme.ambientGlow ?? theme.primarySoft,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 1,
-    shadowRadius: 18,
-    elevation: theme.isDark ? 4 : 2,
-  },
-  reviewTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  reviewAvatar: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  reviewAvatarText: { color: '#FFF', fontSize: 12, fontWeight: '800' },
-  reviewName: { flex: 1, color: theme.textPrimary, fontSize: 13.5, fontWeight: '800' },
-  reviewText: { color: theme.textSecondary, fontSize: 12.5, lineHeight: 18 },
-  showcaseTopTitle: {
-    color: theme.textPrimary,
-    fontSize: 19,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  showcaseTopGreen: {
-    color: theme.primary,
-    fontSize: 18,
-    fontWeight: '800',
-    textAlign: 'center',
-    marginTop: -14,
-  },
-  phoneFrameTall: {
-    width: 264,
-    height: 350,
-    borderRadius: 30,
-    borderWidth: 2,
-    borderColor: theme.cardBorder,
-    backgroundColor: theme.tabBarBg,
-    padding: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-  },
-  reelsPill: {
-    backgroundColor: theme.primary,
-    paddingHorizontal: 18,
-    paddingVertical: 6,
-    borderRadius: 999,
-  },
-  reelsPillText: { color: theme.bg, fontSize: 12, fontWeight: '900', letterSpacing: 1 },
-  reelsIconWrap: {
-    width: 82,
-    height: 82,
-    borderRadius: 22,
-    backgroundColor: theme.surface,
-    borderWidth: 1,
-    borderColor: '#334155',
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-  },
-  lockBadge: {
-    position: 'absolute',
-    bottom: -4,
-    right: -4,
-    backgroundColor: theme.warning,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  phoneInnerTitle: {
-    color: theme.textPrimary,
-    fontSize: 18,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  phoneInnerSub: {
-    color: theme.textSecondary,
-    fontSize: 12,
-    textAlign: 'center',
-    lineHeight: 17,
-  },
-  lockClock: { color: theme.textPrimary, fontSize: 34, fontWeight: '900', marginBottom: 4 },
-  mockNotifCard: {
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: theme.surfaceElevated,
-    borderRadius: 24,
-    padding: 10,
-    borderWidth: 1,
-    borderColor: '#26354F',
-  },
-  mockNotifApp: { color: theme.textPrimary, fontSize: 12, fontWeight: '800' },
-  mockNotifMsg: { color: theme.textSecondary, fontSize: 10.5 },
-  notifShieldActive: { alignItems: 'center', gap: 12, paddingHorizontal: 10 },
-  shieldBellCircle: {
-    width: 78,
-    height: 78,
-    borderRadius: 39,
-    backgroundColor: theme.primarySoft,
-    borderWidth: 1.5,
-    borderColor: theme.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  lockShowcaseWrap: {
-    width: 280,
-    height: 280,
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-  },
-  strictLockImg: { width: 270, height: 270 },
-  strictDialOverlay: {
-    position: 'absolute',
-    top: 112,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  strictDialKicker: { color: theme.textSecondary, fontSize: 11, fontWeight: '700' },
-  strictDialTimer: { color: theme.textPrimary, fontSize: 28, fontWeight: '900', letterSpacing: 1 },
-  strictDialSub: { color: theme.primary, fontSize: 11, fontWeight: '800', marginTop: 2 },
-  ytShowcaseCard: {
-    width: 268,
-    borderRadius: 20,
-    backgroundColor: theme.glassSurface ?? theme.card,
-    borderWidth: 1.5,
-    borderColor: theme.primaryGlow,
-    padding: 18,
-    gap: 10,
-    shadowColor: theme.primary,
-    shadowOpacity: 0.25,
-    shadowRadius: 18,
-  },
-  ytThumbHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  ytFormulaTitle: { color: theme.textSecondary, fontSize: 12, fontWeight: '700' },
-  ytPlayBadge: {
-    width: 32,
-    height: 22,
-    borderRadius: 6,
-    backgroundColor: theme.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ytFormulaMath: { color: theme.textPrimary, fontSize: 18, fontWeight: '800', paddingVertical: 8 },
-  ytFormulaSub: { color: theme.primary, fontSize: 11, fontWeight: '700' },
-  ytStudyPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: theme.primary,
-    borderRadius: 999,
-    paddingLeft: 18,
-    paddingRight: 6,
-    paddingVertical: 6,
-  },
-  ytStudyPillText: { color: theme.bg, fontSize: 14, fontWeight: '900' },
-  ytGradCap: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: theme.textPrimary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  bottomFooter: {
-    paddingHorizontal: 22,
-    paddingBottom: 22,
-    gap: 8,
-  },
-  primaryBtn: {
-    backgroundColor: theme.textPrimary,
-    borderRadius: 999,
-    height: 54,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryBtnDisabled: {
-    backgroundColor: theme.cardBorder,
-  },
-  primaryBtnText: {
-    color: theme.bg,
-    fontSize: 16,
-    fontWeight: '900',
-  },
-  skipBtn: {
-    alignItems: 'center',
-    paddingVertical: 8,
-  },
-  skipText: {
-    color: theme.textSecondary,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-});
+const createStyles = (theme: NinjaThemeTokens) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: 'transparent',
+    },
+    topProgressWrap: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 18,
+      paddingTop: 10,
+      gap: 10,
+    },
+    backIconBtn: {
+      padding: 6,
+      borderRadius: 999,
+    },
+    progressTrack: {
+      flex: 1,
+      height: 6,
+      borderRadius: 999,
+      backgroundColor: theme.cardBorder,
+      overflow: 'hidden',
+    },
+    progressFill: {
+      height: '100%',
+      backgroundColor: theme.primary,
+      borderRadius: 999,
+    },
+    stageBody: {
+      flex: 1,
+      paddingHorizontal: 22,
+      justifyContent: 'center',
+    },
+    centerScreen: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 18,
+    },
+    eyebrow: {
+      color: theme.primary,
+      fontSize: 11,
+      fontWeight: '800',
+      letterSpacing: 1.8,
+      textTransform: 'uppercase',
+    },
+    heroHeadline: {
+      fontSize: 25,
+      fontWeight: '800',
+      color: theme.textPrimary,
+      textAlign: 'center',
+      lineHeight: 33,
+    },
+    radarContainer: {
+      width: 288,
+      height: 288,
+      alignItems: 'center',
+      justifyContent: 'center',
+      position: 'relative',
+    },
+    radarRing: {
+      position: 'absolute',
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: hexToRgba(theme.primary, 0.22),
+    },
+    radarSweep: {
+      position: 'absolute',
+      width: 276,
+      height: 276,
+      alignItems: 'center',
+    },
+    radarBeam: {
+      width: 3,
+      height: 138,
+      borderRadius: 999,
+      backgroundColor: hexToRgba(theme.primary, 0.45),
+    },
+    orbitIcon: {
+      position: 'absolute',
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: theme.glassSurface ?? theme.card,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    centerMascotRing: {
+      width: 118,
+      height: 118,
+      borderRadius: 59,
+      backgroundColor: theme.glassSurface ?? theme.card,
+      borderWidth: 1.5,
+      borderColor: hexToRgba(theme.primary, 0.35),
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    centerSpeechBubble: {
+      backgroundColor: theme.glassSurface ?? theme.card,
+      borderRadius: 22,
+      paddingHorizontal: 22,
+      paddingVertical: 18,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      position: 'relative',
+    },
+    centerSpeechText: {
+      color: theme.textPrimary,
+      fontSize: 17,
+      fontWeight: '700',
+      textAlign: 'center',
+      lineHeight: 24,
+    },
+    bubbleTail: {
+      position: 'absolute',
+      bottom: -8,
+      alignSelf: 'center',
+      width: 14,
+      height: 14,
+      backgroundColor: theme.glassSurface ?? theme.card,
+      borderRightWidth: 1,
+      borderBottomWidth: 1,
+      borderColor: theme.cardBorder,
+      transform: [{ rotate: '45deg' }],
+    },
+    quizScreen: {
+      flex: 1,
+      paddingTop: 18,
+      gap: 16,
+    },
+    coachRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+    },
+    speechBubble: {
+      flex: 1,
+      backgroundColor: theme.glassSurface ?? theme.card,
+      borderRadius: 18,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    speechText: {
+      color: theme.textPrimary,
+      fontSize: 15,
+      fontWeight: '700',
+      lineHeight: 21,
+    },
+    glassCard: {
+      width: '100%',
+      backgroundColor: theme.glassSurface ?? theme.card,
+      borderRadius: 22,
+      padding: 18,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      gap: 12,
+    },
+    inputLabel: {
+      color: theme.primary,
+      fontSize: 11,
+      fontWeight: '800',
+      letterSpacing: 1.2,
+      textTransform: 'uppercase',
+    },
+    nameInput: {
+      backgroundColor: theme.surfaceElevated ?? theme.surface,
+      borderRadius: 14,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      fontSize: 16,
+      fontWeight: '600',
+      color: theme.textPrimary,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    inputHint: {
+      color: theme.textSecondary,
+      fontSize: 12,
+      lineHeight: 17,
+    },
+    optionsList: {
+      gap: 10,
+      paddingBottom: 16,
+    },
+    optionCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      backgroundColor: theme.glassSurface ?? theme.card,
+      borderRadius: 20,
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      borderWidth: 1.2,
+      borderColor: theme.cardBorder,
+    },
+    optionCardSelected: {
+      borderColor: theme.primary,
+      backgroundColor: theme.primarySoft,
+    },
+    iconCircle: {
+      width: 42,
+      height: 42,
+      borderRadius: 14,
+      backgroundColor: theme.surfaceElevated ?? theme.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    optionTextWrap: {
+      flex: 1,
+      gap: 2,
+    },
+    optionTitle: {
+      color: theme.textPrimary,
+      fontSize: 15,
+      fontWeight: '700',
+    },
+    optionSub: {
+      color: theme.textSecondary,
+      fontSize: 12.5,
+      lineHeight: 18,
+    },
+    pillRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+    },
+    pillBtn: {
+      paddingHorizontal: 14,
+      paddingVertical: 9,
+      borderRadius: 999,
+      backgroundColor: theme.surfaceElevated ?? theme.surface,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    pillBtnActive: {
+      backgroundColor: theme.primary,
+      borderColor: theme.primary,
+    },
+    pillText: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: theme.textPrimary,
+    },
+    pillTextActive: {
+      color: '#FFFFFF',
+    },
+    mathCallout: {
+      paddingTop: 4,
+      gap: 2,
+    },
+    mathBig: {
+      fontSize: 28,
+      fontWeight: '900',
+      color: theme.primary,
+    },
+    mathSub: {
+      fontSize: 13,
+      color: theme.textSecondary,
+      lineHeight: 18,
+    },
+    solutionCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      backgroundColor: theme.glassSurface ?? theme.card,
+      borderRadius: 20,
+      padding: 14,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    solutionMascot: {
+      width: 54,
+      height: 54,
+    },
+    solutionHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    phoneFrameMock: {
+      width: '100%',
+      height: 220,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    widgetPreviewImg: {
+      width: '100%',
+      height: '100%',
+    },
+    showcaseTopTitle: {
+      fontSize: 22,
+      fontWeight: '800',
+      color: theme.textPrimary,
+      textAlign: 'center',
+    },
+    showcaseBadgeRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+    },
+    showcaseCardTitle: {
+      fontSize: 17,
+      fontWeight: '800',
+      color: theme.textPrimary,
+    },
+    showcaseDesc: {
+      fontSize: 14,
+      color: theme.textSecondary,
+      lineHeight: 20,
+      textAlign: 'left',
+    },
+    notifStack: {
+      width: '100%',
+      gap: 10,
+    },
+    notifCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      backgroundColor: theme.glassSurface ?? theme.card,
+      borderRadius: 18,
+      padding: 14,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    notifApp: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: theme.textPrimary,
+    },
+    notifMsg: {
+      fontSize: 12.5,
+      color: theme.textSecondary,
+    },
+    strictFrame: {
+      width: 190,
+      height: 190,
+      borderRadius: 95,
+      backgroundColor: theme.glassSurface ?? theme.card,
+      borderWidth: 1.5,
+      borderColor: theme.cardBorder,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 20,
+    },
+    strictFrameGlow: {
+      borderColor: theme.primary,
+    },
+    strictImg: {
+      width: '100%',
+      height: '100%',
+    },
+    reviewCard: {
+      backgroundColor: theme.glassSurface ?? theme.card,
+      borderRadius: 20,
+      padding: 16,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      gap: 8,
+    },
+    reviewHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+    },
+    avatarCircle: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      backgroundColor: theme.primarySoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    avatarText: {
+      fontSize: 12,
+      fontWeight: '800',
+      color: theme.primary,
+    },
+    footer: {
+      paddingHorizontal: 22,
+      paddingBottom: 18,
+      paddingTop: 8,
+    },
+    primaryBtn: {
+      height: 52,
+      borderRadius: 999,
+      backgroundColor: theme.primary,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+    },
+    primaryBtnDisabled: {
+      opacity: 0.45,
+    },
+    primaryBtnText: {
+      color: '#FFFFFF',
+      fontSize: 15,
+      fontWeight: '800',
+    },
+  });

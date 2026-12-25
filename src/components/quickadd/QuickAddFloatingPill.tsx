@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 import { useQuickAdd } from '../../context/quickadd-context';
+import { getTabBarClearance } from '../navigation/MagicTabBar';
 import type { NinjaThemeTokens } from '../../constants/theme';
 
 export function QuickAddFloatingPill() {
@@ -25,7 +26,7 @@ export function QuickAddFloatingPill() {
       style={[
         styles.pill,
         {
-          bottom: 98 + insets.bottom,
+          bottom: getTabBarClearance(insets.bottom),
         },
       ]}
     >

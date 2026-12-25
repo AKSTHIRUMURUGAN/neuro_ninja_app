@@ -27,6 +27,8 @@ ${PROGUARD_MARKER}
 -dontwarn com.rnllama.**
 -keep class com.google.mlkit.** { *; }
 -dontwarn com.google.mlkit.**
+-keep class com.google.android.gms.auth.api.** { *; }
+-dontwarn com.google.android.gms.auth.api.**
 `;
 
 function ensurePermission(manifest, permissionName) {
@@ -212,6 +214,23 @@ module.exports = function withNeuroNinjaNative(config) {
       ensurePermission(manifest, perm);
     }
 
+    // Prevent Google Play Console duplicate ACCESS_FINE_LOCATION error when rxandroidble2 injects
+    // <uses-permission-sdk-23 android:name="android.permission.ACCESS_FINE_LOCATION"/> without maxSdkVersion
+    manifest.$ = manifest.$ || {};
+    manifest.$['xmlns:tools'] = manifest.$['xmlns:tools'] || 'http://schemas.android.com/tools';
+    manifest['uses-permission-sdk-23'] = manifest['uses-permission-sdk-23'] || [];
+    const hasSdk23FineLocRemove = manifest['uses-permission-sdk-23'].some(
+      (p) => p.$?.['android:name'] === 'android.permission.ACCESS_FINE_LOCATION'
+    );
+    if (!hasSdk23FineLocRemove) {
+      manifest['uses-permission-sdk-23'].push({
+        $: {
+          'android:name': 'android.permission.ACCESS_FINE_LOCATION',
+          'tools:node': 'remove',
+        },
+      });
+    }
+
     manifest['uses-feature'] = manifest['uses-feature'] || [];
     const optionalFeatures = [
       'android.hardware.camera',
@@ -342,6 +361,7 @@ module.exports = function withNeuroNinjaNative(config) {
     upsertProp('org.gradle.workers.max', '1');
     upsertProp('reactNativeArchitectures', 'arm64-v8a,armeabi-v7a');
     upsertProp('rnllamaVariants', 'rnllama');
+    upsertProp('android.kotlinVersion', '2.2.0');
     return cfg;
   });
 

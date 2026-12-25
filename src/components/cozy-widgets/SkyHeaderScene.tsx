@@ -142,8 +142,8 @@ export function SkyHeaderScene({
     bannerFade.setValue(0.65);
     Animated.timing(bannerFade, {
       toValue: 1,
-      duration: 550,
-      easing: Easing.out(Easing.cubic),
+      duration: 250,
+      easing: Easing.bezier(0.22, 1, 0.36, 1),
       useNativeDriver: true,
     }).start();
   }, [activePhase, bannerFade]);
@@ -230,7 +230,7 @@ export function SkyHeaderScene({
         Animated.timing(rainFall, {
           toValue: 1,
           duration: 950,
-          easing: Easing.linear,
+          easing: Easing.bezier(0.22, 1, 0.36, 1),
           useNativeDriver: true,
         })
       );

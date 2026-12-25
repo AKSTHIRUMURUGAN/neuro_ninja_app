@@ -33,6 +33,7 @@ import { QuickAddSheet } from '../components/quickadd/QuickAddSheet';
 import { blockerEngine } from '../services/blocker/blocker-engine';
 import { NinjaAssistantOverlay } from '../components/voice/NinjaAssistantOverlay';
 import { CozyScreenBackdrop } from '../components/ui/CozyScreenBackdrop';
+import { CozyUpdateModal } from '../components/ui/CozyUpdateModal';
 import { Sentry, telemetry } from '../services/telemetry/telemetry-service';
 import { fcmService } from '../services/telemetry/fcm-service';
 import { RootErrorBoundary } from '../components/telemetry/RootErrorBoundary';
@@ -41,14 +42,16 @@ telemetry.init();
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-    shouldShowBanner: true,
-    shouldShowList: true,
-  }),
-});
+if (Platform.OS !== 'web') {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+      shouldShowBanner: true,
+      shouldShowList: true,
+    }),
+  });
+}
 
 function RootNavigator() {
   const router = useRouter();
@@ -169,6 +172,7 @@ function RootNavigator() {
       </Stack>
       <NinjaAssistantOverlay />
       <QuickAddSheet />
+      <CozyUpdateModal />
     </ThemeProvider>
   );
 }

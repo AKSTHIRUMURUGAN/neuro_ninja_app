@@ -65,6 +65,20 @@ export function PostAlarmMorningCard({
     } catch {}
   };
 
+  const currentHour = new Date().getHours();
+  const timeGreeting =
+    currentHour >= 4 && currentHour < 12
+      ? 'GOOD MORNING, NINJA!'
+      : currentHour >= 12 && currentHour < 17
+        ? 'GOOD AFTERNOON, NINJA!'
+        : currentHour >= 17 && currentHour < 21
+          ? 'GOOD EVENING, NINJA!'
+          : 'TIME FOR YOUR MISSION!';
+  const feelingPrompt =
+    currentHour >= 4 && currentHour < 12
+      ? 'HOW DO YOU FEEL THIS MORNING?'
+      : 'HOW DO YOU FEEL RIGHT NOW?';
+
   return (
     <Modal visible={visible} transparent animationType="fade">
       <View style={styles.backdrop}>
@@ -76,7 +90,7 @@ export function PostAlarmMorningCard({
               color={fallbackUsed ? '#F59E0B' : '#10B981'}
             />
             <Text style={styles.badgeText}>
-              {fallbackUsed ? 'ALARM SILENCED' : 'GOOD MORNING, NINJA!'}
+              {fallbackUsed ? 'ALARM SILENCED' : timeGreeting}
             </Text>
           </View>
 
@@ -88,11 +102,25 @@ export function PostAlarmMorningCard({
             </Text>
           </View>
 
-          <Text style={styles.sectionLabel}>HOW DO YOU FEEL THIS MORNING?</Text>
+          <Text style={styles.sectionLabel}>{feelingPrompt}</Text>
           <View style={styles.feelingRow}>
             {FEELINGS.map((f) => {
               const active = selectedFeeling === f.id;
-              return (
+              const currentHour = new Date().getHours();
+  const timeGreeting =
+    currentHour >= 4 && currentHour < 12
+      ? 'GOOD MORNING, NINJA!'
+      : currentHour >= 12 && currentHour < 17
+        ? 'GOOD AFTERNOON, NINJA!'
+        : currentHour >= 17 && currentHour < 21
+          ? 'GOOD EVENING, NINJA!'
+          : 'TIME FOR YOUR MISSION!';
+  const feelingPrompt =
+    currentHour >= 4 && currentHour < 12
+      ? 'HOW DO YOU FEEL THIS MORNING?'
+      : 'HOW DO YOU FEEL RIGHT NOW?';
+
+  return (
                 <TouchableOpacity
                   key={f.id}
                   style={[styles.feelingChip, active && styles.feelingChipActive]}

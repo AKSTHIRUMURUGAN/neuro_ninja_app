@@ -14,11 +14,11 @@ import Animated, {
   useAnimatedStyle,
   withTiming,
   withSequence,
-  withSpring,
   withRepeat,
   Easing,
   runOnJS,
 } from 'react-native-reanimated';
+import { COZY_EASE, COZY_MS } from '../../constants/motion';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { gameAudio } from '../../services/audio/game-audio-engine';
@@ -163,12 +163,12 @@ export function BattleArenaView({
     const targetPercent = maxHp > 0 ? Math.max(0, Math.min(100, (currentHp / maxHp) * 100)) : 0;
     
     // Immediate foreground response
-    foregroundHp.value = withSpring(targetPercent, { damping: 15, stiffness: 120 });
+    foregroundHp.value = withTiming(targetPercent, { duration: COZY_MS.card, easing: COZY_EASE });
     
-    // Delayed ghost decay (300ms hold, then decay over 700ms)
+    // Delayed ghost decay
     const decayTimer = setTimeout(() => {
-      ghostHp.value = withTiming(targetPercent, { duration: 700, easing: Easing.out(Easing.quad) });
-    }, 300);
+      ghostHp.value = withTiming(targetPercent, { duration: COZY_MS.page, easing: COZY_EASE });
+    }, 150);
 
     prevHpRef.current = currentHp;
     return () => clearTimeout(decayTimer);
@@ -219,8 +219,8 @@ export function BattleArenaView({
 
     // 1. Shinobi forward lunge
     ninjaTranslateX.value = withSequence(
-      withTiming(70, { duration: 110, easing: Easing.out(Easing.quad) }),
-      withTiming(0, { duration: 240, easing: Easing.out(Easing.back(1.5)) })
+      withTiming(70, { duration: 110, easing: COZY_EASE }),
+      withTiming(0, { duration: COZY_MS.card, easing: COZY_EASE })
     );
 
     // 2. Play audio & haptics instantly
@@ -238,8 +238,8 @@ export function BattleArenaView({
       slashScale.value = 0.5;
       slashRotate.value = isCrit ? -45 : 30;
 
-      slashScale.value = withTiming(1.3, { duration: 220, easing: Easing.out(Easing.cubic) });
-      slashOpacity.value = withTiming(0, { duration: 250 });
+      slashScale.value = withTiming(1.3, { duration: COZY_MS.card, easing: COZY_EASE });
+      slashOpacity.value = withTiming(0, { duration: COZY_MS.card, easing: COZY_EASE });
 
       // 4. Boss recoil & flash
       bossTranslateX.value = withSequence(
@@ -576,9 +576,9 @@ function FloatingDamageText({
   const scale = useSharedValue(0.6);
 
   useEffect(() => {
-    scale.value = withSpring(isCrit ? 1.4 : 1.1, { damping: 10, stiffness: 180 });
-    translateY.value = withTiming(-65, { duration: 900, easing: Easing.out(Easing.cubic) });
-    opacity.value = withTiming(0, { duration: 900 });
+    scale.value = withTiming(isCrit ? 1.25 : 1.05, { duration: COZY_MS.card, easing: COZY_EASE });
+    translateY.value = withTiming(-65, { duration: COZY_MS.page, easing: COZY_EASE });
+    opacity.value = withTiming(0, { duration: COZY_MS.page, easing: COZY_EASE });
   }, [scale, translateY, opacity, isCrit]);
 
   const animStyle = useAnimatedStyle(() => ({

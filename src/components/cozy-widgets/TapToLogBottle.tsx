@@ -33,63 +33,69 @@ export function TapToLogBottle({
   const glasses = Math.round(currentMl / stepMl);
   const goalReached = currentMl >= goalMl;
 
-  const handleTap = () => {
+  const handleAddGlass = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setPourCount((c) => c + 1);
     onAddWater(stepMl);
   };
 
+  const handleSip = () => {
+    void Haptics.selectionAsync();
+    setDrinkCount((c) => c + 1);
+    onAddWater(50);
+  };
+
   return (
     <>
-      <Pressable onPress={handleTap}>
-        <View style={[getCozyCardStyle(theme), styles.card]}>
-          <CrystalWaterGlass
-            level={pct}
-            variant={variant}
-            width={82}
-            height={118}
-            pourTrigger={pourCount}
-            drinkTrigger={drinkCount}
-            popLabel={`+${stepMl}ml`}
-            goalReached={goalReached}
-          />
+      <View style={[getCozyCardStyle(theme), styles.card]}>
+        <CrystalWaterGlass
+          level={pct}
+          variant={variant}
+          width={82}
+          height={118}
+          pourTrigger={pourCount}
+          drinkTrigger={drinkCount}
+          popLabel={`+${stepMl}ml`}
+          goalReached={goalReached}
+        />
 
-          <View style={styles.infoCol}>
-            <View style={styles.topRow}>
-              <Text style={styles.kicker}>
-                {goalReached ? 'GOAL COMPLETED! ✨' : `TAP TO LOG · +${stepMl}ML`}
-              </Text>
-              <TouchableOpacity
-                style={styles.expandBtn}
-                hitSlop={8}
-                onPress={() => setShowcaseOpen(true)}
-              >
-                <Ionicons name="expand-outline" size={14} color={theme.textSecondary} />
-              </TouchableOpacity>
-            </View>
-            <Text style={styles.amount}>{currentMl} ml</Text>
-            <Text style={styles.sub}>
-              {glasses} glass{glasses === 1 ? '' : 'es'} · Goal {goalMl}ml
+        <View style={styles.infoCol}>
+          <View style={styles.topRow}>
+            <Text style={styles.kicker}>
+              {goalReached ? 'GOAL COMPLETED!' : `HYDRATION · +${stepMl}ML`}
             </Text>
+            <TouchableOpacity
+              style={styles.expandBtn}
+              hitSlop={8}
+              onPress={() => setShowcaseOpen(true)}
+            >
+              <Ionicons name="expand-outline" size={14} color={theme.textSecondary} />
+            </TouchableOpacity>
+          </View>
+          <Text style={styles.amount}>{currentMl} ml</Text>
+          <Text style={styles.sub}>
+            {glasses} glass{glasses === 1 ? '' : 'es'} · Goal {goalMl}ml
+          </Text>
 
-            <View style={styles.actionsRow}>
-              <View style={styles.tapPill}>
-                <Ionicons name="water" size={12} color={theme.primaryText} />
-                <Text style={styles.tapText}>+1 Glass</Text>
-              </View>
-              <TouchableOpacity
-                style={styles.sipPill}
-                onPress={() => {
-                  void Haptics.selectionAsync();
-                  setDrinkCount((c) => c + 1);
-                }}
-              >
-                <Text style={styles.sipText}>Sip</Text>
-              </TouchableOpacity>
-            </View>
+          <View style={styles.actionsRow}>
+            <TouchableOpacity
+              style={styles.tapPill}
+              activeOpacity={0.8}
+              onPress={handleAddGlass}
+            >
+              <Ionicons name="water" size={12} color={theme.primaryText} />
+              <Text style={styles.tapText}>+1 Glass</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.sipPill}
+              activeOpacity={0.8}
+              onPress={handleSip}
+            >
+              <Text style={styles.sipText}>Sip (+50ml)</Text>
+            </TouchableOpacity>
           </View>
         </View>
-      </Pressable>
+      </View>
 
       <HydrationShowcaseModal
         visible={showcaseOpen}

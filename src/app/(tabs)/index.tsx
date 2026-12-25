@@ -619,7 +619,7 @@ const createStyles = (theme: NinjaThemeTokens) =>
     },
     scroll: {
       padding: 20,
-      paddingBottom: 110,
+      paddingBottom: 176,
     },
     header: {
       flexDirection: 'row',
