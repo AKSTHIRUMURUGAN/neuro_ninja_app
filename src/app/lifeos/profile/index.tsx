@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react';
+import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import {
   RefreshControl,
   ScrollView,
@@ -441,6 +442,7 @@ export default function NinjaProfileScreen() {
           void loadData();
         }}
       />
+      <LifeOSMascotChatFab buddy="kage" domain="Ninja Profile" />
     </SafeAreaView>
   );
 }

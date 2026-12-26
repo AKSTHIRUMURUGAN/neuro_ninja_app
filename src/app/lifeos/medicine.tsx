@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { LifeOSMascotChatFab } from '../../components/lifeos/LifeOSMascotChatFab';
 import {
   ScrollView,
   Share,
@@ -574,6 +575,7 @@ export default function MedicineScreen() {
         onSave={handleSaveMed}
         onDelete={handleDeleteMed}
       />
+      <LifeOSMascotChatFab buddy="uyir" domain="Medicine & Supplements" />
     </SafeAreaView>
   );
 }

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import {
   ScrollView,
   StyleSheet,
@@ -167,6 +168,7 @@ export default function EyeProtectionScreen() {
           )}
         </ScrollView>
       )}
+      <LifeOSMascotChatFab buddy="amaidhi" domain="Eye Care & Rest" />
     </SafeAreaView>
   );
 }

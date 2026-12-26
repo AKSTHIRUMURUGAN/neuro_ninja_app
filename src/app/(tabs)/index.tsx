@@ -9,6 +9,7 @@ import {
   BackHandler,
   AppState,
   LayoutAnimation,
+  Image,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -35,8 +36,10 @@ import {
 } from '../../components/dojo/ScrollGuardActivationCard';
 import { ScrollGuardSetupModal } from '../../components/scroll-guard/ScrollGuardSetupModal';
 import { MoodWeatherBar } from '../../components/dojo/MoodWeatherBar';
-import { CircularDayDial } from '../../components/cozy-widgets/CircularDayDial';
 import { FlipTripPostcard } from '../../components/cozy-widgets/FlipTripPostcard';
+import { villainEngine } from '../../services/villains/villain-engine';
+import type { DailyVillain, WeeklyVillain } from '../../services/villains/villain-types';
+import { resolveCozyBoss } from '../../assets/cozy-boss-registry';
 import {
   checkLauncherStatus,
   promptSetDefaultLauncher,
@@ -92,6 +95,8 @@ export default function DojoScreen() {
   const [habitsTotalToday, setHabitsTotalToday] = React.useState(8);
   const [kageAddCount, setKageAddCount] = React.useState(0);
   const [activeBossGoal, setActiveBossGoal] = React.useState<GoalItem | null>(null);
+  const [dailyVillain, setDailyVillain] = React.useState<DailyVillain | null>(null);
+  const [weeklyVillain, setWeeklyVillain] = React.useState<WeeklyVillain | null>(null);
   const [isUserInteracting, setIsUserInteracting] = React.useState(false);
   const [ghostMode, setGhostMode] = React.useState<GhostCardMode>('first_time');
   const [scrollGuardMode, setScrollGuardMode] = React.useState<ScrollGuardCardMode>('first_time');
@@ -149,7 +154,7 @@ export default function DojoScreen() {
   }, []);
 
   const loadDojoData = React.useCallback(async () => {
-    const [rpg, bal, favs, habits, doneCount, addCount, bossGoal] = await Promise.all([
+    const [rpg, bal, favs, habits, doneCount, addCount, bossGoal, dVillain, wVillain] = await Promise.all([
       unifiedGamificationEngine.getPlayerRpgState(),
       walletService.getBalance(),
       getDojoFavorites(),
@@ -157,6 +162,8 @@ export default function DojoScreen() {
       getTodayCompletedHabitCount().catch(() => 0),
       getKageQuickAddCount(),
       goalService.getActiveBossGoal().catch(() => null),
+      villainEngine.getActiveDailyVillain().catch(() => null),
+      villainEngine.getActiveWeeklyVillain().catch(() => null),
     ]);
     setRpgUnified({
       level: rpg.playerLevel,
@@ -170,6 +177,8 @@ export default function DojoScreen() {
     setHabitsTotalToday(habits.length > 0 ? habits.length : 8);
     setKageAddCount(addCount);
     setActiveBossGoal(bossGoal);
+    setDailyVillain(dVillain);
+    setWeeklyVillain(wVillain);
   }, []);
 
   useFocusEffect(
@@ -312,9 +321,11 @@ export default function DojoScreen() {
             </TouchableOpacity>
             <View style={{ flex: 1 }}>
               <Text style={styles.appTitle}>The Dojo</Text>
-              <Text style={[styles.rankBadge, { color: theme.textSecondary, letterSpacing: 0.2 }]} numberOfLines={1}>
-                {isArmed ? 'Shield Active' : 'Shield Paused'} · {estimatedSavedMinutes}m saved
-              </Text>
+              <TouchableOpacity onPress={handleToggleShield} activeOpacity={0.7}>
+                <Text style={[styles.rankBadge, { color: theme.textSecondary, letterSpacing: 0.2 }]} numberOfLines={1}>
+                  {isArmed ? 'Shield Active' : 'Shield Paused'} · {estimatedSavedMinutes}m saved
+                </Text>
+              </TouchableOpacity>
             </View>
           </View>
         </View>
@@ -482,120 +493,164 @@ export default function DojoScreen() {
         {/* LifeOS Today Dashboard Brief */}
         <LifeOSTodayBrief />
 
-        {/* 8. Boss Quest (linked to Active Goal With Why) */}
-        <CozyGlassCard
-          onPress={() => router.push('/lifeos/goals' as any)}
-          style={{ marginBottom: 16 }}
-        >
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+        {/* 8. Dojo Boss Quest: 2-Side Daily Villain & Weekly Villain + Active Goal */}
+        <CozyGlassCard style={{ marginBottom: 16 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
             <Text style={{ color: theme.danger, fontSize: 11, fontWeight: '800', letterSpacing: 0.8 }}>
-              DOJO BOSS QUEST
+              DOJO BOSSES
             </Text>
-            <Text style={{ color: theme.textPrimary, fontSize: 12, fontWeight: '800' }}>
-              {activeBossGoal ? `${Math.max(0, 100 - activeBossGoal.progress)}% HP Left` : 'Set a Goal'}
-            </Text>
+            <TouchableOpacity onPress={() => router.push('/lifeos/villains' as any)}>
+              <Text style={{ color: theme.primary, fontSize: 11.5, fontWeight: '800' }}>
+                Arena →
+              </Text>
+            </TouchableOpacity>
           </View>
-          <Text style={{ color: theme.textPrimary, fontSize: 16, fontWeight: '800' }}>
-            {activeBossGoal ? activeBossGoal.title : 'Create your first Goal with Why'}
-          </Text>
-          {activeBossGoal?.whyText ? (
-            <Text style={{ color: theme.textSecondary, fontSize: 12.5, fontStyle: 'italic', marginTop: 2 }}>
-              {activeBossGoal.whyText}
-            </Text>
-          ) : null}
-          <View
-            style={{
-              height: 10,
-              borderRadius: 999,
-              backgroundColor: theme.bg,
-              overflow: 'hidden',
-              marginTop: 10,
-            }}
-          >
-            <View
+
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            {[
+              { key: 'daily', label: 'DAILY VILLAIN', villain: dailyVillain, isWeekly: false },
+              { key: 'weekly', label: 'WEEKLY VILLAIN', villain: weeklyVillain, isWeekly: true },
+            ].map((slot) => {
+              const v = slot.villain;
+              const isDead = !v ? false : v.status === 'defeated' || v.currentHp <= 0;
+              const hpPct = v && v.maxHp > 0 ? Math.max(0, Math.min(100, (v.currentHp / v.maxHp) * 100)) : 100;
+              const bossAsset = v ? resolveCozyBoss(v.name, slot.isWeekly) : null;
+              const spriteSource = bossAsset
+                ? isDead
+                  ? bossAsset.defeat[bossAsset.defeat.length - 1]
+                  : bossAsset.portrait
+                : null;
+              const accent = isDead ? theme.success : v?.themeColor || theme.danger;
+
+              return (
+                <TouchableOpacity
+                  key={slot.key}
+                  activeOpacity={0.85}
+                  onPress={() => router.push('/lifeos/villains' as any)}
+                  style={{
+                    flex: 1,
+                    borderRadius: 14,
+                    padding: 10,
+                    backgroundColor: theme.surface,
+                    borderWidth: 1,
+                    borderColor: isDead ? `${theme.success}55` : `${accent}44`,
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                    <Text style={{ fontSize: 9.5, fontWeight: '800', letterSpacing: 0.5, color: accent }}>
+                      {slot.label}
+                    </Text>
+                    <View
+                      style={{
+                        paddingHorizontal: 6,
+                        paddingVertical: 2,
+                        borderRadius: 999,
+                        backgroundColor: isDead ? `${theme.success}22` : `${theme.primary}1E`,
+                      }}
+                    >
+                      <Text style={{ fontSize: 9.5, fontWeight: '800', color: isDead ? theme.success : theme.primary }}>
+                        {isDead ? 'DIED' : `+${v?.xpBounty ?? 0} XP`}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={{ alignItems: 'center', marginVertical: 4 }}>
+                    {spriteSource ? (
+                      <Image
+                        source={spriteSource}
+                        style={{
+                          width: 64,
+                          height: 64,
+                          opacity: isDead ? 0.72 : 1,
+                        }}
+                        resizeMode="contain"
+                      />
+                    ) : (
+                      <View style={{ width: 64, height: 64, alignItems: 'center', justifyContent: 'center' }}>
+                        <MaterialCommunityIcons name="sword-cross" size={28} color={theme.textMuted} />
+                      </View>
+                    )}
+                  </View>
+
+                  <Text
+                    style={{
+                      color: isDead ? theme.textMuted : theme.textPrimary,
+                      fontSize: 12.5,
+                      fontWeight: '800',
+                      textAlign: 'center',
+                      textDecorationLine: isDead ? 'line-through' : 'none',
+                    }}
+                    numberOfLines={1}
+                  >
+                    {v ? v.name : 'Loading...'}
+                  </Text>
+
+                  <Text
+                    style={{
+                      color: isDead ? theme.success : theme.textSecondary,
+                      fontSize: 10.5,
+                      fontWeight: '700',
+                      textAlign: 'center',
+                      marginTop: 2,
+                    }}
+                    numberOfLines={1}
+                  >
+                    {isDead
+                      ? `Vanquished · +${v?.xpBounty ?? 0} XP`
+                      : v
+                        ? `${v.currentHp}/${v.maxHp} HP`
+                        : '—'}
+                  </Text>
+
+                  <View
+                    style={{
+                      height: 6,
+                      borderRadius: 999,
+                      backgroundColor: theme.bg,
+                      overflow: 'hidden',
+                      marginTop: 6,
+                    }}
+                  >
+                    <View
+                      style={{
+                        height: '100%',
+                        width: `${isDead ? 0 : hpPct}%`,
+                        backgroundColor: accent,
+                        borderRadius: 999,
+                      }}
+                    />
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {activeBossGoal ? (
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={() => router.push('/lifeos/goals' as any)}
               style={{
-                height: '100%',
-                width: `${activeBossGoal ? Math.max(0, 100 - activeBossGoal.progress) : 100}%`,
-                backgroundColor: theme.danger,
-                borderRadius: 999,
+                marginTop: 10,
+                paddingTop: 10,
+                borderTopWidth: 1,
+                borderTopColor: theme.cardBorder,
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 8,
               }}
-            />
-          </View>
+            >
+              <Text style={{ color: theme.textSecondary, fontSize: 12, fontWeight: '700', flex: 1 }} numberOfLines={1}>
+                Goal: {activeBossGoal.title}
+              </Text>
+              <Text style={{ color: theme.primary, fontSize: 11.5, fontWeight: '800' }}>
+                {Math.max(0, 100 - activeBossGoal.progress)}% HP
+              </Text>
+            </TouchableOpacity>
+          ) : null}
         </CozyGlassCard>
 
-        {/* Cozy Interactive Day Dial & Flip Trip Postcard */}
-        <View style={{ alignItems: 'center', marginBottom: 14 }}>
-          <CircularDayDial
-            size={164}
-            currentTitle={isArmed ? 'Deep work' : 'Focus ready'}
-            remainingText={isUnlocked ? formatTime(unlockRemainingSeconds) : '20m left'}
-            onPress={() => router.push('/lifeos/calendar' as any)}
-          />
-        </View>
         <FlipTripPostcard />
-
-        {/* Master Shield Activation Center */}
-        <CozyGlassCard blurred style={{ alignItems: 'center', marginBottom: 16 }}>
-          <TouchableOpacity
-            activeOpacity={0.85}
-            onPress={handleToggleShield}
-            style={[styles.shieldOrb, isArmed ? styles.shieldOrbArmed : styles.shieldOrbDisarmed]}
-          >
-            <MaterialCommunityIcons
-              name={isArmed ? 'shield-check' : 'shield-off-outline'}
-              size={64}
-              color={isArmed ? theme.primaryText : theme.warning}
-            />
-          </TouchableOpacity>
-
-          <Text style={styles.shieldStatusText}>
-            {isArmed ? 'SHIELD ARMED' : 'SHIELD DISARMED'}
-          </Text>
-          <Text style={styles.shieldSubtext}>
-            {isArmed
-              ? `${totalAppsCount} distraction sources are sealed behind mindful gates.`
-              : 'Tap the shield orb to engage focus protection.'}
-          </Text>
-
-          <CozyPrimaryButton
-            label={isArmed ? 'Disarm Shield' : 'Engage Shield'}
-            onPress={handleToggleShield}
-            style={{ width: '100%', marginTop: 14 }}
-          />
-
-          {/* Today's Reclaimed Time & Intercepts Strip */}
-          <View style={styles.reclaimedStrip}>
-            <MaterialCommunityIcons name="clock-check-outline" size={14} color={theme.primary} />
-            <Text style={styles.reclaimedStripText}>
-              {settings.totalInterceptsCount} Urges Resisted · ~{estimatedSavedMinutes}m Reclaimed
-            </Text>
-          </View>
-
-          {/* 1-Tap Quick Focus Presets */}
-          <View style={styles.quickFocusRow}>
-            <TouchableOpacity
-              style={styles.quickFocusPill}
-              onPress={() => void handleQuickFocus(25, '25m Sprint', false)}
-            >
-              <MaterialCommunityIcons name="lightning-bolt" size={13} color={theme.primary} />
-              <Text style={styles.quickFocusPillText}>25m Sprint</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.quickFocusPill}
-              onPress={() => void handleQuickFocus(50, '50m Deep Focus', true)}
-            >
-              <MaterialCommunityIcons name="shield-lock" size={13} color={theme.info} />
-              <Text style={styles.quickFocusPillText}>50m Deep</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.quickFocusPill}
-              onPress={() => router.push('/focus/curfew' as any)}
-            >
-              <MaterialCommunityIcons name="weather-night" size={13} color={theme.accent} />
-              <Text style={styles.quickFocusPillText}>Sleep Shield</Text>
-            </TouchableOpacity>
-          </View>
-        </CozyGlassCard>
       </ScrollView>
 
       <CustomizeDojoModal

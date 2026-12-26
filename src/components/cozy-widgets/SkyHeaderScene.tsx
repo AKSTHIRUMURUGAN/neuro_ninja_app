@@ -1,26 +1,36 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   AccessibilityInfo,
+  ActivityIndicator,
   Animated,
   Easing,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { Image, type ImageSource } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
-import Svg, { Circle, Ellipse, Line, Path } from 'react-native-svg';
+import Svg, { Circle } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { useNinjaTheme } from '../../context/theme-context';
 import { usePersonalityLanguage } from '../../context/language-context';
 import {
+  clearSavedWeatherLocation,
+  detectAndSaveIpLocation,
   fetchLiveWeather,
   getCachedWeather,
   getSkyPhaseForHour,
-  getWeatherIconName,
   pickDailyQuote,
+  searchCities,
+  setSavedWeatherLocation,
+  type CitySearchResult,
   type LiveWeather,
   type SkyPhase,
   type WeatherCondition,
@@ -32,6 +42,38 @@ const SKY_BANNERS: Record<SkyPhase, ImageSource> = {
   evening: require('../../../assets/sky/sky_evening.webp'),
   night: require('../../../assets/sky/sky_night.webp'),
 };
+
+const WEATHER_ASSETS = {
+  sun_morning: require('../../../assets/weather/sun_morning.webp'),
+  sun_day: require('../../../assets/weather/sun_day.webp'),
+  sun_evening: require('../../../assets/weather/sun_evening.webp'),
+  moon_night: require('../../../assets/weather/moon_night.webp'),
+  partly_cloudy: require('../../../assets/weather/weather_partly_cloudy.webp'),
+  cloudy: require('../../../assets/weather/weather_cloudy.webp'),
+  rain: require('../../../assets/weather/weather_rain.webp'),
+  storm: require('../../../assets/weather/weather_storm.webp'),
+  cloud_1: require('../../../assets/weather/cloud_1.webp'),
+  cloud_2: require('../../../assets/weather/cloud_2.webp'),
+  cloud_3: require('../../../assets/weather/cloud_3.webp'),
+};
+
+const RAIN_FRAMES: ImageSource[] = [
+  require('../../../assets/weather/rain_frame_0.webp'),
+  require('../../../assets/weather/rain_frame_1.webp'),
+  require('../../../assets/weather/rain_frame_2.webp'),
+  require('../../../assets/weather/rain_frame_3.webp'),
+];
+
+function resolveCozyWeatherAsset(condition: WeatherCondition, phase: SkyPhase): ImageSource {
+  if (condition === 'rain') return WEATHER_ASSETS.rain;
+  if (condition === 'storm') return WEATHER_ASSETS.storm;
+  if (condition === 'cloudy' || condition === 'fog') return WEATHER_ASSETS.cloudy;
+  if (phase === 'night') return WEATHER_ASSETS.moon_night;
+  if (condition === 'partly_cloudy') return WEATHER_ASSETS.partly_cloudy;
+  if (phase === 'morning') return WEATHER_ASSETS.sun_morning;
+  if (phase === 'evening') return WEATHER_ASSETS.sun_evening;
+  return WEATHER_ASSETS.sun_day;
+}
 
 const PREVIEW_CYCLE: ('auto' | SkyPhase | 'rain')[] = [
   'auto',
@@ -51,13 +93,6 @@ const STARS = [
   { x: '88%', y: '15%', r: 1.2 },
   { x: '56%', y: '34%', r: 1.0 },
   { x: '71%', y: '38%', r: 1.1 },
-];
-
-const RAIN_DROPS = [
-  { x: 18, y: -12 }, { x: 54, y: -42 }, { x: 96, y: -20 }, { x: 138, y: -56 },
-  { x: 178, y: -8 }, { x: 222, y: -38 }, { x: 266, y: -18 }, { x: 308, y: -48 },
-  { x: 344, y: -14 }, { x: 76, y: 24 }, { x: 162, y: 12 }, { x: 248, y: 28 },
-  { x: 326, y: 18 },
 ];
 
 interface SkyHeaderSceneProps {
@@ -99,12 +134,19 @@ export function SkyHeaderScene({
         ? 'night'
         : previewMode;
 
+  const [cityModalOpen, setCityModalOpen] = useState(false);
+  const [cityQuery, setCityQuery] = useState('');
+  const [cityResults, setCityResults] = useState<CitySearchResult[]>([]);
+  const [searchingCity, setSearchingCity] = useState(false);
+  const [rainFrameIdx, setRainFrameIdx] = useState(0);
+
   const activeCondition: WeatherCondition =
     previewMode === 'rain'
       ? 'rain'
       : weather?.condition ?? (activePhase === 'night' ? 'clear' : 'partly_cloudy');
 
   const isNight = activePhase === 'night';
+  const celestialAsset = resolveCozyWeatherAsset(activeCondition, activePhase);
   const showStars = isNight && activeCondition !== 'rain' && activeCondition !== 'storm';
   const showClouds =
     activeCondition === 'partly_cloudy' ||
@@ -251,6 +293,62 @@ export function SkyHeaderScene({
     twinkle,
   ]);
 
+  useEffect(() => {
+    if (!showRain || reduceMotion) return;
+    const t = setInterval(() => {
+      setRainFrameIdx((prev) => (prev + 1) % RAIN_FRAMES.length);
+    }, 115);
+    return () => clearInterval(t);
+  }, [showRain, reduceMotion]);
+
+  const handleCitySearch = async (text: string) => {
+    setCityQuery(text);
+    if (text.trim().length < 2) {
+      setCityResults([]);
+      return;
+    }
+    setSearchingCity(true);
+    try {
+      const list = await searchCities(text);
+      setCityResults(list);
+    } finally {
+      setSearchingCity(false);
+    }
+  };
+
+  const handleSelectCity = async (item: CitySearchResult) => {
+    void Haptics.selectionAsync();
+    await setSavedWeatherLocation({
+      mode: 'manual',
+      lat: item.lat,
+      lon: item.lon,
+      city: item.name,
+    });
+    setCityModalOpen(false);
+    await refreshWeather(true);
+  };
+
+  const handleAutoDetect = async () => {
+    void Haptics.selectionAsync();
+    setSearchingCity(true);
+    try {
+      const saved = await detectAndSaveIpLocation();
+      if (saved) {
+        setCityModalOpen(false);
+        await refreshWeather(true);
+      }
+    } finally {
+      setSearchingCity(false);
+    }
+  };
+
+  const handleClearCity = async () => {
+    void Haptics.selectionAsync();
+    await clearSavedWeatherLocation();
+    setWeather(null);
+    setCityModalOpen(false);
+  };
+
   const handleLongPressCycle = () => {
     void Haptics.selectionAsync();
     setPreviewMode((prev) => {
@@ -289,32 +387,24 @@ export function SkyHeaderScene({
         />
       </Animated.View>
 
-      {/* LAYER 2: Celestial Sun / Crescent Moon */}
+      {/* LAYER 2: Cozy Painted Celestial / Weather Asset */}
       <Animated.View
         pointerEvents="none"
         style={[
           styles.celestialWrap,
           {
-            right: isNight ? 62 : 70,
-            top: activePhase === 'evening' ? 42 : 24,
+            right: isNight ? 52 : 58,
+            top: activePhase === 'evening' ? 32 : 14,
             transform: [{ translateY: celestialBob }],
           },
         ]}
       >
-        <Svg width={44} height={44} viewBox="0 0 44 44">
-          {isNight ? (
-            <Path
-              d="M28 10 A12 12 0 1 0 36 28 A9.5 9.5 0 1 1 28 10 Z"
-              fill="#FFFDF2"
-              opacity={0.9}
-            />
-          ) : (
-            <>
-              <Circle cx={22} cy={22} r={18} fill="#FFE8A3" opacity={0.28} />
-              <Circle cx={22} cy={22} r={11} fill="#FFF5C2" opacity={0.95} />
-            </>
-          )}
-        </Svg>
+        <Image
+          source={celestialAsset}
+          style={{ width: 64, height: 64 }}
+          contentFit="contain"
+          cachePolicy="memory-disk"
+        />
       </Animated.View>
 
       {/* LAYER 3A: Twinkling Stars */}
@@ -328,36 +418,53 @@ export function SkyHeaderScene({
         </Animated.View>
       )}
 
-      {/* LAYER 3B: Drifting Parallax Clouds */}
+      {/* LAYER 3B: Drifting Volumetric Parallax Clouds */}
       {showClouds && (
         <>
           <Animated.View
             pointerEvents="none"
             style={[
               styles.layerFill,
-              { transform: [{ translateX: cloudDriftSlow }], opacity: isNight ? 0.22 : 0.32 },
+              {
+                transform: [{ translateX: cloudDriftSlow }],
+                opacity: isNight ? 0.42 : 0.78,
+              },
             ]}
           >
-            <Svg width="100%" height="100%">
-              <Ellipse cx="76%" cy="88%" rx="26%" ry="26%" fill="#FFFFFF" />
-              <Ellipse cx="24%" cy="96%" rx="22%" ry="20%" fill="#FFFFFF" />
-            </Svg>
+            <Image
+              source={WEATHER_ASSETS.cloud_1}
+              style={{ position: 'absolute', right: -10, bottom: -6, width: 170, height: 74 }}
+              contentFit="contain"
+              cachePolicy="memory-disk"
+            />
+            <Image
+              source={WEATHER_ASSETS.cloud_2}
+              style={{ position: 'absolute', left: 10, bottom: -10, width: 150, height: 66 }}
+              contentFit="contain"
+              cachePolicy="memory-disk"
+            />
           </Animated.View>
           <Animated.View
             pointerEvents="none"
             style={[
               styles.layerFill,
-              { transform: [{ translateX: cloudDriftFast }], opacity: isNight ? 0.14 : 0.22 },
+              {
+                transform: [{ translateX: cloudDriftFast }],
+                opacity: isNight ? 0.32 : 0.62,
+              },
             ]}
           >
-            <Svg width="100%" height="100%">
-              <Ellipse cx="58%" cy="92%" rx="20%" ry="18%" fill="#FFFFFF" />
-            </Svg>
+            <Image
+              source={WEATHER_ASSETS.cloud_3}
+              style={{ position: 'absolute', left: '34%', bottom: -4, width: 155, height: 68 }}
+              contentFit="contain"
+              cachePolicy="memory-disk"
+            />
           </Animated.View>
         </>
       )}
 
-      {/* LAYER 3C: Animated Rain Streaks */}
+      {/* LAYER 3C: Live Animated Rain Overlay Sprite Sheet */}
       {showRain && (
         <Animated.View
           pointerEvents="none"
@@ -365,24 +472,16 @@ export function SkyHeaderScene({
             styles.layerFill,
             {
               transform: [{ translateY: rainTranslateY }, { translateX: rainTranslateX }],
-              opacity: 0.55,
+              opacity: 0.78,
             },
           ]}
         >
-          <Svg width="100%" height="100%">
-            {RAIN_DROPS.map((d, i) => (
-              <Line
-                key={i}
-                x1={d.x}
-                y1={d.y}
-                x2={d.x - 6}
-                y2={d.y + 18}
-                stroke="#E0F2FE"
-                strokeWidth={1.3}
-                strokeLinecap="round"
-              />
-            ))}
-          </Svg>
+          <Image
+            source={RAIN_FRAMES[rainFrameIdx]}
+            style={styles.layerFill}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+          />
         </Animated.View>
       )}
 
@@ -410,30 +509,155 @@ export function SkyHeaderScene({
           style={[
             styles.weatherPill,
             {
-              backgroundColor: 'rgba(0,0,0,0.28)',
+              backgroundColor: 'rgba(0,0,0,0.3)',
               borderColor: 'rgba(255,255,255,0.24)',
             },
           ]}
           onPress={() => {
             void Haptics.selectionAsync();
-            void refreshWeather(true);
+            setCityModalOpen(true);
           }}
           activeOpacity={0.75}
         >
-          <Ionicons
-            name={getWeatherIconName(activeCondition, isNight) as any}
-            size={12}
-            color="#FFFFFF"
+          <Image
+            source={celestialAsset}
+            style={{ width: 16, height: 16 }}
+            contentFit="contain"
           />
           <Text style={styles.weatherText}>
             {previewMode !== 'auto'
               ? `${previewMode.charAt(0).toUpperCase() + previewMode.slice(1)}`
               : weather
-                ? `${weather.tempC}°C · ${weather.conditionLabel}`
-                : activePhase.charAt(0).toUpperCase() + activePhase.slice(1)}
+                ? `${weather.tempC}°C · ${weather.city || weather.conditionLabel}`
+                : 'Set City'}
           </Text>
         </TouchableOpacity>
       )}
+
+      {/* Cozy City Picker Modal */}
+      <Modal
+        visible={cityModalOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setCityModalOpen(false)}
+      >
+        <KeyboardAvoidingView
+          style={{ flex: 1, justifyContent: 'flex-end' }}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+          <TouchableOpacity
+            style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }}
+            activeOpacity={1}
+            onPress={() => setCityModalOpen(false)}
+          />
+          <View
+            style={{
+              backgroundColor: theme.bg,
+              borderTopLeftRadius: 26,
+              borderTopRightRadius: 26,
+              borderTopWidth: 1,
+              borderColor: theme.cardBorder,
+              padding: 18,
+              maxHeight: '72%',
+              gap: 12,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Image source={celestialAsset} style={{ width: 26, height: 26 }} contentFit="contain" />
+                <Text style={{ fontSize: 16, fontWeight: '800', color: theme.textPrimary }}>
+                  Dojo Weather Location
+                </Text>
+              </View>
+              <TouchableOpacity onPress={() => setCityModalOpen(false)}>
+                <Ionicons name="close" size={22} color={theme.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
+            <TextInput
+              value={cityQuery}
+              onChangeText={(t) => void handleCitySearch(t)}
+              placeholder="Search your city (e.g. Chennai, Bengaluru)..."
+              placeholderTextColor={theme.textMuted}
+              style={{
+                height: 44,
+                borderRadius: 14,
+                backgroundColor: theme.card,
+                borderWidth: 1,
+                borderColor: theme.cardBorder,
+                paddingHorizontal: 14,
+                color: theme.textPrimary,
+                fontSize: 14,
+              }}
+            />
+
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <TouchableOpacity
+                onPress={() => void handleAutoDetect()}
+                style={{
+                  flex: 1,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                  backgroundColor: theme.primary,
+                  borderRadius: 12,
+                  paddingVertical: 10,
+                }}
+              >
+                <Ionicons name="locate" size={16} color={theme.primaryText} />
+                <Text style={{ color: theme.primaryText, fontSize: 13, fontWeight: '800' }}>
+                  Auto-detect City
+                </Text>
+              </TouchableOpacity>
+              {weather && (
+                <TouchableOpacity
+                  onPress={() => void handleClearCity()}
+                  style={{
+                    paddingHorizontal: 14,
+                    borderRadius: 12,
+                    backgroundColor: theme.card,
+                    borderWidth: 1,
+                    borderColor: theme.cardBorder,
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Text style={{ color: theme.textSecondary, fontSize: 12.5, fontWeight: '700' }}>
+                    Clear
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
+
+            {searchingCity && <ActivityIndicator size="small" color={theme.primary} />}
+
+            <ScrollView style={{ maxHeight: 220 }} keyboardShouldPersistTaps="handled">
+              {cityResults.map((c, idx) => (
+                <TouchableOpacity
+                  key={`${c.name}_${c.lat}_${idx}`}
+                  onPress={() => void handleSelectCity(c)}
+                  style={{
+                    paddingVertical: 12,
+                    paddingHorizontal: 10,
+                    borderBottomWidth: 1,
+                    borderBottomColor: theme.cardBorder,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                  }}
+                >
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: theme.textPrimary }}>
+                    {c.name}
+                    {c.admin1 ? `, ${c.admin1}` : ''}
+                    {c.country ? ` · ${c.country}` : ''}
+                  </Text>
+                  <Ionicons name="chevron-forward" size={16} color={theme.textMuted} />
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
 
       {/* Subtle Calm Daily Quote (bottom-left) */}
       {showQuote && (

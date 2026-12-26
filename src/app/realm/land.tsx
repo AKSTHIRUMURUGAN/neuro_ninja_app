@@ -811,7 +811,7 @@ export default function PersonalLandScreen() {
 }
 
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
-  root: { flex: 1, backgroundColor: theme.isDark ? '#0D1F18' : '#E7F5EC', position: 'relative' },
+  root: { flex: 1, backgroundColor: theme.bg, position: 'relative' },
   loadingWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   topOverlay: {
     position: 'absolute',

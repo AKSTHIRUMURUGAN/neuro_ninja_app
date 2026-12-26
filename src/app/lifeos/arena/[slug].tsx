@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import { View, StyleSheet, TouchableOpacity, Text, ActivityIndicator } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -666,6 +667,7 @@ export default function GamePlayerScreen() {
             }}
           />
         )}
+      <LifeOSMascotChatFab buddy="padippu" domain="Arena Challenge" />
     </View>
   );
 }

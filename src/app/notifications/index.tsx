@@ -387,19 +387,21 @@ export default function NotificationIntelligenceScreen() {
         >
           <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
-        <View style={{ flex: 1, marginLeft: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <CozyIcon name="notification" size={30} bare />
-          <View>
-            <Text style={styles.badge}>QUIET FIREWALL</Text>
-            <Text style={styles.title}>Notification Vault</Text>
+        <View style={{ flex: 1, minWidth: 0, marginLeft: 10, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <CozyIcon name="notification" size={28} bare />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={styles.badge} numberOfLines={1}>QUIET FIREWALL</Text>
+            <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82}>
+              Notification Vault
+            </Text>
           </View>
         </View>
-        <TouchableOpacity style={styles.vipBtn} onPress={openVipManager}>
-          <MaterialCommunityIcons name="shield-star" size={18} color="#00E699" />
+        <TouchableOpacity style={[styles.vipBtn, { flexShrink: 0 }]} onPress={openVipManager}>
+          <MaterialCommunityIcons name="shield-star" size={16} color="#00E699" />
           <Text style={styles.vipBtnText}>VIP Apps</Text>
         </TouchableOpacity>
         {notifications.length > 0 && (
-          <TouchableOpacity style={styles.clearBtn} onPress={handleClearAll}>
+          <TouchableOpacity style={[styles.clearBtn, { flexShrink: 0 }]} onPress={handleClearAll}>
             <Text style={styles.clearBtnText}>Clear All</Text>
           </TouchableOpacity>
         )}
@@ -1084,7 +1086,8 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
+    gap: 6,
+    paddingHorizontal: 14,
     paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: theme.cardBorder,
@@ -1525,6 +1528,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   notifActions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     marginTop: 8,
     gap: 8,
   },

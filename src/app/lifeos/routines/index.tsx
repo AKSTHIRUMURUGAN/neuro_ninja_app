@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useMemo } from 'react';
+import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import {
   View,
   Text,
@@ -434,6 +435,7 @@ export default function RoutinesScreen() {
         onClose={() => setEditorOpen(false)}
         onSave={handleSaveRoutine}
       />
+      <LifeOSMascotChatFab buddy="kage" domain="Daily Routines" />
     </SafeAreaView>
   );
 }

@@ -1,16 +1,23 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { hexToRgba, type NinjaThemeTokens } from '../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 import { useNinja } from '../../context/ninja-context';
+import { useNinjaAlert } from '../../context/ninja-alert-context';
 import { CozyGlassCard } from '../ui/CozyGlassKit';
-import { getAllTasks } from '../../services/tasks/task-engine';
+import { CozyIcon } from '../ui/CozyIcon';
+import {
+  getAllTasks,
+  toggleTaskComplete,
+  type LifeOSTask,
+} from '../../services/tasks/task-engine';
 import { getHabits } from '../../services/habits/habit-service';
 import { getReminders } from '../../services/reminders/reminder-service';
 import { getNextEnabledAlarm, toggleAlarm } from '../../services/alarms/alarm-engine';
+import { emitDojoQuickAddRefresh } from '../../services/quickadd/quick-add-executor';
 import { getTodayKey } from '../../services/storage';
 
 interface TodayCozyWidgetProps {
@@ -21,12 +28,13 @@ export function TodayCozyWidget({ dateLabel }: TodayCozyWidgetProps) {
   const router = useRouter();
   const { theme } = useNinjaTheme();
   const { lifeOSRevision } = useNinja();
+  const { showToast } = useNinjaAlert();
   const styles = useThemedStyles(createStyles);
 
   const [habitsDone, setHabitsDone] = useState(0);
   const [habitsTotal, setHabitsTotal] = useState(0);
   const [tasksPending, setTasksPending] = useState(0);
-  const [topTasks, setTopTasks] = useState<string[]>([]);
+  const [topTasks, setTopTasks] = useState<LifeOSTask[]>([]);
   const [nextReminderTitle, setNextReminderTitle] = useState('No upcoming');
   const [nextReminderTime, setNextReminderTime] = useState('');
   const [alarmId, setAlarmId] = useState<string | null>(null);
@@ -54,7 +62,7 @@ export function TodayCozyWidget({ dateLabel }: TodayCozyWidgetProps) {
         (t) => t.status !== 'completed' && t.status !== 'cancelled'
       );
       setTasksPending(pendingTasks.length);
-      setTopTasks(pendingTasks.slice(0, 2).map((t) => t.title));
+      setTopTasks(pendingTasks.slice(0, 2));
 
       const enabledReminders = reminders
         .filter((r) => r.isEnabled)
@@ -117,6 +125,18 @@ export function TodayCozyWidget({ dateLabel }: TodayCozyWidgetProps) {
     }
   };
 
+  const handleCompleteTask = async (task: LifeOSTask) => {
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    await toggleTaskComplete(task.taskId);
+    showToast({
+      title: 'Task Done! +10 XP',
+      message: task.title,
+      mood: 'celebrate',
+    });
+    emitDojoQuickAddRefresh();
+    void loadWidgetData();
+  };
+
   const habitPct =
     habitsTotal > 0 ? Math.min(100, Math.round((habitsDone / habitsTotal) * 100)) : 0;
   const checkSlots = Math.max(1, Math.min(5, habitsTotal || 5));
@@ -130,7 +150,12 @@ export function TodayCozyWidget({ dateLabel }: TodayCozyWidgetProps) {
         activeOpacity={0.75}
         onPress={() => router.push('/(tabs)' as never)}
       >
-        <Text style={styles.todayTitle}>Today</Text>
+        <View>
+          <Text style={styles.todayTitle}>Today</Text>
+          <Text style={styles.tileSub}>
+            {habitsDone}/{habitsTotal} habits · {tasksPending === 0 ? 'inbox clear' : `${tasksPending} tasks`}
+          </Text>
+        </View>
         <View style={styles.dateRight}>
           <Text style={styles.dateText}>{dateLabel}</Text>
           <Ionicons name="chevron-forward" size={14} color={theme.textMuted} />
@@ -151,8 +176,8 @@ export function TodayCozyWidget({ dateLabel }: TodayCozyWidgetProps) {
             onPress={() => router.push('/habits' as never)}
           >
             <View style={styles.tileTop}>
-              <View style={[styles.tileIcon, { backgroundColor: hexToRgba(theme.primary, 0.2) }]}>
-                <Ionicons name="checkmark-circle-outline" size={14} color={theme.primary} />
+              <View style={[styles.tileIcon, { backgroundColor: hexToRgba(theme.primary, 0.16) }]}>
+                <CozyIcon name="habit" size={20} bare />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.tileTitle}>Habits</Text>
@@ -205,14 +230,10 @@ export function TodayCozyWidget({ dateLabel }: TodayCozyWidgetProps) {
               <View
                 style={[
                   styles.tileIcon,
-                  { backgroundColor: hexToRgba(theme.secondary ?? theme.info, 0.2) },
+                  { backgroundColor: hexToRgba(theme.secondary ?? theme.info, 0.16) },
                 ]}
               >
-                <MaterialCommunityIcons
-                  name="format-list-checks"
-                  size={14}
-                  color={theme.secondary ?? theme.info}
-                />
+                <CozyIcon name="task" size={20} bare />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.tileTitle}>Tasks</Text>
@@ -223,16 +244,21 @@ export function TodayCozyWidget({ dateLabel }: TodayCozyWidgetProps) {
             </View>
             <View style={styles.taskLines}>
               {topTasks.length > 0 ? (
-                topTasks.map((title, idx) => (
-                  <View key={`${title}-${idx}`} style={styles.taskLineRow}>
+                topTasks.map((t) => (
+                  <TouchableOpacity
+                    key={t.taskId}
+                    style={styles.taskLineRow}
+                    onPress={() => void handleCompleteTask(t)}
+                    activeOpacity={0.7}
+                  >
                     <View style={[styles.taskBox, { borderColor: theme.secondary ?? theme.info }]} />
                     <Text
                       style={[styles.tileSub, { flex: 1, color: theme.textPrimary }]}
                       numberOfLines={1}
                     >
-                      {title}
+                      {t.title}
                     </Text>
-                  </View>
+                  </TouchableOpacity>
                 ))
               ) : (
                 <Text style={styles.tileSub} numberOfLines={1}>
@@ -255,8 +281,8 @@ export function TodayCozyWidget({ dateLabel }: TodayCozyWidgetProps) {
             onPress={() => router.push('/reminders' as never)}
           >
             <View style={styles.tileTop}>
-              <View style={[styles.tileIcon, { backgroundColor: hexToRgba(theme.warning, 0.2) }]}>
-                <Ionicons name="notifications-outline" size={14} color={theme.warning} />
+              <View style={[styles.tileIcon, { backgroundColor: hexToRgba(theme.warning, 0.16) }]}>
+                <CozyIcon name="reminders" size={20} bare />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.tileTitle}>Reminder</Text>
@@ -283,8 +309,8 @@ export function TodayCozyWidget({ dateLabel }: TodayCozyWidgetProps) {
             <View style={styles.alarmRow}>
               <View style={styles.alarmLeft}>
                 <View style={styles.tileTop}>
-                  <View style={[styles.tileIcon, { backgroundColor: hexToRgba(theme.info, 0.2) }]}>
-                    <Ionicons name="time-outline" size={14} color={theme.info} />
+                  <View style={[styles.tileIcon, { backgroundColor: hexToRgba(theme.info, 0.16) }]}>
+                    <CozyIcon name="alarm" size={20} bare />
                   </View>
                   <Text style={styles.tileTitle}>Alarm</Text>
                 </View>

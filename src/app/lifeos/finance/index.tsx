@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import {
   AppState,
   View,
@@ -729,6 +730,7 @@ export default function NeuroFinanceMasterScreen() {
         onClose={() => setIsSourcesModalOpen(false)}
         onSynced={loadAllData}
       />
+      <LifeOSMascotChatFab buddy="kani" domain="Finance & Budget" />
     </SafeAreaView>
   );
 }

@@ -11,10 +11,11 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { WheelTimePicker } from './WheelTimePicker';
 import { ALARM_WALLPAPERS, type AlarmWallpaperItem } from './alarm-wallpapers';
+import { MissionWatchCarousel } from './MissionWatchCarousel';
 import {
   ALARM_SOUNDS,
   type MissionAlarm,
@@ -352,32 +353,23 @@ export function AlarmySetupWizard({ visible, onClose, onSaveAlarm }: Props) {
         {step === 4 && (
           <ScrollView contentContainerStyle={styles.scrollStage} showsVerticalScrollIndicator={false}>
             <Text style={styles.stepTitle}>Choose a wake-up mission</Text>
-            <View style={{ gap: 10 }}>
-              {MISSIONS_LIST.map((m) => {
-                const active = mission === m.id;
-                return (
-                  <TouchableOpacity
-                    key={m.id}
-                    style={[styles.missionCard, active && styles.missionCardActive]}
-                    onPress={() => {
-                      void Haptics.selectionAsync();
-                      setMission(m.id);
-                      setMissionPreviewOpen(true);
-                    }}
-                  >
-                    <View style={[styles.missionIconBox, { backgroundColor: `${m.color}22` }]}>
-                      <MaterialCommunityIcons name={m.icon as any} size={22} color={m.color} />
-                    </View>
-                    <Text style={styles.missionTitle}>{m.label}</Text>
-                    <Ionicons
-                      name={active ? 'checkmark-circle' : 'ellipse-outline'}
-                      size={20}
-                      color={active ? '#F43F5E' : '#475569'}
-                    />
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+            <MissionWatchCarousel
+              missions={MISSIONS_LIST.map((m) => ({
+                type: m.id,
+                title: m.label,
+                desc: m.desc,
+                icon: m.icon,
+                color: m.color,
+                iconFamily: 'mci',
+              }))}
+              selectedType={mission}
+              onSelect={(t) => {
+                setMission(t);
+              }}
+              onPressSelected={() => {
+                setMissionPreviewOpen(true);
+              }}
+            />
           </ScrollView>
         )}
 

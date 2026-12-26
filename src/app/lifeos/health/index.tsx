@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react';
+import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import {
   ScrollView,
   StyleSheet,
@@ -346,6 +347,7 @@ export default function AmaidhiSanctuaryScreen() {
           </TouchableOpacity>
         </View>
       </ScrollView>
+      <LifeOSMascotChatFab buddy="uyir" domain="Health Hub" />
     </SafeAreaView>
   );
 }

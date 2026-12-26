@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import {
   ActivityIndicator,
   Alert,
@@ -174,6 +175,7 @@ export default function SafeSearchScreen() {
           </View>
         )}
       </ScrollView>
+      <LifeOSMascotChatFab buddy="kaval" domain="Safe Search" />
     </SafeAreaView>
   );
 }

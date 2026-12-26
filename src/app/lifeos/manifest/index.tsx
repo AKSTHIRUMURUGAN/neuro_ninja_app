@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
+import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import {
   ScrollView,
   StyleSheet,
@@ -443,6 +444,7 @@ export default function ManifestScreen() {
           });
         }}
       />
+      <LifeOSMascotChatFab buddy="kage" domain="Manifest & Vision" />
     </SafeAreaView>
   );
 }

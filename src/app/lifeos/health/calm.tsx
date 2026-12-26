@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import {
   ScrollView,
   StyleSheet,
@@ -492,6 +493,7 @@ export default function CalmStudioScreen() {
           </View>
         )}
       </ScrollView>
+      <LifeOSMascotChatFab buddy="amaidhi" domain="Calm & Breathing" />
     </SafeAreaView>
   );
 }

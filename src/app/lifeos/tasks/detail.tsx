@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import {
   View,
   Text,
@@ -515,6 +516,7 @@ export default function TaskDetailScreen() {
           setVerifierEmail(email || null);
         }}
       />
+      <LifeOSMascotChatFab buddy="kage" domain="Task Details" bottomOffset={76} />
     </SafeAreaView>
   );
 }

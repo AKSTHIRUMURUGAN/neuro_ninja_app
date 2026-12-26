@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import {
   View,
   Text,
@@ -1876,6 +1877,7 @@ export default function NeuroBodyScreen() {
           </View>
         </View>
       </Modal>
+      <LifeOSMascotChatFab buddy="uyir" domain="Body & Fitness" />
     </SafeAreaView>
   );
 }

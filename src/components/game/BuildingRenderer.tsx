@@ -9,7 +9,7 @@ import {
   Skia,
   useImage,
 } from '@shopify/react-native-skia';
-import { CASTLE_ASSETS, UI_GAME_ICONS } from '../../assets/game-asset-registry';
+import { CASTLE_ASSETS, CITADEL_SHEETS, UI_GAME_ICONS } from '../../assets/game-asset-registry';
 import type { LandBuildingPlacement } from '../../services/shinobi-realm/realm-engine';
 import {
   diamondPoints,
@@ -18,6 +18,16 @@ import {
   TILE_H,
   TILE_W,
 } from '../../game/engine/collision';
+import {
+  buildConnectionGrid,
+  computeWallBitmask,
+  isWallConnectable,
+} from '../../game/engine/auto-tile';
+import {
+  computeTileFitPlacement,
+  getFourDirSheetCell,
+  getWallSheetCell,
+} from '../../game/engine/citadel-atlas';
 
 interface BuildingRendererProps {
   buildings: LandBuildingPlacement[];
@@ -87,7 +97,14 @@ export function BuildingRenderer({
     tree_sakura: useImage(CASTLE_ASSETS.tree_sakura),
     tree_bamboo: useImage(CASTLE_ASSETS.tree_bamboo),
     res_gold: useImage(UI_GAME_ICONS.res_gold),
+    wall_autotile_sheet: useImage(CITADEL_SHEETS.wall_autotile),
+    keep_4dir_sheet: useImage(CITADEL_SHEETS.keep_4dir),
   };
+
+  const connectionGrid = useMemo(
+    () => buildConnectionGrid(buildings, dragPreview),
+    [buildings, dragPreview]
+  );
 
   const wallCoords = useMemo(() => {
     const s = new Set<string>();
@@ -198,34 +215,55 @@ export function BuildingRenderer({
         const gx = isDraggingThis ? dragPreview.gridX : b.gridX;
         const gy = isDraggingThis ? dragPreview.gridY : b.gridY;
         const { w, h } = effectiveDims(b);
-        const center = isoToScreen(gx + (w - 1) / 2, gy + (h - 1) / 2);
         const isSelected = selectedId === b.buildingInstanceId;
         const isMoving = movingId === b.buildingInstanceId;
+        const isWall = isWallConnectable(b.definitionId);
+        const isKeep = b.definitionId === 'keep';
 
-        const baseSize = w >= 2 || h >= 2 ? 112 : b.definitionId === 'wall' ? 54 : 78;
-        const spriteSize = isMoving ? baseSize * 1.1 : isSelected ? baseSize * 1.05 : baseSize;
+        const fit = computeTileFitPlacement(gx, gy, w, h, {
+          scale: isMoving ? 1.08 : isSelected ? 1.04 : isWall ? 1.02 : 1.0,
+          anchorBottomRatio: isWall ? 0.88 : 0.92,
+          liftY: isMoving ? 8 : 0,
+        });
 
         const hpOverride = buildingHpOverrides?.[b.buildingInstanceId];
         const destroyed = hpOverride ? hpOverride.hp <= 0 : false;
         const damaged = hpOverride ? hpOverride.hp < hpOverride.maxHp * 0.5 && !destroyed : false;
         const img = resolveTexture(b, damaged, destroyed);
 
-        const imgX = center.x - spriteSize / 2;
-        const imgY = center.y - spriteSize * 0.56 - (isMoving ? 8 : 0);
+        const imgX = fit.drawX;
+        const imgY = fit.drawY;
         const canCollect = readyToCollectIds?.has(b.buildingInstanceId) && !isBattleMode;
+        const center = { x: fit.centerX, y: fit.bottomY - fit.footprintHeight / 2 };
 
         const selPath =
           isSelected || isMoving ? makeFootprintPath(gx, gy, w, h) : null;
+
+        // Determine sprite sheet cell if using 16-bitmask wall sheet or 4-dir keep sheet
+        const wallBitmask = isWall && !destroyed ? computeWallBitmask(gx, gy, connectionGrid) : 0;
+        const sheetCell =
+          !destroyed && isWall && textures.wall_autotile_sheet
+            ? { tex: textures.wall_autotile_sheet, cell: getWallSheetCell(wallBitmask) }
+            : !destroyed && isKeep && textures.keep_4dir_sheet
+            ? { tex: textures.keep_4dir_sheet, cell: getFourDirSheetCell(b.rotation) }
+            : null;
+
+        // Mirror single-sprite buildings on 90/180 deg rotations so orthogonal orientation stays visible
+        const needsMirror =
+          !sheetCell &&
+          !isWall &&
+          b.definitionId !== 'castle_gate' &&
+          (b.rotation === 90 || b.rotation === 180);
 
         return (
           <Group key={b.buildingInstanceId}>
             {/* Soft Ground Shadow */}
             <Oval
-              x={center.x - spriteSize * 0.34}
-              y={center.y + 4}
-              width={spriteSize * 0.68}
-              height={spriteSize * 0.24}
-              color="rgba(0, 0, 0, 0.36)"
+              x={fit.centerX - fit.footprintWidth * 0.36}
+              y={fit.bottomY - fit.footprintHeight * 0.42}
+              width={fit.footprintWidth * 0.72}
+              height={fit.footprintHeight * 0.34}
+              color="rgba(0, 0, 0, 0.28)"
             />
 
             {/* Selection / Moving Diamond Ring */}
@@ -238,16 +276,46 @@ export function BuildingRenderer({
               />
             ) : null}
 
-            {/* Building Sprite */}
-            {img ? (
-              <SkiaImage
-                image={img}
-                x={imgX}
-                y={imgY}
-                width={spriteSize}
-                height={spriteSize}
-                fit="contain"
-              />
+            {/* Building Sprite (Sheet Cropped or Tile-Fit Single Sprite) */}
+            {sheetCell ? (
+              <Group
+                clip={Skia.XYWHRect(
+                  imgX,
+                  imgY,
+                  fit.renderWidth,
+                  fit.renderHeight
+                )}
+              >
+                <SkiaImage
+                  image={sheetCell.tex}
+                  x={imgX - sheetCell.cell.col * fit.renderWidth}
+                  y={imgY - sheetCell.cell.row * fit.renderHeight}
+                  width={fit.renderWidth * sheetCell.cell.cols}
+                  height={fit.renderHeight * sheetCell.cell.rows}
+                  fit="fill"
+                />
+              </Group>
+            ) : img ? (
+              <Group
+                transform={
+                  needsMirror
+                    ? [
+                        { translateX: fit.centerX },
+                        { scaleX: -1 },
+                        { translateX: -fit.centerX },
+                      ]
+                    : undefined
+                }
+              >
+                <SkiaImage
+                  image={img}
+                  x={imgX}
+                  y={imgY}
+                  width={fit.renderWidth}
+                  height={fit.renderHeight}
+                  fit="contain"
+                />
+              </Group>
             ) : null}
 
             {/* Live Siege HP Bar */}

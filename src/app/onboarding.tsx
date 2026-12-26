@@ -15,6 +15,8 @@ import { useNinja } from '../context/ninja-context';
 import { blockerEngine } from '../services/blocker/blocker-engine';
 import { ProminentDisclosureModal } from '../components/ProminentDisclosureModal';
 import { telemetry } from '../services/telemetry/telemetry-service';
+import { voiceService } from '../services/voice/voice-service';
+import { usePersonalityLanguage } from '../context/language-context';
 import {
   NinjaJourneyFlow,
   type OnboardingCalibrationResult,
@@ -25,6 +27,7 @@ export default function OnboardingScreen() {
   const router = useRouter();
   const { theme } = useNinjaTheme();
   const { permissions, refreshPermissions, completeOnboarding } = useNinja();
+  const { userName } = usePersonalityLanguage();
   const [showDisclosureModal, setShowDisclosureModal] = useState(false);
   const [phase, setPhase] = useState<'journey' | 'permissions' | 'ghost'>('journey');
   const [ghostPickerDismissed, setGhostPickerDismissed] = useState(false);
@@ -65,6 +68,20 @@ export default function OnboardingScreen() {
 
     return () => sub.remove();
   }, [handleFinish, phase, refreshPermissions]);
+
+  useEffect(() => {
+    if (phase !== 'ghost') return;
+    const nameGreeting = userName && userName !== 'Ninja' ? `, ${userName}` : '';
+    const line = `One last step${nameGreeting}! Set NeuroNinja as your default home screen so Kaval keeps distractions out of sight.`;
+    const t = setTimeout(() => {
+      void voiceService.stopSpeaking();
+      void voiceService.speak(line).catch(() => null);
+    }, 200);
+    return () => {
+      clearTimeout(t);
+      void voiceService.stopSpeaking();
+    };
+  }, [phase, userName]);
 
   const androidDetails = permissions?.details?.platform === 'android' ? permissions.details : null;
   const overlayGranted = androidDetails?.overlay ?? false;
@@ -136,10 +153,13 @@ export default function OnboardingScreen() {
           pickerDismissedHelper={ghostPickerDismissed}
           onPressSetDefault={() => {
             awaitingGhostPickerRef.current = true;
-            const launched = promptSetDefaultLauncher();
-            if (!launched) {
-              setGhostPickerDismissed(true);
-            }
+            // Persist onboarding completion BEFORE Android fires the HOME intent to "/"
+            void completeOnboarding().then(() => {
+              const launched = promptSetDefaultLauncher();
+              if (!launched) {
+                setGhostPickerDismissed(true);
+              }
+            });
           }}
           onPressOpenGhostSettings={() => void handleFinish()}
         />

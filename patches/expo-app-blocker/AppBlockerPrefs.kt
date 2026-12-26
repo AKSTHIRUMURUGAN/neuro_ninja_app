@@ -657,7 +657,13 @@ object AppBlockerPrefs {
 
   fun resetTodayReelsCount(context: Context) {
     val today = getTodayDateKey()
-    get(context).edit().putString(KEY_LAST_REEL_DATE, today).putInt(KEY_TODAY_REELS_COUNT, 0).apply()
+    get(context).edit()
+      .putString(KEY_LAST_REEL_DATE, today)
+      .putInt(KEY_TODAY_REELS_COUNT, 0)
+      .putInt(KEY_TODAY_INSTAGRAM_COUNT, 0)
+      .putInt(KEY_TODAY_YOUTUBE_COUNT, 0)
+      .putInt(KEY_TODAY_OTHER_COUNT, 0)
+      .apply()
   }
 
   fun getBrainStateScore(context: Context): Int {

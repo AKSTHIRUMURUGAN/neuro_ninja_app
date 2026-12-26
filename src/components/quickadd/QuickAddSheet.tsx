@@ -75,6 +75,7 @@ export function QuickAddSheet() {
   const [flyAnim] = useState(() => new Animated.Value(0));
   const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const listeningActiveRef = useRef(false);
+  const latestPartialRef = useRef('');
 
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled()
@@ -154,19 +155,19 @@ export function QuickAddSheet() {
     }
 
     listeningActiveRef.current = true;
+    latestPartialRef.current = '';
     setMascotState('listening');
 
-    const resetSilenceTimer = () => {
+    const resetSilenceTimer = (delayMs = 7000) => {
       if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
       silenceTimerRef.current = setTimeout(() => {
         if (listeningActiveRef.current) {
-          void stopListening();
-          setMascotState((prev) => (prev === 'listening' ? 'idle' : prev));
+          void voiceService.stopListening().catch(() => {});
         }
-      }, 2000);
+      }, delayMs);
     };
 
-    resetSilenceTimer();
+    resetSilenceTimer(7000);
 
     try {
       const locale = language === 'ta' || language === 'tanglish' ? 'ta-IN' : 'en-IN';
@@ -175,8 +176,9 @@ export function QuickAddSheet() {
         allowCloudFallback: false,
         onPartial: (partial) => {
           if (!listeningActiveRef.current) return;
+          latestPartialRef.current = partial;
           applyParsedText(partial, true);
-          resetSilenceTimer();
+          resetSilenceTimer(3500);
         },
       });
 
@@ -186,7 +188,7 @@ export function QuickAddSheet() {
         silenceTimerRef.current = null;
       }
 
-      const finalStr = (result?.text || '').trim();
+      const finalStr = (result?.text || latestPartialRef.current || '').trim();
       if (!finalStr) {
         setMascotState('error');
         return;
@@ -199,6 +201,12 @@ export function QuickAddSheet() {
       if (silenceTimerRef.current) {
         clearTimeout(silenceTimerRef.current);
         silenceTimerRef.current = null;
+      }
+      const fallbackPartial = latestPartialRef.current.trim();
+      if (fallbackPartial) {
+        setMascotState('thinking');
+        applyParsedText(fallbackPartial, false);
+        return;
       }
       const msg = String(err?.message || '').toLowerCase();
       if (msg.includes('permission') || msg.includes('denied')) {

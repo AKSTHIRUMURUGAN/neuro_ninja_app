@@ -190,6 +190,11 @@ export const CHEST_ASSETS = {
   ] as ImageSourcePropType[],
 };
 
+export const CITADEL_SHEETS = {
+  wall_autotile: require('../../assets/game/citadel-sheets/wall_autotile_sheet.webp'),
+  keep_4dir: require('../../assets/game/citadel-sheets/keep_4dir_sheet.webp'),
+};
+
 export const CASTLE_ASSETS = {
   tile_grass: require('../../assets/game/v2/castle/tile_grass.png'),
   tile_stone_path: require('../../assets/game/v2/castle/tile_stone_path.png'),

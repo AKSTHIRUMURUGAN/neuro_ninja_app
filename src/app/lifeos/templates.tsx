@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { LifeOSMascotChatFab } from '../../components/lifeos/LifeOSMascotChatFab';
 import {
   ActivityIndicator,
   RefreshControl,
@@ -276,6 +277,7 @@ export default function TemplatesCollectionScreen() {
           </CozyGlassCard>
         ))}
       </ScrollView>
+      <LifeOSMascotChatFab buddy="kage" domain="LifeOS Templates" />
     </SafeAreaView>
   );
 }

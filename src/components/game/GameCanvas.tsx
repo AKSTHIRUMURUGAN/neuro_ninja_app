@@ -326,7 +326,7 @@ export function GameCanvas({
 }
 
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#173823' },
+  root: { flex: 1, backgroundColor: theme.bg },
   canvasWrap: { flex: 1 },
   canvas: { flex: 1 },
   zoomHud: {
@@ -340,9 +340,9 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: 'rgba(15, 23, 42, 0.86)',
+    backgroundColor: theme.glassSurface ?? theme.card,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },

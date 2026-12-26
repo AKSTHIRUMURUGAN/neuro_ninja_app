@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import {
   ActivityIndicator,
   Modal,
@@ -1217,6 +1218,7 @@ export default function VoicePacksScreen() {
           </View>
         </View>
       </Modal>
+      <LifeOSMascotChatFab buddy="kage" domain="Voice Packs" />
     </SafeAreaView>
   );
 }

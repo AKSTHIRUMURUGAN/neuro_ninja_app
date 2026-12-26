@@ -510,7 +510,7 @@ class FloatingHudManager(private val context: Context) {
         scrollsText?.setTextColor(Color.parseColor("#F59E0B"))
       } else {
         val dailyCap = AppBlockerPrefs.getReelDailyBudget(context)
-        scrollsText?.text = if (dailyCap > 0) "$todayReelsCount/$dailyCap" else "$platformCount $unitLabel"
+        scrollsText?.text = if (dailyCap > 0) "$platformCount/$dailyCap $unitLabel" else "$platformCount $unitLabel"
         scrollsText?.setTextColor(Color.parseColor("#CBD5E1"))
       }
     }

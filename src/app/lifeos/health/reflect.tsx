@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react';
+import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import {
   ScrollView,
   StyleSheet,
@@ -250,6 +251,7 @@ export default function CbtReflectScreen() {
           </View>
         )}
       </ScrollView>
+      <LifeOSMascotChatFab buddy="amaidhi" domain="Reflection & Mood" />
     </SafeAreaView>
   );
 }

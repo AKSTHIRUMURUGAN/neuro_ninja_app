@@ -98,3 +98,77 @@ export async function openRazorpayDeposit(amountRupees: number): Promise<Deposit
     };
   }
 }
+
+export interface SubscriptionCheckoutResult {
+  success: boolean;
+  planId?: string;
+  paymentId?: string;
+  orderId?: string;
+  error?: string;
+  cancelled?: boolean;
+}
+
+/**
+ * Open Razorpay Subscription Checkout web form in Chrome Custom Tabs so Chrome & Mobile stay in sync.
+ */
+export async function openRazorpaySubscriptionCheckout(params: {
+  planId: string;
+  couponCode?: string;
+}): Promise<SubscriptionCheckoutResult> {
+  try {
+    const baseUrl = await syncEngine.getApiUrl();
+    const token = await syncEngine.getAuthToken();
+    if (!token) {
+      return {
+        success: false,
+        error: 'Please sign in first so your membership syncs across Chrome and your phone.',
+      };
+    }
+
+    const redirectUri = Linking.createURL('billing/callback');
+    const query = new URLSearchParams({
+      mode: 'subscription',
+      planId: params.planId,
+      redirect: redirectUri,
+      token,
+    });
+    if (params.couponCode?.trim()) {
+      query.set('coupon', params.couponCode.trim().toUpperCase());
+    }
+
+    const checkoutUrl = `${baseUrl}/checkout?${query.toString()}`;
+    const result = await WebBrowser.openAuthSessionAsync(checkoutUrl, redirectUri);
+
+    if (result.type === 'success' && result.url) {
+      const parsed = Linking.parse(result.url);
+      const q = parsed.queryParams || {};
+      if (q.status === 'success') {
+        return {
+          success: true,
+          planId: (q.planId as string) || params.planId,
+          paymentId: (q.paymentId as string) || '',
+          orderId: (q.orderId as string) || '',
+        };
+      }
+      if (q.status === 'cancelled') {
+        return { success: false, cancelled: true };
+      }
+      return {
+        success: false,
+        error: (q.error as string) || 'Payment verification failed',
+      };
+    }
+
+    if (result.type === 'cancel' || result.type === 'dismiss') {
+      return { success: false, cancelled: true };
+    }
+
+    return { success: false, error: 'Checkout was closed before completion' };
+  } catch (err: any) {
+    console.error('[RazorpayCheckout] Subscription checkout error:', err);
+    return {
+      success: false,
+      error: err?.message || 'Failed to launch Razorpay checkout form',
+    };
+  }
+}

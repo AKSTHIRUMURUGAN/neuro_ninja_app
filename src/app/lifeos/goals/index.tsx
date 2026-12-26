@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useMemo } from 'react';
+import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import {
   View,
   Text,
@@ -494,6 +495,7 @@ export default function GoalsScreen() {
         onDelete={handleDelete}
         onNavigateModule={(route) => router.push(route as any)}
       />
+      <LifeOSMascotChatFab buddy="kage" domain="Goals & Milestones" />
     </SafeAreaView>
   );
 }

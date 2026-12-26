@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import {
   View,
   Text,
@@ -34,7 +35,7 @@ import type {
   PlayerRpgProfile,
   BestiaryEntry,
 } from '../../../services/villains/villain-types';
-import type { NinjaThemeTokens } from '../../../constants/theme';
+import { hexToRgba, type NinjaThemeTokens } from '../../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
 export default function VillainsScreen() {
@@ -52,6 +53,7 @@ export default function VillainsScreen() {
     stamina: 50,
     maxStamina: 100,
   });
+  const [playerLevel, setPlayerLevel] = useState(1);
   const [daily, setDaily] = useState<DailyVillain | null>(null);
   const [weekly, setWeekly] = useState<WeeklyVillain | null>(null);
   const [player, setPlayer] = useState<PlayerRpgProfile | null>(null);
@@ -87,6 +89,7 @@ export default function VillainsScreen() {
       setPlayer(p);
       setLogs(l);
       setBestiary(b);
+      setPlayerLevel(rpg.playerLevel || 1);
       setStaminaInfo({ stamina: rpg.stamina, maxStamina: rpg.maxStamina });
     } catch (e) {
       console.warn('[VillainsScreen] Load error:', e);
@@ -187,8 +190,6 @@ export default function VillainsScreen() {
         </TouchableOpacity>
       </View>
 
-      <ShinobiRealmNav active="villains" />
-
       {/* Player RPG HUD Card */}
       {player && (
         <View style={styles.hudCard}>
@@ -267,59 +268,13 @@ export default function VillainsScreen() {
         </View>
       )}
 
-      {/* Ninja World Quick Shortcuts */}
-      <View style={styles.realmShortcutsRow}>
-        <TouchableOpacity
-          style={styles.realmShortcutBtn}
-          onPress={() => {
-            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            router.push('/realm/land' as any);
-          }}
-          activeOpacity={0.8}
-        >
-          <MaterialCommunityIcons name="castle" size={16} color="#F59E0B" />
-          <Text style={styles.realmShortcutText}>Citadel</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.realmShortcutBtn}
-          onPress={() => {
-            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            router.push('/realm/armory' as any);
-          }}
-          activeOpacity={0.8}
-        >
-          <MaterialCommunityIcons name="anvil" size={16} color="#00E699" />
-          <Text style={styles.realmShortcutText}>Forge</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.realmShortcutBtn}
-          onPress={() => {
-            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            router.push('/lifeos/friends' as any);
-          }}
-          activeOpacity={0.8}
-        >
-          <MaterialCommunityIcons name="account-group" size={16} color="#38BDF8" />
-          <Text style={styles.realmShortcutText}>Clan Raids</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.realmShortcutBtn}
-          onPress={() => {
-            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            router.push('/lifeos/profile' as any);
-          }}
-          activeOpacity={0.8}
-        >
-          <MaterialCommunityIcons name="account-badge-outline" size={16} color="#A855F7" />
-          <Text style={styles.realmShortcutText}>Profile</Text>
-        </TouchableOpacity>
-      </View>
-
       {/* Tabs */}
-      <View style={styles.tabBar}>
+      <View style={styles.tabBarOuter}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.tabBar}
+        >
         <TouchableOpacity
           style={[styles.tabItem, activeTab === 'daily' && styles.tabItemActive]}
           onPress={() => {
@@ -381,38 +336,53 @@ export default function VillainsScreen() {
           activeOpacity={0.7}
         >
           <Text style={[styles.tabText, activeTab === 'logs' && styles.tabTextActive]}>
-            Logs
+            Combat Logs
           </Text>
         </TouchableOpacity>
+        </ScrollView>
       </View>
 
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#00E699" />}
       >
-        {/* Storyline Chapter Lore Pill */}
+        {/* Storyline Chapter Lore Pill (Adapts to Theme & Active Villain) */}
         {(() => {
-          const ch = getStoryChapterForLevel(levelUpData.newLevel || 1);
+          const isWeeklyTab = activeTab === 'weekly' && Boolean(weekly);
+          const baseCh = getStoryChapterForLevel(Math.max(playerLevel, levelUpData.newLevel || 1));
+          const accent = isWeeklyTab
+            ? weekly?.themeColor || theme.primary
+            : daily?.themeColor || theme.primary;
+          const chapterLabel = isWeeklyTab
+            ? `WEEKLY TITAN · PHASE ${weekly?.phase ?? 1}/3`
+            : daily
+            ? `${baseCh.chapter} · VS ${daily.name.toUpperCase()}`
+            : baseCh.chapter;
+          const chapterTitle = isWeeklyTab ? weekly?.name || baseCh.title : baseCh.title;
+          const chapterLore = isWeeklyTab ? weekly?.description || baseCh.lore : baseCh.lore;
+
           return (
             <View
               style={{
-                backgroundColor: '#0D131F',
-                borderRadius: 14,
+                backgroundColor: theme.glassSurface ?? theme.card,
+                borderRadius: 16,
                 borderWidth: 1,
-                borderColor: '#1E293B',
+                borderColor: hexToRgba(accent, 0.38),
                 paddingHorizontal: 14,
-                paddingVertical: 10,
+                paddingVertical: 11,
                 marginBottom: 12,
                 flexDirection: 'row',
                 alignItems: 'center',
               }}
             >
-              <MaterialCommunityIcons name="book-open-page-variant" size={20} color="#F59E0B" />
+              <MaterialCommunityIcons name="book-open-page-variant" size={20} color={accent} />
               <View style={{ flex: 1, marginLeft: 10 }}>
-                <Text style={{ color: '#F59E0B', fontSize: 10, fontWeight: '800', letterSpacing: 1 }}>
-                  {ch.chapter}: {ch.title.toUpperCase()}
+                <Text style={{ color: accent, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.9 }}>
+                  {chapterLabel}: {chapterTitle.toUpperCase()}
                 </Text>
-                <Text style={{ color: '#94A3B8', fontSize: 11, marginTop: 2 }}>{ch.lore}</Text>
+                <Text style={{ color: theme.textSecondary, fontSize: 11.5, marginTop: 2, lineHeight: 16 }}>
+                  {chapterLore}
+                </Text>
               </View>
             </View>
           );
@@ -480,6 +450,8 @@ export default function VillainsScreen() {
                 </View>
               </View>
             </View>
+
+            <ShinobiRealmNav active="villains" />
 
             {/* Real Focus Combat Actions Card (Zero Mocks) */}
             <View style={styles.actionCard}>
@@ -586,6 +558,8 @@ export default function VillainsScreen() {
                 </View>
               </View>
             </View>
+
+            <ShinobiRealmNav active="villains" />
           </View>
         )}
 
@@ -841,6 +815,7 @@ export default function VillainsScreen() {
           </View>
         </View>
       </Modal>
+      <LifeOSMascotChatFab buddy="padippu" domain="Villains & Boss Battles" />
     </SafeAreaView>
   );
 }
@@ -961,15 +936,20 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     height: '100%',
     borderRadius: 3,
   },
-  tabBar: {
-    flexDirection: 'row',
-    backgroundColor: theme.glassSurface ?? theme.surface,
+  tabBarOuter: {
+    flexShrink: 0,
     marginHorizontal: 14,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
+    backgroundColor: theme.glassSurface ?? theme.surface,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: theme.cardBorder,
+    overflow: 'hidden',
+  },
+  tabBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 6,
     gap: 6,
   },
   tabItem: {

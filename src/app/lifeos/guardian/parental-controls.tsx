@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import {
   View,
   Text,
@@ -385,6 +386,7 @@ export default function ParentalControlsScreen() {
             </View>
           </View>
         </Modal>
+        <LifeOSMascotChatFab buddy="kaval" domain="Parental Controls" />
       </SafeAreaView>
     );
   }
@@ -714,6 +716,7 @@ export default function ParentalControlsScreen() {
           </View>
         </View>
       </Modal>
+      <LifeOSMascotChatFab buddy="kaval" domain="Parental Controls" />
     </SafeAreaView>
   );
 }

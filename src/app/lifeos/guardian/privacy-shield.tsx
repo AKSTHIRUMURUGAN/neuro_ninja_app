@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import {
   ActivityIndicator,
   AppState,
@@ -322,6 +323,7 @@ export default function PrivacyShieldScreen() {
           100% private &amp; offline: your app list is scanned locally on your phone and never uploaded.
         </Text>
       </ScrollView>
+      <LifeOSMascotChatFab buddy="kaval" domain="Privacy Shield" />
     </SafeAreaView>
   );
 }

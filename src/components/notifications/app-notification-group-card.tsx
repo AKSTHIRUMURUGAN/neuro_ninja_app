@@ -3,6 +3,8 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { AppIcon } from '../ui/app-icon';
+import { hexToRgba, type NinjaThemeTokens } from '../../constants/theme';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 import { sanitizeDopamineAlert } from '../../services/notifications/notification-firewall';
 import {
   extractOtpCode,
@@ -38,6 +40,8 @@ export const AppNotificationGroupCard = React.memo(function AppNotificationGroup
   isVip,
   dopamineObfuscation,
 }: AppNotificationGroupCardProps) {
+  const { theme } = useNinjaTheme();
+  const styles = useThemedStyles(createStyles);
   const handleToggle = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     onToggleExpand();
@@ -88,7 +92,7 @@ export const AppNotificationGroupCard = React.memo(function AppNotificationGroup
 
           <View style={styles.subLine}>
             <View style={styles.countPill}>
-              <MaterialCommunityIcons name="bell-badge-outline" size={13} color="#00E699" />
+              <MaterialCommunityIcons name="bell-badge-outline" size={13} color={theme.primary} />
               <Text style={styles.countText}>
                 {group.count === 1 ? '1 alert' : `${group.count} alerts`}
               </Text>
@@ -102,7 +106,7 @@ export const AppNotificationGroupCard = React.memo(function AppNotificationGroup
           <Ionicons
             name={isExpanded ? 'chevron-up' : 'chevron-down'}
             size={18}
-            color={isExpanded ? '#00E699' : '#94A3B8'}
+            color={isExpanded ? theme.primary : theme.textSecondary}
           />
         </View>
       </TouchableOpacity>
@@ -225,170 +229,176 @@ export const AppNotificationGroupCard = React.memo(function AppNotificationGroup
   );
 });
 
-const styles = StyleSheet.create({
-  cardContainer: {
-    backgroundColor: '#0F1829',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    marginBottom: 10,
-    overflow: 'hidden',
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 14,
-  },
-  headerRowExpanded: {
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
-    backgroundColor: '#121D33',
-  },
-  iconBox: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  headerInfo: {
-    flex: 1,
-  },
-  titleLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 4,
-  },
-  appName: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#F8FAFC',
-  },
-  categoryBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: 6,
-    borderWidth: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.03)',
-  },
-  categoryText: {
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 0.8,
-  },
-  subLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  countPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: 'rgba(0, 230, 153, 0.12)',
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 10,
-  },
-  countText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#00E699',
-  },
-  timeText: {
-    fontSize: 11,
-    color: '#94A3B8',
-  },
-  chevronBox: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: 8,
-  },
-  chevronBoxActive: {
-    backgroundColor: 'rgba(0, 230, 153, 0.12)',
-  },
-  expandedContent: {
-    backgroundColor: '#0B1322',
-    padding: 12,
-  },
-  groupToolbar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingBottom: 10,
-    marginBottom: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
-    gap: 8,
-  },
-  toolbarBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
-  },
-  clearGroupBtn: {
-    backgroundColor: 'rgba(244, 63, 94, 0.08)',
-  },
-  toolbarBtnText: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  itemsList: {
-    gap: 8,
-  },
-  itemRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: '#0F1829',
-    borderRadius: 10,
-    padding: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.04)',
-  },
-  itemDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#00E699',
-    marginTop: 6,
-    marginRight: 8,
-  },
-  itemHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 2,
-  },
-  itemTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#F1F5F9',
-    flex: 1,
-    marginRight: 6,
-  },
-  itemTime: {
-    fontSize: 10,
-    color: '#64748B',
-  },
-  itemBody: {
-    fontSize: 12,
-    color: '#94A3B8',
-    lineHeight: 16,
-  },
-  dismissItemBtn: {
-    padding: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+const createStyles = (theme: NinjaThemeTokens) =>
+  StyleSheet.create({
+    cardContainer: {
+      backgroundColor: theme.glassSurface ?? theme.card,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      marginBottom: 10,
+      overflow: 'hidden',
+    },
+    headerRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      padding: 14,
+    },
+    headerRowExpanded: {
+      borderBottomWidth: 1,
+      borderBottomColor: theme.cardBorder,
+      backgroundColor: theme.surfaceElevated ?? theme.surface,
+    },
+    iconBox: {
+      width: 44,
+      height: 44,
+      borderRadius: 12,
+      backgroundColor: theme.surface,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: 12,
+    },
+    headerInfo: {
+      flex: 1,
+    },
+    titleLine: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      marginBottom: 4,
+    },
+    appName: {
+      fontSize: 16,
+      fontWeight: '700',
+      color: theme.textPrimary,
+    },
+    categoryBadge: {
+      paddingHorizontal: 6,
+      paddingVertical: 1,
+      borderRadius: 6,
+      borderWidth: 1,
+      backgroundColor: theme.surface,
+    },
+    categoryText: {
+      fontSize: 9,
+      fontWeight: '800',
+      letterSpacing: 0.8,
+    },
+    subLine: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    countPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      backgroundColor: hexToRgba(theme.primary, 0.14),
+      paddingHorizontal: 7,
+      paddingVertical: 2,
+      borderRadius: 10,
+    },
+    countText: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: theme.primary,
+    },
+    timeText: {
+      fontSize: 11,
+      color: theme.textSecondary,
+    },
+    chevronBox: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      backgroundColor: theme.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginLeft: 8,
+    },
+    chevronBoxActive: {
+      backgroundColor: hexToRgba(theme.primary, 0.14),
+    },
+    expandedContent: {
+      backgroundColor: theme.bg,
+      padding: 12,
+    },
+    groupToolbar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingBottom: 10,
+      marginBottom: 10,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.cardBorder,
+      gap: 8,
+    },
+    toolbarBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: 8,
+      backgroundColor: theme.surface,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    clearGroupBtn: {
+      backgroundColor: 'rgba(244, 63, 94, 0.1)',
+      borderColor: 'rgba(244, 63, 94, 0.25)',
+    },
+    toolbarBtnText: {
+      fontSize: 11,
+      fontWeight: '600',
+    },
+    itemsList: {
+      gap: 8,
+    },
+    itemRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      backgroundColor: theme.card,
+      borderRadius: 10,
+      padding: 10,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    itemDot: {
+      width: 6,
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: theme.primary,
+      marginTop: 6,
+      marginRight: 8,
+    },
+    itemHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 2,
+    },
+    itemTitle: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: theme.textPrimary,
+      flex: 1,
+      marginRight: 6,
+    },
+    itemTime: {
+      fontSize: 10,
+      color: theme.textMuted,
+    },
+    itemBody: {
+      fontSize: 12,
+      color: theme.textSecondary,
+      lineHeight: 16,
+    },
+    dismissItemBtn: {
+      padding: 4,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+  });

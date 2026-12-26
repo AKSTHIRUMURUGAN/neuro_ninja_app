@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
+import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import {
   Modal,
   ScrollView,
@@ -360,6 +361,7 @@ export default function BucketListScreen() {
           </View>
         </Modal>
       )}
+      <LifeOSMascotChatFab buddy="kage" domain="Bucket List" />
     </SafeAreaView>
   );
 }

@@ -4,7 +4,6 @@ import {
   Image as SkiaImage,
   LinearGradient,
   Path,
-  Rect,
   Skia,
   useImage,
   vec,
@@ -106,9 +105,6 @@ export function VillageRenderer({ gridCols, gridRows }: VillageRendererProps) {
 
   return (
     <Group>
-      {/* Deep emerald forest backdrop */}
-      <Rect x={0} y={0} width={1400} height={1000} color="#173823" />
-
       {/* Continuous painted meadow */}
       <Path path={outerMeadowPath}>
         <LinearGradient

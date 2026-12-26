@@ -232,10 +232,18 @@ export async function startSleepSound(
   try {
     await setAudioModeAsync({
       playsInSilentMode: true,
+      shouldPlayInBackground: true,
+      interruptionMode: 'doNotMix',
     });
     const player = createAudioPlayer(track.asset);
     player.loop = true;
     player.volume = 0.7;
+    try {
+      player.setActiveForLockScreen?.(true, {
+        title: track.title,
+        artist: 'NeuroNinja Sleep',
+      });
+    } catch {}
     player.play();
     sleepAudioPlayer = player;
 
@@ -256,6 +264,7 @@ export function stopSleepSound(): void {
   }
   if (sleepAudioPlayer) {
     try {
+      sleepAudioPlayer.setActiveForLockScreen?.(false);
       sleepAudioPlayer.pause();
       sleepAudioPlayer.release();
     } catch {

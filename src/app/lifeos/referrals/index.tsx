@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import {
   View,
   Text,
@@ -411,6 +412,7 @@ export default function ReferralsScreen() {
           </View>
         </View>
       </Modal>
+      <LifeOSMascotChatFab buddy="kage" domain="Referrals & Invites" />
     </SafeAreaView>
   );
 }

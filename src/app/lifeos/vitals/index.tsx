@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react';
+import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -184,6 +185,7 @@ export default function NeuroVitalsMasterScreen() {
           })
         }
       />
+      <LifeOSMascotChatFab buddy="uyir" domain="Vitals" />
     </SafeAreaView>
   );
 }

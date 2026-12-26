@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import {
   ScrollView,
   StyleSheet,
@@ -242,6 +243,7 @@ export default function MeditateCoursesScreen() {
           })}
         </View>
       </ScrollView>
+      <LifeOSMascotChatFab buddy="amaidhi" domain="Meditation" />
     </SafeAreaView>
   );
 }

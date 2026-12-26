@@ -186,6 +186,51 @@ export class GuardianService {
   }
 
   /**
+   * Pull authoritative subscription status from NeuroNinja Cloud (Chrome + Mobile sync)
+   */
+  async syncSubscriptionFromCloud(): Promise<SubscriptionInfo> {
+    try {
+      const { syncEngine } = await import('../sync/sync-engine');
+      const token = await syncEngine.getAuthToken();
+      if (!token) return this.getSubscription();
+
+      const apiUrl = await syncEngine.getApiUrl();
+      const res = await fetch(`${apiUrl}/api/subscriptions/status`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) return this.getSubscription();
+
+      const data = await res.json();
+      const rawPlanId = String(data?.subscription?.planId || data?.currentPlan || 'free').toLowerCase();
+      const hasActive = Boolean(data?.hasActiveSubscription);
+
+      const mappedTier: SubscriptionTier = !hasActive
+        ? 'free'
+        : rawPlanId.includes('guardian') || rawPlanId === 'pro_monthly'
+        ? 'guardian'
+        : rawPlanId === 'free'
+        ? 'free'
+        : 'pro';
+
+      const billingCycle: 'monthly' | 'yearly' = rawPlanId.includes('yearly') ? 'yearly' : 'monthly';
+      const expiresAt = data?.subscription?.endDate || null;
+      const status = hasActive ? 'active' : data?.isExpired ? 'expired' : 'active';
+
+      const db = await getDatabase();
+      await db.runAsync(
+        `UPDATE subscriptions
+         SET tier = ?, status = ?, billing_cycle = ?, expires_at = COALESCE(?, expires_at),
+             updated_at = datetime('now')
+         WHERE id = 1`,
+        [mappedTier, status, billingCycle, expiresAt]
+      );
+    } catch {
+      // Offline-safe fallback to local SQLite subscription
+    }
+    return this.getSubscription();
+  }
+
+  /**
    * Apply promotional coupon
    */
   applyCoupon(code: string): { valid: boolean; discountPercent?: number; message: string } {

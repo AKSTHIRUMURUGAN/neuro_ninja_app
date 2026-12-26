@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import {
   View,
   Text,
@@ -277,6 +278,7 @@ export default function WalletScreen() {
           </View>
         )}
       </ScrollView>
+      <LifeOSMascotChatFab buddy="kani" domain="Wallet & Transactions" />
     </View>
   );
 }

@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import {
   View,
   Text,
@@ -180,6 +181,7 @@ export default function SubmitProofScreen() {
           </Text>
         </TouchableOpacity>
       </ScrollView>
+      <LifeOSMascotChatFab buddy="padippu" domain="Proof Submission" />
     </SafeAreaView>
   );
 }

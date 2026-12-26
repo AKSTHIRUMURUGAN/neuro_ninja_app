@@ -1254,6 +1254,7 @@ class ExpoAppBlockerModule : Module() {
 
     var currentPkg: String? = null
     var currentStartMs = 0L
+    val resumedComponents = HashMap<String, HashSet<String>>()
     val calHr = Calendar.getInstance()
 
     fun addDurationAcrossHours(pkg: String, fromMs: Long, toMs: Long) {
@@ -1287,21 +1288,26 @@ class ExpoAppBlockerModule : Module() {
     }
 
     try {
-      val events = usm.queryEvents(startMs, endMs)
+      // Look back up to 2 hours before startMs so sessions spanning midnight are seeded accurately
+      val lookbackStartMs = (startMs - 2L * 60L * 60L * 1000L).coerceAtLeast(0L)
+      val events = usm.queryEvents(lookbackStartMs, endMs)
       val ev = UsageEvents.Event()
       while (events.hasNextEvent()) {
         events.getNextEvent(ev)
         val pkg = ev.packageName ?: continue
         val ts = ev.timeStamp
         when (ev.eventType) {
-          UsageEvents.Event.KEYGUARD_HIDDEN -> keyguardHiddenCount++
-          UsageEvents.Event.SCREEN_INTERACTIVE -> screenInteractiveCount++
+          UsageEvents.Event.KEYGUARD_HIDDEN -> if (ts >= startMs) keyguardHiddenCount++
+          UsageEvents.Event.SCREEN_INTERACTIVE -> if (ts >= startMs) screenInteractiveCount++
           UsageEvents.Event.SCREEN_NON_INTERACTIVE,
           17, // KEYGUARD_SHOWN
           UsageEvents.Event.DEVICE_SHUTDOWN -> {
+            resumedComponents.clear()
             closeSession(ts)
           }
           UsageEvents.Event.ACTIVITY_RESUMED -> {
+            val cls = ev.className ?: ""
+            resumedComponents.getOrPut(pkg) { HashSet() }.add(cls)
             if (pkg != currentPkg) {
               closeSession(ts)
               val isTrackedUserApp =
@@ -1312,18 +1318,28 @@ class ExpoAppBlockerModule : Module() {
               if (isTrackedUserApp) {
                 currentPkg = pkg
                 currentStartMs = ts.coerceIn(startMs, endMs)
-                appOpens[pkg] = (appOpens[pkg] ?: 0) + 1
-                if (targetPackage != null && pkg == targetPackage) {
-                  calHr.timeInMillis = ts
-                  val h = calHr.get(Calendar.HOUR_OF_DAY).coerceIn(0, 23)
-                  targetHourlyOpens[h]++
+                if (ts >= startMs) {
+                  appOpens[pkg] = (appOpens[pkg] ?: 0) + 1
+                  if (targetPackage != null && pkg == targetPackage) {
+                    calHr.timeInMillis = ts
+                    val h = calHr.get(Calendar.HOUR_OF_DAY).coerceIn(0, 23)
+                    targetHourlyOpens[h]++
+                  }
                 }
               }
             }
           }
           UsageEvents.Event.ACTIVITY_PAUSED,
           UsageEvents.Event.ACTIVITY_STOPPED -> {
-            if (pkg == currentPkg) {
+            val cls = ev.className ?: ""
+            val activeSet = resumedComponents[pkg]
+            if (activeSet != null) {
+              activeSet.remove(cls)
+              if (activeSet.isEmpty()) {
+                resumedComponents.remove(pkg)
+              }
+            }
+            if (pkg == currentPkg && !resumedComponents.containsKey(pkg)) {
               closeSession(ts)
             }
           }

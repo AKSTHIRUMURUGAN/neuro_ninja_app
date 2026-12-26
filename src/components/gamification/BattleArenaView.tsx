@@ -99,6 +99,8 @@ export function BattleArenaView({
   disabled = false,
 }: BattleArenaViewProps) {
   const styles = useThemedStyles(createStyles);
+  const [isStriking, setIsStriking] = useState(false);
+  const lowStamina = stamina !== undefined && stamina < 15;
   const hpPercent = maxHp > 0 ? Math.max(0, Math.min(100, (currentHp / maxHp) * 100)) : 0;
 
   // Dual-layer Ghost HP Animation
@@ -198,7 +200,10 @@ export function BattleArenaView({
 
   // Execute Katana Strike Action
   const handleStrike = async () => {
-    if (disabled || isDefeated || currentHp <= 0) return;
+    if (disabled || isDefeated || currentHp <= 0 || isStriking || lowStamina) return;
+
+    setIsStriking(true);
+    setTimeout(() => setIsStriking(false), 450);
 
     const isCrit = Math.random() < 0.28;
     const baseDamage = 75;
@@ -213,7 +218,7 @@ export function BattleArenaView({
     if (isEnraged) {
       setTimeout(() => {
         setNinjaState('knockback');
-        setTimeout(() => setHydraState('idle'), 900);
+        setTimeout(() => setNinjaState('idle'), 900);
       }, 900);
     }
 
@@ -545,15 +550,21 @@ export function BattleArenaView({
         <TouchableOpacity
           style={[
             styles.strikeButton,
-            stamina !== undefined && stamina < 15 && { opacity: 0.55 },
+            (lowStamina || disabled) && { backgroundColor: '#475569', opacity: 0.55 },
           ]}
           onPress={handleStrike}
           activeOpacity={0.75}
-          disabled={disabled}
+          disabled={disabled || isDefeated || currentHp <= 0 || isStriking || lowStamina}
         >
-          <MaterialCommunityIcons name="sword-cross" size={20} color="#070A11" />
-          <Text style={styles.strikeButtonText}>
-            SHINOBI STRIKE ({playerWeaponMultiplier}x · -15 ⚡)
+          <MaterialCommunityIcons
+            name={lowStamina ? 'flash-off' : 'sword-cross'}
+            size={20}
+            color={lowStamina ? '#CBD5E1' : '#070A11'}
+          />
+          <Text style={[styles.strikeButtonText, lowStamina && { color: '#CBD5E1' }]}>
+            {lowStamina
+              ? `NEED 15 ⚡ STAMINA (${stamina}/15)`
+              : `SHINOBI STRIKE (${playerWeaponMultiplier}x · -15 ⚡)`}
           </Text>
         </TouchableOpacity>
       )}

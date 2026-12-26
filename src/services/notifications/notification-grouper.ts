@@ -267,8 +267,11 @@ export interface TodayNotificationAnalysis {
   digestHeadline: string;
 }
 
+const PROMO_OFFER_RE =
+  /\b(refer\s*(?:&|and)?\s*earn|invite\s*(?:&|and)?\s*earn|referral|cashback\s+offer|flat\s*(?:rs\.?|inr|₹)?\s*\d+|up\s*to\s*(?:rs\.?|inr|₹)\s*\d+|win\s+up\s*to|mega\s+sale|flash\s+sale|loot\s+deal|discount|coupon|promo\s*code|voucher|shop\s+now|order\s+now|claim\s+now|grab\s+now|limited\s+time|ends\s+tonight|starting\s+at\s*(?:rs\.?|inr|₹)|under\s*(?:rs\.?|inr|₹)|\d+%\s*off|free\s+delivery|spin\s*&?\s*win|scratch\s+card)\b/i;
 const FINANCE_VAULT_RE =
-  /\b(debited|credited|spent|paid|received|upi|utr|inr|rs\.?|bank|card|emi|invoice|bill|salary|refund)\b|₹/i;
+  /\b(debited|credited|spent|paid|received|withdrawn|deducted|transferred|refunded|utr|upi\s*ref|a\/c|acct|account\s*(?:no|xx)|emi\s+due|invoice|salary)\b/i;
+const AMOUNT_OR_CURRENCY_RE = /(?:rs\.?|inr|₹)\s*[0-9]+/i;
 const OTP_URGENT_RE =
   /\b(otp|one[\s-]?time|verification\s*code|2fa|security\s*alert|unauthorized|fraud|urgent|pin)\b/i;
 const IMPORTANT_GMAIL_RE =
@@ -282,17 +285,25 @@ export function extractOtpCode(text: string): string | null {
 
 export function isFinancialNotification(n: SuppressedNotification): boolean {
   const combined = `${n.appName || ''} ${n.title || ''} ${n.body || ''}`;
-  return FINANCE_VAULT_RE.test(combined);
+  if (PROMO_OFFER_RE.test(combined)) return false;
+  return FINANCE_VAULT_RE.test(combined) && AMOUNT_OR_CURRENCY_RE.test(combined);
 }
 
 export function classifyVaultNotification(n: SuppressedNotification): VaultNotificationCategory {
   const pkgAndApp = `${n.packageName || ''} ${n.appName || ''}`.toLowerCase();
   const combined = `${pkgAndApp} ${n.title || ''} ${n.body || ''}`;
 
+  if (PROMO_OFFER_RE.test(combined)) {
+    return 'social_promo';
+  }
   if (OTP_URGENT_RE.test(combined) && !FINANCE_VAULT_RE.test(combined)) {
     return 'otp_urgent';
   }
-  if (FINANCE_VAULT_RE.test(combined) || /gpay|paisa|phonepe|paytm|bhim|super\.payments|cred/.test(pkgAndApp)) {
+  if (
+    isFinancialNotification(n) ||
+    (/gpay|paisa|phonepe|paytm|bhim|super\.payments|cred/.test(pkgAndApp) &&
+      FINANCE_VAULT_RE.test(combined))
+  ) {
     return 'finance';
   }
   if (/gmail|mail|outlook|calendar|slack|teams|jira|notion/.test(pkgAndApp)) {

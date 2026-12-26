@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import {
   Alert,
   ScrollView,
@@ -252,6 +253,7 @@ export default function NeuroAiSettingsScreen() {
           )}
         </View>
       </ScrollView>
+      <LifeOSMascotChatFab buddy="kaval" domain="AI & Safety Settings" />
     </SafeAreaView>
   );
 }

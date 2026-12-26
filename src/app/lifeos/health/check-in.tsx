@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import {
   ScrollView,
   StyleSheet,
@@ -320,6 +321,7 @@ export default function MoodCheckInScreen() {
           </View>
         )}
       </ScrollView>
+      <LifeOSMascotChatFab buddy="uyir" domain="Health Check-in" />
     </SafeAreaView>
   );
 }

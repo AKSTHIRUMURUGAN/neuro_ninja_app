@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { LifeOSMascotChatFab } from '../../components/lifeos/LifeOSMascotChatFab';
 import {
   Alert,
   Linking,
@@ -419,6 +420,7 @@ export default function HealthRecordsVaultScreen() {
           </View>
         </View>
       </Modal>
+      <LifeOSMascotChatFab buddy="uyir" domain="Health Records" />
     </SafeAreaView>
   );
 }

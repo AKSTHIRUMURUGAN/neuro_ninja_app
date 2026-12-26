@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react';
+import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import {
   Alert,
   ScrollView,
@@ -211,6 +212,7 @@ export default function MindInsightsScreen() {
           </TouchableOpacity>
         </CozyGlassCard>
       </ScrollView>
+      <LifeOSMascotChatFab buddy="uyir" domain="Health Insights" />
     </SafeAreaView>
   );
 }

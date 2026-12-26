@@ -238,6 +238,8 @@ export async function cycleHabitStatus(
   }
 
   const now = new Date().toISOString();
+  let completedCoinReward = 5;
+  let completedHabitTitle = 'Daily Habit';
 
   await db.withTransactionAsync(async () => {
     if (nextStatus === 'not_attempted') {
@@ -266,7 +268,7 @@ export async function cycleHabitStatus(
       }
     }
 
-    // If completed, award focus coins and check verifier
+    // If completed, check verifier and capture habit meta for post-transaction rewards
     if (nextStatus === 'completed') {
       const habit = await db.getFirstAsync<{
         title: string | null;
@@ -277,22 +279,8 @@ export async function cycleHabitStatus(
         verifier_email: string | null;
       }>('SELECT title, coin_reward, xp_reward, verifier_type, verifier_id, verifier_email FROM habits_v2 WHERE habit_id = ?', habitId);
 
-      await addFocusCoins(habit?.coin_reward ?? 5);
-
-      // Strike active Daily & Weekly Villains + queue canonical Realm event!
-      const { realmEventEngine } = await import('../shinobi-realm/realm-event-engine');
-      void realmEventEngine
-        .emitAction({
-          dedupeKey: `habit:${habitId}:${dateStr}`,
-          source: 'habit',
-          sourceEntityId: habitId,
-          actionKey: 'habit_complete',
-          actionLabel: habit?.title || 'Daily Habit',
-          baseAmount: 50,
-          domain: 'discipline',
-          verification: 'self',
-        })
-        .catch(() => {});
+      completedCoinReward = habit?.coin_reward ?? 5;
+      completedHabitTitle = habit?.title || 'Daily Habit';
 
       // If accountability verifier exists, dispatch verification request & queue sync!
       if (habit && habit.verifier_type && habit.verifier_type !== 'self' && habit.verifier_id) {
@@ -377,6 +365,26 @@ export async function cycleHabitStatus(
   );
 
   if (nextStatus === 'completed') {
+    try {
+      await addFocusCoins(completedCoinReward);
+    } catch {
+      // non-fatal
+    }
+    try {
+      const { realmEventEngine } = await import('../shinobi-realm/realm-event-engine');
+      await realmEventEngine.emitAction({
+        dedupeKey: `habit:${habitId}:${dateStr}`,
+        source: 'habit',
+        sourceEntityId: habitId,
+        actionKey: 'habit_complete',
+        actionLabel: completedHabitTitle,
+        baseAmount: 50,
+        domain: 'discipline',
+        verification: 'self',
+      });
+    } catch {
+      // non-fatal
+    }
     try {
       const { goalService } = await import('../goals/goal-service');
       await goalService.incrementLinkedGoalsForHabit(habitId, 1);
@@ -476,6 +484,8 @@ export async function incrementHabitProgress(
     nextVal >= targetValue ? 'completed' : 'not_attempted';
   const now = new Date().toISOString();
 
+  const shouldReward = nextStatus === 'completed' && existingCheckin?.status !== 'completed';
+
   await db.withTransactionAsync(async () => {
     if (nextVal === 0) {
       await db.runAsync(
@@ -495,24 +505,30 @@ export async function incrementHabitProgress(
         now
       );
     }
-
-    if (nextStatus === 'completed' && existingCheckin?.status !== 'completed') {
-      await addFocusCoins(habit.coinReward ?? 5);
-      const { realmEventEngine } = await import('../shinobi-realm/realm-event-engine');
-      void realmEventEngine
-        .emitAction({
-          dedupeKey: `habit:${habitId}:${dateStr}`,
-          source: 'habit',
-          sourceEntityId: habitId,
-          actionKey: 'habit_complete',
-          actionLabel: habit.title,
-          baseAmount: 50,
-          domain: 'discipline',
-          verification: 'self',
-        })
-        .catch(() => {});
-    }
   });
+
+  if (shouldReward) {
+    try {
+      await addFocusCoins(habit.coinReward ?? 5);
+    } catch {
+      // non-fatal
+    }
+    try {
+      const { realmEventEngine } = await import('../shinobi-realm/realm-event-engine');
+      await realmEventEngine.emitAction({
+        dedupeKey: `habit:${habitId}:${dateStr}`,
+        source: 'habit',
+        sourceEntityId: habitId,
+        actionKey: 'habit_complete',
+        actionLabel: habit.title,
+        baseAmount: 50,
+        domain: 'discipline',
+        verification: 'self',
+      });
+    } catch {
+      // non-fatal
+    }
+  }
 
   return {
     currentProgress: nextVal,

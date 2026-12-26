@@ -19,7 +19,23 @@ export interface LiveWeather {
   fetchedAtMs: number;
 }
 
+export interface SavedWeatherLocation {
+  mode: 'manual' | 'auto_ip';
+  lat: number;
+  lon: number;
+  city: string;
+}
+
+export interface CitySearchResult {
+  name: string;
+  admin1?: string;
+  country?: string;
+  lat: number;
+  lon: number;
+}
+
 const WEATHER_CACHE_KEY = '@nn_weather_cache_v1';
+const WEATHER_LOCATION_KEY = '@nn_weather_location_v1';
 const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
 
 export function getSkyPhaseForHour(hour: number): SkyPhase {
@@ -96,8 +112,66 @@ async function fetchApproxCoords(): Promise<{ lat: number; lon: number; city: st
   return null;
 }
 
+export async function getSavedWeatherLocation(): Promise<SavedWeatherLocation | null> {
+  try {
+    const raw = await AsyncStorage.getItem(WEATHER_LOCATION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as SavedWeatherLocation;
+    if (Number.isFinite(parsed?.lat) && Number.isFinite(parsed?.lon) && parsed?.city) {
+      return parsed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export async function setSavedWeatherLocation(loc: SavedWeatherLocation): Promise<void> {
+  await AsyncStorage.setItem(WEATHER_LOCATION_KEY, JSON.stringify(loc));
+  await AsyncStorage.removeItem(WEATHER_CACHE_KEY).catch(() => {});
+}
+
+export async function clearSavedWeatherLocation(): Promise<void> {
+  await Promise.all([
+    AsyncStorage.removeItem(WEATHER_LOCATION_KEY).catch(() => {}),
+    AsyncStorage.removeItem(WEATHER_CACHE_KEY).catch(() => {}),
+  ]);
+}
+
+export async function searchCities(query: string): Promise<CitySearchResult[]> {
+  const q = query.trim();
+  if (q.length < 2) return [];
+  const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=en&format=json`;
+  const data = await fetchJsonWithTimeout(url, 5000);
+  const results = Array.isArray(data?.results) ? data.results : [];
+  return results
+    .filter((r: any) => Number.isFinite(r?.latitude) && Number.isFinite(r?.longitude) && r?.name)
+    .map((r: any) => ({
+      name: String(r.name),
+      admin1: typeof r.admin1 === 'string' ? r.admin1 : undefined,
+      country: typeof r.country === 'string' ? r.country : undefined,
+      lat: Number(r.latitude),
+      lon: Number(r.longitude),
+    }));
+}
+
+export async function detectAndSaveIpLocation(): Promise<SavedWeatherLocation | null> {
+  const coords = await fetchApproxCoords();
+  if (!coords) return null;
+  const saved: SavedWeatherLocation = {
+    mode: 'auto_ip',
+    lat: coords.lat,
+    lon: coords.lon,
+    city: coords.city || 'My Location',
+  };
+  await setSavedWeatherLocation(saved);
+  return saved;
+}
+
 export async function getCachedWeather(): Promise<LiveWeather | null> {
   try {
+    const loc = await getSavedWeatherLocation();
+    if (!loc) return null;
     const raw = await AsyncStorage.getItem(WEATHER_CACHE_KEY);
     if (!raw) return null;
     return JSON.parse(raw) as LiveWeather;
@@ -107,17 +181,21 @@ export async function getCachedWeather(): Promise<LiveWeather | null> {
 }
 
 /**
- * Fetches live temperature & weather condition via free, no-token Open-Meteo API
- * using coarse IP geolocation (zero native permissions or APK rebuild required).
+ * Fetches live temperature & weather condition via Open-Meteo ONLY when the user
+ * has explicitly selected a city or opted into auto-detect location.
  */
 export async function fetchLiveWeather(forceRefresh = false): Promise<LiveWeather | null> {
+  const savedLoc = await getSavedWeatherLocation();
+  if (!savedLoc) {
+    return null;
+  }
+
   const cached = await getCachedWeather();
   if (!forceRefresh && cached && Date.now() - cached.fetchedAtMs < CACHE_TTL_MS) {
     return cached;
   }
 
-  const coords = await fetchApproxCoords();
-  if (!coords) return cached;
+  const coords = { lat: savedLoc.lat, lon: savedLoc.lon, city: savedLoc.city };
 
   const url =
     `https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}` +

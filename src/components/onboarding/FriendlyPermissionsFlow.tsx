@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Modal,
@@ -16,6 +16,8 @@ import { NinjaMascotStage } from '../voice/NinjaMascotStage';
 import { blockerEngine } from '../../services/blocker/blocker-engine';
 import type { NinjaThemeTokens } from '../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
+import { usePersonalityLanguage } from '../../context/language-context';
+import { voiceService } from '../../services/voice/voice-service';
 
 export type FriendlyPermStep = 'intro' | 'usage' | 'battery' | 'overlay' | 'optional' | 'celebration';
 
@@ -59,9 +61,61 @@ export function FriendlyPermissionsFlow({
 }: Props) {
   const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
+  const { userName } = usePersonalityLanguage();
   const isIOS = Platform.OS === 'ios';
   const [step, setStep] = useState<FriendlyPermStep>('intro');
   const [whyOpen, setWhyOpen] = useState(false);
+  const [ttsEnabled, setTtsEnabled] = useState(true);
+  const speakTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const nameGreeting = userName && userName !== 'Ninja' ? `, ${userName}` : '';
+
+  const speakLine = useCallback(
+    (raw: string) => {
+      if (speakTimerRef.current) {
+        clearTimeout(speakTimerRef.current);
+        speakTimerRef.current = null;
+      }
+      void voiceService.stopSpeaking();
+      const text = raw.trim();
+      if (!ttsEnabled || !text) return;
+      speakTimerRef.current = setTimeout(() => {
+        void voiceService.speak(text).catch(() => null);
+      }, 180);
+    },
+    [ttsEnabled]
+  );
+
+  useEffect(() => {
+    return () => {
+      if (speakTimerRef.current) clearTimeout(speakTimerRef.current);
+      void voiceService.stopSpeaking();
+    };
+  }, []);
+
+  useEffect(() => {
+    const line = (() => {
+      if (step === 'intro') {
+        return `Almost done${nameGreeting}! We need a few permissions to help you block distractions.`;
+      }
+      if (step === 'usage') {
+        return isIOS
+          ? 'To shield distracting apps, allow Screen Time permission.'
+          : 'To find your distracting apps, please allow usage access.';
+      }
+      if (step === 'battery') {
+        return 'To keep the focus timer running reliably, allow background permission.';
+      }
+      if (step === 'overlay') {
+        return 'Blocking distracting apps needs display over other apps permission.';
+      }
+      if (step === 'optional') {
+        return 'Optional powers: enable Smart Notification Guard or Reels and Shorts Blocker.';
+      }
+      return `Awesome job${nameGreeting}! Everything is ready.`;
+    })();
+    speakLine(line);
+  }, [step, isIOS, nameGreeting, speakLine]);
 
   // Auto-advance smoothly when a permission is granted after returning from Android Settings
   useEffect(() => {
@@ -110,10 +164,25 @@ export function FriendlyPermissionsFlow({
   return (
     <SafeAreaView style={styles.safeArea}>
       {step !== 'intro' && step !== 'celebration' && (
-        <View style={styles.progressTrackWrap}>
-          <View style={styles.progressTrack}>
+        <View style={[styles.progressTrackWrap, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
+          <View style={[styles.progressTrack, { flex: 1 }]}>
             <View style={[styles.progressFill, { width: `${progressPct * 100}%` }]} />
           </View>
+          <TouchableOpacity
+            onPress={() => {
+              const next = !ttsEnabled;
+              setTtsEnabled(next);
+              if (!next) void voiceService.stopSpeaking();
+            }}
+            accessibilityLabel={ttsEnabled ? 'Mute voice' : 'Unmute voice'}
+            style={{ padding: 4 }}
+          >
+            <Ionicons
+              name={ttsEnabled ? 'volume-high-outline' : 'volume-mute-outline'}
+              size={20}
+              color={ttsEnabled ? theme.primary : theme.textSecondary}
+            />
+          </TouchableOpacity>
         </View>
       )}
 

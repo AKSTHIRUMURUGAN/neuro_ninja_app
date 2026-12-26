@@ -38,6 +38,7 @@ import { ShakeMission } from '../../components/alarms/shake-mission';
 import { MovementMission } from '../../components/alarms/movement-mission';
 import { QRMission } from '../../components/alarms/qr-mission';
 import { PhotoMission } from '../../components/alarms/photo-mission';
+import { MissionWatchCarousel } from '../../components/alarms/MissionWatchCarousel';
 import { useNinja } from '../../context/ninja-context';
 import type { NinjaThemeTokens } from '../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
@@ -315,29 +316,22 @@ export default function CreateAlarmScreen() {
           </View>
         </View>
 
-        {/* Step 3: Mission Selection */}
+        {/* Step 3: Mission Selection (Watch-style Center-Zoom Carousel) */}
         <View style={styles.card}>
           <Text style={styles.stepTag}>3. SELECT WAKE-UP MISSION</Text>
-          <View style={{ gap: 8 }}>
-            {MISSION_CATALOG.map((m) => {
-              const selected = mission === m.type;
-              return (
-                <TouchableOpacity
-                  key={m.type}
-                  style={[styles.missionCard, selected && { borderColor: m.color, backgroundColor: theme.primarySoft }]}
-                  onPress={() => setMission(m.type)}
-                >
-                  <Ionicons name={m.icon as any} size={22} color={m.color} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.missionTitle}>{m.title}</Text>
-                    <Text style={styles.missionDesc}>{m.desc}</Text>
-                    <Text style={[styles.reqTag, { color: m.color }]}>{m.requirement}</Text>
-                  </View>
-                  {selected && <Ionicons name="checkmark-circle" size={20} color={m.color} />}
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+          <MissionWatchCarousel
+            missions={MISSION_CATALOG.map((m) => ({
+              type: m.type,
+              title: m.title,
+              desc: m.desc,
+              requirement: m.requirement,
+              icon: m.icon,
+              color: m.color,
+              iconFamily: 'ion',
+            }))}
+            selectedType={mission}
+            onSelect={setMission}
+          />
         </View>
 
         {/* Step 4: Mission Configuration & Live Preview */}

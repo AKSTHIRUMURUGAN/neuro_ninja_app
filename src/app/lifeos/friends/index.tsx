@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import {
   View,
   Text,
@@ -676,6 +677,7 @@ export default function FriendsClanScreen() {
           } as any);
         }}
       />
+      <LifeOSMascotChatFab buddy="padippu" domain="Dojo Friends & Co-op" />
     </SafeAreaView>
   );
 }

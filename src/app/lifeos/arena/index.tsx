@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import {
   View,
   Text,
@@ -409,6 +410,7 @@ export default function ArenaIndexScreen() {
           );
         }}
       />
+      <LifeOSMascotChatFab buddy="padippu" domain="Focus Arena" />
     </SafeAreaView>
   );
 }

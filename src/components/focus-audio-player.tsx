@@ -1,24 +1,15 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import {
   audioVaultEngine,
   type AudioVaultTrack,
 } from '../services/audio/audio-vault-engine';
+import { focusAudioEngine } from '../services/audio/focus-audio-engine';
 import { AudioVaultModal } from './focus/audio-vault-modal';
 import type { NinjaThemeTokens } from '../constants/theme';
 import { useThemedStyles } from '../context/theme-context';
-
-const SOUND_ASSETS: Record<string, any> = {
-  'ambient_rain.wav': require('../../assets/sounds/ambient_rain.wav'),
-  'ambient_ocean.wav': require('../../assets/sounds/ambient_ocean.wav'),
-  'digital_pulse.wav': require('../../assets/sounds/digital_pulse.wav'),
-  'gentle_rise.wav': require('../../assets/sounds/gentle_rise.wav'),
-  'zen_bell.wav': require('../../assets/sounds/zen_bell.wav'),
-  'sensei_call.wav': require('../../assets/sounds/sensei_call.wav'),
-};
 
 interface Props {
   isTimerRunning?: boolean;
@@ -26,132 +17,55 @@ interface Props {
 
 export function FocusAudioPlayer({ isTimerRunning = false }: Props) {
   const styles = useThemedStyles(createStyles);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(() => focusAudioEngine.getSnapshot().isPlaying);
   const [tracks, setTracks] = useState<AudioVaultTrack[]>([]);
-  const [activeTrack, setActiveTrack] = useState<AudioVaultTrack | null>(null);
+  const [activeTrack, setActiveTrack] = useState<AudioVaultTrack | null>(
+    () => focusAudioEngine.getSnapshot().activeTrack
+  );
   const [showVaultModal, setShowVaultModal] = useState(false);
-  const [volumeLevel, setVolumeLevel] = useState<1 | 2 | 3>(2);
+  const [volumeLevel, setVolumeLevel] = useState<1 | 2 | 3>(
+    () => focusAudioEngine.getSnapshot().volumeLevel
+  );
 
-  const playerRef = useRef<AudioPlayer | null>(null);
-
-  // Load vault tracks
+  // Load vault tracks & subscribe to singleton engine (never destroyed when modal closes)
   const loadVaultTracks = useCallback(async () => {
     try {
       const all = await audioVaultEngine.getAllTracks();
       setTracks(all);
-      const activeId = await audioVaultEngine.getActiveTrackId();
-      const current = all.find((t) => t.trackId === activeId) || all.find((t) => t.isUnlocked) || all[0];
-      if (current) {
-        setActiveTrack(current);
-      }
+      await focusAudioEngine.ensureLoaded();
     } catch (e) {
       console.warn('[FocusAudioPlayer] load error:', e);
     }
   }, []);
 
   useEffect(() => {
+    const unsub = focusAudioEngine.subscribe((snap) => {
+      setIsPlaying(snap.isPlaying);
+      if (snap.activeTrack) setActiveTrack(snap.activeTrack);
+      setVolumeLevel(snap.volumeLevel);
+    });
     const timer = setTimeout(() => {
       void loadVaultTracks();
     }, 0);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      unsub();
+    };
   }, [loadVaultTracks]);
-
-  // Audio Player Lifecycle & Track Swapping
-  const initAndPlaySound = useCallback(async (assetKey: string, volumeScale: number) => {
-    try {
-      if (playerRef.current) {
-        try {
-          playerRef.current.pause();
-          playerRef.current.release();
-        } catch {}
-        playerRef.current = null;
-      }
-
-      const asset = SOUND_ASSETS[assetKey] || SOUND_ASSETS['ambient_rain.wav'];
-      const player = createAudioPlayer(asset);
-      player.loop = true;
-      player.volume = volumeScale;
-      player.play();
-      playerRef.current = player;
-    } catch (err) {
-      console.warn('[FocusAudioPlayer] Audio playback warning:', err);
-    }
-  }, []);
-
-  const stopAudio = useCallback(() => {
-    try {
-      if (playerRef.current) {
-        playerRef.current.pause();
-      }
-    } catch (err) {
-      console.warn('[FocusAudioPlayer] Stop audio warning:', err);
-    }
-  }, []);
-
-  // Sync with timer state
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    if (isTimerRunning && !isPlaying && activeTrack) {
-      const vol = volumeLevel === 1 ? 0.33 : volumeLevel === 2 ? 0.66 : 1.0;
-      void initAndPlaySound(activeTrack.assetKey, vol);
-      timer = setTimeout(() => {
-        setIsPlaying(true);
-      }, 0);
-    } else if (!isTimerRunning && isPlaying) {
-      stopAudio();
-      timer = setTimeout(() => {
-        setIsPlaying(false);
-      }, 0);
-    }
-    return () => {
-      if (timer) clearTimeout(timer);
-    };
-  }, [isTimerRunning, activeTrack, initAndPlaySound, isPlaying, stopAudio, volumeLevel]);
-
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      if (playerRef.current) {
-        try {
-          playerRef.current.pause();
-          playerRef.current.release();
-        } catch {}
-      }
-    };
-  }, []);
 
   const handleTogglePlay = async () => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (isPlaying) {
-      stopAudio();
-      setIsPlaying(false);
-    } else if (activeTrack) {
-      const vol = volumeLevel === 1 ? 0.33 : volumeLevel === 2 ? 0.66 : 1.0;
-      await initAndPlaySound(activeTrack.assetKey, vol);
-      setIsPlaying(true);
-    }
+    await focusAudioEngine.togglePlay();
   };
 
   const handleSelectTrack = async (track: AudioVaultTrack) => {
     await Haptics.selectionAsync();
-    setActiveTrack(track);
-    void audioVaultEngine.setActiveTrackId(track.trackId);
-
-    if (isPlaying || isTimerRunning) {
-      const vol = volumeLevel === 1 ? 0.33 : volumeLevel === 2 ? 0.66 : 1.0;
-      await initAndPlaySound(track.assetKey, vol);
-    }
+    await focusAudioEngine.selectTrack(track);
   };
 
   const handleCycleVolume = async () => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const nextLevel = (volumeLevel === 3 ? 1 : volumeLevel + 1) as 1 | 2 | 3;
-    setVolumeLevel(nextLevel);
-    if (playerRef.current) {
-      try {
-        playerRef.current.volume = nextLevel === 1 ? 0.33 : nextLevel === 2 ? 0.66 : 1.0;
-      } catch {}
-    }
+    focusAudioEngine.cycleVolume();
   };
 
   const unlockedTracks = tracks.filter((t) => t.isUnlocked);

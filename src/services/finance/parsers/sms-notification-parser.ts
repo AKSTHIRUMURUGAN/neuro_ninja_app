@@ -18,6 +18,14 @@ const PURE_OTP_PATTERNS = [
   /verification\s+code/i,
   /\bcvv\b/i,
   /do\s+not\s+share/i,
+  /\brefer\s*(?:&|and)?\s*earn\b/i,
+  /\binvite\s*(?:&|and)?\s*earn\b/i,
+  /\breferral\b/i,
+  /\bup\s*to\s*(?:rs\.?|inr|₹)\s*\d+/i,
+  /\bwin\s+up\s*to\b/i,
+  /\bflat\s*(?:rs\.?|inr|₹)?\s*\d+\s*off\b/i,
+  /\d+%\s*off\b/i,
+  /\b(mega\s+sale|flash\s+sale|loot\s+deal|promo\s*code|voucher|coupon|shop\s+now|order\s+now|claim\s+now|grab\s+now|ends\s+tonight|starting\s+at\s*(?:rs\.?|inr|₹)|under\s*(?:rs\.?|inr|₹)|cashback\s+offer)\b/i,
 ];
 
 const DEBIT_KEYWORDS = /\b(debited|spent|paid|sent|withdrawn|charged|purchase|txn\s+of|deducted)\b/i;

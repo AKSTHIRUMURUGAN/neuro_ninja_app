@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -18,6 +18,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNinjaBack } from '../../hooks/use-ninja-back';
 import { FocusGrove } from '../../components/focus-grove';
 import { FocusAudioPlayer } from '../../components/focus-audio-player';
+import { focusAudioEngine } from '../../services/audio/focus-audio-engine';
 import { YouTubeStudyPortal } from '../../components/youtube-study-portal';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
 import { useNinjaTheme } from '../../context/theme-context';
@@ -89,6 +90,19 @@ export default function PomodoroFocusScreen() {
   const [sessionSeconds, setSessionSeconds] = useState<number>(38 * 60);
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [isBreak, setIsBreak] = useState<boolean>(false);
+  const prevIsRunningRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    const prev = prevIsRunningRef.current;
+    prevIsRunningRef.current = isRunning;
+    if (!prev && isRunning) {
+      if (!focusAudioEngine.getSnapshot().isPlaying) {
+        void focusAudioEngine.play();
+      }
+    } else if (prev && !isRunning) {
+      focusAudioEngine.pause();
+    }
+  }, [isRunning]);
 
   // Modals & Outer Regain Controls
   const [showLaunchModal, setShowLaunchModal] = useState<boolean>(false);

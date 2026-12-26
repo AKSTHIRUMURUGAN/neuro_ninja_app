@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -26,6 +26,7 @@ import {
   detectDefaultOnboardingLanguage,
   type AppPersonalityLanguage,
 } from '../../services/i18n/personality-strings';
+import { voiceService } from '../../services/voice/voice-service';
 
 const WIDGET_CARD_IMG = require('../../../assets/onboarding/ninja_goal_widget.png');
 const STRICT_LOCK_IMG = require('../../../assets/onboarding/strict_lock_dial.png');
@@ -141,6 +142,19 @@ const MOCK_NOTIFICATIONS = [
 
 const COZY_EASE = Easing.bezier(0.22, 1, 0.36, 1);
 
+const PURPOSE_REACTIONS: Record<PurposeDomainId, string> = {
+  daily: "Nice! We'll keep your Top 3 tasks simple and stress-free.",
+  focus: 'Got it! Kaval and I will guard your Reels and Shorts while keeping DMs open.',
+  finance: 'Smart move! Kani will help you track daily spending in seconds.',
+  health: 'Awesome! Uyir will keep your water, sleep, and vitals on track.',
+  mind: 'I hear you. Amaidhi has your back with calm breathing and mood check-ins.',
+  study: "Let's go! Padippu will pair focus sprints with brain games.",
+};
+
+function calcYearsLost(hours: number): number {
+  return Number((((hours * 365) / 24) * 50 / 365).toFixed(1));
+}
+
 export function NinjaJourneyFlow({ onComplete }: Props) {
   const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
@@ -159,9 +173,98 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
   const [dailyGoalHours, setDailyGoalHours] = useState<number>(2);
   const [notifBlockedPhase, setNotifBlockedPhase] = useState(false);
   const [strictGlowPhase, setStrictGlowPhase] = useState(true);
+  const [ttsEnabled, setTtsEnabled] = useState(true);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [reactionBubble, setReactionBubble] = useState<string | null>(null);
+  const speakTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [radarSpin] = useState(() => new Animated.Value(0));
   const [fadeAnim] = useState(() => new Animated.Value(1));
+
+  const displayName = nameInput.trim();
+  const nameGreeting = displayName ? `, ${displayName}` : '';
+
+  const speakLine = useCallback(
+    (rawText: string, debounceMs = 0) => {
+      if (speakTimerRef.current) {
+        clearTimeout(speakTimerRef.current);
+        speakTimerRef.current = null;
+      }
+      void voiceService.stopSpeaking();
+      const text = rawText.trim();
+      if (!ttsEnabled || !text) {
+        setIsSpeaking(false);
+        return;
+      }
+      const runSpeak = () => {
+        setIsSpeaking(true);
+        void voiceService
+          .speak(text)
+          .catch(() => null)
+          .finally(() => {
+            setIsSpeaking(false);
+          });
+      };
+      if (debounceMs > 0) {
+        speakTimerRef.current = setTimeout(runSpeak, debounceMs);
+      } else {
+        runSpeak();
+      }
+    },
+    [ttsEnabled]
+  );
+
+  useEffect(() => {
+    return () => {
+      if (speakTimerRef.current) clearTimeout(speakTimerRef.current);
+      void voiceService.stopSpeaking();
+    };
+  }, []);
+
+  useEffect(() => {
+    const lineByStep = (() => {
+      if (step === 0) {
+        return 'Welcome to NeuroNinja! One quiet home for your focus, habits, health, and money.';
+      }
+      if (step === 1 && vibePhase === 'none') {
+        return "Hi! I'm Kage. Let's set up your calm 2027 system in under a minute.";
+      }
+      if (step === 1 && vibePhase === 'name') {
+        return 'What should I call you?';
+      }
+      if (step === 1 && vibePhase === 'vibe') {
+        return `Hi ${displayName || 'friend'}! Choose how you want me to talk to you.`;
+      }
+      if (step === 2) {
+        return `So${nameGreeting}, what do you want NeuroNinja to help you with?`;
+      }
+      if (step === 3) {
+        return 'Quick check — how much phone time do you spend each day?';
+      }
+      if (step === 4) {
+        return `Here is how our ninjas solve your picks${nameGreeting}!`;
+      }
+      if (step === 5) {
+        return 'Pick a calm daily focus target.';
+      }
+      if (step === 6) {
+        return 'Scrolling Reels without noticing? Kaval guards Reels and Shorts while keeping your DMs open.';
+      }
+      if (step === 7) {
+        return 'Other apps spam you all day. I keep only 3 calm check-ins.';
+      }
+      if (step === 8) {
+        return 'Need unbreakable focus blocks? Lock distracting apps for 25 minutes while your Dojo tree grows.';
+      }
+      return `You're ready${nameGreeting}! Let's turn on permissions so I can protect your focus.`;
+    })();
+
+    const t = setTimeout(() => {
+      setReactionBubble(null);
+      speakLine(lineByStep, 180);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [step, vibePhase, speakLine, displayName, nameGreeting]);
 
   useEffect(() => {
     const spinLoop = Animated.loop(
@@ -262,6 +365,7 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
 
   const togglePurpose = (id: PurposeDomainId) => {
     void Haptics.selectionAsync();
+    const willSelect = !purposes.includes(id);
     setPurposes((prev) =>
       prev.includes(id)
         ? prev.length > 1
@@ -269,6 +373,11 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
           : prev
         : [...prev, id]
     );
+    if (willSelect) {
+      const msg = PURPOSE_REACTIONS[id];
+      setReactionBubble(msg);
+      speakLine(msg, 220);
+    }
   };
 
   const canContinue = step === 2 ? purposes.length > 0 : true;
@@ -279,17 +388,32 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
     outputRange: ['0deg', '360deg'],
   });
 
-  const yearsLost = Number((((screenTimeHours * 365) / 24) * 50 / 365).toFixed(1));
+  const yearsLost = calcYearsLost(screenTimeHours);
   const selectedOptions = PURPOSE_OPTIONS.filter((o) => purposes.includes(o.id));
 
-  const renderCoachHeader = (question: string, mode: NinjaStageMode = 'listening') => (
-    <View style={styles.coachRow}>
-      <NinjaMascotStage mode={mode} size={66} />
-      <View style={styles.speechBubble}>
-        <Text style={styles.speechText}>{question}</Text>
+  const renderCoachHeader = (question: string, mode: NinjaStageMode = 'listening') => {
+    const displayedText = reactionBubble ?? question;
+    const effectiveMode: NinjaStageMode = isSpeaking ? 'speaking' : mode;
+    return (
+      <View style={styles.coachRow}>
+        <NinjaMascotStage mode={effectiveMode} size={66} />
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => speakLine(displayedText)}
+          style={styles.speechBubble}
+          accessibilityLabel="Replay Kage voice"
+        >
+          <Text style={styles.speechText}>{displayedText}</Text>
+          <Ionicons
+            name={ttsEnabled ? 'volume-medium-outline' : 'volume-mute-outline'}
+            size={14}
+            color={theme.textSecondary}
+            style={{ alignSelf: 'flex-end', marginTop: 2 }}
+          />
+        </TouchableOpacity>
       </View>
-    </View>
-  );
+    );
+  };
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -301,6 +425,24 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
           <View style={styles.progressTrack}>
             <View style={[styles.progressFill, { width: `${Math.round(progressPct * 100)}%` }]} />
           </View>
+          <TouchableOpacity
+            onPress={() => {
+              const next = !ttsEnabled;
+              setTtsEnabled(next);
+              if (!next) {
+                void voiceService.stopSpeaking();
+                setIsSpeaking(false);
+              }
+            }}
+            style={styles.backIconBtn}
+            accessibilityLabel={ttsEnabled ? 'Mute voice' : 'Unmute voice'}
+          >
+            <Ionicons
+              name={ttsEnabled ? 'volume-high-outline' : 'volume-mute-outline'}
+              size={20}
+              color={ttsEnabled ? theme.primary : theme.textSecondary}
+            />
+          </TouchableOpacity>
         </View>
       )}
 
@@ -478,6 +620,9 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
                         onPress={() => {
                           void Haptics.selectionAsync();
                           setScreenTimeHours(hrs);
+                          const msg = `${hrs} hours a day adds up to ${calcYearsLost(hrs)} years — let's win half of that back.`;
+                          setReactionBubble(msg);
+                          speakLine(msg, 220);
                         }}
                       >
                         <Text style={[styles.pillText, active && styles.pillTextActive]}>{hrs}h/day</Text>
@@ -505,6 +650,14 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
                         onPress={() => {
                           void Haptics.selectionAsync();
                           setDeletedAppsCount(cnt);
+                          const msg =
+                            cnt === '4+'
+                              ? `I feel you${nameGreeting}. Let's make NeuroNinja the last productivity app you ever need.`
+                              : cnt === '1-3'
+                              ? "You're not lazy — you just needed one calm system."
+                              : "Starting fresh! You're already ahead.";
+                          setReactionBubble(msg);
+                          speakLine(msg, 220);
                         }}
                       >
                         <Text style={[styles.pillText, active && styles.pillTextActive]}>{cnt} apps</Text>
@@ -558,6 +711,9 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
                       onPress={() => {
                         void Haptics.selectionAsync();
                         setDailyGoalHours(h);
+                        const msg = `${h} hours of calm focus a day — totally doable.`;
+                        setReactionBubble(msg);
+                        speakLine(msg, 220);
                       }}
                     >
                       <Text style={[styles.pillText, active && styles.pillTextActive]}>{h}h</Text>

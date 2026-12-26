@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react';
+import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import {
   View,
   Text,
@@ -375,6 +376,7 @@ export default function SleepScreen() {
           </View>
         )}
       </ScrollView>
+      <LifeOSMascotChatFab buddy="amaidhi" domain="Sleep & Recovery" />
     </SafeAreaView>
   );
 }

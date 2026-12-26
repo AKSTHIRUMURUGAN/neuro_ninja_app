@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import {
   ScrollView,
   StyleSheet,
@@ -167,6 +168,7 @@ export default function NotificationIntelligenceScreen() {
           ))
         )}
       </ScrollView>
+      <LifeOSMascotChatFab buddy="kaval" domain="Smart Notifications" />
     </SafeAreaView>
   );
 }
