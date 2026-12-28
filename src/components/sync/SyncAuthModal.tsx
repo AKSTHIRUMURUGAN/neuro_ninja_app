@@ -16,7 +16,11 @@ import * as Haptics from 'expo-haptics';
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
 import { authService } from '../../services/auth/auth-service';
-import { issueOAuthState, verifyAndConsumeOAuthState } from '../../services/auth/oauth-state';
+import {
+  issueOAuthState,
+  setWebBrowserOAuthActive,
+  verifyAndConsumeOAuthState,
+} from '../../services/auth/oauth-state';
 import { syncEngine } from '../../services/sync/sync-engine';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
 import type { NinjaThemeTokens } from '../../constants/theme';
@@ -70,13 +74,15 @@ export function SyncAuthModal({ visible, onClose, onSuccess }: SyncAuthModalProp
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
     try {
-      const oauthState = await issueOAuthState();
+      const oauthState = await issueOAuthState('/settings/cloud-sync');
       const baseUrl = await syncEngine.getApiUrl();
       const redirectUrl = 'neuroninja://auth-callback';
       const authUrl = `${baseUrl}/auth/mobile-connect?returnUrl=${encodeURIComponent(redirectUrl)}&state=${encodeURIComponent(oauthState)}`;
 
       // Open real Google OAuth popup via Chrome Custom Tabs
+      setWebBrowserOAuthActive(true);
       const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectUrl);
+      setWebBrowserOAuthActive(false);
 
       if (result.type === 'success' && result.url) {
         const parsed = Linking.parse(result.url);
@@ -126,6 +132,7 @@ export function SyncAuthModal({ visible, onClose, onSuccess }: SyncAuthModalProp
     } catch (err: any) {
       setInlineError(err?.message || 'Google Sign-In encountered an error.');
     } finally {
+      setWebBrowserOAuthActive(false);
       setLoading(false);
     }
   };

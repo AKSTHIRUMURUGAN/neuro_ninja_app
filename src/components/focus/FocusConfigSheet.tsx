@@ -17,12 +17,19 @@ import type {
   FocusMode,
   PausePolicy,
 } from '../../services/focus/focus-settings-service';
+import {
+  getActiveSeed,
+  TREE_SPECIES_CATALOG,
+  type TreeSpecies,
+} from '../../services/focus/focus-forest-service';
+import { FocusForestModal } from './FocusForestModal';
 
 interface FocusConfigSheetProps {
   visible: boolean;
   config: FocusEngineConfig;
   onClose: () => void;
   onSave: (next: FocusEngineConfig) => void;
+  onSelectSpecies?: (species: TreeSpecies) => void;
 }
 
 export function FocusConfigSheet(props: FocusConfigSheetProps) {
@@ -30,11 +37,17 @@ export function FocusConfigSheet(props: FocusConfigSheetProps) {
   return <FocusConfigInner {...props} />;
 }
 
-function FocusConfigInner({ config, onClose, onSave }: FocusConfigSheetProps) {
+function FocusConfigInner({ config, onClose, onSave, onSelectSpecies }: FocusConfigSheetProps) {
   const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
 
   const [draft, setDraft] = useState<FocusEngineConfig>(config);
+  const [activeSpecies, setActiveSpecies] = useState<TreeSpecies>('bonsai');
+  const [forestOpen, setForestOpen] = useState(false);
+
+  React.useEffect(() => {
+    void getActiveSeed().then(setActiveSpecies);
+  }, []);
 
   const setMode = (mode: FocusMode) => setDraft((d) => ({ ...d, mode }));
   const setPolicy = (policy: PausePolicy) =>
@@ -177,6 +190,20 @@ function FocusConfigInner({ config, onClose, onSave }: FocusConfigSheetProps) {
               </View>
             )}
 
+            {/* Seed & Focus Forest */}
+            <TouchableOpacity
+              style={[styles.card, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}
+              onPress={() => setForestOpen(true)}
+            >
+              <View style={{ gap: 2 }}>
+                <Text style={styles.label}>SEED &amp; FOCUS FOREST</Text>
+                <Text style={styles.switchText}>
+                  Growing: {TREE_SPECIES_CATALOG[activeSpecies].name}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+            </TouchableOpacity>
+
             {/* Regain-Style Pause Rules */}
             <View style={styles.card}>
               <Text style={styles.label}>PAUSE &amp; RESUME RULES</Text>
@@ -269,6 +296,16 @@ function FocusConfigInner({ config, onClose, onSave }: FocusConfigSheetProps) {
           </TouchableOpacity>
         </View>
       </View>
+
+      <FocusForestModal
+        visible={forestOpen}
+        initialTab="seeds"
+        onClose={() => setForestOpen(false)}
+        onSelectSpecies={(s) => {
+          setActiveSpecies(s);
+          onSelectSpecies?.(s);
+        }}
+      />
     </Modal>
   );
 }

@@ -38,7 +38,8 @@ const SPRING_CONFIG = {
 const BAR_HEIGHT = 68;
 const BAR_RADIUS = 24;
 const BUBBLE_SIZE = 56;
-const NOTCH_DEPTH = 22;
+const NOTCH_DEPTH = 32;
+const NOTCH_HALF = 34;
 
 /**
  * Single source of truth for floating tab bar vertical clearance across
@@ -364,37 +365,114 @@ export function MagicTabBar({
   const notchedFillProps = useAnimatedProps(() => {
     const w = barWidth;
     if (w <= 0) return { d: '' };
-    const cx = Math.max(BAR_RADIUS + 8, Math.min(w - BAR_RADIUS - 8, bubbleX.value));
-    const d = [
-      `M ${BAR_RADIUS} 0`,
-      `L ${cx - 34} 0`,
-      `C ${cx - 22} 0 ${cx - 19} ${NOTCH_DEPTH} ${cx} ${NOTCH_DEPTH}`,
-      `C ${cx + 19} ${NOTCH_DEPTH} ${cx + 22} 0 ${cx + 34} 0`,
-      `L ${w - BAR_RADIUS} 0`,
-      `A ${BAR_RADIUS} ${BAR_RADIUS} 0 0 1 ${w} ${BAR_RADIUS}`,
+    const cx = Math.max(BUBBLE_SIZE / 2, Math.min(w - BUBBLE_SIZE / 2, bubbleX.value));
+    const leftEdge = cx - NOTCH_HALF;
+    const rightEdge = cx + NOTCH_HALF;
+
+    const parts: string[] = [`M 0 ${BAR_RADIUS}`];
+
+    if (leftEdge >= BAR_RADIUS) {
+      parts.push(
+        `A ${BAR_RADIUS} ${BAR_RADIUS} 0 0 1 ${BAR_RADIUS} 0`,
+        `L ${leftEdge} 0`,
+        `C ${cx - 32} 18 ${cx - 18} ${NOTCH_DEPTH} ${cx} ${NOTCH_DEPTH}`
+      );
+    } else if (leftEdge > 0) {
+      const dx = BAR_RADIUS - leftEdge;
+      const cornerY = BAR_RADIUS - Math.sqrt(Math.max(0, BAR_RADIUS * BAR_RADIUS - dx * dx));
+      parts.push(
+        `A ${BAR_RADIUS} ${BAR_RADIUS} 0 0 1 ${leftEdge} ${cornerY}`,
+        `C ${cx - 32} ${Math.max(cornerY + 6, 18)} ${cx - 18} ${NOTCH_DEPTH} ${cx} ${NOTCH_DEPTH}`
+      );
+    } else {
+      parts.push(
+        `C 0 ${Math.max(BAR_RADIUS + 4, 26)} ${cx * 0.5} ${NOTCH_DEPTH} ${cx} ${NOTCH_DEPTH}`
+      );
+    }
+
+    if (rightEdge <= w - BAR_RADIUS) {
+      parts.push(
+        `C ${cx + 18} ${NOTCH_DEPTH} ${cx + 32} 18 ${rightEdge} 0`,
+        `L ${w - BAR_RADIUS} 0`,
+        `A ${BAR_RADIUS} ${BAR_RADIUS} 0 0 1 ${w} ${BAR_RADIUS}`
+      );
+    } else if (rightEdge < w) {
+      const dx = rightEdge - (w - BAR_RADIUS);
+      const cornerY = BAR_RADIUS - Math.sqrt(Math.max(0, BAR_RADIUS * BAR_RADIUS - dx * dx));
+      parts.push(
+        `C ${cx + 18} ${NOTCH_DEPTH} ${cx + 32} ${Math.max(cornerY + 6, 18)} ${rightEdge} ${cornerY}`,
+        `A ${BAR_RADIUS} ${BAR_RADIUS} 0 0 1 ${w} ${BAR_RADIUS}`
+      );
+    } else {
+      parts.push(
+        `C ${cx + (w - cx) * 0.5} ${NOTCH_DEPTH} ${w} ${Math.max(BAR_RADIUS + 4, 26)} ${w} ${BAR_RADIUS}`
+      );
+    }
+
+    parts.push(
       `L ${w} ${BAR_HEIGHT - BAR_RADIUS}`,
       `A ${BAR_RADIUS} ${BAR_RADIUS} 0 0 1 ${w - BAR_RADIUS} ${BAR_HEIGHT}`,
       `L ${BAR_RADIUS} ${BAR_HEIGHT}`,
       `A ${BAR_RADIUS} ${BAR_RADIUS} 0 0 1 0 ${BAR_HEIGHT - BAR_RADIUS}`,
-      `L 0 ${BAR_RADIUS}`,
-      `A ${BAR_RADIUS} ${BAR_RADIUS} 0 0 1 ${BAR_RADIUS} 0`,
-      'Z',
-    ].join(' ');
-    return { d };
+      'Z'
+    );
+    return { d: parts.join(' ') };
   });
 
   const notchRimProps = useAnimatedProps(() => {
     const w = barWidth;
     if (w <= 0) return { d: '' };
-    const cx = Math.max(BAR_RADIUS + 8, Math.min(w - BAR_RADIUS - 8, bubbleX.value));
-    const d = [
-      `M ${BAR_RADIUS} 0.75`,
-      `L ${cx - 34} 0.75`,
-      `C ${cx - 22} 0.75 ${cx - 19} ${NOTCH_DEPTH + 0.5} ${cx} ${NOTCH_DEPTH + 0.5}`,
-      `C ${cx + 19} ${NOTCH_DEPTH + 0.5} ${cx + 22} 0.75 ${cx + 34} 0.75`,
-      `L ${w - BAR_RADIUS} 0.75`,
-    ].join(' ');
-    return { d };
+    const cx = Math.max(BUBBLE_SIZE / 2, Math.min(w - BUBBLE_SIZE / 2, bubbleX.value));
+    const leftEdge = cx - NOTCH_HALF;
+    const rightEdge = cx + NOTCH_HALF;
+
+    const parts: string[] = [`M 0.75 ${BAR_RADIUS}`];
+
+    if (leftEdge >= BAR_RADIUS) {
+      parts.push(
+        `A ${BAR_RADIUS} ${BAR_RADIUS} 0 0 1 ${BAR_RADIUS} 0.75`,
+        `L ${leftEdge} 0.75`,
+        `C ${cx - 32} 18.5 ${cx - 18} ${NOTCH_DEPTH + 0.5} ${cx} ${NOTCH_DEPTH + 0.5}`
+      );
+    } else if (leftEdge > 0.75) {
+      const dx = BAR_RADIUS - leftEdge;
+      const cornerY = Math.max(
+        0.75,
+        BAR_RADIUS - Math.sqrt(Math.max(0, BAR_RADIUS * BAR_RADIUS - dx * dx))
+      );
+      parts.push(
+        `A ${BAR_RADIUS} ${BAR_RADIUS} 0 0 1 ${leftEdge} ${cornerY}`,
+        `C ${cx - 32} ${Math.max(cornerY + 6, 18.5)} ${cx - 18} ${NOTCH_DEPTH + 0.5} ${cx} ${NOTCH_DEPTH + 0.5}`
+      );
+    } else {
+      parts.push(
+        `C 0.75 ${Math.max(BAR_RADIUS + 4, 26)} ${cx * 0.5} ${NOTCH_DEPTH + 0.5} ${cx} ${NOTCH_DEPTH + 0.5}`
+      );
+    }
+
+    if (rightEdge <= w - BAR_RADIUS) {
+      parts.push(
+        `C ${cx + 18} ${NOTCH_DEPTH + 0.5} ${cx + 32} 18.5 ${rightEdge} 0.75`,
+        `L ${w - BAR_RADIUS} 0.75`,
+        `A ${BAR_RADIUS} ${BAR_RADIUS} 0 0 1 ${w - 0.75} ${BAR_RADIUS}`
+      );
+    } else if (rightEdge < w - 0.75) {
+      const dx = rightEdge - (w - BAR_RADIUS);
+      const cornerY = Math.max(
+        0.75,
+        BAR_RADIUS - Math.sqrt(Math.max(0, BAR_RADIUS * BAR_RADIUS - dx * dx))
+      );
+      parts.push(
+        `C ${cx + 18} ${NOTCH_DEPTH + 0.5} ${cx + 32} ${Math.max(cornerY + 6, 18.5)} ${rightEdge} ${cornerY}`,
+        `A ${BAR_RADIUS} ${BAR_RADIUS} 0 0 1 ${w - 0.75} ${BAR_RADIUS}`
+      );
+    } else {
+      parts.push(
+        `C ${cx + (w - cx) * 0.5} ${NOTCH_DEPTH + 0.5} ${w - 0.75} ${Math.max(BAR_RADIUS + 4, 26)} ${w - 0.75} ${BAR_RADIUS}`
+      );
+    }
+
+    return { d: parts.join(' ') };
   });
 
   // Floating bubble transform: position + velocity squash-stretch + press scale
@@ -410,14 +488,6 @@ export function MagicTabBar({
         { scaleX: stretchX * ps },
         { scaleY: squashY * ps },
       ],
-    };
-  });
-
-  // Velocity-reactive specular rim highlight shift on bubble
-  const rimHighlightStyle = useAnimatedStyle(() => {
-    const shiftX = reduceMotion ? 0 : Math.max(-8, Math.min(8, bubbleVx.value / 400));
-    return {
-      transform: [{ translateX: shiftX }],
     };
   });
 
@@ -490,7 +560,6 @@ export function MagicTabBar({
                   style={StyleSheet.absoluteFill}
                 />
                 <View style={[StyleSheet.absoluteFill, { backgroundColor: surfaceGlass }]} />
-                <Animated.View style={[styles.bubbleRim, rimHighlightStyle]} />
                 {TAB_META.map((meta, idx) => (
                   <BubbleIconLayer
                     key={meta.name}
@@ -568,6 +637,8 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 12 },
     shadowOpacity: 1,
     shadowRadius: 32,
+    zIndex: 20,
+    elevation: 10,
   },
   bubbleCircle: {
     width: BUBBLE_SIZE,
@@ -577,15 +648,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  bubbleRim: {
-    position: 'absolute',
-    top: 1,
-    left: 10,
-    right: 10,
-    height: 1.5,
-    borderRadius: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.50)',
   },
   bubbleIconAbs: {
     position: 'absolute',

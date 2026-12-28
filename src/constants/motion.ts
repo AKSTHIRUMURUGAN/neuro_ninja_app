@@ -13,17 +13,38 @@ import { Easing, withTiming, type WithTimingConfig } from 'react-native-reanimat
  */
 
 export const COZY_EASE = Easing.bezier(0.22, 1, 0.36, 1);
+export const COZY_EASE_IN_OUT = Easing.inOut(Easing.cubic);
 
 export const COZY_MS = {
   micro: 150,
+  windup: 180,
   card: 250,
   modal: 250,
   sheet: 250,
   popover: 250,
   page: 300,
   exit: 150,
+  followThrough: 80,
+  stagger: 80,
   themeCrossfade: 800,
 } as const;
+
+export const COZY_SQUASH_SCALE = 0.95;
+export const COZY_RUBBER_MAX = 24;
+export const COZY_CTA_HEIGHT = 56;
+export const COZY_REWARD_GOLD = '#F5B841';
+
+export function getCozyStaggerDelay(index: number, maxMs = 400): number {
+  return Math.min(maxMs, Math.max(0, index) * COZY_MS.stagger);
+}
+
+export function cozyRubberClamp(offset: number, max: number = COZY_RUBBER_MAX): number {
+  'worklet';
+  if (offset === 0) return 0;
+  const sign = offset < 0 ? -1 : 1;
+  const abs = Math.abs(offset);
+  return sign * (max * (1 - Math.exp(-abs / (max * 2))));
+}
 
 export const COZY_TIMING_MICRO: WithTimingConfig = {
   duration: COZY_MS.micro,

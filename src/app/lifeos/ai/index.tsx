@@ -9,7 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CozyIcon } from '../../../components/ui/CozyIcon';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -84,6 +84,7 @@ const QUICK_PROMPTS = [
 
 export default function NeuroAiCommandCenterScreen() {
   const { theme } = useNinjaTheme();
+  const insets = useSafeAreaInsets();
   const styles = useThemedStyles(createStyles);
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/(tabs)/lifeos' });
   const params = useLocalSearchParams<{ tab?: string }>();
@@ -282,7 +283,7 @@ export default function NeuroAiCommandCenterScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.root} edges={['top']}>
+    <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.iconBtn} onPress={handleSmartBack}>
@@ -574,7 +575,7 @@ export default function NeuroAiCommandCenterScreen() {
       </ScrollView>
 
       {/* Input Bar */}
-      <View style={styles.inputBar}>
+      <View style={[styles.inputBar, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
         <TextInput
           style={styles.textInput}
           placeholder="Ask anything or command any module..."
@@ -922,7 +923,9 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    padding: 12,
+    paddingHorizontal: 12,
+    paddingTop: 12,
+    paddingBottom: 16,
     borderTopWidth: 1,
     borderTopColor: theme.cardBorder,
     backgroundColor: '#0B1120',

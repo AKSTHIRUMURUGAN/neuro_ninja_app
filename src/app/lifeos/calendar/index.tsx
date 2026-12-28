@@ -510,6 +510,55 @@ export default function CalendarScreen() {
 
       {view === 'day' && (
         <ScrollView contentContainerStyle={styles.timelineScroll}>
+          {/* Buffer-Style Daily Queue Slots */}
+          {(() => {
+            const mCount = dayBlocks.filter((b) => new Date(b.startAtUtc).getHours() < 12).length;
+            const aCount = dayBlocks.filter((b) => {
+              const h = new Date(b.startAtUtc).getHours();
+              return h >= 12 && h < 18;
+            }).length;
+            const eCount = dayBlocks.filter((b) => new Date(b.startAtUtc).getHours() >= 18).length;
+            const nextOpen = mCount === 0 ? '09:00' : aCount === 0 ? '14:00' : '19:00';
+            return (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  marginBottom: 10,
+                  paddingHorizontal: 12,
+                  paddingVertical: 9,
+                  borderRadius: 14,
+                  backgroundColor: theme.surface,
+                  borderWidth: 1,
+                  borderColor: theme.cardBorder,
+                }}
+              >
+                <Text style={{ fontSize: 11.5, fontWeight: '800', color: theme.textSecondary }}>
+                  Queue · AM {mCount} · PM {aCount} · Eve {eCount}
+                </Text>
+                <TouchableOpacity
+                  onPress={() => openCreator(nextOpen, 45)}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 4,
+                    paddingHorizontal: 10,
+                    paddingVertical: 5,
+                    borderRadius: 999,
+                    backgroundColor: hexToRgba(theme.primary, 0.16),
+                  }}
+                >
+                  <Ionicons name="add" size={13} color={theme.primary} />
+                  <Text style={{ fontSize: 11.5, fontWeight: '800', color: theme.primary }}>
+                    Slot {nextOpen}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            );
+          })()}
+
           {isSelectedToday && (
             <View style={styles.nowBanner}>
               <View style={styles.nowDot} />

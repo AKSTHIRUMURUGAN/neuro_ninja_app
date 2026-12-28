@@ -13,11 +13,13 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { Image } from 'expo-image';
 import {
   ALARM_SOUNDS,
   addOrUpdateAlarm,
   canScheduleExactAlarms,
   computeNextAlarmDate,
+  findConflictingAlarm,
   getAlarmById,
   hashMissionCode,
   openExactAlarmSettings,
@@ -33,12 +35,18 @@ import { getAllRoutines, type RoutineDefinition } from '../../services/routines/
 import { getHabits, type HabitItemV2 } from '../../services/habits/habit-service';
 import { MathMission } from '../../components/alarms/math-mission';
 import { MemoryMission } from '../../components/alarms/memory-mission';
+import {
+  setAlarmStudioSelection,
+  subscribeAlarmStudioSelection,
+} from '../../components/alarms/alarm-studio-draft';
+import { AlarmRingPreviewModal } from '../../components/alarms/AlarmRingPreviewModal';
 import { TypingMission } from '../../components/alarms/typing-mission';
 import { ShakeMission } from '../../components/alarms/shake-mission';
 import { MovementMission } from '../../components/alarms/movement-mission';
 import { QRMission } from '../../components/alarms/qr-mission';
 import { PhotoMission } from '../../components/alarms/photo-mission';
 import { MissionWatchCarousel } from '../../components/alarms/MissionWatchCarousel';
+import { getAlarmWallpaper } from '../../components/alarms/alarm-wallpapers';
 import { useNinja } from '../../context/ninja-context';
 import type { NinjaThemeTokens } from '../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
@@ -123,6 +131,7 @@ export default function CreateAlarmScreen() {
   const [days, setDays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [label, setLabel] = useState('Morning Ninja Mission');
   const [soundId, setSoundId] = useState<string>('zen_bell');
+  const [wallpaperId, setWallpaperId] = useState<string>('morning_forest');
   const [vibrate, setVibrate] = useState(true);
   const [mission, setMission] = useState<MissionType>('math');
   const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
@@ -145,7 +154,15 @@ export default function CreateAlarmScreen() {
   const [habits, setHabits] = useState<HabitItemV2[]>([]);
   const [exactOk, setExactOk] = useState(true);
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
+  const [ringPreviewOpen, setRingPreviewOpen] = useState(false);
   const [generatedQrCode, setGeneratedQrCode] = useState<string | null>(null);
+
+  useEffect(() => {
+    return subscribeAlarmStudioSelection((sel) => {
+      setWallpaperId(sel.wallpaperId);
+      setSoundId(sel.soundId);
+    });
+  }, []);
 
   useEffect(() => {
     void canScheduleExactAlarms().then(setExactOk);
@@ -160,6 +177,7 @@ export default function CreateAlarmScreen() {
         setDays(existing.days);
         setLabel(existing.label);
         setSoundId(existing.soundId);
+        if (existing.wallpaperId) setWallpaperId(existing.wallpaperId);
         setVibrate(existing.vibrate);
         setMission(existing.mission);
         setDifficulty(existing.difficulty);
@@ -182,6 +200,14 @@ export default function CreateAlarmScreen() {
   const handleSave = async () => {
     stopPreviewSound();
     const hhmm = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+    const conflict = await findConflictingAlarm(hhmm, days, params.id);
+    if (conflict) {
+      Alert.alert(
+        'Same Time Alarm Exists',
+        `An alarm ("${conflict.label}") is already scheduled for ${hhmm} on overlapping days. Pick a different time or edit the existing alarm.`
+      );
+      return;
+    }
     await addOrUpdateAlarm({
       id: params.id,
       label: label.trim() || 'Ninja Alarm',
@@ -192,6 +218,7 @@ export default function CreateAlarmScreen() {
       missionConfig: { ...config, difficulty },
       difficulty,
       soundId,
+      wallpaperId,
       vibrate,
       snoozeLimit,
       snoozeIntervalMinutes: snoozeInterval,
@@ -292,24 +319,127 @@ export default function CreateAlarmScreen() {
             placeholder="Alarm label..."
             placeholderTextColor={theme.textMuted}
           />
-          <View style={styles.soundGrid}>
-            {ALARM_SOUNDS.map((s) => {
-              const active = soundId === s.id;
-              return (
+          {(() => {
+            const activeSound = ALARM_SOUNDS.find((s) => s.id === soundId) || ALARM_SOUNDS[0];
+            const activeWallpaper = getAlarmWallpaper(wallpaperId);
+            return (
+              <View style={{ gap: 10, marginTop: 8 }}>
+                {/* Selected Alarm Sound Card -> /alarms/sounds */}
                 <TouchableOpacity
-                  key={s.id}
-                  style={[styles.soundChip, active && styles.soundChipActive]}
+                  activeOpacity={0.85}
                   onPress={() => {
-                    setSoundId(s.id);
-                    void previewSound(s.id, false);
+                    setAlarmStudioSelection({ wallpaperId, soundId });
+                    router.push('/alarms/sounds' as any);
+                  }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 12,
+                    padding: 12,
+                    borderRadius: 14,
+                    backgroundColor: theme.glassChipBg,
+                    borderWidth: 1,
+                    borderColor: theme.cardBorder,
                   }}
                 >
-                  <Ionicons name="volume-high-outline" size={14} color={active ? theme.primaryText : theme.textSecondary} />
-                  <Text style={[styles.soundText, active && styles.soundTextActive]}>{s.name}</Text>
+                  <TouchableOpacity
+                    onPress={(e) => {
+                      e.stopPropagation();
+                      void previewSound(soundId, false);
+                    }}
+                    style={{
+                      width: 38,
+                      height: 38,
+                      borderRadius: 19,
+                      backgroundColor: theme.primarySoft,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                    accessibilityLabel={`Preview ${activeSound.name}`}
+                  >
+                    <Ionicons name="volume-high" size={18} color={theme.primary} />
+                  </TouchableOpacity>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 11, fontWeight: '700', color: theme.textMuted }}>
+                      ALARM SOUND
+                    </Text>
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: theme.textPrimary }} numberOfLines={1}>
+                      {activeSound.name}
+                    </Text>
+                    <Text style={{ fontSize: 11, color: theme.textSecondary }} numberOfLines={1}>
+                      {activeSound.description}
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
                 </TouchableOpacity>
-              );
-            })}
-          </View>
+
+                {/* Selected Alarm Wallpaper Card -> /alarms/wallpapers */}
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  onPress={() => {
+                    setAlarmStudioSelection({ wallpaperId, soundId });
+                    router.push('/alarms/wallpapers' as any);
+                  }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 12,
+                    padding: 12,
+                    borderRadius: 14,
+                    backgroundColor: theme.glassChipBg,
+                    borderWidth: 1,
+                    borderColor: theme.cardBorder,
+                  }}
+                >
+                  <View
+                    style={{
+                      width: 36,
+                      height: 48,
+                      borderRadius: 8,
+                      overflow: 'hidden',
+                      backgroundColor: activeWallpaper.bgColor,
+                      borderWidth: 1,
+                      borderColor: theme.cardBorder,
+                    }}
+                  >
+                    {activeWallpaper.image ? (
+                      <Image source={activeWallpaper.image} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+                    ) : null}
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 11, fontWeight: '700', color: theme.textMuted }}>
+                      ALARM WALLPAPER
+                    </Text>
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: theme.textPrimary }} numberOfLines={1}>
+                      {activeWallpaper.title}
+                    </Text>
+                    <Text style={{ fontSize: 11, color: theme.textSecondary }} numberOfLines={1}>
+                      ♪ {activeWallpaper.pairedSoundLabel} · {activeWallpaper.category}
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={() => setRingPreviewOpen(true)}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 6,
+                    paddingVertical: 10,
+                    borderRadius: 12,
+                    backgroundColor: theme.primarySoft,
+                  }}
+                >
+                  <Ionicons name="play-circle" size={16} color={theme.primary} />
+                  <Text style={{ fontSize: 13, fontWeight: '800', color: theme.primary }}>
+                    Preview Full Alarm
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            );
+          })()}
           <View style={styles.switchRow}>
             <Text style={styles.rowLabel}>Vibration Pattern</Text>
             <Switch value={vibrate} onValueChange={setVibrate} thumbColor={vibrate ? theme.primary : theme.textMuted} trackColor={{ false: theme.glassChipBg, true: theme.primarySoft }} />
@@ -749,6 +879,15 @@ export default function CreateAlarmScreen() {
           </View>
         </SafeAreaView>
       </Modal>
+      <AlarmRingPreviewModal
+        visible={ringPreviewOpen}
+        wallpaperId={wallpaperId}
+        soundId={soundId}
+        volumePercent={85}
+        gentleWakeSeconds={30}
+        label={label || 'Morning Wake-Up'}
+        onClose={() => setRingPreviewOpen(false)}
+      />
     </SafeAreaView>
   );
 }

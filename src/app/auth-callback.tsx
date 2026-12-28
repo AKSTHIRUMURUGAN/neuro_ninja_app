@@ -5,7 +5,11 @@ import * as Haptics from 'expo-haptics';
 import * as Linking from 'expo-linking';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { authService } from '../services/auth/auth-service';
-import { verifyAndConsumeOAuthState } from '../services/auth/oauth-state';
+import {
+  getLastOAuthReturnRoute,
+  isWebBrowserOAuthActive,
+  verifyAndConsumeOAuthState,
+} from '../services/auth/oauth-state';
 import { syncEngine } from '../services/sync/sync-engine';
 import { useNinjaAlert } from '../context/ninja-alert-context';
 import type { NinjaThemeTokens } from '../constants/theme';
@@ -40,8 +44,23 @@ export default function AuthCallbackScreen() {
         return;
       }
 
+      if (isWebBrowserOAuthActive()) {
+        // WebBrowser.openAuthSessionAsync in the caller is actively finishing this callback
+        await new Promise((r) => setTimeout(r, 350));
+        const activeStatus = await syncEngine.getStatus();
+        if (activeStatus.isAuthenticated && activeStatus.user) {
+          router.replace(getLastOAuthReturnRoute() as any);
+          return;
+        }
+      }
+
       const stateOk = await verifyAndConsumeOAuthState(returnedState);
       if (!stateOk) {
+        const existingStatus = await syncEngine.getStatus();
+        if (existingStatus.isAuthenticated && existingStatus.user) {
+          router.replace(getLastOAuthReturnRoute() as any);
+          return;
+        }
         setErrorMessage('Security check failed: unsolicited or expired authentication callback rejected.');
         return;
       }
@@ -64,7 +83,7 @@ export default function AuthCallbackScreen() {
         icon: 'google',
       });
 
-      router.replace('/settings/cloud-sync' as any);
+      router.replace(getLastOAuthReturnRoute() as any);
     } catch (err: any) {
       console.error('Auth callback processing error:', err);
       setErrorMessage(err?.message || 'Failed to complete authentication. Please try again.');

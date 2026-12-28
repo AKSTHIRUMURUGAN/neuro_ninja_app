@@ -71,6 +71,13 @@ export interface NinjaAppSettings {
   focusCoins: number;
   hasCompletedOnboarding: boolean;
   ghostLauncherAsHome: boolean;
+  focusStrictMode?: boolean;
+  focusUltraSettings?: {
+    youtubeStudyMode: boolean;
+    uninstallProtection: boolean;
+    blockNotifications: boolean;
+    blockHomeScreen: boolean;
+  };
 }
 
 const STORAGE_KEY = '@neuro_ninja_settings_v1';

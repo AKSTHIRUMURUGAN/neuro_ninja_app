@@ -22,6 +22,7 @@ import {
   type MascotBuddy,
   type MascotPose,
 } from '../../constants/mascots';
+import { COZY_MS, COZY_SQUASH_SCALE } from '../../constants/motion';
 import { hexToRgba, type NinjaThemeTokens } from '../../constants/theme';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
@@ -95,6 +96,8 @@ export function LifeOSMascotChatFab({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [breatheAnim] = useState(() => new Animated.Value(0));
+  const [sheetAnim] = useState(() => new Animated.Value(0));
+  const [fabPressAnim] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
     const loop = Animated.loop(
@@ -134,7 +137,38 @@ export function LifeOSMascotChatFab({
         },
       ]);
     }
+    // Law 7 (Anticipation wind-up) + Law 2 (Origin Awareness 250ms ease-out)
+    Animated.sequence([
+      Animated.timing(fabPressAnim, {
+        toValue: COZY_SQUASH_SCALE,
+        duration: 90,
+        easing: Easing.bezier(0.22, 1, 0.36, 1),
+        useNativeDriver: true,
+      }),
+      Animated.timing(fabPressAnim, {
+        toValue: 1,
+        duration: 90,
+        easing: Easing.bezier(0.22, 1, 0.36, 1),
+        useNativeDriver: true,
+      }),
+    ]).start();
+    sheetAnim.setValue(0);
     setOpen(true);
+    Animated.timing(sheetAnim, {
+      toValue: 1,
+      duration: COZY_MS.sheet,
+      easing: Easing.bezier(0.22, 1, 0.36, 1),
+      useNativeDriver: true,
+    }).start();
+  };
+
+  const handleClose = () => {
+    Animated.timing(sheetAnim, {
+      toValue: 0,
+      duration: COZY_MS.exit,
+      easing: Easing.bezier(0.22, 1, 0.36, 1),
+      useNativeDriver: true,
+    }).start(() => setOpen(false));
   };
 
   const handleSend = async (raw?: string) => {
@@ -205,7 +239,7 @@ export function LifeOSMascotChatFab({
         style={[styles.fab, { bottom: bottomOffset }]}
         accessibilityLabel={`Chat with ${meta.name} about ${domain}`}
       >
-        <Animated.View style={{ transform: [{ scale: breatheScale }] }}>
+        <Animated.View style={{ transform: [{ scale: Animated.multiply(breatheScale, fabPressAnim) }] }}>
           <Image source={mascotImg} style={styles.fabImg} contentFit="contain" />
         </Animated.View>
       </TouchableOpacity>
@@ -213,8 +247,8 @@ export function LifeOSMascotChatFab({
       <Modal
         visible={open}
         transparent
-        animationType="slide"
-        onRequestClose={() => setOpen(false)}
+        animationType="fade"
+        onRequestClose={handleClose}
       >
         <KeyboardAvoidingView
           style={styles.sheetOverlay}
@@ -223,9 +257,31 @@ export function LifeOSMascotChatFab({
           <TouchableOpacity
             style={styles.backdropTap}
             activeOpacity={1}
-            onPress={() => setOpen(false)}
+            onPress={handleClose}
           />
-          <View style={styles.sheet}>
+          <Animated.View
+            style={[
+              styles.sheet,
+              {
+                transformOrigin: 'bottom right',
+                opacity: sheetAnim,
+                transform: [
+                  {
+                    scale: sheetAnim.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [0.9, 1],
+                    }),
+                  },
+                  {
+                    translateY: sheetAnim.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [14, 0],
+                    }),
+                  },
+                ],
+              },
+            ]}
+          >
             {/* Header */}
             <View style={styles.sheetHeader}>
               <Image
@@ -240,7 +296,7 @@ export function LifeOSMascotChatFab({
                 </Text>
               </View>
               <TouchableOpacity
-                onPress={() => setOpen(false)}
+                onPress={handleClose}
                 style={styles.closeBtn}
                 accessibilityLabel="Close chat"
               >
@@ -332,7 +388,7 @@ export function LifeOSMascotChatFab({
                 <Ionicons name="send" size={17} color={theme.primaryText} />
               </TouchableOpacity>
             </View>
-          </View>
+          </Animated.View>
         </KeyboardAvoidingView>
       </Modal>
     </>

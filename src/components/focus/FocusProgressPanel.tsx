@@ -7,10 +7,11 @@ import {
   View,
 } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import type { NinjaThemeTokens } from '../../constants/theme';
 import { useThemedStyles } from '../../context/theme-context';
+import { FocusForestModal } from './FocusForestModal';
 
 interface DaySummaryItem {
   dateKey: string;
@@ -42,6 +43,7 @@ export function FocusProgressPanel({ todayFocusMins, weeklyData }: Props) {
   const [tab, setTab] = useState<'day' | 'week' | 'month'>('day');
   const [dailyGoalHours, setDailyGoalHours] = useState(2);
   const [editGoalOpen, setEditGoalOpen] = useState(false);
+  const [forestOpen, setForestOpen] = useState(false);
 
   const now = useMemo(() => new Date(), []);
   const todayDayIndex = (now.getDay() + 6) % 7; // Mon=0..Sun=6
@@ -72,22 +74,39 @@ export function FocusProgressPanel({ todayFocusMins, weeklyData }: Props) {
 
   return (
     <View style={styles.card}>
-      {/* Day | Week | Month Segmented Control */}
-      <View style={styles.segmentWrap}>
-        {(['day', 'week', 'month'] as const).map((t) => {
-          const active = tab === t;
-          return (
-            <TouchableOpacity
-              key={t}
-              style={[styles.segmentBtn, active && styles.segmentBtnActive]}
-              onPress={() => setTab(t)}
-            >
-              <Text style={[styles.segmentText, active && styles.segmentTextActive]}>
-                {t.charAt(0).toUpperCase() + t.slice(1)}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
+      {/* Day | Week | Month Segmented Control + Forest Shortcut */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={[styles.segmentWrap, { flex: 1 }]}>
+          {(['day', 'week', 'month'] as const).map((t) => {
+            const active = tab === t;
+            return (
+              <TouchableOpacity
+                key={t}
+                style={[styles.segmentBtn, active && styles.segmentBtnActive]}
+                onPress={() => setTab(t)}
+              >
+                <Text style={[styles.segmentText, active && styles.segmentTextActive]}>
+                  {t.charAt(0).toUpperCase() + t.slice(1)}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+        <TouchableOpacity
+          onPress={() => setForestOpen(true)}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 4,
+            paddingHorizontal: 10,
+            paddingVertical: 8,
+            borderRadius: 12,
+            backgroundColor: 'rgba(16, 185, 129, 0.14)',
+          }}
+        >
+          <MaterialCommunityIcons name="tree-outline" size={15} color="#10B981" />
+          <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#10B981' }}>Forest</Text>
+        </TouchableOpacity>
       </View>
 
       {/* DAY VIEW */}
@@ -288,6 +307,11 @@ export function FocusProgressPanel({ todayFocusMins, weeklyData }: Props) {
           </View>
         </TouchableOpacity>
       </Modal>
+      <FocusForestModal
+        visible={forestOpen}
+        initialTab="forest"
+        onClose={() => setForestOpen(false)}
+      />
     </View>
   );
 }

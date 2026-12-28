@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 import { getCozyCardStyle } from '../ui/CozyGlassKit';
+import { CozyGoldXpPop } from '../ui/CozyMotionKit';
 import { CozyIcon } from '../ui/CozyIcon';
 import type { CozyIconName } from '../../constants/cozy-icons';
 import type { NinjaThemeTokens } from '../../constants/theme';
@@ -130,6 +131,7 @@ export function FlipTripPostcard({
   const [newItemText, setNewItemText] = useState('');
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [editingItemText, setEditingItemText] = useState('');
+  const [xpPopKey, setXpPopKey] = useState(0);
 
   // Create / Edit Postcard modal state
   const [modalVisible, setModalVisible] = useState(false);
@@ -237,6 +239,10 @@ export function FlipTripPostcard({
 
   const toggleItem = (id: string) => {
     void Haptics.selectionAsync();
+    const target = activeCard?.items.find((it) => it.id === id);
+    if (target && !target.done) {
+      setXpPopKey((k) => k + 1);
+    }
     updateActiveItems((prev) =>
       prev.map((it) => (it.id === id ? { ...it, done: !it.done } : it))
     );
@@ -383,6 +389,7 @@ export function FlipTripPostcard({
 
   return (
     <View style={styles.wrapper}>
+      <CozyGoldXpPop label="+10 XP" triggerKey={xpPopKey} />
       {/* Multi-Card Deck Bar */}
       <ScrollView
         horizontal

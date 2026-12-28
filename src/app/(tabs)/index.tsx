@@ -24,6 +24,7 @@ import { BrandLogo } from '../../components/ui/brand-logo';
 import { ModuleGridCell } from '../../components/ui/ModuleGridCell';
 import { CozyScreenBackdrop } from '../../components/ui/CozyScreenBackdrop';
 import { CozyGlassCard, CozyPrimaryButton, getCozyCardStyle } from '../../components/ui/CozyGlassKit';
+import { CozyStaggerItem } from '../../components/ui/CozyMotionKit';
 import { NinjaPalette, type NinjaThemeTokens } from '../../constants/theme';
 import { LivingDojoScene } from '../../components/dojo/LivingDojoScene';
 import {
@@ -337,59 +338,63 @@ export default function DojoScreen() {
         <PermissionHealthBanner />
 
         {/* 2. Kage Hero (Living Dojo Scene <= 240px) */}
-        <LivingDojoScene
-          completedHabitsToday={habitsDoneToday}
-          totalHabitsToday={habitsTotalToday}
-          kageAddCount={kageAddCount}
-          dojoBubbleOverride={dojoBubbleOverride}
-          isUserInteracting={isUserInteracting}
-          onOpenQuickAdd={(mode, viaMascot) => openQuickAdd(mode, viaMascot)}
-        />
+        <CozyStaggerItem index={0}>
+          <LivingDojoScene
+            completedHabitsToday={habitsDoneToday}
+            totalHabitsToday={habitsTotalToday}
+            kageAddCount={kageAddCount}
+            dojoBubbleOverride={dojoBubbleOverride}
+            isUserInteracting={isUserInteracting}
+            onOpenQuickAdd={(mode, viaMascot) => openQuickAdd(mode, viaMascot)}
+          />
+        </CozyStaggerItem>
 
         {/* 3. Shield Strip (Compact 1-row toggle + saved time) */}
-        <TouchableOpacity
-          activeOpacity={0.85}
-          onPress={handleToggleShield}
-          style={[
-            getCozyCardStyle(theme),
-            {
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              paddingHorizontal: 14,
-              paddingVertical: 12,
-              marginBottom: 14,
-            },
-          ]}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-            <MaterialCommunityIcons
-              name={isArmed ? 'shield-check' : 'shield-off-outline'}
-              size={22}
-              color={isArmed ? theme.primary : theme.warning}
-            />
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 14, fontWeight: '800', color: theme.textPrimary }}>
-                {isArmed ? 'Shield Armed' : 'Shield Paused'}
-              </Text>
-              <Text style={{ fontSize: 11.5, color: theme.textSecondary }} numberOfLines={1}>
-                {totalAppsCount} apps guarded · ~{estimatedSavedMinutes}m reclaimed
+        <CozyStaggerItem index={1}>
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={handleToggleShield}
+            style={[
+              getCozyCardStyle(theme),
+              {
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                paddingHorizontal: 14,
+                paddingVertical: 12,
+                marginBottom: 14,
+              },
+            ]}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+              <MaterialCommunityIcons
+                name={isArmed ? 'shield-check' : 'shield-off-outline'}
+                size={22}
+                color={isArmed ? theme.primary : theme.warning}
+              />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 14, fontWeight: '800', color: theme.textPrimary }}>
+                  {isArmed ? 'Shield Armed' : 'Shield Paused'}
+                </Text>
+                <Text style={{ fontSize: 11.5, color: theme.textSecondary }} numberOfLines={1}>
+                  {totalAppsCount} apps guarded · ~{estimatedSavedMinutes}m reclaimed
+                </Text>
+              </View>
+            </View>
+            <View
+              style={{
+                paddingHorizontal: 12,
+                paddingVertical: 6,
+                borderRadius: 999,
+                backgroundColor: isArmed ? `${theme.primary}20` : `${theme.warning}22`,
+              }}
+            >
+              <Text style={{ fontSize: 12, fontWeight: '800', color: isArmed ? theme.primary : theme.warning }}>
+                {isArmed ? 'ON' : 'OFF'}
               </Text>
             </View>
-          </View>
-          <View
-            style={{
-              paddingHorizontal: 12,
-              paddingVertical: 6,
-              borderRadius: 999,
-              backgroundColor: isArmed ? `${theme.primary}20` : `${theme.warning}22`,
-            }}
-          >
-            <Text style={{ fontSize: 12, fontWeight: '800', color: isArmed ? theme.primary : theme.warning }}>
-              {isArmed ? 'ON' : 'OFF'}
-            </Text>
-          </View>
-        </TouchableOpacity>
+          </TouchableOpacity>
+        </CozyStaggerItem>
 
         {/* Temporary Unlock Active Banner */}
         {isUnlocked && (
@@ -488,13 +493,16 @@ export default function DojoScreen() {
         )}
 
         {/* 7. Today (Mood Weather + LifeOS Today Brief) */}
-        <MoodWeatherBar />
+        <CozyStaggerItem index={3}>
+          <MoodWeatherBar />
 
-        {/* LifeOS Today Dashboard Brief */}
-        <LifeOSTodayBrief />
+          {/* LifeOS Today Dashboard Brief */}
+          <LifeOSTodayBrief />
+        </CozyStaggerItem>
 
         {/* 8. Dojo Boss Quest: 2-Side Daily Villain & Weekly Villain + Active Goal */}
-        <CozyGlassCard style={{ marginBottom: 16 }}>
+        <CozyStaggerItem index={4}>
+          <CozyGlassCard style={{ marginBottom: 16 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
             <Text style={{ color: theme.danger, fontSize: 11, fontWeight: '800', letterSpacing: 0.8 }}>
               DOJO BOSSES
@@ -649,8 +657,11 @@ export default function DojoScreen() {
             </TouchableOpacity>
           ) : null}
         </CozyGlassCard>
+        </CozyStaggerItem>
 
-        <FlipTripPostcard />
+        <CozyStaggerItem index={5}>
+          <FlipTripPostcard />
+        </CozyStaggerItem>
       </ScrollView>
 
       <CustomizeDojoModal

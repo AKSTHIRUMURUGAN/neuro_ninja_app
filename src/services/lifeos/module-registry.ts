@@ -167,6 +167,16 @@ export const ALL_NINJA_MODULES: NinjaModuleItem[] = [
     category: 'productivity',
   },
   {
+    id: 'home_care',
+    title: 'Home Care',
+    subtitle: 'Room Chores',
+    icon: 'home-heart',
+    clayIcon: 'room',
+    color: '#F59E0B',
+    route: '/lifeos/home-care',
+    category: 'productivity',
+  },
+  {
     id: 'goals',
     title: 'Goals & OKRs',
     subtitle: 'Milestones',

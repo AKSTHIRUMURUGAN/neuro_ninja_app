@@ -15,6 +15,7 @@ import * as Haptics from 'expo-haptics';
 import { CozyScreenBackdrop } from '../../../components/ui/CozyScreenBackdrop';
 import { CozyGlassCard } from '../../../components/ui/CozyGlassKit';
 import { YearInPixelsCard } from '../../../components/cozy-widgets/YearInPixelsCard';
+import { LifeWheelAuditCard } from '../../../components/cozy-widgets/LifeWheelAuditCard';
 import {
   MOOD_QUADRANTS,
   QUADRANT_ORDER,
@@ -159,6 +160,9 @@ export default function MindInsightsScreen() {
             </>
           )}
         </CozyGlassCard>
+
+        {/* Wheel of Life + Monthly Life Audit */}
+        <LifeWheelAuditCard />
 
         {/* Factor Correlations */}
         <CozyGlassCard style={styles.card}>

@@ -16,6 +16,7 @@ import * as Haptics from 'expo-haptics';
 import { CozyScreenBackdrop } from '../../../components/ui/CozyScreenBackdrop';
 import { CozyGlassCard } from '../../../components/ui/CozyGlassKit';
 import { MoodQuadrantGrid } from '../../../components/mind/MoodQuadrantGrid';
+import { MoodExpressionRow } from '../../../components/health/MoodExpressionBadge';
 import {
   CONTEXT_FACTOR_GROUPS,
   MOOD_QUADRANTS,
@@ -121,6 +122,19 @@ export default function MoodCheckInScreen() {
           <View style={styles.section}>
             <Text style={styles.promptTitle}>Tap the space that fits your energy</Text>
             <Text style={styles.promptSub}>No right or wrong answer. Just noticing is a kindness.</Text>
+            <MoodExpressionRow
+              selectedId={quadrant || 'steady'}
+              onSelect={(opt) => {
+                const map: Record<string, MoodQuadrant> = {
+                  heavy: 'heavy',
+                  low: 'heavy',
+                  steady: 'serene',
+                  bright: 'bright',
+                  radiant: 'charged',
+                };
+                setQuadrant(map[opt.id] ?? 'serene');
+              }}
+            />
             <MoodQuadrantGrid
               selected={quadrant}
               onSelect={(q) => {

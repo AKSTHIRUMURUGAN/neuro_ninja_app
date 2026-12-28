@@ -26,6 +26,7 @@ import {
 import type { NinjaThemeTokens } from '../../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 import { CozyScreenBackdrop } from '../../../components/ui/CozyScreenBackdrop';
+import { MobileFutureLettersCard } from '../../../components/journal/MobileFutureLettersCard';
 
 export default function NeuroJournalScreen() {
   const { theme } = useNinjaTheme();
@@ -33,7 +34,7 @@ export default function NeuroJournalScreen() {
   const router = useRouter();
   const { showToast, showAlert } = useNinjaAlert();
 
-  const [activeTab, setActiveTab] = useState<JournalType | 'history'>('morning');
+  const [activeTab, setActiveTab] = useState<JournalType | 'letters' | 'history'>('morning');
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -316,6 +317,20 @@ export default function NeuroJournalScreen() {
         </TouchableOpacity>
 
         <TouchableOpacity
+          style={[styles.tabItem, activeTab === 'letters' && styles.tabItemActive]}
+          onPress={() => setActiveTab('letters')}
+        >
+          <MaterialCommunityIcons
+            name="email-seal-outline"
+            size={16}
+            color={activeTab === 'letters' ? '#10B981' : '#64748B'}
+          />
+          <Text style={[styles.tabText, activeTab === 'letters' && styles.tabTextActive]}>
+            Letters
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
           style={[styles.tabItem, activeTab === 'history' && styles.tabItemActive]}
           onPress={() => setActiveTab('history')}
         >
@@ -332,7 +347,7 @@ export default function NeuroJournalScreen() {
 
       <ScrollView contentContainerStyle={styles.scroll}>
         {/* Mood & Energy Bar (Visible on creation tabs) */}
-        {activeTab !== 'history' && (
+        {activeTab !== 'history' && activeTab !== 'letters' && (
           <View style={styles.metricCard}>
             <View style={styles.metricRow}>
               <View style={{ flex: 1 }}>
@@ -589,6 +604,9 @@ export default function NeuroJournalScreen() {
             )}
           </View>
         )}
+
+        {/* ────────────── FUTURE LETTERS TAB ────────────── */}
+        {activeTab === 'letters' && <MobileFutureLettersCard />}
 
         {/* ────────────── HISTORY TAB ────────────── */}
         {activeTab === 'history' && (

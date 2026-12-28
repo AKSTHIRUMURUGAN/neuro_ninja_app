@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import {
   Canvas,
   Circle,
@@ -77,6 +77,13 @@ export function CrystalWaterGlass({
   const [glowAlpha, setGlowAlpha] = useState(0);
   const [popAlpha, setPopAlpha] = useState(0);
   const [popY, setPopY] = useState(0);
+  const [reduceMotion, setReduceMotion] = useState(false);
+
+  useEffect(() => {
+    void AccessibilityInfo.isReduceMotionEnabled()
+      .then(setReduceMotion)
+      .catch(() => {});
+  }, []);
   const [sloshAmp, setSloshAmp] = useState(1.2);
   const [drinkPhase, setDrinkPhase] = useState(0);
 
@@ -172,7 +179,15 @@ export function CrystalWaterGlass({
 
         if (pourStart >= 0) {
           const p = elapsedSec - pourStart;
-          if (p < 0.75) {
+          if (reduceMotion) {
+            pourStart = -1;
+            setDisplayLevel(level);
+            setPourActive(false);
+            setSloshAmp(0);
+            setBurstAlpha(0);
+            setGlowAlpha(0);
+            setPopAlpha(0);
+          } else if (p < 0.75) {
             const frac = easeOutCubic(p / 0.75);
             setDisplayLevel(baseLevel + (targetLevel - baseLevel) * frac);
             setPourActive(p < 0.45);
@@ -221,7 +236,7 @@ export function CrystalWaterGlass({
 
     rafId = requestAnimationFrame(step);
     return () => cancelAnimationFrame(rafId);
-  }, [autoLoop, level, pourTrigger, drinkTrigger, glassRotate, glassTranslateY]);
+  }, [autoLoop, level, pourTrigger, drinkTrigger, glassRotate, glassTranslateY, reduceMotion]);
 
   const animStyle = useAnimatedStyle(() => ({
     transform: [
@@ -376,7 +391,79 @@ export function CrystalWaterGlass({
               />
             </Path>
 
-            {/* Morning Lemon Slice & Ice Cubes */}
+            {/* Floating Translucent Ice Cubes (bob + gentle rotation with water) */}
+            {clampedLvl > 0.14 && (
+              <>
+                <Group
+                  origin={vec(gX + gW * 0.34, surfaceY + 10)}
+                  transform={[
+                    { rotate: (reduceMotion ? 0.08 : Math.sin(tick * 1.9) * 0.12 + slosh * 0.02) },
+                  ]}
+                >
+                  <RoundedRect
+                    x={gX + gW * 0.22}
+                    y={surfaceY + 2 + (reduceMotion ? 0 : Math.sin(tick * 2.1) * 2)}
+                    width={gW * 0.22}
+                    height={gW * 0.2}
+                    r={5}
+                    color="rgba(255, 255, 255, 0.44)"
+                  />
+                  <RoundedRect
+                    x={gX + gW * 0.24}
+                    y={surfaceY + 4 + (reduceMotion ? 0 : Math.sin(tick * 2.1) * 2)}
+                    width={gW * 0.1}
+                    height={3}
+                    r={1.5}
+                    color="rgba(255, 255, 255, 0.72)"
+                  />
+                </Group>
+
+                <Group
+                  origin={vec(gX + gW * 0.66, surfaceY + 12)}
+                  transform={[
+                    { rotate: (reduceMotion ? -0.1 : Math.cos(tick * 1.7) * 0.14 - slosh * 0.02) },
+                  ]}
+                >
+                  <RoundedRect
+                    x={gX + gW * 0.56}
+                    y={surfaceY + 4 + (reduceMotion ? 0 : Math.cos(tick * 1.8) * 2)}
+                    width={gW * 0.2}
+                    height={gW * 0.18}
+                    r={4}
+                    color="rgba(255, 255, 255, 0.38)"
+                  />
+                </Group>
+              </>
+            )}
+
+            {/* Surface Ripple Oval + Splash Droplets on Pour */}
+            {burstAlpha > 0.02 && (
+              <>
+                <Oval
+                  x={width / 2 - (12 + (1 - burstAlpha) * 24)}
+                  y={surfaceY - 3}
+                  width={(12 + (1 - burstAlpha) * 24) * 2}
+                  height={6}
+                  style="stroke"
+                  strokeWidth={1.6}
+                  color={`rgba(255, 255, 255, ${Math.min(0.85, burstAlpha)})`}
+                />
+                <Circle
+                  cx={width / 2 - 14 * (1 - burstAlpha)}
+                  cy={surfaceY - 12 * Math.sin(burstAlpha * Math.PI)}
+                  r={2.4}
+                  color={`rgba(255, 255, 255, ${burstAlpha})`}
+                />
+                <Circle
+                  cx={width / 2 + 16 * (1 - burstAlpha)}
+                  cy={surfaceY - 10 * Math.sin(burstAlpha * Math.PI)}
+                  r={2}
+                  color={`rgba(255, 255, 255, ${burstAlpha})`}
+                />
+              </>
+            )}
+
+            {/* Morning Lemon Slice */}
             {palette.showLemonIce && clampedLvl > 0.22 && (
               <>
                 <Circle
@@ -390,14 +477,6 @@ export function CrystalWaterGlass({
                   cy={surfaceY + 12 + Math.sin(tick * 2.1) * 2}
                   r={gW * 0.14}
                   color="rgba(254, 249, 195, 0.82)"
-                />
-                <RoundedRect
-                  x={gX + gW * 0.56}
-                  y={surfaceY + 4 + Math.cos(tick * 1.8) * 2}
-                  width={gW * 0.22}
-                  height={gW * 0.2}
-                  r={4}
-                  color="rgba(255, 255, 255, 0.42)"
                 />
               </>
             )}
@@ -442,6 +521,22 @@ export function CrystalWaterGlass({
             r={radius * 0.6}
             color="rgba(224, 242, 254, 0.55)"
           />
+
+          {/* Measurement Tick Marks (25%, 50%, 75%, 100%) */}
+          {[0.25, 0.5, 0.75, 1].map((mark) => {
+            const markY = innerBot - innerH * mark;
+            return (
+              <RoundedRect
+                key={mark}
+                x={gX + gW - 12}
+                y={markY}
+                width={mark === 0.5 || mark === 1 ? 9 : 6}
+                height={1.6}
+                r={0.8}
+                color="rgba(255, 255, 255, 0.55)"
+              />
+            );
+          })}
 
           {/* Outer Glass Rim & Dual Reflections */}
           <RoundedRect

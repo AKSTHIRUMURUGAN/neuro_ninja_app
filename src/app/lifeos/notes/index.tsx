@@ -24,6 +24,8 @@ import {
   togglePinNote,
   type NoteItem,
 } from '../../../services/notes/notes-service';
+import { distillMobileNote, type MobileDistilledNote } from '../../../services/notes/note-distiller';
+import { createTask } from '../../../services/tasks/task-engine';
 import type { NinjaThemeTokens } from '../../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
@@ -50,6 +52,7 @@ export default function NeuroNotesScreen() {
     isPinned: false,
   });
   const [tagsInput, setTagsInput] = useState<string>('');
+  const [distilled, setDistilled] = useState<MobileDistilledNote | null>(null);
 
   const loadNotesData = async () => {
     try {
@@ -367,12 +370,105 @@ export default function NeuroNotesScreen() {
               <Text style={styles.modalHeading}>
                 {editingNote.id ? 'Edit Note' : 'New Note'}
               </Text>
-              <TouchableOpacity style={styles.modalSaveBtn} onPress={handleSave}>
-                <Text style={styles.modalSaveText}>Save</Text>
-              </TouchableOpacity>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <TouchableOpacity
+                  onPress={() => router.push('/lifeos/library' as any)}
+                  style={{
+                    paddingHorizontal: 10,
+                    paddingVertical: 6,
+                    borderRadius: 999,
+                    backgroundColor: `${theme.primary}18`,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 4,
+                  }}
+                >
+                  <Ionicons name="book-outline" size={14} color={theme.primary} />
+                  <Text style={{ fontSize: 11.5, fontWeight: '800', color: theme.primary }}>Library</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={{
+                    paddingHorizontal: 10,
+                    paddingVertical: 7,
+                    borderRadius: 10,
+                    backgroundColor: `${theme.primary}1E`,
+                    borderWidth: 1,
+                    borderColor: `${theme.primary}44`,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 4,
+                  }}
+                  onPress={() => {
+                    void Haptics.selectionAsync();
+                    setDistilled(distillMobileNote(editingNote.content || editingNote.title || ''));
+                  }}
+                >
+                  <Ionicons name="sparkles-outline" size={14} color={theme.primary} />
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: theme.primary }}>Distill</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.modalSaveBtn} onPress={handleSave}>
+                  <Text style={styles.modalSaveText}>Save</Text>
+                </TouchableOpacity>
+              </View>
             </View>
 
             <ScrollView style={styles.modalBody} contentContainerStyle={{ paddingBottom: 40 }}>
+              {distilled ? (
+                <View
+                  style={{
+                    borderRadius: 14,
+                    padding: 12,
+                    marginBottom: 12,
+                    backgroundColor: theme.surface,
+                    borderWidth: 1,
+                    borderColor: `${theme.primary}44`,
+                    gap: 8,
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Text style={{ fontSize: 11, fontWeight: '800', color: theme.primary, letterSpacing: 0.6 }}>
+                      CLEAN SUMMARY &amp; ACTIONS
+                    </Text>
+                    <TouchableOpacity onPress={() => setDistilled(null)}>
+                      <Ionicons name="close" size={16} color={theme.textMuted} />
+                    </TouchableOpacity>
+                  </View>
+                  <Text style={{ fontSize: 12.5, color: theme.textPrimary }}>{distilled.summary}</Text>
+                  {distilled.actions.map((act, idx) => (
+                    <View
+                      key={idx}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 8,
+                        paddingTop: 4,
+                      }}
+                    >
+                      <Text style={{ fontSize: 12, color: theme.textSecondary, flex: 1 }} numberOfLines={2}>
+                        • {act}
+                      </Text>
+                      <TouchableOpacity
+                        onPress={() => {
+                          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                          void createTask({ title: act, priority: 'normal', status: 'inbox' });
+                          showToast({ title: 'Task Added', message: act, type: 'success' });
+                        }}
+                        style={{
+                          paddingHorizontal: 10,
+                          paddingVertical: 5,
+                          borderRadius: 999,
+                          backgroundColor: theme.primary,
+                        }}
+                      >
+                        <Text style={{ fontSize: 11, fontWeight: '800', color: theme.primaryText }}>
+                          + Task
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
               {/* Category Selector in Modal */}
               <View style={styles.modalCategoryRow}>
                 <Text style={styles.modalFieldLabel}>Category:</Text>

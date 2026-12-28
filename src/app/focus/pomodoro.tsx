@@ -7,17 +7,27 @@ import {
   ScrollView,
   Image,
   Modal,
+  Pressable,
   Switch,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CozyScreenBackdrop } from '../../components/ui/CozyScreenBackdrop';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNinjaBack } from '../../hooks/use-ninja-back';
 import { FocusGrove } from '../../components/focus-grove';
-import { FocusAudioPlayer } from '../../components/focus-audio-player';
+import { FocusBonsaiCard } from '../../components/focus/FocusBonsaiCard';
+import { FocusForestModal } from '../../components/focus/FocusForestModal';
+import {
+  addPlantToGrove,
+  addWitheredPlantToGrove,
+  getActiveSeed,
+  subscribeFocusForest,
+  TREE_SPECIES_CATALOG,
+  type TreeSpecies,
+} from '../../services/focus/focus-forest-service';
 import { focusAudioEngine } from '../../services/audio/focus-audio-engine';
 import { YouTubeStudyPortal } from '../../components/youtube-study-portal';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
@@ -38,13 +48,13 @@ import { FocusStatsHistorySheet } from '../../components/focus/FocusStatsHistory
 import { CozyCustomChipPicker } from '../../components/ui/custom-inputs';
 import { NinjaMascotStage } from '../../components/voice/NinjaMascotStage';
 import {
-  FOCUS_VISUAL_THEMES,
   resolveFocusTheme,
 } from '../../constants/focus-themes';
 import {
   DEFAULT_FOCUS_CONFIG,
   getFocusEngineConfig,
   saveFocusEngineConfig,
+  subscribeFocusConfig,
   type FocusEngineConfig,
 } from '../../services/focus/focus-settings-service';
 import { loadNinjaSettings, saveNinjaSettings } from '../../services/storage';
@@ -91,18 +101,18 @@ export default function PomodoroFocusScreen() {
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [isBreak, setIsBreak] = useState<boolean>(false);
   const prevIsRunningRef = useRef<boolean>(false);
+  const pausedFocusSecondsRef = useRef<number>(0);
+  const pausedFocusTotalRef = useRef<number>(0);
+  const [isAudioPlaying, setIsAudioPlaying] = useState<boolean>(
+    () => focusAudioEngine.getSnapshot().isPlaying
+  );
+  const [audioMutedByUser, setAudioMutedByUser] = useState<boolean>(false);
 
   useEffect(() => {
-    const prev = prevIsRunningRef.current;
-    prevIsRunningRef.current = isRunning;
-    if (!prev && isRunning) {
-      if (!focusAudioEngine.getSnapshot().isPlaying) {
-        void focusAudioEngine.play();
-      }
-    } else if (prev && !isRunning) {
-      focusAudioEngine.pause();
-    }
-  }, [isRunning]);
+    return focusAudioEngine.subscribe((snap) => {
+      setIsAudioPlaying(snap.isPlaying);
+    });
+  }, []);
 
   // Modals & Outer Regain Controls
   const [showLaunchModal, setShowLaunchModal] = useState<boolean>(false);
@@ -115,15 +125,37 @@ export default function PomodoroFocusScreen() {
   const [sessionTag, setSessionTag] = useState<string>('Untagged');
   const [showLiveMenuSheet, setShowLiveMenuSheet] = useState(false);
   const [showUltraSheet, setShowUltraSheet] = useState(false);
+  const [showForestModal, setShowForestModal] = useState(false);
+  const [showExitGuardModal, setShowExitGuardModal] = useState(false);
+  const [holdProgress, setHoldProgress] = useState(0);
+  const holdTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const allowExitRef = useRef(false);
+  const navigation = useNavigation();
+  const [activeSpecies, setActiveSpecies] = useState<TreeSpecies>('bonsai');
   const [showTagSheet, setShowTagSheet] = useState(false);
   const [showClockStyleSheet, setShowClockStyleSheet] = useState(false);
-  const [showMusicSheet, setShowMusicSheet] = useState(false);
   const [showGroveSheet, setShowGroveSheet] = useState(false);
   const [showYoutubeSheet, setShowYoutubeSheet] = useState(false);
   const [showPresetSheet, setShowPresetSheet] = useState(false);
   const [showConfigSheet, setShowConfigSheet] = useState(false);
   const [showStatsSheet, setShowStatsSheet] = useState(false);
   const [focusConfig, setFocusConfig] = useState<FocusEngineConfig>(DEFAULT_FOCUS_CONFIG);
+
+  useEffect(() => {
+    const prev = prevIsRunningRef.current;
+    prevIsRunningRef.current = isRunning;
+    if (!prev && isRunning) {
+      if (
+        !audioMutedByUser &&
+        focusConfig.audioPrefs.syncWithTimer &&
+        !focusAudioEngine.getSnapshot().isPlaying
+      ) {
+        void focusAudioEngine.play();
+      }
+    } else if (prev && !isRunning) {
+      focusAudioEngine.pause();
+    }
+  }, [isRunning, audioMutedByUser, focusConfig.audioPrefs.syncWithTimer]);
   const [pausesUsed, setPausesUsed] = useState<number>(0);
   const [ultraSettings, setUltraSettings] = useState({
     youtubeStudyMode: true,
@@ -137,11 +169,27 @@ export default function PomodoroFocusScreen() {
       loadNinjaSettings(),
       blockerEngine.getInstalledApps(false),
       getFocusEngineConfig(),
-    ]).then(([settings, apps, cfg]) => {
+      getActiveSeed(),
+    ]).then(([settings, apps, cfg, seed]) => {
       setBlockedPackages(settings.androidBlockedPackages ?? []);
       setInstalledApps(apps);
       setFocusConfig(cfg);
+      setActiveSpecies(seed);
+      if (typeof settings.focusStrictMode === 'boolean') {
+        setIsStrictMode(settings.focusStrictMode);
+      }
+      if (settings.focusUltraSettings) {
+        setUltraSettings(settings.focusUltraSettings);
+      }
     });
+    const unsubCfg = subscribeFocusConfig(setFocusConfig);
+    const unsubForest = subscribeFocusForest(() => {
+      void getActiveSeed().then(setActiveSpecies);
+    });
+    return () => {
+      unsubCfg();
+      unsubForest();
+    };
   }, []);
 
   useEffect(() => {
@@ -168,6 +216,18 @@ export default function PomodoroFocusScreen() {
 
   const { handleSmartBack } = useNinjaBack({
     onBackOverride: () => {
+      if (showExitGuardModal) {
+        setShowExitGuardModal(false);
+        return true;
+      }
+      if (showUltraSheet) {
+        setShowUltraSheet(false);
+        return true;
+      }
+      if (showForestModal) {
+        setShowForestModal(false);
+        return true;
+      }
       if (showLaunchModal) {
         setShowLaunchModal(false);
         return true;
@@ -180,10 +240,25 @@ export default function PomodoroFocusScreen() {
         setShowDebriefModal(false);
         return true;
       }
+      if (isRunning && !isBreak) {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        setShowExitGuardModal(true);
+        return true;
+      }
       return false;
     },
     fallbackRoute: '/focus/ghost-launcher',
   });
+
+  useEffect(() => {
+    const unsub = navigation.addListener('beforeRemove' as never, ((e: { preventDefault: () => void }) => {
+      if (!isRunning || isBreak || allowExitRef.current) return;
+      e.preventDefault();
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      setShowExitGuardModal(true);
+    }) as never);
+    return unsub;
+  }, [navigation, isRunning, isBreak]);
 
   // Elapsed tracker for actual deep work seconds
   const [actualSeconds, setActualSeconds] = useState<number>(0);
@@ -281,6 +356,46 @@ export default function PomodoroFocusScreen() {
     };
   }, [isRunning, selectedPreset, handleSessionComplete]);
 
+  // Toggle Break Mode with proper break countdown & saved focus progress
+  const handleTakeBreak = useCallback(() => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    if (!isBreak) {
+      pausedFocusSecondsRef.current = sessionSeconds;
+      pausedFocusTotalRef.current = totalSeconds;
+      const breakSecs = Math.max(1, focusConfig.pomodoro.shortBreakMinutes || 5) * 60;
+      setIsBreak(true);
+      setTotalSeconds(breakSecs);
+      setSessionSeconds(breakSecs);
+      showToast({
+        title: `Break started (${Math.round(breakSecs / 60)}m)`,
+        message: 'Step back and recharge — your focus timer is saved.',
+        type: 'info',
+        icon: 'coffee-outline',
+      });
+    } else {
+      setIsBreak(false);
+      if (pausedFocusSecondsRef.current > 0 && pausedFocusTotalRef.current > 0) {
+        setTotalSeconds(pausedFocusTotalRef.current);
+        setSessionSeconds(pausedFocusSecondsRef.current);
+        pausedFocusSecondsRef.current = 0;
+        pausedFocusTotalRef.current = 0;
+      } else {
+        handleSelectPreset(selectedPreset);
+      }
+    }
+  }, [isBreak, sessionSeconds, totalSeconds, focusConfig, showToast, handleSelectPreset, selectedPreset]);
+
+  const handleToggleTopAudio = useCallback(() => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (isAudioPlaying) {
+      setAudioMutedByUser(true);
+      focusAudioEngine.pause();
+    } else {
+      setAudioMutedByUser(false);
+      void focusAudioEngine.play();
+    }
+  }, [isAudioPlaying]);
+
   // Adjust minutes manually
   const handleAdjustMinutes = (delta: number) => {
     if (isRunning) return;
@@ -375,7 +490,7 @@ export default function PomodoroFocusScreen() {
         presetType: selectedPreset,
         plannedSeconds: totalSeconds,
         stakedCoins: data.stakedCoins,
-        treeSpecies: 'bonsai',
+        treeSpecies: activeSpecies,
       });
 
       setCurrentSessionId(session.id);
@@ -403,6 +518,12 @@ export default function PomodoroFocusScreen() {
         intentCompleted: data.intentCompleted,
       });
     }
+
+    await addPlantToGrove(
+      activeSpecies,
+      TREE_SPECIES_CATALOG[activeSpecies].name,
+      Math.max(1, Math.round(actualSeconds / 60))
+    );
 
     if (params.roomId) {
       const earnedMins = Math.max(1, Math.round(actualSeconds / 60));
@@ -438,6 +559,7 @@ export default function PomodoroFocusScreen() {
         sessionId: currentSessionId,
         actualSeconds,
       });
+      await addWitheredPlantToGrove(activeSpecies, Math.round(actualSeconds / 60));
 
       showToast({
         title: 'Sprint Abandoned',
@@ -485,7 +607,7 @@ export default function PomodoroFocusScreen() {
       {activeVisualTheme.image ? (
         <Image
           source={activeVisualTheme.image}
-          style={StyleSheet.absoluteFill}
+          style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]}
           resizeMode="cover"
         />
       ) : (
@@ -500,35 +622,58 @@ export default function PomodoroFocusScreen() {
       />
 
       <SafeAreaView style={{ flex: 1, justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 18 }}>
-        {/* Minimal Floating Top Bar */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8 }}>
-          <TouchableOpacity
-            style={{
-              width: 38,
-              height: 38,
-              borderRadius: 999,
-              backgroundColor: 'rgba(0,0,0,0.28)',
-              borderWidth: 1,
-              borderColor: 'rgba(255,255,255,0.18)',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-            onPress={handleSmartBack}
-            accessibilityLabel="Back"
-          >
-            <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
-          </TouchableOpacity>
+        {/* Minimal Floating Top Bar: Back + Theme (Left) · Preset (Center) · Audio Mute + Music (Right) */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8, gap: 8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <TouchableOpacity
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 999,
+                backgroundColor: 'rgba(0,0,0,0.34)',
+                borderWidth: 1,
+                borderColor: 'rgba(255,255,255,0.18)',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+              onPress={handleSmartBack}
+              accessibilityLabel="Back"
+            >
+              <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 999,
+                backgroundColor: 'rgba(0,0,0,0.34)',
+                borderWidth: 1,
+                borderColor: 'rgba(255,255,255,0.18)',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+              onPress={() => {
+                void Haptics.selectionAsync();
+                router.push('/focus/themes' as any);
+              }}
+              accessibilityLabel="Focus Themes"
+            >
+              <Ionicons name="sparkles-outline" size={18} color={activeVisualTheme.accent} />
+            </TouchableOpacity>
+          </View>
 
           <TouchableOpacity
             style={{
               flexDirection: 'row',
               alignItems: 'center',
-              gap: 8,
+              gap: 6,
+              flexShrink: 1,
               backgroundColor: 'rgba(0,0,0,0.38)',
               borderWidth: 1,
               borderColor: 'rgba(255,255,255,0.18)',
               borderRadius: 999,
-              paddingHorizontal: 14,
+              paddingHorizontal: 12,
               paddingVertical: 8,
             }}
             onPress={() => router.push('/focus/study-rooms' as any)}
@@ -548,7 +693,48 @@ export default function PomodoroFocusScreen() {
             <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.75)" />
           </TouchableOpacity>
 
-          <View style={{ width: 38 }} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <TouchableOpacity
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 999,
+                backgroundColor: isAudioPlaying ? 'rgba(0, 230, 153, 0.22)' : 'rgba(0,0,0,0.34)',
+                borderWidth: 1,
+                borderColor: isAudioPlaying ? 'rgba(0, 230, 153, 0.5)' : 'rgba(255,255,255,0.18)',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+              onPress={handleToggleTopAudio}
+              accessibilityLabel={isAudioPlaying ? 'Turn off audio' : 'Play audio'}
+            >
+              <Ionicons
+                name={isAudioPlaying ? 'volume-high' : 'volume-mute'}
+                size={18}
+                color={isAudioPlaying ? '#00E699' : 'rgba(255,255,255,0.72)'}
+              />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 999,
+                backgroundColor: 'rgba(0,0,0,0.34)',
+                borderWidth: 1,
+                borderColor: 'rgba(255,255,255,0.18)',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+              onPress={() => {
+                void Haptics.selectionAsync();
+                router.push('/focus/music' as any);
+              }}
+              accessibilityLabel="Focus Music"
+            >
+              <Ionicons name="musical-notes-outline" size={18} color="#FFFFFF" />
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Center Swipeable Watch-Face Timer (Mode bar hidden, swipe left/right kept!) */}
@@ -558,14 +744,24 @@ export default function PomodoroFocusScreen() {
             totalSeconds={totalSeconds}
             isRunning={isRunning}
             isBreak={isBreak}
-            species="bonsai"
+            species={activeSpecies}
             clockFace={clockFace}
             hideModeBar
             tagLabel={sessionTag}
             onPressTag={() => setShowTagSheet(true)}
-            onTakeBreak={() => setIsBreak((v) => !v)}
+            onTakeBreak={handleTakeBreak}
             onChangeClockFace={setClockFace}
             onAdjustMinutes={handleAdjustMinutes}
+          />
+
+          <FocusBonsaiCard
+            progress={totalSeconds > 0 ? Math.max(0, Math.min(1, (totalSeconds - sessionSeconds) / totalSeconds)) : 0}
+            isRunning={isRunning}
+            species={activeSpecies}
+            onPressSeed={() => {
+              void Haptics.selectionAsync();
+              setShowForestModal(true);
+            }}
           />
 
           {/* Calm Motivational Quote Pill */}
@@ -781,35 +977,6 @@ export default function PomodoroFocusScreen() {
               style={styles.menuSheetRow}
               onPress={() => {
                 setShowLiveMenuSheet(false);
-                setShowMusicSheet(true);
-              }}
-            >
-              <Ionicons name="musical-notes-outline" size={18} color={theme.info} />
-              <Text style={styles.menuSheetLabel}>Music</Text>
-              <Text style={styles.menuSheetVal}>Ambient ›</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.menuSheetRow}
-              onPress={() => {
-                setShowLiveMenuSheet(false);
-                const idx = FOCUS_VISUAL_THEMES.findIndex((t) => t.id === focusConfig.themeId);
-                const nextTheme = FOCUS_VISUAL_THEMES[(idx + 1) % FOCUS_VISUAL_THEMES.length];
-                void saveFocusEngineConfig({ themeId: nextTheme.id }).then(setFocusConfig);
-                showToast({
-                  title: `Theme: ${nextTheme.label}`,
-                  message: nextTheme.tagline,
-                  mood: 'happy',
-                });
-              }}
-            >
-              <Ionicons name="sparkles-outline" size={18} color={theme.primary} />
-              <Text style={styles.menuSheetLabel}>Themes</Text>
-              <Text style={styles.menuSheetVal}>{activeVisualTheme.label} ›</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.menuSheetRow}
-              onPress={() => {
-                setShowLiveMenuSheet(false);
                 setShowConfigSheet(true);
               }}
             >
@@ -895,19 +1062,6 @@ export default function PomodoroFocusScreen() {
               <Text style={styles.menuSheetVal}>Restart</Text>
             </TouchableOpacity>
           </View>
-        </TouchableOpacity>
-      </Modal>
-
-      {/* Music Sub-Sheet */}
-      <Modal visible={showMusicSheet} transparent animationType="slide" onRequestClose={() => setShowMusicSheet(false)}>
-        <TouchableOpacity style={styles.sheetBackdrop} activeOpacity={1} onPress={() => setShowMusicSheet(false)}>
-          <TouchableOpacity activeOpacity={1} style={[styles.liveMenuSheet, { maxHeight: '75%' }]}>
-            <View style={styles.sheetHandle} />
-            <Text style={styles.sheetTitle}>Focus Music &amp; Soundscapes</Text>
-            <ScrollView showsVerticalScrollIndicator={false}>
-              <FocusAudioPlayer isTimerRunning={isRunning} />
-            </ScrollView>
-          </TouchableOpacity>
         </TouchableOpacity>
       </Modal>
 
@@ -1021,71 +1175,102 @@ export default function PomodoroFocusScreen() {
         animationType="slide"
         onRequestClose={() => setShowUltraSheet(false)}
       >
-        <TouchableOpacity
-          style={styles.sheetBackdrop}
-          activeOpacity={1}
-          onPress={() => setShowUltraSheet(false)}
-        >
+        <View style={styles.sheetBackdrop}>
+          <Pressable style={{ flex: 1 }} onPress={() => setShowUltraSheet(false)} />
           <View style={styles.liveMenuSheet}>
             <View style={styles.sheetHandle} />
-            <Text style={styles.sheetTitle}>Ultra Focus Settings</Text>
-            {[
-              {
-                key: 'strict' as const,
-                title: 'Strict mode',
-                sub: 'You cannot quit till timer ends',
-                val: isStrictMode,
-                toggle: () => setIsStrictMode((v) => !v),
-              },
-              {
-                key: 'yt' as const,
-                title: 'YouTube Study Mode',
-                sub: 'Students’ favorite feature',
-                val: ultraSettings.youtubeStudyMode,
-                toggle: () =>
-                  setUltraSettings((s) => ({ ...s, youtubeStudyMode: !s.youtubeStudyMode })),
-              },
-              {
-                key: 'uninstall' as const,
-                title: 'Uninstall Protection',
-                sub: 'Cannot uninstall NeuroNinja app',
-                val: ultraSettings.uninstallProtection,
-                toggle: () => {
-                  void blockerEngine.requestDeviceAdmin().then((ok) =>
-                    setUltraSettings((s) => ({ ...s, uninstallProtection: ok }))
-                  );
+            <Text style={styles.sheetTitle}>Ultra Focus &amp; Strict Lock</Text>
+            <ScrollView style={{ maxHeight: 420 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+              {[
+                {
+                  key: 'strict' as const,
+                  title: 'Strict Mode',
+                  sub: 'Blocks leaving this screen & early pause until timer ends',
+                  val: isStrictMode,
+                  toggle: () => {
+                    const next = !isStrictMode;
+                    setIsStrictMode(next);
+                    void saveNinjaSettings({ focusStrictMode: next });
+                  },
                 },
-              },
-              {
-                key: 'notif' as const,
-                title: 'Block Notifications',
-                sub: 'Block notifications from distracting apps',
-                val: ultraSettings.blockNotifications,
-                toggle: () =>
-                  setUltraSettings((s) => ({ ...s, blockNotifications: !s.blockNotifications })),
-              },
-              {
-                key: 'home' as const,
-                title: 'Block home screen',
-                sub: 'Locks launcher exit during focus',
-                val: ultraSettings.blockHomeScreen,
-                toggle: () =>
-                  setUltraSettings((s) => ({ ...s, blockHomeScreen: !s.blockHomeScreen })),
-              },
-            ].map((row) => (
-              <View key={row.key} style={styles.menuSheetRow}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.menuSheetLabel}>{row.title}</Text>
-                  <Text style={{ color: theme.textMuted, fontSize: 11 }}>{row.sub}</Text>
+                {
+                  key: 'yt' as const,
+                  title: 'YouTube Study Mode',
+                  sub: 'Allow educational study videos without distraction',
+                  val: ultraSettings.youtubeStudyMode,
+                  toggle: () => {
+                    const next = { ...ultraSettings, youtubeStudyMode: !ultraSettings.youtubeStudyMode };
+                    setUltraSettings(next);
+                    void saveNinjaSettings({ focusUltraSettings: next });
+                  },
+                },
+                {
+                  key: 'uninstall' as const,
+                  title: 'Uninstall Protection',
+                  sub: 'Prevents uninstalling NeuroNinja during focus',
+                  val: ultraSettings.uninstallProtection,
+                  toggle: () => {
+                    void blockerEngine.requestDeviceAdmin().then((ok) => {
+                      const next = { ...ultraSettings, uninstallProtection: ok };
+                      setUltraSettings(next);
+                      void saveNinjaSettings({ focusUltraSettings: next });
+                    });
+                  },
+                },
+                {
+                  key: 'notif' as const,
+                  title: 'Block Notifications',
+                  sub: 'Silence alerts from distracting apps while locked in',
+                  val: ultraSettings.blockNotifications,
+                  toggle: () => {
+                    const next = { ...ultraSettings, blockNotifications: !ultraSettings.blockNotifications };
+                    setUltraSettings(next);
+                    void saveNinjaSettings({ focusUltraSettings: next });
+                  },
+                },
+                {
+                  key: 'home' as const,
+                  title: 'Block Home Screen',
+                  sub: 'Locks launcher exit during active focus',
+                  val: ultraSettings.blockHomeScreen,
+                  toggle: () => {
+                    const next = { ...ultraSettings, blockHomeScreen: !ultraSettings.blockHomeScreen };
+                    setUltraSettings(next);
+                    void saveNinjaSettings({ focusUltraSettings: next });
+                  },
+                },
+              ].map((row) => (
+                <View key={row.key} style={styles.menuSheetRow}>
+                  <View style={styles.ultraTextCol}>
+                    <Text style={styles.ultraTitle}>{row.title}</Text>
+                    <Text style={styles.ultraSub}>{row.sub}</Text>
+                  </View>
+                  <Switch
+                    value={row.val}
+                    onValueChange={row.toggle}
+                    thumbColor={row.val ? theme.primary : theme.textMuted}
+                    trackColor={{ false: theme.glassChipBg, true: theme.primarySoft }}
+                  />
                 </View>
-                <Switch
-                  value={row.val}
-                  onValueChange={row.toggle}
-                  thumbColor={row.val ? theme.primary : theme.textMuted}
-                  trackColor={{ false: theme.glassChipBg, true: theme.primarySoft }}
-                />
-              </View>
-            ))}
+              ))}
+
+              <TouchableOpacity
+                style={styles.menuSheetRow}
+                onPress={() => {
+                  setShowUltraSheet(false);
+                  setShowAppPickerModal(true);
+                }}
+              >
+                <View style={styles.ultraTextCol}>
+                  <Text style={styles.ultraTitle}>Blocked Distraction Apps</Text>
+                  <Text style={styles.ultraSub}>
+                    {blockedPackages.length} apps restricted during focus
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+              </TouchableOpacity>
+            </ScrollView>
+
             <TouchableOpacity
               style={styles.ultraDoneBtn}
               onPress={() => setShowUltraSheet(false)}
@@ -1093,8 +1278,134 @@ export default function PomodoroFocusScreen() {
               <Text style={styles.ultraDoneText}>Apply Ultra Focus</Text>
             </TouchableOpacity>
           </View>
-        </TouchableOpacity>
+        </View>
       </Modal>
+
+      {/* Strict Mode & Active Session Exit Guard Modal */}
+      <Modal
+        visible={showExitGuardModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowExitGuardModal(false)}
+      >
+        <View style={styles.exitBackdrop}>
+          <View style={styles.exitCard}>
+            <View style={styles.exitIconCircle}>
+              <Ionicons
+                name={isStrictMode ? 'lock-closed' : 'warning-outline'}
+                size={26}
+                color={isStrictMode ? '#F59E0B' : '#EF4444'}
+              />
+            </View>
+            <Text style={styles.exitTitle}>
+              {isStrictMode ? 'Strict Focus Locked' : 'Leave Focus Session?'}
+            </Text>
+            <Text style={styles.exitSub}>
+              {isStrictMode
+                ? `Back navigation is locked while your ${TREE_SPECIES_CATALOG[activeSpecies].name} is growing. Stay locked in until the timer ends.`
+                : `Leaving now will wither your growing ${TREE_SPECIES_CATALOG[activeSpecies].name} and forfeit staked coins.`}
+            </Text>
+
+            <TouchableOpacity
+              style={[styles.exitPrimaryBtn, { backgroundColor: theme.primary }]}
+              onPress={() => setShowExitGuardModal(false)}
+            >
+              <Text style={[styles.exitPrimaryText, { color: theme.primaryText || '#FFFFFF' }]}>
+                Stay Locked In
+              </Text>
+            </TouchableOpacity>
+
+            {isStrictMode ? (
+              <Pressable
+                onPressIn={() => {
+                  if (holdTimerRef.current) clearInterval(holdTimerRef.current);
+                  const startedAt = Date.now();
+                  holdTimerRef.current = setInterval(() => {
+                    const pct = Math.min(1, (Date.now() - startedAt) / 3000);
+                    setHoldProgress(pct);
+                    if (pct >= 1) {
+                      if (holdTimerRef.current) clearInterval(holdTimerRef.current);
+                      holdTimerRef.current = null;
+                      setHoldProgress(0);
+                      setShowExitGuardModal(false);
+                      allowExitRef.current = true;
+                      void (async () => {
+                        await blockerEngine.stopFocusSessionLock();
+                        if (currentSessionId) {
+                          await deepWorkEngine.abandonSession({
+                            sessionId: currentSessionId,
+                            actualSeconds,
+                          });
+                        }
+                        await addWitheredPlantToGrove(
+                          activeSpecies,
+                          Math.round(actualSeconds / 60)
+                        );
+                        setIsRunning(false);
+                        setCurrentSessionId(null);
+                        router.back();
+                      })();
+                    }
+                  }, 50);
+                }}
+                onPressOut={() => {
+                  if (holdTimerRef.current) {
+                    clearInterval(holdTimerRef.current);
+                    holdTimerRef.current = null;
+                  }
+                  setHoldProgress(0);
+                }}
+                style={styles.holdQuitBtn}
+              >
+                <View
+                  style={[
+                    styles.holdFill,
+                    { width: `${Math.round(holdProgress * 100)}%` },
+                  ]}
+                />
+                <Text style={styles.holdQuitText}>
+                  {holdProgress > 0
+                    ? 'Keep holding to give up...'
+                    : 'Hold 3s for Emergency Quit (Withers Tree)'}
+                </Text>
+              </Pressable>
+            ) : (
+              <TouchableOpacity
+                style={styles.leaveNormalBtn}
+                onPress={() => {
+                  setShowExitGuardModal(false);
+                  allowExitRef.current = true;
+                  void (async () => {
+                    await blockerEngine.stopFocusSessionLock();
+                    if (currentSessionId) {
+                      await deepWorkEngine.abandonSession({
+                        sessionId: currentSessionId,
+                        actualSeconds,
+                      });
+                    }
+                    await addWitheredPlantToGrove(
+                      activeSpecies,
+                      Math.round(actualSeconds / 60)
+                    );
+                    setIsRunning(false);
+                    setCurrentSessionId(null);
+                    router.back();
+                  })();
+                }}
+              >
+                <Text style={styles.leaveNormalText}>Leave &amp; Wither Tree</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+      </Modal>
+
+      <FocusForestModal
+        visible={showForestModal}
+        initialTab="seeds"
+        onClose={() => setShowForestModal(false)}
+        onSelectSpecies={setActiveSpecies}
+      />
 
       {/* Dopamine Impulse Caught Modal */}
       <ImpulseLoggerModal
@@ -1117,6 +1428,7 @@ export default function PomodoroFocusScreen() {
         visible={showConfigSheet}
         config={focusConfig}
         onClose={() => setShowConfigSheet(false)}
+        onSelectSpecies={setActiveSpecies}
         onSave={(next) => {
           setFocusConfig(next);
           void saveFocusEngineConfig(next);
@@ -1564,6 +1876,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+    minHeight: 62,
     backgroundColor: theme.bg,
     borderRadius: 14,
     paddingHorizontal: 14,
@@ -1571,11 +1884,108 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.cardBorder,
   },
+  ultraTextCol: {
+    flex: 1,
+    gap: 3,
+    paddingRight: 8,
+  },
+  ultraTitle: {
+    color: theme.textPrimary,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  ultraSub: {
+    color: theme.textMuted,
+    fontSize: 12,
+    lineHeight: 16,
+  },
   menuSheetLabel: {
     flex: 1,
     color: theme.textPrimary,
     fontSize: 14,
     fontWeight: '700',
+  },
+  exitBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(2, 6, 23, 0.84)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 22,
+  },
+  exitCard: {
+    width: '100%',
+    maxWidth: 360,
+    backgroundColor: theme.surface,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: theme.cardBorder,
+    padding: 22,
+    alignItems: 'center',
+    gap: 12,
+  },
+  exitIconCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: 'rgba(245, 158, 11, 0.14)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  exitTitle: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: theme.textPrimary,
+    textAlign: 'center',
+  },
+  exitSub: {
+    fontSize: 13,
+    lineHeight: 19,
+    color: theme.textSecondary,
+    textAlign: 'center',
+  },
+  exitPrimaryBtn: {
+    width: '100%',
+    paddingVertical: 14,
+    borderRadius: 999,
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  exitPrimaryText: {
+    fontSize: 14.5,
+    fontWeight: '800',
+  },
+  holdQuitBtn: {
+    width: '100%',
+    paddingVertical: 12,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(239, 68, 68, 0.35)',
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  holdFill: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(239, 68, 68, 0.25)',
+  },
+  holdQuitText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: '#F87171',
+  },
+  leaveNormalBtn: {
+    width: '100%',
+    paddingVertical: 11,
+    alignItems: 'center',
+  },
+  leaveNormalText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#F87171',
   },
   menuSheetVal: {
     color: theme.textSecondary,

@@ -38,6 +38,16 @@ export interface FocusEngineConfig {
 }
 
 const FOCUS_CONFIG_KEY = '@neuroninja_focus_engine_config_v1';
+const configListeners = new Set<(config: FocusEngineConfig) => void>();
+
+export function subscribeFocusConfig(
+  listener: (config: FocusEngineConfig) => void
+): () => void {
+  configListeners.add(listener);
+  return () => {
+    configListeners.delete(listener);
+  };
+}
 
 export const DEFAULT_FOCUS_CONFIG: FocusEngineConfig = {
   mode: 'pomodoro',
@@ -95,5 +105,6 @@ export async function saveFocusEngineConfig(
     audioPrefs: { ...cur.audioPrefs, ...(patch.audioPrefs ?? {}) },
   };
   await AsyncStorage.setItem(FOCUS_CONFIG_KEY, JSON.stringify(next));
+  configListeners.forEach((fn) => fn(next));
   return next;
 }

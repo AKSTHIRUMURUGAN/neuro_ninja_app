@@ -66,6 +66,7 @@ import { RecurringBillsView } from '../../../components/finance/RecurringBillsVi
 import { SplitsManagerView } from '../../../components/finance/SplitsManagerView';
 import { CsvImportModal } from '../../../components/finance/CsvImportModal';
 import { MoneyHomeView } from '../../../components/finance/MoneyHomeView';
+import { CozyExpenseReceiptCard } from '../../../components/finance/CozyExpenseReceiptCard';
 import { FinanceAiBuddyView } from '../../../components/finance/FinanceAiBuddyView';
 import { FinanceVaultView } from '../../../components/finance/FinanceVaultView';
 import { FinancialCalendarView } from '../../../components/finance/FinancialCalendarView';
@@ -580,7 +581,10 @@ export default function NeuroFinanceMasterScreen() {
           <FillTheJarCard title="Savings & Dare Jar" currentAmount={350} targetAmount={500} stepAmount={50} />
         </View>
         {activeTab === 'overview' && (
-          <MoneyHomeView currencySymbol={currencySymbol} onNavigateTab={setActiveTab} />
+          <>
+            <CozyExpenseReceiptCard latest={transactions[0]} currencySymbol={currencySymbol} />
+            <MoneyHomeView currencySymbol={currencySymbol} onNavigateTab={setActiveTab} />
+          </>
         )}
 
         {activeTab === 'calendar' && (

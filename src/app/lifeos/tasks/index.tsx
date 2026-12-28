@@ -376,6 +376,60 @@ export default function TasksScreen() {
 
       {viewMode === 'list' && (
         <>
+          {(() => {
+            const rank: Record<TaskPriority, number> = { urgent: 0, high: 1, normal: 2, low: 3 };
+            const pending = tasks.filter((t) => t.status !== 'completed' && t.status !== 'cancelled');
+            const nextUp = [...pending].sort((a, b) => (rank[a.priority] ?? 2) - (rank[b.priority] ?? 2))[0];
+            if (!nextUp) return null;
+            return (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                  marginHorizontal: 16,
+                  marginBottom: 10,
+                  paddingHorizontal: 12,
+                  paddingVertical: 10,
+                  borderRadius: 14,
+                  backgroundColor: hexToRgba(theme.primary, 0.14),
+                  borderWidth: 1,
+                  borderColor: hexToRgba(theme.primary, 0.35),
+                }}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 10, fontWeight: '800', letterSpacing: 0.7, color: theme.primary }}>
+                    NEXT UP · {nextUp.priority.toUpperCase()}
+                  </Text>
+                  <Text style={{ fontSize: 13.5, fontWeight: '800', color: theme.textPrimary }} numberOfLines={1}>
+                    {nextUp.title}
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  onPress={() => {
+                    void Haptics.selectionAsync();
+                    router.push('/focus/pomodoro' as any);
+                  }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 4,
+                    paddingHorizontal: 11,
+                    paddingVertical: 7,
+                    borderRadius: 999,
+                    backgroundColor: theme.primary,
+                  }}
+                >
+                  <Ionicons name="play" size={12} color={theme.primaryText} />
+                  <Text style={{ fontSize: 11.5, fontWeight: '800', color: theme.primaryText }}>
+                    25m Focus
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            );
+          })()}
+
           {tasks.length > 0 && (
             <>
               <TextInput
@@ -596,11 +650,29 @@ export default function TasksScreen() {
               completed: 'inbox',
               cancelled: 'inbox',
             };
+            const isWip = col === 'in_progress';
+            const wipOver = isWip && colTasks.length > 3;
             return (
               <View key={col} style={styles.kanbanCol}>
-                <Text style={styles.kanbanColTitle}>
-                  {col.replace('_', ' ').toUpperCase()} ({colTasks.length})
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                  <Text style={[styles.kanbanColTitle, { marginBottom: 0 }]}>
+                    {col.replace('_', ' ').toUpperCase()} ({colTasks.length})
+                  </Text>
+                  {isWip ? (
+                    <View
+                      style={{
+                        paddingHorizontal: 7,
+                        paddingVertical: 2,
+                        borderRadius: 999,
+                        backgroundColor: wipOver ? 'rgba(239,68,68,0.18)' : hexToRgba(theme.primary, 0.16),
+                      }}
+                    >
+                      <Text style={{ fontSize: 10, fontWeight: '800', color: wipOver ? '#EF4444' : theme.primary }}>
+                        {colTasks.length}/3 WIP
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
                 <ScrollView contentContainerStyle={{ gap: 8 }}>
                   {colTasks.map((t) => (
                     <View key={t.taskId} style={styles.kanbanCard}>

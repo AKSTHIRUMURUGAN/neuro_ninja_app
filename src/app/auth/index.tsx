@@ -25,7 +25,11 @@ import { hexToRgba, type NinjaThemeTokens } from '../../constants/theme';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 import { authService } from '../../services/auth/auth-service';
-import { issueOAuthState, verifyAndConsumeOAuthState } from '../../services/auth/oauth-state';
+import {
+  issueOAuthState,
+  setWebBrowserOAuthActive,
+  verifyAndConsumeOAuthState,
+} from '../../services/auth/oauth-state';
 import { syncEngine } from '../../services/sync/sync-engine';
 import { guardianService } from '../../services/guardian/guardian-service';
 
@@ -101,14 +105,16 @@ export default function CozyAuthScreen() {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
     try {
-      const oauthState = await issueOAuthState();
+      const oauthState = await issueOAuthState('/(tabs)');
       const baseUrl = await syncEngine.getApiUrl();
       const redirectUrl = 'neuroninja://auth-callback';
       const authUrl = `${baseUrl}/auth/mobile-connect?returnUrl=${encodeURIComponent(
         redirectUrl
       )}&state=${encodeURIComponent(oauthState)}`;
 
+      setWebBrowserOAuthActive(true);
       const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectUrl);
+      setWebBrowserOAuthActive(false);
 
       if (result.type === 'success' && result.url) {
         const parsed = Linking.parse(result.url);
@@ -151,6 +157,7 @@ export default function CozyAuthScreen() {
     } catch (err: any) {
       setInlineError(err?.message || 'Google sign-in failed. Please try again.');
     } finally {
+      setWebBrowserOAuthActive(false);
       setLoading(false);
     }
   };

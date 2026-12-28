@@ -20,6 +20,7 @@ type Listener = (snap: FocusAudioSnapshot) => void;
 
 class FocusAudioEngine {
   private player: AudioPlayer | null = null;
+  private loadedTrackId: string | null = null;
   private isPlaying = false;
   private activeTrack: AudioVaultTrack | null = null;
   private volumeLevel: 1 | 2 | 3 = 2;
@@ -85,6 +86,26 @@ class FocusAudioEngine {
         interruptionMode: 'doNotMix',
       });
 
+      // Resume existing player instance for the same track without tearing down native AudioPlayer
+      if (this.player && this.loadedTrackId === track.trackId) {
+        try {
+          this.player.loop = true;
+          this.player.volume = this.getVolumeScalar();
+          this.player.play();
+          try {
+            this.player.setActiveForLockScreen?.(true, {
+              title: track.title || 'Focus Soundscape',
+              artist: 'NeuroNinja Focus',
+            });
+          } catch {}
+          this.isPlaying = true;
+          this.emit();
+          return;
+        } catch {
+          // Fall through to recreate player if native handle was invalidated
+        }
+      }
+
       if (this.player) {
         try {
           this.player.setActiveForLockScreen?.(false);
@@ -92,21 +113,23 @@ class FocusAudioEngine {
           this.player.release();
         } catch {}
         this.player = null;
+        this.loadedTrackId = null;
       }
 
       const asset = SOUND_ASSETS[track.assetKey] || SOUND_ASSETS['ambient_rain.wav'];
       const player = createAudioPlayer(asset);
       player.loop = true;
       player.volume = this.getVolumeScalar();
+      player.play();
       try {
         player.setActiveForLockScreen?.(true, {
           title: track.title || 'Focus Soundscape',
           artist: 'NeuroNinja Focus',
         });
       } catch {}
-      player.play();
 
       this.player = player;
+      this.loadedTrackId = track.trackId;
       this.isPlaying = true;
       this.emit();
     } catch (err) {
@@ -147,15 +170,19 @@ class FocusAudioEngine {
     }
   }
 
-  cycleVolume(): void {
-    const nextLevel = (this.volumeLevel === 3 ? 1 : this.volumeLevel + 1) as 1 | 2 | 3;
-    this.volumeLevel = nextLevel;
+  setVolumeLevel(level: 1 | 2 | 3): void {
+    this.volumeLevel = level;
     if (this.player) {
       try {
         this.player.volume = this.getVolumeScalar();
       } catch {}
     }
     this.emit();
+  }
+
+  cycleVolume(): void {
+    const nextLevel = (this.volumeLevel === 3 ? 1 : this.volumeLevel + 1) as 1 | 2 | 3;
+    this.setVolumeLevel(nextLevel);
   }
 }
 

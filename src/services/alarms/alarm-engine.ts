@@ -51,10 +51,29 @@ export interface MissionAlarm {
   linkedHabitId?: string | null;
 }
 
+export type AlarmSoundId =
+  | 'zen_bell'
+  | 'digital_pulse'
+  | 'gentle_rise'
+  | 'sensei_call'
+  | 'ambient_ocean'
+  | 'ambient_rain'
+  | 'bamboo_flute'
+  | 'morning_birds'
+  | 'crystal_chime'
+  | 'lo_fi_sunrise'
+  | 'taiko_war_drum'
+  | 'siren_rush';
+
+export type AlarmSoundCategory = 'Calm & Zen' | 'Nature' | 'Ninja Dojo' | 'Loud & Tactical';
+export type AlarmSoundIntensity = 'Gentle' | 'Medium' | 'Loud';
+
 export interface AlarmSoundOption {
-  id: 'zen_bell' | 'digital_pulse' | 'gentle_rise' | 'sensei_call';
+  id: AlarmSoundId | string;
   name: string;
   description: string;
+  category: AlarmSoundCategory;
+  intensity: AlarmSoundIntensity;
   asset: number;
 }
 
@@ -63,25 +82,97 @@ export const ALARM_SOUNDS: AlarmSoundOption[] = [
     id: 'zen_bell',
     name: 'Zen Dojo Bell',
     description: 'Resonant 528 Hz temple singing bowl',
+    category: 'Calm & Zen',
+    intensity: 'Gentle',
     asset: require('../../../assets/sounds/zen_bell.wav'),
-  },
-  {
-    id: 'digital_pulse',
-    name: 'Tactical Pulse',
-    description: 'Crisp double-beep digital cadence',
-    asset: require('../../../assets/sounds/digital_pulse.wav'),
   },
   {
     id: 'gentle_rise',
     name: 'Gentle Dawn Rise',
     description: 'Ascending C-major warm chimes',
+    category: 'Calm & Zen',
+    intensity: 'Gentle',
     asset: require('../../../assets/sounds/gentle_rise.wav'),
+  },
+  {
+    id: 'bamboo_flute',
+    name: 'Bamboo Morning Flute',
+    description: 'Warm pentatonic shakuhachi melody',
+    category: 'Calm & Zen',
+    intensity: 'Gentle',
+    asset: require('../../../assets/sounds/bamboo_flute.wav'),
+  },
+  {
+    id: 'crystal_chime',
+    name: 'Starlight Chimes',
+    description: 'Shimmering high-clarity wind chimes',
+    category: 'Calm & Zen',
+    intensity: 'Gentle',
+    asset: require('../../../assets/sounds/crystal_chime.wav'),
+  },
+  {
+    id: 'lo_fi_sunrise',
+    name: 'Warm Sunrise Keys',
+    description: 'Soft electric-piano chord arpeggio',
+    category: 'Calm & Zen',
+    intensity: 'Medium',
+    asset: require('../../../assets/sounds/lo_fi_sunrise.wav'),
+  },
+  {
+    id: 'morning_birds',
+    name: 'Dawn Chorus Birds',
+    description: 'Crisp forest bird trills & chirps',
+    category: 'Nature',
+    intensity: 'Medium',
+    asset: require('../../../assets/sounds/morning_birds.wav'),
+  },
+  {
+    id: 'ambient_ocean',
+    name: 'Ocean Waves',
+    description: 'Rolling coastal surf & tide',
+    category: 'Nature',
+    intensity: 'Gentle',
+    asset: require('../../../assets/sounds/ambient_ocean.wav'),
+  },
+  {
+    id: 'ambient_rain',
+    name: 'Soft Dojo Rain',
+    description: 'Steady cozy rainfall on cedar eaves',
+    category: 'Nature',
+    intensity: 'Gentle',
+    asset: require('../../../assets/sounds/ambient_rain.wav'),
   },
   {
     id: 'sensei_call',
     name: 'Sensei Gong',
     description: 'Urgent deep harmonic wake strike',
+    category: 'Ninja Dojo',
+    intensity: 'Loud',
     asset: require('../../../assets/sounds/sensei_call.wav'),
+  },
+  {
+    id: 'taiko_war_drum',
+    name: 'Dojo Taiko Cadence',
+    description: 'Rhythmic resonant taiko wake drums',
+    category: 'Ninja Dojo',
+    intensity: 'Loud',
+    asset: require('../../../assets/sounds/taiko_war_drum.wav'),
+  },
+  {
+    id: 'digital_pulse',
+    name: 'Tactical Pulse',
+    description: 'Crisp double-beep digital cadence',
+    category: 'Loud & Tactical',
+    intensity: 'Loud',
+    asset: require('../../../assets/sounds/digital_pulse.wav'),
+  },
+  {
+    id: 'siren_rush',
+    name: 'Hyper Wake Pulse',
+    description: 'High-clarity dual-tone tactical alert',
+    category: 'Loud & Tactical',
+    intensity: 'Loud',
+    asset: require('../../../assets/sounds/siren_rush.wav'),
   },
 ];
 
@@ -323,9 +414,44 @@ export async function cancelAlarmNative(alarmId: string): Promise<void> {
   await Notifications.cancelScheduledNotificationAsync(alarmId).catch(() => {});
 }
 
+export class DuplicateAlarmTimeError extends Error {
+  constructor(
+    public readonly conflictingAlarm: MissionAlarm,
+    message?: string
+  ) {
+    super(
+      message ||
+        `An alarm ("${conflictingAlarm.label}") is already set for ${conflictingAlarm.time} on overlapping days.`
+    );
+    this.name = 'DuplicateAlarmTimeError';
+  }
+}
+
+export async function findConflictingAlarm(
+  time: string,
+  days: number[],
+  excludeAlarmId?: string
+): Promise<MissionAlarm | null> {
+  const existing = await getAlarms();
+  for (const alarm of existing) {
+    if (excludeAlarmId && alarm.id === excludeAlarmId) continue;
+    if (alarm.time !== time) continue;
+    const oneTimeConflict = alarm.days.length === 0 || days.length === 0;
+    const dayOverlap = alarm.days.some((d: number) => days.includes(d));
+    if (oneTimeConflict || dayOverlap) {
+      return alarm;
+    }
+  }
+  return null;
+}
+
 export async function addOrUpdateAlarm(
   input: Omit<MissionAlarm, 'id'> & { id?: string }
 ): Promise<MissionAlarm[]> {
+  const conflict = await findConflictingAlarm(input.time, input.days, input.id);
+  if (conflict) {
+    throw new DuplicateAlarmTimeError(conflict);
+  }
   const db = await getDatabase();
   const id = input.id ?? generateUuid('alarm');
   const [hour, minute] = input.time.split(':').map(Number);

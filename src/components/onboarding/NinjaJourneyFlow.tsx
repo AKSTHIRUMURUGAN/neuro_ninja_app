@@ -177,6 +177,8 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [reactionBubble, setReactionBubble] = useState<string | null>(null);
   const speakTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const displayNameRef = useRef('');
+  const nameGreetingRef = useRef('');
 
   const [radarSpin] = useState(() => new Animated.Value(0));
   const [fadeAnim] = useState(() => new Animated.Value(1));
@@ -222,6 +224,13 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
   }, []);
 
   useEffect(() => {
+    displayNameRef.current = displayName;
+    nameGreetingRef.current = nameGreeting;
+  }, [displayName, nameGreeting]);
+
+  useEffect(() => {
+    const latestName = displayNameRef.current;
+    const latestGreeting = nameGreetingRef.current;
     const lineByStep = (() => {
       if (step === 0) {
         return 'Welcome to NeuroNinja! One quiet home for your focus, habits, health, and money.';
@@ -233,16 +242,16 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
         return 'What should I call you?';
       }
       if (step === 1 && vibePhase === 'vibe') {
-        return `Hi ${displayName || 'friend'}! Choose how you want me to talk to you.`;
+        return `Hi ${latestName || 'friend'}! Choose how you want me to talk to you.`;
       }
       if (step === 2) {
-        return `So${nameGreeting}, what do you want NeuroNinja to help you with?`;
+        return `So${latestGreeting}, what do you want NeuroNinja to help you with?`;
       }
       if (step === 3) {
         return 'Quick check — how much phone time do you spend each day?';
       }
       if (step === 4) {
-        return `Here is how our ninjas solve your picks${nameGreeting}!`;
+        return `Here is how our ninjas solve your picks${latestGreeting}!`;
       }
       if (step === 5) {
         return 'Pick a calm daily focus target.';
@@ -256,7 +265,7 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
       if (step === 8) {
         return 'Need unbreakable focus blocks? Lock distracting apps for 25 minutes while your Dojo tree grows.';
       }
-      return `You're ready${nameGreeting}! Let's turn on permissions so I can protect your focus.`;
+      return `You're ready${latestGreeting}! Let's turn on permissions so I can protect your focus.`;
     })();
 
     const t = setTimeout(() => {
@@ -264,7 +273,7 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
       speakLine(lineByStep, 180);
     }, 0);
     return () => clearTimeout(t);
-  }, [step, vibePhase, speakLine, displayName, nameGreeting]);
+  }, [step, vibePhase, speakLine]);
 
   useEffect(() => {
     const spinLoop = Animated.loop(

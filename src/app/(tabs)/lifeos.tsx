@@ -247,6 +247,7 @@ export default function LifeOSHubScreen() {
             hasPending: nextAlarmText !== 'No active alarms' && nextAlarmText !== 'No enabled alarms',
           },
           { id: 'goals', title: 'Goals', statusText: 'Active OKRs', clayIcon: 'goal', route: '/lifeos/goals' },
+          { id: 'vision_board', title: 'Vision Board', statusText: '2027 wall', clayIcon: 'goal', route: '/lifeos/vision-board' },
         ],
       },
       {
@@ -263,7 +264,9 @@ export default function LifeOSHubScreen() {
           },
           { id: 'sleep', title: 'Sleep', statusText: sleepSummary, clayIcon: 'sleep', route: '/lifeos/sleep' },
           { id: 'journal', title: 'Journal', statusText: 'Daily reflection', clayIcon: 'journal', route: '/lifeos/journal' },
+          { id: 'life_log', title: 'Life Log', statusText: 'Memory timeline', clayIcon: 'life_log', route: '/lifeos/life-log' },
           { id: 'notes', title: 'Notes', statusText: 'Quick capture', clayIcon: 'notes', route: '/lifeos/notes' },
+          { id: 'library', title: 'Library', statusText: 'Bookshelf', clayIcon: 'library', route: '/lifeos/library' },
           { id: 'rooms', title: 'Study Rooms', statusText: 'Live co-focus', clayIcon: 'room', route: '/focus/study-rooms' },
           { id: 'notifs', title: 'Vault', statusText: 'Quiet inbox', clayIcon: 'notification', route: '/notifications' },
         ],

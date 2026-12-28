@@ -1,23 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { NinjaPalette } from '../constants/theme';
 import { loadNinjaSettings, addFocusCoins } from '../services/storage';
 import { useNinjaAlert } from '../context/ninja-alert-context';
 import type { NinjaThemeTokens } from '../constants/theme';
 import { useThemedStyles } from '../context/theme-context';
+import {
+  addPlantToGrove as addPlantToUnifiedGrove,
+  addWitheredPlantToGrove as addWitheredToUnifiedGrove,
+  getGrovePlants,
+  subscribeFocusForest,
+  unlockSeed,
+  type PlantRecord,
+} from '../services/focus/focus-forest-service';
 
-export interface PlantRecord {
-  id: string;
-  species: 'bonsai' | 'bamboo' | 'sakura' | 'lotus';
-  name: string;
-  timestamp: number;
-  durationMinutes: number;
-  completed: boolean;
-}
-
-const GROVE_STORAGE_KEY = '@neuro_ninja_focus_grove_v1';
+export type { PlantRecord };
 
 export function FocusGrove() {
   const styles = useThemedStyles(createStyles);
@@ -27,31 +24,25 @@ export function FocusGrove() {
   const [showArmory, setShowArmory] = useState(false);
 
   const refreshGrove = async () => {
-    const settings = await loadNinjaSettings();
+    const [settings, list] = await Promise.all([loadNinjaSettings(), getGrovePlants()]);
     setFocusCoins(settings.focusCoins ?? 0);
-    try {
-      const raw = await AsyncStorage.getItem(GROVE_STORAGE_KEY);
-      if (raw) setPlants(JSON.parse(raw));
-    } catch (e) {
-      console.error('Failed to load grove:', e);
-    }
+    setPlants(list);
   };
 
   useEffect(() => {
     let active = true;
-    void (async () => {
-      const settings = await loadNinjaSettings();
-      if (!active) return;
-      setFocusCoins(settings.focusCoins ?? 0);
-      try {
-        const raw = await AsyncStorage.getItem(GROVE_STORAGE_KEY);
-        if (raw && active) setPlants(JSON.parse(raw));
-      } catch (e) {
-        console.error('Failed to load grove:', e);
-      }
-    })();
+    const sync = () => {
+      void Promise.all([loadNinjaSettings(), getGrovePlants()]).then(([settings, list]) => {
+        if (!active) return;
+        setFocusCoins(settings.focusCoins ?? 0);
+        setPlants(list);
+      });
+    };
+    sync();
+    const unsub = subscribeFocusForest(sync);
     return () => {
       active = false;
+      unsub();
     };
   }, []);
 
@@ -70,11 +61,11 @@ export function FocusGrove() {
       return;
     }
     await addFocusCoins(-cost);
-    await addPlantToGrove(species, name, 25);
+    await unlockSeed(species);
     await refreshGrove();
     showToast({
-      title: 'Seed Acquired!',
-      message: `${name} has been added to your Focus Garden.`,
+      title: 'Seed Unlocked & Selected!',
+      message: `${name} is now your active seed for Focus Timer.`,
       type: 'success',
       icon: 'sprout',
     });
@@ -241,45 +232,15 @@ export async function addPlantToGrove(
   name: string,
   durationMinutes: number
 ): Promise<void> {
-  try {
-    const raw = await AsyncStorage.getItem(GROVE_STORAGE_KEY);
-    const list: PlantRecord[] = raw ? JSON.parse(raw) : [];
-    const newPlant: PlantRecord = {
-      id: `p_${Date.now()}`,
-      species,
-      name,
-      timestamp: Date.now(),
-      durationMinutes,
-      completed: true,
-    };
-    list.unshift(newPlant);
-    await AsyncStorage.setItem(GROVE_STORAGE_KEY, JSON.stringify(list));
-  } catch (e) {
-    console.error('Failed to add plant to grove:', e);
-  }
+  await addPlantToUnifiedGrove(species, name, durationMinutes);
 }
 
 export async function addWitheredPlantToGrove(
   species: PlantRecord['species'],
-  name: string,
+  _name: string,
   durationMinutes: number
 ): Promise<void> {
-  try {
-    const raw = await AsyncStorage.getItem(GROVE_STORAGE_KEY);
-    const list: PlantRecord[] = raw ? JSON.parse(raw) : [];
-    const newPlant: PlantRecord = {
-      id: `p_${Date.now()}`,
-      species,
-      name: `Withered ${name}`,
-      timestamp: Date.now(),
-      durationMinutes,
-      completed: false,
-    };
-    list.unshift(newPlant);
-    await AsyncStorage.setItem(GROVE_STORAGE_KEY, JSON.stringify(list));
-  } catch (e) {
-    console.error('Failed to record withered plant:', e);
-  }
+  await addWitheredToUnifiedGrove(species, durationMinutes);
 }
 
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({

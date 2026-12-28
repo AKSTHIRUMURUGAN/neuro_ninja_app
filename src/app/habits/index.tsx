@@ -44,6 +44,7 @@ import { useNinja } from '../../context/ninja-context';
 import { telemetry } from '../../services/telemetry/telemetry-service';
 import { useNinjaBack } from '../../hooks/use-ninja-back';
 import HabitCycleToggle from '../../components/habits/HabitCycleToggle';
+import { HabitPlantSprite } from '../../components/habits/HabitPlantSprite';
 import HabitCalendarMatrix from '../../components/habits/HabitCalendarMatrix';
 import VerificationInboxModal from '../../components/verification/VerificationInboxModal';
 import VerifierSelectModal from '../../components/verification/VerifierSelectModal';
@@ -680,6 +681,18 @@ export default function HabitsScreen() {
                     size={38}
                   />
                 )}
+
+                <HabitPlantSprite
+                  habitId={item.id}
+                  progress={
+                    currentStatus === 'completed'
+                      ? 1
+                      : isCountHabit
+                        ? Math.min(1, currentCount / Math.max(1, target))
+                        : 0
+                  }
+                  size={34}
+                />
 
                 {/* Card Body */}
                 <TouchableOpacity

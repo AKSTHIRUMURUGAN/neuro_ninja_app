@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { CozyIcon } from '../../../components/ui/CozyIcon';
 import { CozyScreenBackdrop } from '../../../components/ui/CozyScreenBackdrop';
+import { CozyPressScale } from '../../../components/ui/CozyMotionKit';
 import { CyclePhaseHeroRing } from '../../../components/cycle/CyclePhaseHeroRing';
 import { FlowVolumeSelector } from '../../../components/cycle/FlowVolumeSelector';
 import { CycleCalendarView } from '../../../components/cycle/CycleCalendarView';
@@ -172,6 +173,7 @@ export default function NeuroBodyScreen() {
   const [fastSummaryOpen, setFastSummaryOpen] = useState(false);
   const [lastFastHours, setLastFastHours] = useState(0);
   const [waterPourTrigger, setWaterPourTrigger] = useState(0);
+  const waterWriteChainRef = React.useRef<Promise<void>>(Promise.resolve());
   const [lastWaterLabel, setLastWaterLabel] = useState('+250ml');
   const [waterEntries, setWaterEntries] = useState<WaterEntry[]>([]);
   const [waterStats, setWaterStats] = useState({
@@ -1462,6 +1464,67 @@ export default function NeuroBodyScreen() {
                       </Text>
                     </TouchableOpacity>
                   ))}
+                </View>
+
+                {/* Prominent Pour a Glass + Minus/Undo Row (Fitts's Law + Rapid-Tap Queue) */}
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 }}>
+                  <TouchableOpacity
+                    disabled={waterEntries.length === 0}
+                    style={{
+                      width: 56,
+                      height: 56,
+                      borderRadius: 18,
+                      backgroundColor: isDark ? 'rgba(239,68,68,0.16)' : '#FFE3E6',
+                      borderWidth: 1,
+                      borderColor: waterEntries.length > 0 ? '#FF7E87' : borderCol,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      opacity: waterEntries.length > 0 ? 1 : 0.45,
+                    }}
+                    accessibilityLabel="Remove last glass"
+                    onPress={() => {
+                      const last = waterEntries[waterEntries.length - 1];
+                      if (!last) return;
+                      void Haptics.selectionAsync();
+                      waterWriteChainRef.current = waterWriteChainRef.current.then(async () => {
+                        await neuroBodyEngine.removeWaterEntry(last.time);
+                        refreshWaterExtras();
+                        await loadData();
+                      });
+                    }}
+                  >
+                    <Ionicons name="remove" size={22} color="#E15B64" />
+                  </TouchableOpacity>
+
+                  <View style={{ flex: 1 }}>
+                    <CozyPressScale
+                      onPress={() => {
+                        const pourMl = 250;
+                        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                        setLastWaterLabel(`+${pourMl}ml`);
+                        setWaterPourTrigger((c) => c + 1);
+                        void healthConnectService.pushHydration(pourMl);
+                        waterWriteChainRef.current = waterWriteChainRef.current.then(async () => {
+                          await handleAddWater(pourMl);
+                          refreshWaterExtras();
+                        });
+                      }}
+                      style={{
+                        height: 56,
+                        borderRadius: 18,
+                        backgroundColor: '#0EA5E9',
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 8,
+                      }}
+                    >
+                      <Ionicons name="water" size={20} color="#FFFFFF" />
+                      <Text style={{ fontSize: 15, fontWeight: '900', color: '#FFFFFF' }}>
+                        Pour a glass (+250ml)
+                      </Text>
+                    </CozyPressScale>
+                  </View>
                 </View>
 
                 {/* Custom ml & Undo Last Row */}

@@ -2,8 +2,11 @@ import { DarkTheme, ThemeProvider, Stack, usePathname, useRouter } from 'expo-ro
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
-import { Baloo2_700Bold } from '@expo-google-fonts/baloo-2';
+import { Baloo2_500Medium, Baloo2_700Bold } from '@expo-google-fonts/baloo-2';
 import { Nunito_600SemiBold } from '@expo-google-fonts/nunito';
+import { Lora_400Regular } from '@expo-google-fonts/lora';
+import { Caveat_400Regular } from '@expo-google-fonts/caveat';
+import { CourierPrime_400Regular } from '@expo-google-fonts/courier-prime';
 import { preloadInitialGridIcons } from '../constants/cozy-icons';
 import * as Notifications from 'expo-notifications';
 import { useEffect } from 'react';
@@ -179,8 +182,12 @@ function RootNavigator() {
 
 function RootLayout() {
   const [fontsLoaded] = useFonts({
+    Baloo2_500Medium,
     Baloo2_700Bold,
     Nunito_600SemiBold,
+    Lora_400Regular,
+    Caveat_400Regular,
+    CourierPrime_400Regular,
   });
 
   useEffect(() => {

@@ -369,6 +369,11 @@ export default function BillingScreen() {
                   </Text>
                 )}
               </TouchableOpacity>
+              {plan.tier !== 'free' && !isCurrent ? (
+                <Text style={styles.reassuranceText}>
+                  Cancel anytime · Kage reminds you before any renewal
+                </Text>
+              ) : null}
             </View>
           );
         })}
@@ -613,11 +618,19 @@ const createStyles = (theme: NinjaThemeTokens) =>
     },
     selectPlanBtn: {
       backgroundColor: theme.primary,
-      borderRadius: 15,
-      paddingVertical: 13,
+      borderRadius: 16,
+      minHeight: 56,
+      paddingVertical: 14,
       alignItems: 'center',
       justifyContent: 'center',
       marginTop: 2,
+    },
+    reassuranceText: {
+      fontSize: 11,
+      fontWeight: '600',
+      color: theme.textMuted,
+      textAlign: 'center',
+      marginTop: 4,
     },
     selectPlanBtnCurrent: {
       backgroundColor: hexToRgba(theme.primary, 0.14),

@@ -28,6 +28,7 @@ import { manifestService } from '../../../services/manifest/manifest-service';
 import type { LinkableOption } from '../../../components/goals/GoalLinker';
 import { useNinjaAlert } from '../../../context/ninja-alert-context';
 import { CozyScreenBackdrop } from '../../../components/ui/CozyScreenBackdrop';
+import { GoalSteppingStones } from '../../../components/goals/GoalSteppingStones';
 import { MountainGoalCard } from '../../../components/cozy-widgets/MountainGoalCard';
 import { GoalEditorModal } from '../../../components/goals/GoalEditorModal';
 import { GoalDetailSheet } from '../../../components/goals/GoalDetailSheet';
@@ -390,6 +391,8 @@ export default function GoalsScreen() {
                 <View style={styles.progressTrack}>
                   <View style={[styles.progressFill, { width: `${Math.min(100, g.progress)}%` }]} />
                 </View>
+
+                <GoalSteppingStones progress={g.progress} />
 
                 <View style={styles.goalFoot}>
                   <Text style={styles.footMeta}>

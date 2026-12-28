@@ -217,17 +217,15 @@ export function LivingDojoScene({
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (!reduceMotion) {
       Animated.sequence([
-        Animated.spring(mascotScale, {
-          toValue: 1.08,
+        Animated.timing(mascotScale, {
+          toValue: 0.95,
+          duration: 120,
           useNativeDriver: true,
-          speed: 35,
-          bounciness: 10,
         }),
-        Animated.spring(mascotScale, {
+        Animated.timing(mascotScale, {
           toValue: 1,
+          duration: 150,
           useNativeDriver: true,
-          speed: 25,
-          bounciness: 8,
         }),
       ]).start();
     }

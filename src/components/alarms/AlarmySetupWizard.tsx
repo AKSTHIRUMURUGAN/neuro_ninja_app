@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Alert,
   Image,
   Modal,
   Platform,
@@ -21,6 +22,7 @@ import {
   type MissionAlarm,
   type MissionType,
   canScheduleExactAlarms,
+  findConflictingAlarm,
   openExactAlarmSettings,
   previewSound,
   stopPreviewSound,
@@ -36,10 +38,10 @@ interface Props {
 }
 
 const SOUND_CATEGORIES = [
-  { id: 'nature', label: '🌿 Nature', soundId: 'zen_bell', items: ['zen_bell', 'gentle_rise'] },
-  { id: 'cheerful', label: '💃 Cheerful', soundId: 'gentle_rise', items: ['gentle_rise', 'sensei_call'] },
-  { id: 'calm', label: '🧘 Calm', soundId: 'zen_bell', items: ['zen_bell'] },
-  { id: 'classic', label: '💥 Loud', soundId: 'digital_pulse', items: ['digital_pulse', 'sensei_call'] },
+  { id: 'nature', label: '🌿 Nature', soundId: 'morning_birds', items: ['morning_birds', 'ambient_ocean', 'ambient_rain'] },
+  { id: 'calm', label: '🧘 Calm & Zen', soundId: 'zen_bell', items: ['zen_bell', 'gentle_rise', 'bamboo_flute', 'crystal_chime', 'lo_fi_sunrise'] },
+  { id: 'dojo', label: '🥋 Ninja Dojo', soundId: 'sensei_call', items: ['sensei_call', 'taiko_war_drum'] },
+  { id: 'classic', label: '💥 Loud', soundId: 'digital_pulse', items: ['digital_pulse', 'siren_rush'] },
 ] as const;
 
 const MISSIONS_LIST: {
@@ -69,7 +71,7 @@ export function AlarmySetupWizard({ visible, onClose, onSaveAlarm }: Props) {
   const [wallpaperId, setWallpaperId] = useState(ALARM_WALLPAPERS[0].id);
   const [previewWall, setPreviewWall] = useState<AlarmWallpaperItem | null>(null);
 
-  const [soundCategory, setSoundCategory] = useState<string>('nature');
+  const [soundCategory, setSoundCategory] = useState<string>('currently_using');
   const [soundId, setSoundId] = useState<string>('zen_bell');
   const [volumeSheetOpen, setVolumeSheetOpen] = useState(false);
   const [volumePercent, setVolumePercent] = useState(90);
@@ -94,9 +96,18 @@ export function AlarmySetupWizard({ visible, onClose, onSaveAlarm }: Props) {
 
   const finalizeCreate = async () => {
     stopPreviewSound();
+    const hhmm = `${String(hour24).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+    const conflict = await findConflictingAlarm(hhmm, [0, 1, 2, 3, 4, 5, 6]);
+    if (conflict) {
+      Alert.alert(
+        'Same Time Alarm Exists',
+        `An alarm ("${conflict.label}") is already set for ${hhmm}. Pick a different time or edit that alarm.`
+      );
+      return;
+    }
     await onSaveAlarm({
       label: 'Wake up early',
-      time: `${String(hour24).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
+      time: hhmm,
       days: [0, 1, 2, 3, 4, 5, 6],
       isEnabled: true,
       mission,
@@ -250,8 +261,12 @@ export function AlarmySetupWizard({ visible, onClose, onSaveAlarm }: Props) {
                         key={w.id}
                         style={[styles.wallCard, active && styles.wallCardActive]}
                         onPress={() => {
+                          void Haptics.selectionAsync();
                           setWallpaperId(w.id);
+                          setSoundId(w.pairedSoundId);
+                          setSoundCategory('currently_using');
                           setPreviewWall(w);
+                          void previewSound(w.pairedSoundId, false, volumePercent, gentleWakeSeconds);
                         }}
                       >
                         {w.image && <Image source={w.image} style={styles.wallImg} resizeMode="cover" />}
@@ -273,7 +288,13 @@ export function AlarmySetupWizard({ visible, onClose, onSaveAlarm }: Props) {
                   <TouchableOpacity
                     key={w.id}
                     style={[styles.simpleWallCard, { backgroundColor: w.bgColor }, active && styles.wallCardActive]}
-                    onPress={() => setWallpaperId(w.id)}
+                    onPress={() => {
+                      void Haptics.selectionAsync();
+                      setWallpaperId(w.id);
+                      setSoundId(w.pairedSoundId);
+                      setSoundCategory('currently_using');
+                      void previewSound(w.pairedSoundId, false, volumePercent, gentleWakeSeconds);
+                    }}
                   >
                     <Text style={styles.wallLabel}>{w.title}</Text>
                   </TouchableOpacity>
@@ -289,6 +310,17 @@ export function AlarmySetupWizard({ visible, onClose, onSaveAlarm }: Props) {
             <Text style={styles.stepTitle}>Choose your alarm sound</Text>
 
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              <TouchableOpacity
+                style={[styles.soundCatChip, soundCategory === 'currently_using' && styles.soundCatChipActive]}
+                onPress={() => {
+                  setSoundCategory('currently_using');
+                  void previewSound(soundId, false, volumePercent, gentleWakeSeconds);
+                }}
+              >
+                <Text style={[styles.soundCatText, soundCategory === 'currently_using' && { color: theme.primaryText }]}>
+                  Currently Using
+                </Text>
+              </TouchableOpacity>
               {SOUND_CATEGORIES.map((c) => {
                 const active = soundCategory === c.id;
                 return (
@@ -306,6 +338,55 @@ export function AlarmySetupWizard({ visible, onClose, onSaveAlarm }: Props) {
                 );
               })}
             </ScrollView>
+
+            {/* Currently Using Card with Wallpaper Thumbnail */}
+            {(() => {
+              const activeWall = ALARM_WALLPAPERS.find((w) => w.id === wallpaperId) || ALARM_WALLPAPERS[0];
+              const activeSoundObj = ALARM_SOUNDS.find((s) => s.id === soundId) || ALARM_SOUNDS[0];
+              return (
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  onPress={() => void previewSound(soundId, false, volumePercent, gentleWakeSeconds)}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 12,
+                    padding: 14,
+                    borderRadius: 16,
+                    backgroundColor: theme.surface,
+                    borderWidth: 1.5,
+                    borderColor: '#38BDF8',
+                  }}
+                >
+                  <Ionicons name="radio-button-on" size={20} color="#38BDF8" />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 10.5, fontWeight: '800', color: '#38BDF8', letterSpacing: 0.5 }}>
+                      CURRENTLY USING
+                    </Text>
+                    <Text style={styles.soundName} numberOfLines={1}>
+                      {activeWall.pairedSoundId === soundId
+                        ? `Wallpaper sound · ${activeSoundObj.name}`
+                        : activeSoundObj.name}
+                    </Text>
+                  </View>
+                  <View
+                    style={{
+                      width: 42,
+                      height: 42,
+                      borderRadius: 10,
+                      overflow: 'hidden',
+                      backgroundColor: activeWall.bgColor,
+                      borderWidth: 1,
+                      borderColor: theme.cardBorder,
+                    }}
+                  >
+                    {activeWall.image ? (
+                      <Image source={activeWall.image} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+                    ) : null}
+                  </View>
+                </TouchableOpacity>
+              );
+            })()}
 
             <View style={styles.soundListCard}>
               {ALARM_SOUNDS.map((s) => {
