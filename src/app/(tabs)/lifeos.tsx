@@ -265,6 +265,7 @@ export default function LifeOSHubScreen() {
           { id: 'sleep', title: 'Sleep', statusText: sleepSummary, clayIcon: 'sleep', route: '/lifeos/sleep' },
           { id: 'journal', title: 'Journal', statusText: 'Daily reflection', clayIcon: 'journal', route: '/lifeos/journal' },
           { id: 'life_log', title: 'Life Log', statusText: 'Memory timeline', clayIcon: 'life_log', route: '/lifeos/life-log' },
+          { id: 'review', title: 'Review', statusText: 'Week · Month · Year', clayIcon: 'journal', route: '/lifeos/review' },
           { id: 'notes', title: 'Notes', statusText: 'Quick capture', clayIcon: 'notes', route: '/lifeos/notes' },
           { id: 'library', title: 'Library', statusText: 'Bookshelf', clayIcon: 'library', route: '/lifeos/library' },
           { id: 'rooms', title: 'Study Rooms', statusText: 'Live co-focus', clayIcon: 'room', route: '/focus/study-rooms' },

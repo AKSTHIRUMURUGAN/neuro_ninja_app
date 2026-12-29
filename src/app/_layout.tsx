@@ -19,6 +19,7 @@ import {
   ACTION_MED_SNOOZE_15,
   ACTION_MED_TAKEN,
   handleMedicineNotificationAction,
+  syncAllMedicineNotifications,
 } from '../services/medicine/medicine-notifications';
 import {
   ACTION_BDAY_MARK_WISHED,
@@ -71,6 +72,7 @@ function RootNavigator() {
     // Hide Floating HUD overlay immediately inside NeuroNinja
     hideFloatingHud();
     void syncAllActiveReminders();
+    void syncAllMedicineNotifications();
     void fcmService.init();
 
     const appStateSub = AppState.addEventListener('change', (nextState) => {

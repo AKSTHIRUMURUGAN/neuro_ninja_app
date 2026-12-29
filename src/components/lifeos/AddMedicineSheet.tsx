@@ -18,6 +18,7 @@ import { resolveMedColor } from './MedicineDoseCard';
 import {
   findDuplicateIngredients,
   formatTime12h,
+  getDateKey,
 } from '../../services/medicine/medicine-service';
 import {
   FOOD_TIMING_LABELS,
@@ -110,6 +111,14 @@ function AddMedicineSheetInner({
   );
   const [notes, setNotes] = useState(initial?.notes ?? '');
   const [followUpNudge, setFollowUpNudge] = useState(initial?.followUpNudge ?? true);
+  const [courseDays, setCourseDays] = useState<number | null>(() => {
+    if (!initial?.endDate || !initial?.startDate) return null;
+    const diff = Math.round(
+      (new Date(initial.endDate).getTime() - new Date(initial.startDate).getTime()) /
+        (1000 * 60 * 60 * 24)
+    );
+    return diff > 0 ? diff : null;
+  });
   const [saving, setSaving] = useState(false);
 
   const duplicates = useMemo(
@@ -162,6 +171,15 @@ function AddMedicineSheetInner({
     try {
       const inv = inventoryCount.trim() ? parseFloat(inventoryCount) : null;
       const alertAt = refillAlertAt.trim() ? parseFloat(refillAlertAt) : null;
+      const todayStr = getDateKey();
+      const computedEnd =
+        courseDays != null
+          ? (() => {
+              const d = new Date();
+              d.setDate(d.getDate() + courseDays);
+              return getDateKey(d);
+            })()
+          : null;
       await onSave({
         id: initial?.id,
         name: name.trim(),
@@ -179,6 +197,8 @@ function AddMedicineSheetInner({
         refillAlertAt: alertAt != null && Number.isFinite(alertAt) ? alertAt : null,
         notes: notes.trim(),
         followUpNudge,
+        startDate: courseDays != null ? (initial?.startDate ?? todayStr) : null,
+        endDate: computedEnd,
       });
       onClose();
     } finally {
@@ -411,6 +431,37 @@ function AddMedicineSheetInner({
                   <TouchableOpacity style={styles.addTimeBtn} onPress={addCustomTime}>
                     <Text style={styles.addTimeText}>+ Add</Text>
                   </TouchableOpacity>
+                </View>
+              </>
+            )}
+
+            {/* Course Duration */}
+            {scheduleType !== 'as_needed' && (
+              <>
+                <Text style={styles.label}>Course Length (optional)</Text>
+                <View style={styles.chipWrap}>
+                  {[
+                    { label: 'Ongoing', days: null as number | null },
+                    { label: '7 days', days: 7 },
+                    { label: '14 days', days: 14 },
+                    { label: '30 days', days: 30 },
+                  ].map((opt) => {
+                    const active = courseDays === opt.days;
+                    return (
+                      <TouchableOpacity
+                        key={opt.label}
+                        style={[styles.chip, active && styles.chipActive]}
+                        onPress={() => {
+                          void Haptics.selectionAsync();
+                          setCourseDays(opt.days);
+                        }}
+                      >
+                        <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                          {opt.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
                 </View>
               </>
             )}

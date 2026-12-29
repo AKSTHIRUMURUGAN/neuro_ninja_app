@@ -11,7 +11,12 @@ import { COZY_TIMING_MICRO } from '../../constants/motion';
 import { hexToRgba, type NinjaThemeTokens } from '../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 import { CozyGlassCard } from '../ui/CozyGlassKit';
-import { formatDosage, formatTime12h } from '../../services/medicine/medicine-service';
+import {
+  formatDosage,
+  formatTime12h,
+  getDaysSupplyRemaining,
+  isDoseSlotOverdue,
+} from '../../services/medicine/medicine-service';
 import {
   FOOD_TIMING_LABELS,
   MEDICATION_FORM_META,
@@ -68,6 +73,8 @@ export const MedicineDoseCard = memo(function MedicineDoseCard({
   const isTaken = slot.status === 'taken';
   const isSkipped = slot.status === 'skipped';
   const isSnoozed = slot.status === 'snoozed';
+  const isOverdue = isDoseSlotOverdue(slot);
+  const daysLeft = getDaysSupplyRemaining(slot.medication);
 
   const triggerBounce = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -106,7 +113,14 @@ export const MedicineDoseCard = memo(function MedicineDoseCard({
               </Text>
               {slot.isLowStock && (
                 <View style={[styles.stockPill, { backgroundColor: hexToRgba(theme.warning, 0.18) }]}>
-                  <Text style={[styles.stockPillText, { color: theme.warning }]}>Low</Text>
+                  <Text style={[styles.stockPillText, { color: theme.warning }]}>
+                    {daysLeft != null ? `Low · ~${daysLeft}d` : 'Low'}
+                  </Text>
+                </View>
+              )}
+              {!slot.isLowStock && daysLeft != null && !isTaken && (
+                <View style={[styles.metaChip]}>
+                  <Text style={styles.metaChipText}>~{daysLeft}d supply</Text>
                 </View>
               )}
             </View>
@@ -135,6 +149,11 @@ export const MedicineDoseCard = memo(function MedicineDoseCard({
               {isSnoozed && (
                 <View style={[styles.statusBadge, { backgroundColor: hexToRgba(theme.warning, 0.16) }]}>
                   <Text style={[styles.statusBadgeText, { color: theme.warning }]}>Snoozed 15m</Text>
+                </View>
+              )}
+              {isOverdue && !isSnoozed && (
+                <View style={[styles.statusBadge, { backgroundColor: hexToRgba(theme.danger, 0.16) }]}>
+                  <Text style={[styles.statusBadgeText, { color: theme.danger }]}>Overdue</Text>
                 </View>
               )}
             </View>

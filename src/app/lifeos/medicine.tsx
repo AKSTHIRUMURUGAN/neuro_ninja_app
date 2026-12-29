@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { LifeOSMascotChatFab } from '../../components/lifeos/LifeOSMascotChatFab';
 import {
+  Linking,
   ScrollView,
   Share,
   StyleSheet,
@@ -36,9 +37,16 @@ import {
   upsertMedication,
 } from '../../services/medicine/medicine-service';
 import {
+  cancelFollowUpForSlot,
   cancelMedicationNotifications,
+  ensureMedicinePermissions,
+  getMedicineNotificationHealth,
   scheduleMedicationNotifications,
   scheduleRefillAlertNotification,
+  scheduleSnoozeNotification,
+  sendTestMedicineNotification,
+  syncAllMedicineNotifications,
+  type MedicineNotificationHealth,
 } from '../../services/medicine/medicine-notifications';
 import {
   FOOD_TIMING_LABELS,
@@ -72,12 +80,18 @@ export default function MedicineScreen() {
   const [takenCount, setTakenCount] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
   const [stats, setStats] = useState<MedicineAdherenceStats | null>(null);
+  const [notifHealth, setNotifHealth] = useState<MedicineNotificationHealth>({
+    permissionGranted: true,
+    status: 'granted',
+    scheduledCount: 0,
+  });
 
   const loadAll = useCallback(async () => {
-    const [todayData, medsList, adherence] = await Promise.all([
+    const [todayData, medsList, adherence, health] = await Promise.all([
       getTodaySchedule(),
       getMedications(true),
       getAdherenceStats(30),
+      getMedicineNotificationHealth(),
     ]);
     setSlots(todayData.slots);
     setPrnMeds(todayData.prnMeds);
@@ -86,6 +100,7 @@ export default function MedicineScreen() {
     setTotalCount(todayData.totalCount);
     setAllMeds(medsList);
     setStats(adherence);
+    setNotifHealth(health);
   }, []);
 
   useEffect(() => {
@@ -117,12 +132,62 @@ export default function MedicineScreen() {
 
   const handleSaveMed = async (input: CreateMedicationInput) => {
     const saved = await upsertMedication(input);
-    await scheduleMedicationNotifications(saved);
+    const res = await scheduleMedicationNotifications(saved, true);
+    if (!res.permissionGranted) {
+      showToast({
+        title: 'Notifications Disabled',
+        message: 'Saved, but enable notifications so your medicine reminders can ring.',
+        type: 'warning',
+        icon: 'bell-off-outline',
+      });
+    } else {
+      showToast({
+        title: input.id ? 'Updated' : 'Added to Cabinet',
+        message:
+          res.scheduledCount > 0 && res.nextTriggerLabel
+            ? `${saved.name}: ${res.scheduledCount} alerts set · Next at ${res.nextTriggerLabel}`
+            : `${saved.name} (${formatDosage(saved)}) saved.`,
+        type: 'success',
+        icon: 'pill',
+      });
+    }
+    void getMedicineNotificationHealth().then(setNotifHealth);
+  };
+
+  const handleEnableReminders = async () => {
+    const perm = await ensureMedicinePermissions(true);
+    if (!perm.granted) {
+      void Linking.openSettings();
+      return;
+    }
+    await syncAllMedicineNotifications();
+    const health = await getMedicineNotificationHealth();
+    setNotifHealth(health);
     showToast({
-      title: input.id ? 'Updated' : 'Added to Cabinet',
-      message: `${saved.name} (${formatDosage(saved)}) reminders synced.`,
+      title: 'Reminders Enabled!',
+      message: `${health.scheduledCount} medicine alerts synced.`,
       type: 'success',
-      icon: 'pill',
+      icon: 'bell-check-outline',
+    });
+  };
+
+  const handleTestReminder = async () => {
+    void Haptics.selectionAsync();
+    const ok = await sendTestMedicineNotification();
+    if (!ok) {
+      showToast({
+        title: 'Permission Needed',
+        message: 'Allow notifications first to receive the 5s test alert.',
+        type: 'warning',
+        icon: 'bell-off-outline',
+      });
+      return;
+    }
+    showToast({
+      title: 'Test Alert Scheduled',
+      message: 'A sample medicine reminder will arrive in 5 seconds.',
+      type: 'info',
+      icon: 'bell-ring-outline',
     });
   };
 
@@ -144,6 +209,7 @@ export default function MedicineScreen() {
       status: 'taken',
       dateKey: slot.dateKey,
     });
+    await cancelFollowUpForSlot(slot.medication.id, slot.scheduledTime);
     if (res.triggeredLowStock && res.medication) {
       await scheduleRefillAlertNotification(res.medication);
     }
@@ -162,6 +228,7 @@ export default function MedicineScreen() {
       status: 'skipped',
       dateKey: slot.dateKey,
     });
+    await cancelFollowUpForSlot(slot.medication.id, slot.scheduledTime);
     showToast({
       title: 'Skipped gently',
       message: 'No worries — follow your doctor’s guidance for the next dose.',
@@ -178,6 +245,7 @@ export default function MedicineScreen() {
       dateKey: slot.dateKey,
       snoozeUntilIso: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
     });
+    await scheduleSnoozeNotification(slot.medication.id, slot.scheduledTime, 15);
     showToast({
       title: 'Snoozed 15m',
       message: `We'll gently remind you for ${slot.medication.name}.`,
@@ -278,6 +346,93 @@ export default function MedicineScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        {/* Reminder Health Banner */}
+        {!notifHealth.permissionGranted ? (
+          <TouchableOpacity
+            onPress={() => void handleEnableReminders()}
+            activeOpacity={0.85}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              padding: 12,
+              borderRadius: 16,
+              backgroundColor: hexToRgba(theme.warning, 0.16),
+              borderWidth: 1,
+              borderColor: hexToRgba(theme.warning, 0.45),
+              marginBottom: 12,
+            }}
+          >
+            <MaterialCommunityIcons name="bell-off-outline" size={20} color={theme.warning} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 13, fontWeight: '800', color: theme.textPrimary }}>
+                Medicine Reminders Are Off
+              </Text>
+              <Text style={{ fontSize: 11.5, color: theme.textSecondary }}>
+                Tap here to allow notifications so your doses ring on time.
+              </Text>
+            </View>
+            <View
+              style={{
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+                borderRadius: 999,
+                backgroundColor: theme.warning,
+              }}
+            >
+              <Text style={{ fontSize: 11, fontWeight: '800', color: '#070A11' }}>Enable</Text>
+            </View>
+          </TouchableOpacity>
+        ) : (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingHorizontal: 12,
+              paddingVertical: 8,
+              borderRadius: 14,
+              backgroundColor: hexToRgba(theme.primary, 0.12),
+              borderWidth: 1,
+              borderColor: hexToRgba(theme.primary, 0.28),
+              marginBottom: 12,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View
+                style={{
+                  width: 7,
+                  height: 7,
+                  borderRadius: 4,
+                  backgroundColor: theme.primary,
+                }}
+              />
+              <Text style={{ fontSize: 12, fontWeight: '700', color: theme.textPrimary }}>
+                {notifHealth.scheduledCount} reminder{notifHealth.scheduledCount === 1 ? '' : 's'} active
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => void handleTestReminder()}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 4,
+                paddingHorizontal: 10,
+                paddingVertical: 5,
+                borderRadius: 999,
+                backgroundColor: theme.card,
+                borderWidth: 1,
+                borderColor: theme.cardBorder,
+              }}
+            >
+              <MaterialCommunityIcons name="bell-ring-outline" size={13} color={theme.primary} />
+              <Text style={{ fontSize: 11, fontWeight: '700', color: theme.primary }}>
+                Test Alert (5s)
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
         {/* Hero Progress Card */}
         <CozyGlassCard blurred style={styles.heroCard}>
           <View style={styles.heroTopRow}>

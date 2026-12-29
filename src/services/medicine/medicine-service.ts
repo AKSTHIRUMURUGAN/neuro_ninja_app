@@ -77,8 +77,30 @@ export function isMedicationLowStock(med: Medication): boolean {
   return med.inventoryCount <= med.refillAlertAt;
 }
 
+export function getDaysSupplyRemaining(med: Medication): number | null {
+  if (!med.isActive || med.inventoryCount == null || med.scheduleType === 'as_needed') return null;
+  const dailySlots = getScheduledTimesForDate(med, new Date()).length;
+  const perDay = dailySlots * Math.max(0.25, med.dosageAmount || 1);
+  if (perDay <= 0) return null;
+  return Math.max(0, Math.floor(med.inventoryCount / perDay));
+}
+
+export function isDoseSlotOverdue(slot: ScheduledDoseSlot, graceMinutes = 120): boolean {
+  if (slot.status !== 'pending' && slot.status !== 'snoozed') return false;
+  if (!slot.scheduledTime) return false;
+  if (slot.dateKey !== getDateKey()) return slot.dateKey < getDateKey();
+  const [h, m] = slot.scheduledTime.split(':').map((n) => parseInt(n, 10) || 0);
+  const now = new Date();
+  const scheduled = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0, 0);
+  return now.getTime() - scheduled.getTime() > graceMinutes * 60 * 1000;
+}
+
 export function getScheduledTimesForDate(med: Medication, date: Date): string[] {
   if (!med.isActive || med.scheduleType === 'as_needed') return [];
+
+  const dateKey = getDateKey(date);
+  if (med.startDate && dateKey < med.startDate) return [];
+  if (med.endDate && dateKey > med.endDate) return [];
 
   if (med.scheduleType === 'specific_days') {
     const weekday = date.getDay();
@@ -167,6 +189,19 @@ async function ensureMedicineSchema(): Promise<void> {
     CREATE INDEX IF NOT EXISTS idx_med_logs_date
       ON medication_logs(date_key, medication_id);
   `);
+
+  // Safe backward-compatible column migration for course start/end dates
+  try {
+    await db.execAsync('ALTER TABLE medications ADD COLUMN start_date TEXT;');
+  } catch {
+    // Column already exists
+  }
+  try {
+    await db.execAsync('ALTER TABLE medications ADD COLUMN end_date TEXT;');
+  } catch {
+    // Column already exists
+  }
+
   schemaReady = true;
 }
 
@@ -188,6 +223,8 @@ interface RawMedicationRow {
   notes: string;
   follow_up_nudge: number;
   caregiver_alert_minutes: number | null;
+  start_date?: string | null;
+  end_date?: string | null;
   is_active: number;
   created_at: string;
   updated_at: string;
@@ -242,6 +279,8 @@ function mapMedication(row: RawMedicationRow): Medication {
     notes: row.notes ?? '',
     followUpNudge: row.follow_up_nudge === 1,
     caregiverAlertMinutes: row.caregiver_alert_minutes,
+    startDate: row.start_date ?? null,
+    endDate: row.end_date ?? null,
     isActive: row.is_active === 1,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -319,6 +358,8 @@ export async function upsertMedication(input: CreateMedicationInput): Promise<Me
     notes: input.notes?.trim() ?? '',
     followUpNudge: input.followUpNudge ?? true,
     caregiverAlertMinutes: input.caregiverAlertMinutes ?? null,
+    startDate: input.startDate ?? null,
+    endDate: input.endDate ?? null,
     isActive: input.isActive ?? true,
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
@@ -329,8 +370,8 @@ export async function upsertMedication(input: CreateMedicationInput): Promise<Me
       id, name, active_ingredient, form, color_key, dosage_amount, dosage_unit,
       food_timing, schedule_type, times_json, days_json, interval_hours,
       inventory_count, refill_alert_at, notes, follow_up_nudge,
-      caregiver_alert_minutes, is_active, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      caregiver_alert_minutes, start_date, end_date, is_active, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     record.id,
     record.name,
     record.activeIngredient ?? null,
@@ -348,6 +389,8 @@ export async function upsertMedication(input: CreateMedicationInput): Promise<Me
     record.notes,
     record.followUpNudge ? 1 : 0,
     record.caregiverAlertMinutes,
+    record.startDate ?? null,
+    record.endDate ?? null,
     record.isActive ? 1 : 0,
     record.createdAt,
     record.updatedAt

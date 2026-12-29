@@ -52,6 +52,8 @@ export interface Medication {
   notes: string;
   followUpNudge: boolean;
   caregiverAlertMinutes: number | null;
+  startDate?: string | null; // YYYY-MM-DD optional course start
+  endDate?: string | null; // YYYY-MM-DD optional course end
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -124,6 +126,8 @@ export interface CreateMedicationInput {
   notes?: string;
   followUpNudge?: boolean;
   caregiverAlertMinutes?: number | null;
+  startDate?: string | null;
+  endDate?: string | null;
   isActive?: boolean;
 }
 

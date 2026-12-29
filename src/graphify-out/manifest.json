@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "app/(tabs)/lifeos.tsx": {
-    "mtime": 1798396999.51925,
-    "seen": 1798433266.63313,
-    "ast_hash": "c3b39a7b7c80713f9df035e8b93c2d6d",
+    "mtime": 1798492715.0245323,
+    "seen": 1798492775.4027467,
+    "ast_hash": "84334a631227d88f93d67e7eb288af4a",
     "semantic_hash": ""
   },
   "app/(tabs)/settings.tsx": {
@@ -42,9 +42,9 @@
     "semantic_hash": ""
   },
   "app/_layout.tsx": {
-    "mtime": 1798433111.1819584,
-    "seen": 1798433266.6331441,
-    "ast_hash": "35864a10503734cbcfde728a8a03371b",
+    "mtime": 1798491602.735164,
+    "seen": 1798491692.1334846,
+    "ast_hash": "2f34473db58bc98df0147aa9caf04ee7",
     "semantic_hash": ""
   },
   "app/alarms/create.tsx": {
@@ -114,9 +114,9 @@
     "semantic_hash": ""
   },
   "app/focus/pomodoro.tsx": {
-    "mtime": 1798434033.504367,
-    "seen": 1798434073.3949132,
-    "ast_hash": "6e4fd08c1c6610d44d4bdaaa5349e89c",
+    "mtime": 1798434143.1881888,
+    "seen": 1798491692.133566,
+    "ast_hash": "114dcbe2b530c0e046f039b2b2653f61",
     "semantic_hash": ""
   },
   "app/focus/schedules.tsx": {
@@ -336,9 +336,9 @@
     "semantic_hash": ""
   },
   "app/lifeos/medicine.tsx": {
-    "mtime": 1798235211.559695,
-    "seen": 1798235288.7563477,
-    "ast_hash": "bbe89de2cc382c9842b823d4ff8c3d7c",
+    "mtime": 1798491629.447777,
+    "seen": 1798491692.1337674,
+    "ast_hash": "0f937daa416b9682b8f3d8366553fb70",
     "semantic_hash": ""
   },
   "app/lifeos/notes/index.tsx": {
@@ -1542,9 +1542,9 @@
     "semantic_hash": ""
   },
   "components/focus-grove.tsx": {
-    "mtime": 1798433925.3934662,
-    "seen": 1798434073.3958545,
-    "ast_hash": "5e3228caafdf1cf984bb0ba471619901",
+    "mtime": 1798434144.8102925,
+    "seen": 1798491692.1348014,
+    "ast_hash": "7931d5c76ee4e970ae6870a59b0f5886",
     "semantic_hash": ""
   },
   "components/focus-jar/FocusJarCanvas.tsx": {
@@ -1854,9 +1854,9 @@
     "semantic_hash": ""
   },
   "components/lifeos/AddMedicineSheet.tsx": {
-    "mtime": 1797694479.8111181,
-    "seen": 1798229960.9122434,
-    "ast_hash": "0a08999b723dade82a9e4fe0a9a7bf6a",
+    "mtime": 1798491652.7008753,
+    "seen": 1798491692.135073,
+    "ast_hash": "b5ce328f48239b58489a2cf8ca333ce8",
     "semantic_hash": ""
   },
   "components/lifeos/CustomizeDojoModal.tsx": {
@@ -1866,9 +1866,9 @@
     "semantic_hash": ""
   },
   "components/lifeos/MedicineDoseCard.tsx": {
-    "mtime": 1798189998.044865,
-    "seen": 1798229960.9122498,
-    "ast_hash": "99a10ed14b5dda7de92856e7fb08e1da",
+    "mtime": 1798491628.488798,
+    "seen": 1798491692.1350856,
+    "ast_hash": "3767a5965a5cfb1ca32e414a9fd84165",
     "semantic_hash": ""
   },
   "components/lifeos/today-brief.tsx": {
@@ -3330,21 +3330,21 @@
     "semantic_hash": ""
   },
   "services/medicine/medicine-notifications.ts": {
-    "mtime": 1797694477.8161294,
-    "seen": 1798229960.9129984,
-    "ast_hash": "179aa2c004300dffe3898c237d388174",
+    "mtime": 1798491802.5592647,
+    "seen": 1798492775.4051018,
+    "ast_hash": "440a31d3cf041d8455a682e17b38aab7",
     "semantic_hash": ""
   },
   "services/medicine/medicine-service.ts": {
-    "mtime": 1797694220.9039366,
-    "seen": 1798229960.9130013,
-    "ast_hash": "6cf8c7330c2305269d6d3023f26a94ea",
+    "mtime": 1798491580.794169,
+    "seen": 1798491692.1394477,
+    "ast_hash": "2bde447042300c1971446adb93e50c95",
     "semantic_hash": ""
   },
   "services/medicine/medicine-types.ts": {
-    "mtime": 1797694220.4132373,
-    "seen": 1798229960.913004,
-    "ast_hash": "f61ed0329fd31ff0768a882374e2994e",
+    "mtime": 1798491579.184135,
+    "seen": 1798491692.1394527,
+    "ast_hash": "399025e52ecb21e02150050e4b28ff17",
     "semantic_hash": ""
   },
   "services/notes/notes-service.ts": {
@@ -4014,15 +4014,75 @@
     "semantic_hash": ""
   },
   "components/focus/FocusForestModal.tsx": {
-    "mtime": 1798433891.9828222,
-    "seen": 1798434073.3958807,
-    "ast_hash": "f50b094e9023943f4c30e07058578ab0",
+    "mtime": 1798434257.1339955,
+    "seen": 1798491692.1348298,
+    "ast_hash": "52a8da4aed397d6100c5446e47db6cb8",
     "semantic_hash": ""
   },
   "services/focus/focus-forest-service.ts": {
     "mtime": 1798433859.0699527,
     "seen": 1798434073.3971095,
     "ast_hash": "99fbb9a9ef32c1d99c5d8bf2f0c23024",
+    "semantic_hash": ""
+  },
+  "app/lifeos/review/index.tsx": {
+    "mtime": 1798493360.0043392,
+    "seen": 1798493448.6001606,
+    "ast_hash": "3ab50f544fe6cd8b66e110d897fe04da",
+    "semantic_hash": ""
+  },
+  "components/review/LifeBalanceRings.tsx": {
+    "mtime": 1798492931.3193874,
+    "seen": 1798493448.6013696,
+    "ast_hash": "af96a934c93394a3f6057278fc0d9919",
+    "semantic_hash": ""
+  },
+  "components/review/MonthColorCalendar.tsx": {
+    "mtime": 1798493879.7468388,
+    "seen": 1798493927.3640914,
+    "ast_hash": "26da3fd4cb013d04c5f0f15d2d5be3b0",
+    "semantic_hash": ""
+  },
+  "components/review/WeekResetCard.tsx": {
+    "mtime": 1798493879.7391183,
+    "seen": 1798493927.3640957,
+    "ast_hash": "692569b42732e21a120a366e7c583674",
+    "semantic_hash": ""
+  },
+  "components/review/YearEditorialView.tsx": {
+    "mtime": 1798493879.7468388,
+    "seen": 1798493927.3640995,
+    "ast_hash": "e002df467e0f6ca46386cb5bfc3a8916",
+    "semantic_hash": ""
+  },
+  "services/review/review-service.ts": {
+    "mtime": 1798493860.3923492,
+    "seen": 1798493927.365127,
+    "ast_hash": "3764a75e7da1edee05772b411175391e",
+    "semantic_hash": ""
+  },
+  "types/review.ts": {
+    "mtime": 1798493860.3867562,
+    "seen": 1798493927.365319,
+    "ast_hash": "d8770c96a1a9cef6ef0c267fc79f9ef1",
+    "semantic_hash": ""
+  },
+  "components/review/DailyReviewCard.tsx": {
+    "mtime": 1798493879.7391183,
+    "seen": 1798493927.364079,
+    "ast_hash": "f48da7d345bfcdd86ca4f730a2a92bec",
+    "semantic_hash": ""
+  },
+  "components/review/YearTreeScene.tsx": {
+    "mtime": 1798493332.6749492,
+    "seen": 1798493448.6013863,
+    "ast_hash": "15911ac7441b549b1ca710897f65f8ef",
+    "semantic_hash": ""
+  },
+  "components/review/YearWrappedModal.tsx": {
+    "mtime": 1798493859.6773672,
+    "seen": 1798493927.3641078,
+    "ast_hash": "dd5ab99e61fc1c9e8397187fd3ac5e29",
     "semantic_hash": ""
   }
 }
