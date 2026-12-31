@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { isDeviceOnline } from '../network/network-guard';
 
 export type WeatherCondition =
   | 'clear'
@@ -77,6 +78,7 @@ export function getWeatherIconName(condition: WeatherCondition, isNight: boolean
 }
 
 async function fetchJsonWithTimeout(url: string, timeoutMs = 4500): Promise<any> {
+  if (!(await isDeviceOnline(false))) return null;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {

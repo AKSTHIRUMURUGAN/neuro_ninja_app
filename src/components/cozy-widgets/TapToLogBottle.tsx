@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { CuteIcon } from '../ui/CuteIcon';
 import * as Haptics from 'expo-haptics';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 import { getCozyCardStyle } from '../ui/CozyGlassKit';
@@ -83,7 +84,7 @@ export function TapToLogBottle({
               activeOpacity={0.8}
               onPress={handleAddGlass}
             >
-              <Ionicons name="water" size={12} color={theme.primaryText} />
+              <CuteIcon name="water_drop" size={13} color={theme.primaryText} />
               <Text style={styles.tapText}>+1 Glass</Text>
             </TouchableOpacity>
             <TouchableOpacity

@@ -15,7 +15,7 @@ import {
   IngestionQueueItem,
 } from '../../services/finance/finance-ingestion-engine';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export interface AutoCaptureInboxModalProps {
   visible: boolean;
@@ -32,6 +32,7 @@ export function AutoCaptureInboxModal({
   currencySymbol,
   onChanged,
 }: AutoCaptureInboxModalProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [items, setItems] = useState<IngestionQueueItem[]>([]);
   const [selectedCategories, setSelectedCategories] = useState<Record<string, string>>({});
@@ -94,17 +95,17 @@ export function AutoCaptureInboxModal({
         <View style={styles.sheet}>
           <View style={styles.header}>
             <View style={styles.headerTitleRow}>
-              <MaterialCommunityIcons name="inbox-arrow-down" size={22} color="#F59E0B" />
+              <MaterialCommunityIcons name="inbox-arrow-down" size={22} color={theme.warning}/>
               <Text style={styles.title}>Auto-Capture Review Inbox ({items.length})</Text>
             </View>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <Ionicons name="close" size={20} color="#94A3B8" />
+              <Ionicons name="close" size={20} color={theme.textSecondary}/>
             </TouchableOpacity>
           </View>
 
           {items.length > 0 ? (
             <TouchableOpacity style={styles.approveAllBtn} onPress={handleApproveAll}>
-              <MaterialCommunityIcons name="check-all" size={18} color="#070A11" />
+              <MaterialCommunityIcons name="check-all" size={18} color={theme.primaryText}/>
               <Text style={styles.approveAllText}>Approve All High-Confidence (≥70%)</Text>
             </TouchableOpacity>
           ) : null}
@@ -112,7 +113,7 @@ export function AutoCaptureInboxModal({
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
             {items.length === 0 ? (
               <View style={styles.emptyBox}>
-                <MaterialCommunityIcons name="check-decagram" size={40} color="#00E699" />
+                <MaterialCommunityIcons name="check-decagram" size={40} color={theme.primary}/>
                 <Text style={styles.emptyTitle}>Inbox Clear</Text>
                 <Text style={styles.emptySub}>
                   High-confidence bank/UPI alerts auto-log straight to your ledger. Medium-confidence items appear here for one-tap review & rule learning.
@@ -190,7 +191,7 @@ export function AutoCaptureInboxModal({
                         disabled={isBusy}
                         onPress={() => handleApprove(item)}
                       >
-                        <Ionicons name="checkmark" size={16} color="#070A11" />
+                        <Ionicons name="checkmark" size={16} color={theme.primaryText}/>
                         <Text style={styles.approveText}>Approve & Learn</Text>
                       </TouchableOpacity>
                     </View>
@@ -241,7 +242,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#131F35',
+    backgroundColor: theme.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -282,7 +283,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     lineHeight: 18,
   },
   card: {
-    backgroundColor: '#111C30',
+    backgroundColor: theme.surface,
     borderRadius: 24,
     padding: 14,
     marginBottom: 12,

@@ -1,7 +1,123 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { CharacterMode } from './ai-memory';
+import { setPersonalityMode, type KagePersonalityMode } from './roast-mode-service';
 
 export type MascotTone = 'strict_sensei' | 'friendly_buddy' | 'hype_coach' | 'calm_monk';
+export type CompanionPersonalityId =
+  | 'friendly'
+  | 'roast'
+  | 'sensei'
+  | 'coach'
+  | 'calm'
+  | 'savage';
+
+export interface CompanionPersonalityPreset {
+  id: CompanionPersonalityId;
+  label: string;
+  badge: string;
+  emoji: string;
+  description: string;
+  sampleLine: string;
+  tone: MascotTone;
+  roastMode: KagePersonalityMode;
+  characterMode: CharacterMode;
+}
+
+export const PERSONALITY_PRESETS: CompanionPersonalityPreset[] = [
+  {
+    id: 'friendly',
+    label: 'Friendly',
+    badge: 'Warm',
+    emoji: '😊',
+    description: 'Supportive, kind everyday buddy.',
+    sampleLine: "You've got this — let's knock out one small step.",
+    tone: 'friendly_buddy',
+    roastMode: 'soft',
+    characterMode: 'friendly_companion',
+  },
+  {
+    id: 'roast',
+    label: 'Roast',
+    badge: 'Playful',
+    emoji: '😏',
+    description: 'Witty banter that pushes you with humor.',
+    sampleLine: 'Opening Reels again? Your homework says hi.',
+    tone: 'hype_coach',
+    roastMode: 'roast',
+    characterMode: 'celebrator',
+  },
+  {
+    id: 'sensei',
+    label: 'Sensei',
+    badge: 'Wise',
+    emoji: '🧘',
+    description: 'Calm, sharp, disciplined mentor.',
+    sampleLine: 'Clear mind. Finish the one task that matters.',
+    tone: 'strict_sensei',
+    roastMode: 'soft',
+    characterMode: 'sensei_mode',
+  },
+  {
+    id: 'coach',
+    label: 'Hype Coach',
+    badge: 'Energy',
+    emoji: '🔥',
+    description: 'Celebrates wins & keeps momentum high.',
+    sampleLine: 'Boom! Streak alive — keep rolling!',
+    tone: 'hype_coach',
+    roastMode: 'soft',
+    characterMode: 'celebrator',
+  },
+  {
+    id: 'calm',
+    label: 'Calm Monk',
+    badge: 'Chill',
+    emoji: '🪷',
+    description: 'Soft, gentle, zero-guilt pacing.',
+    sampleLine: 'Take a breath. Progress counts at any speed.',
+    tone: 'calm_monk',
+    roastMode: 'soft',
+    characterMode: 'friendly_companion',
+  },
+  {
+    id: 'savage',
+    label: 'Savage',
+    badge: 'Spicy',
+    emoji: '⚡',
+    description: 'Bold tough-love accountability (opt-in).',
+    sampleLine: 'Bro, 3 hours on Shorts? Lock in right now.',
+    tone: 'strict_sensei',
+    roastMode: 'savage',
+    characterMode: 'sensei_mode',
+  },
+];
+
+export function resolvePersonalityPresetId(
+  tone?: MascotTone,
+  roastMode?: KagePersonalityMode
+): CompanionPersonalityId {
+  if (roastMode === 'savage') return 'savage';
+  if (roastMode === 'roast') return 'roast';
+  if (tone === 'strict_sensei') return 'sensei';
+  if (tone === 'hype_coach') return 'coach';
+  if (tone === 'calm_monk') return 'calm';
+  return 'friendly';
+}
+
+export async function applyPersonalityPreset(
+  presetId: CompanionPersonalityId
+): Promise<CompanionPersonalityPreset> {
+  const preset =
+    PERSONALITY_PRESETS.find((p) => p.id === presetId) ?? PERSONALITY_PRESETS[0];
+  await Promise.all([
+    saveMascotPersonaConfig({
+      tone: preset.tone,
+      characterMode: preset.characterMode,
+    }),
+    setPersonalityMode(preset.roastMode),
+  ]);
+  return preset;
+}
 export type MascotLanguage = 'en' | 'ta' | 'hi';
 export type MascotSoundMode = 'chime' | 'bell' | 'system' | 'silent';
 

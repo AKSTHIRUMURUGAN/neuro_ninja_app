@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { CuteIcon } from './ui/CuteIcon';
 import { loadNinjaSettings, addFocusCoins } from '../services/storage';
 import { useNinjaAlert } from '../context/ninja-alert-context';
 import type { NinjaThemeTokens } from '../constants/theme';
@@ -108,7 +109,7 @@ export function FocusGrove() {
       <View style={styles.header}>
         <View style={styles.titleRow}>
           <View style={styles.iconBox}>
-            <MaterialCommunityIcons name="forest" size={20} color="#00E699" />
+            <CuteIcon name="tree" size={22} color="#10B981" animated />
           </View>
           <View>
             <Text style={styles.badge}>FOCUS GAMIFICATION</Text>
@@ -164,7 +165,7 @@ export function FocusGrove() {
             onPress={() => setShowArmory(true)}
           >
             <View style={styles.plantIconEmpty}>
-              <MaterialCommunityIcons name="sprout-outline" size={24} color="#64748B" />
+              <CuteIcon name="sprout" size={24} color="#10B981" />
             </View>
             <Text style={styles.plantNameEmpty}>Seed Armory</Text>
             <Text style={styles.plantDurationEmpty}>Tap to plant</Text>
@@ -182,7 +183,7 @@ export function FocusGrove() {
                 <Text style={styles.modalTitle}>Focus Seed Armory</Text>
               </View>
               <TouchableOpacity onPress={() => setShowArmory(false)}>
-                <MaterialCommunityIcons name="close" size={20} color="#94A3B8" />
+                <CuteIcon name="close" size={20} color="#94A3B8" />
               </TouchableOpacity>
             </View>
             <Text style={styles.modalSub}>

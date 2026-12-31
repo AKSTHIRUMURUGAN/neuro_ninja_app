@@ -17,7 +17,7 @@ import { CustomCategory, FinanceTransaction } from '../../services/finance/finan
 import { parseReceiptOcrText } from '../../services/finance/parsers/receipt-ocr-parser';
 import { receiptOcrBridge } from '../../services/finance/native-finance-bridge';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export interface ReceiptScannerModalProps {
   visible: boolean;
@@ -34,6 +34,7 @@ export function ReceiptScannerModal({
   currencySymbol,
   onSaveTransaction,
 }: ReceiptScannerModalProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const cameraRef = useRef<CameraView | null>(null);
   const [permission, requestPermission] = useCameraPermissions();
@@ -132,11 +133,11 @@ export function ReceiptScannerModal({
         <View style={styles.sheet}>
           <View style={styles.header}>
             <View style={styles.headerTitleRow}>
-              <MaterialCommunityIcons name="receipt-text-check" size={22} color="#00E699" />
+              <MaterialCommunityIcons name="receipt-text-check" size={22} color={theme.primary}/>
               <Text style={styles.title}>Scan Bill / Receipt (On-Device OCR)</Text>
             </View>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <Ionicons name="close" size={20} color="#94A3B8" />
+              <Ionicons name="close" size={20} color={theme.textSecondary}/>
             </TouchableOpacity>
           </View>
 
@@ -151,10 +152,10 @@ export function ReceiptScannerModal({
                     disabled={isScanning}
                   >
                     {isScanning ? (
-                      <ActivityIndicator color="#070A11" />
+                      <ActivityIndicator color={theme.primaryText}/>
                     ) : (
                       <>
-                        <Ionicons name="camera" size={20} color="#070A11" />
+                        <Ionicons name="camera" size={20} color={theme.primaryText}/>
                         <Text style={styles.shutterText}>Snap & Extract Bill</Text>
                       </>
                     )}
@@ -162,7 +163,7 @@ export function ReceiptScannerModal({
                 </View>
               ) : (
                 <View style={styles.permissionBox}>
-                  <MaterialCommunityIcons name="camera-off" size={32} color="#94A3B8" />
+                  <MaterialCommunityIcons name="camera-off" size={32} color={theme.textSecondary}/>
                   <Text style={styles.permText}>
                     Camera access is needed to scan paper bills & GST invoices on-device.
                   </Text>
@@ -175,7 +176,7 @@ export function ReceiptScannerModal({
               <View style={styles.previewImageBox}>
                 <Image source={{ uri: capturedUri }} style={styles.previewImage} resizeMode="cover" />
                 <TouchableOpacity style={styles.retakeBtn} onPress={handleResetScan}>
-                  <Ionicons name="refresh" size={16} color="#F8FAFC" />
+                  <Ionicons name="refresh" size={16} color={theme.textPrimary}/>
                   <Text style={styles.retakeText}>Retake</Text>
                 </TouchableOpacity>
               </View>
@@ -183,7 +184,7 @@ export function ReceiptScannerModal({
 
             {ocrError ? (
               <View style={styles.errorBanner}>
-                <Ionicons name="alert-circle" size={16} color="#F59E0B" />
+                <Ionicons name="alert-circle" size={16} color={theme.warning}/>
                 <Text style={styles.errorText}>{ocrError}</Text>
               </View>
             ) : null}
@@ -195,8 +196,7 @@ export function ReceiptScannerModal({
                 value={merchantOverride || parsed?.merchantNormalized || ''}
                 onChangeText={setMerchantOverride}
                 placeholder="e.g. Reliance Fresh / Apollo Pharmacy"
-                placeholderTextColor="#64748B"
-              />
+                placeholderTextColor={theme.textMuted}/>
 
               <Text style={[styles.fieldLabel, { marginTop: 10 }]}>TOTAL AMOUNT ({currencySymbol})</Text>
               <TextInput
@@ -205,8 +205,7 @@ export function ReceiptScannerModal({
                 value={amountOverride || (parsed?.amount ? String(parsed.amount) : '')}
                 onChangeText={setAmountOverride}
                 placeholder="0.00"
-                placeholderTextColor="#64748B"
-              />
+                placeholderTextColor={theme.textMuted}/>
 
               <Text style={[styles.fieldLabel, { marginTop: 10 }]}>CATEGORY</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.catRow}>
@@ -242,7 +241,7 @@ export function ReceiptScannerModal({
             disabled={finalAmount <= 0 || isSaving}
             onPress={handleSave}
           >
-            <MaterialCommunityIcons name="check-circle" size={18} color="#070A11" />
+            <MaterialCommunityIcons name="check-circle" size={18} color={theme.primaryText}/>
             <Text style={styles.saveBtnText}>
               {isSaving
                 ? 'Saving Receipt...'
@@ -293,7 +292,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#131F35',
+    backgroundColor: theme.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -326,7 +325,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     fontSize: 14,
   },
   permissionBox: {
-    backgroundColor: '#111C30',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 20,
     alignItems: 'center',
@@ -364,7 +363,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     position: 'absolute',
     right: 10,
     bottom: 10,
-    backgroundColor: 'rgba(7, 10, 17, 0.85)',
+    backgroundColor: theme.card,
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -392,7 +391,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     flex: 1,
   },
   formCard: {
-    backgroundColor: '#111C30',
+    backgroundColor: theme.surface,
     borderRadius: 24,
     padding: 14,
     borderWidth: 1,

@@ -1,55 +1,31 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
+  DEFAULT_QUIET_HOURS,
+  getQuietHoursConfig,
+  saveQuietHoursConfig,
+  type NagInterval,
+  type QuietHoursConfig,
+  type ReminderCategory,
+  type ReminderDelivery,
+  type SmartReminder,
+} from './reminder-config';
+import {
   scheduleSmartReminderNotification,
   cancelSmartReminderNotification,
 } from './smart-reminder-engine';
 
-export type ReminderCategory =
-  | 'water'
-  | 'break'
-  | 'sleep'
-  | 'movement'
-  | 'study'
-  | 'medicine'
-  | 'bill'
-  | 'habit'
-  | 'custom';
-
-export type ReminderDelivery = 'notification' | 'mascot' | 'both';
-export type NagInterval = 0 | 5 | 10 | 15;
-
-export interface QuietHoursConfig {
-  enabled: boolean;
-  startTime: string; // "22:30"
-  endTime: string; // "07:00"
-}
-
-export interface SmartReminder {
-  id: string;
-  title: string;
-  category: ReminderCategory;
-  intervalMinutes?: number;
-  time?: string; // "HH:MM"
-  days?: number[]; // 0..6 (empty = every day / interval)
-  isEnabled: boolean;
-  icon: string;
-  description: string;
-  delivery?: ReminderDelivery;
-  nagMinutes?: NagInterval;
-  quietHoursRespect?: boolean;
-  streakCount?: number;
-  lastCompletedDate?: string;
-  isCustom?: boolean;
-}
+export {
+  DEFAULT_QUIET_HOURS,
+  getQuietHoursConfig,
+  saveQuietHoursConfig,
+  type NagInterval,
+  type QuietHoursConfig,
+  type ReminderCategory,
+  type ReminderDelivery,
+  type SmartReminder,
+};
 
 const REMINDERS_STORAGE_KEY = '@neuroninja_smart_reminders_v1';
-const QUIET_HOURS_KEY = '@neuroninja_reminder_quiet_hours_v1';
-
-export const DEFAULT_QUIET_HOURS: QuietHoursConfig = {
-  enabled: true,
-  startTime: '22:30',
-  endTime: '07:00',
-};
 
 export const DEFAULT_REMINDERS: SmartReminder[] = [
   {
@@ -128,20 +104,6 @@ function normalizeReminder(r: Partial<SmartReminder>): SmartReminder {
     lastCompletedDate: r.lastCompletedDate,
     isCustom: r.isCustom ?? !String(r.id || '').startsWith('rem_'),
   };
-}
-
-export async function getQuietHoursConfig(): Promise<QuietHoursConfig> {
-  try {
-    const raw = await AsyncStorage.getItem(QUIET_HOURS_KEY);
-    if (!raw) return DEFAULT_QUIET_HOURS;
-    return { ...DEFAULT_QUIET_HOURS, ...JSON.parse(raw) };
-  } catch {
-    return DEFAULT_QUIET_HOURS;
-  }
-}
-
-export async function saveQuietHoursConfig(config: QuietHoursConfig): Promise<void> {
-  await AsyncStorage.setItem(QUIET_HOURS_KEY, JSON.stringify(config));
 }
 
 export async function getReminders(): Promise<SmartReminder[]> {

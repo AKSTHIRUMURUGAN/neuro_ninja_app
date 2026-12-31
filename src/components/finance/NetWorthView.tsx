@@ -27,7 +27,7 @@ import {
   LiabilityCategory,
 } from '../../services/finance/finance-types';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export interface NetWorthViewProps {
   currencySymbol: string;
@@ -56,6 +56,7 @@ const LIABILITY_CATEGORIES: { id: LiabilityCategory; label: string; icon: string
 ];
 
 export function NetWorthView({ currencySymbol }: NetWorthViewProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [summary, setSummary] = useState<NetWorthSummary>({
     totalAssets: 0,
@@ -176,7 +177,7 @@ export function NetWorthView({ currencySymbol }: NetWorthViewProps) {
         <View style={styles.heroSplit}>
           <View style={styles.splitBox}>
             <Text style={styles.splitLabel}>TOTAL ASSETS</Text>
-            <Text style={[styles.splitVal, { color: '#00E699' }]}>
+            <Text style={[styles.splitVal, { color: theme.primary }]}>
               {currencySymbol}
               {summary.totalAssets.toLocaleString()}
             </Text>
@@ -184,7 +185,7 @@ export function NetWorthView({ currencySymbol }: NetWorthViewProps) {
           <View style={styles.splitDivider} />
           <View style={styles.splitBox}>
             <Text style={styles.splitLabel}>TOTAL DEBTS</Text>
-            <Text style={[styles.splitVal, { color: '#F43F5E' }]}>
+            <Text style={[styles.splitVal, { color: theme.danger }]}>
               {currencySymbol}
               {summary.totalLiabilities.toLocaleString()}
             </Text>
@@ -193,9 +194,9 @@ export function NetWorthView({ currencySymbol }: NetWorthViewProps) {
 
         {/* Liquid Cash Runway Banner */}
         <View style={styles.runwayBanner}>
-          <MaterialCommunityIcons name="shield-airplane" size={18} color="#38BDF8" />
+          <MaterialCommunityIcons name="shield-airplane" size={18} color={theme.info}/>
           <Text style={styles.runwayText}>
-            Liquid Runway: <Text style={{ color: '#38BDF8', fontWeight: '800' }}>{summary.emergencyFundRunwayMonths} months</Text> ({currencySymbol}{summary.liquidCash.toLocaleString()})
+            Liquid Runway: <Text style={{ color: theme.info, fontWeight: '800' }}>{summary.emergencyFundRunwayMonths} months</Text> ({currencySymbol}{summary.liquidCash.toLocaleString()})
           </Text>
         </View>
       </View>
@@ -210,8 +211,8 @@ export function NetWorthView({ currencySymbol }: NetWorthViewProps) {
             setIsModalOpen(true);
           }}
         >
-          <MaterialCommunityIcons name="plus-circle" size={18} color="#00E699" />
-          <Text style={[styles.actionBtnText, { color: '#00E699' }]}>+ Add Asset</Text>
+          <MaterialCommunityIcons name="plus-circle" size={18} color={theme.primary}/>
+          <Text style={[styles.actionBtnText, { color: theme.primary }]}>+ Add Asset</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -222,15 +223,15 @@ export function NetWorthView({ currencySymbol }: NetWorthViewProps) {
             setIsModalOpen(true);
           }}
         >
-          <MaterialCommunityIcons name="minus-circle" size={18} color="#F43F5E" />
-          <Text style={[styles.actionBtnText, { color: '#F43F5E' }]}>+ Add Liability</Text>
+          <MaterialCommunityIcons name="minus-circle" size={18} color={theme.danger}/>
+          <Text style={[styles.actionBtnText, { color: theme.danger }]}>+ Add Liability</Text>
         </TouchableOpacity>
       </View>
 
       {/* Itemized Assets Section */}
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
-          <MaterialCommunityIcons name="safe" size={18} color="#00E699" />
+          <MaterialCommunityIcons name="safe" size={18} color={theme.primary}/>
           <Text style={styles.sectionTitle}>ASSETS INVENTORY ({assets.length})</Text>
         </View>
 
@@ -248,12 +249,12 @@ export function NetWorthView({ currencySymbol }: NetWorthViewProps) {
                   <Text style={styles.itemName}>{a.name}</Text>
                   <Text style={styles.itemMeta}>{meta.label}</Text>
                 </View>
-                <Text style={[styles.itemAmount, { color: '#00E699' }]}>
+                <Text style={[styles.itemAmount, { color: theme.primary }]}>
                   {currencySymbol}
                   {a.value.toLocaleString()}
                 </Text>
                 <TouchableOpacity style={styles.delBtn} onPress={() => handleDeleteItem(a.id)}>
-                  <Ionicons name="trash-outline" size={16} color="#64748B" />
+                  <Ionicons name="trash-outline" size={16} color={theme.textMuted}/>
                 </TouchableOpacity>
               </View>
             );
@@ -264,7 +265,7 @@ export function NetWorthView({ currencySymbol }: NetWorthViewProps) {
       {/* Financial Timeline */}
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
-          <MaterialCommunityIcons name="timeline-clock-outline" size={18} color="#38BDF8" />
+          <MaterialCommunityIcons name="timeline-clock-outline" size={18} color={theme.info}/>
           <Text style={styles.sectionTitle}>FINANCIAL TIMELINE ({timeline.length} MO)</Text>
         </View>
         {timeline.length === 0 ? (
@@ -279,12 +280,12 @@ export function NetWorthView({ currencySymbol }: NetWorthViewProps) {
                 return (
                   <View key={snap.monthKey} style={{ gap: 4 }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                      <Text style={{ color: '#94A3B8', fontSize: 11, fontWeight: '700' }}>{snap.monthKey}</Text>
+                      <Text style={{ color: theme.textSecondary, fontSize: 11, fontWeight: '700' }}>{snap.monthKey}</Text>
                       <Text style={{ color: positive ? '#00E699' : '#F43F5E', fontSize: 12, fontWeight: '800' }}>
                         {positive ? '' : '-'}{currencySymbol}{Math.abs(Math.round(snap.netWorth)).toLocaleString()}
                       </Text>
                     </View>
-                    <View style={{ height: 6, backgroundColor: '#070A11', borderRadius: 3, overflow: 'hidden' }}>
+                    <View style={{ height: 6, backgroundColor: theme.bg, borderRadius: 3, overflow: 'hidden' }}>
                       <View
                         style={{
                           height: '100%',
@@ -305,7 +306,7 @@ export function NetWorthView({ currencySymbol }: NetWorthViewProps) {
       {/* Itemized Liabilities Section */}
       <View style={[styles.sectionCard, { marginBottom: 30 }]}>
         <View style={styles.sectionHeader}>
-          <MaterialCommunityIcons name="alert-decagram-outline" size={18} color="#F43F5E" />
+          <MaterialCommunityIcons name="alert-decagram-outline" size={18} color={theme.danger}/>
           <Text style={styles.sectionTitle}>LIABILITIES & DEBTS ({liabilities.length})</Text>
         </View>
 
@@ -323,12 +324,12 @@ export function NetWorthView({ currencySymbol }: NetWorthViewProps) {
                   <Text style={styles.itemName}>{l.name}</Text>
                   <Text style={styles.itemMeta}>{meta.label}</Text>
                 </View>
-                <Text style={[styles.itemAmount, { color: '#F43F5E' }]}>
+                <Text style={[styles.itemAmount, { color: theme.danger }]}>
                   {currencySymbol}
                   {l.totalOutstanding.toLocaleString()}
                 </Text>
                 <TouchableOpacity style={styles.delBtn} onPress={() => handleDeleteItem(l.id)}>
-                  <Ionicons name="trash-outline" size={16} color="#64748B" />
+                  <Ionicons name="trash-outline" size={16} color={theme.textMuted}/>
                 </TouchableOpacity>
               </View>
             );
@@ -345,7 +346,7 @@ export function NetWorthView({ currencySymbol }: NetWorthViewProps) {
                 {itemType === 'asset' ? 'Record Asset Item' : 'Record Liability / Debt'}
               </Text>
               <TouchableOpacity onPress={() => setIsModalOpen(false)}>
-                <Ionicons name="close" size={22} color="#94A3B8" />
+                <Ionicons name="close" size={22} color={theme.textSecondary}/>
               </TouchableOpacity>
             </View>
 
@@ -354,8 +355,7 @@ export function NetWorthView({ currencySymbol }: NetWorthViewProps) {
               <TextInput
                 style={styles.input}
                 placeholder={itemType === 'asset' ? 'e.g. HDFC Salary Account, Gold Sovereign' : 'e.g. ICICI Credit Card, Friend Loan'}
-                placeholderTextColor="#64748B"
-                value={name}
+                placeholderTextColor={theme.textMuted}value={name}
                 onChangeText={setName}
               />
 
@@ -363,8 +363,7 @@ export function NetWorthView({ currencySymbol }: NetWorthViewProps) {
               <TextInput
                 style={styles.input}
                 placeholder="₹ 50000"
-                placeholderTextColor="#64748B"
-                keyboardType="numeric"
+                placeholderTextColor={theme.textMuted}keyboardType="numeric"
                 value={amount}
                 onChangeText={setAmount}
               />
@@ -390,8 +389,7 @@ export function NetWorthView({ currencySymbol }: NetWorthViewProps) {
               <TextInput
                 style={styles.input}
                 placeholder="e.g. Branch XYZ, maturity in 2028"
-                placeholderTextColor="#64748B"
-                value={notes}
+                placeholderTextColor={theme.textMuted}value={notes}
                 onChangeText={setNotes}
               />
 
@@ -546,7 +544,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   itemRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#121D33',
+    backgroundColor: theme.surface,
     borderRadius: 12,
     padding: 10,
     marginBottom: 8,

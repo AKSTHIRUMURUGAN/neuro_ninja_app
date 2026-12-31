@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { CuteIcon } from '../ui/CuteIcon';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -261,7 +262,7 @@ export function ConnectedDevicesSheet({
                     { backgroundColor: hexToRgba('#10B981', theme.isDark ? 0.22 : 0.12) },
                   ]}
                 >
-                  <Ionicons name="heart-circle-outline" size={22} color="#10B981" />
+                  <CuteIcon name="heart_pulse" size={22} color="#10B981" animated />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.cardTitle}>Google Health Connect</Text>
@@ -342,7 +343,7 @@ export function ConnectedDevicesSheet({
                     { backgroundColor: hexToRgba('#0EA5E9', theme.isDark ? 0.22 : 0.12) },
                   ]}
                 >
-                  <Ionicons name="bluetooth-outline" size={20} color="#0EA5E9" />
+                  <CuteIcon name="smartwatch" size={22} color="#0EA5E9" accentColor="#34D399" />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.cardTitle}>Bluetooth Watch / HR Sensor</Text>

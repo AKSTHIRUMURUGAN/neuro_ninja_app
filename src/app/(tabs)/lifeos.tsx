@@ -247,7 +247,7 @@ export default function LifeOSHubScreen() {
             hasPending: nextAlarmText !== 'No active alarms' && nextAlarmText !== 'No enabled alarms',
           },
           { id: 'goals', title: 'Goals', statusText: 'Active OKRs', clayIcon: 'goal', route: '/lifeos/goals' },
-          { id: 'vision_board', title: 'Vision Board', statusText: '2027 wall', clayIcon: 'goal', route: '/lifeos/vision-board' },
+          { id: 'vision_board', title: 'Vision Board', statusText: '2027 wall', clayIcon: 'vision_board', route: '/lifeos/vision-board' },
         ],
       },
       {
@@ -265,7 +265,7 @@ export default function LifeOSHubScreen() {
           { id: 'sleep', title: 'Sleep', statusText: sleepSummary, clayIcon: 'sleep', route: '/lifeos/sleep' },
           { id: 'journal', title: 'Journal', statusText: 'Daily reflection', clayIcon: 'journal', route: '/lifeos/journal' },
           { id: 'life_log', title: 'Life Log', statusText: 'Memory timeline', clayIcon: 'life_log', route: '/lifeos/life-log' },
-          { id: 'review', title: 'Review', statusText: 'Week · Month · Year', clayIcon: 'journal', route: '/lifeos/review' },
+          { id: 'review', title: 'Review', statusText: 'Week · Month · Year', clayIcon: 'review', route: '/lifeos/review' },
           { id: 'notes', title: 'Notes', statusText: 'Quick capture', clayIcon: 'notes', route: '/lifeos/notes' },
           { id: 'library', title: 'Library', statusText: 'Bookshelf', clayIcon: 'library', route: '/lifeos/library' },
           { id: 'rooms', title: 'Study Rooms', statusText: 'Live co-focus', clayIcon: 'room', route: '/focus/study-rooms' },
@@ -282,7 +282,7 @@ export default function LifeOSHubScreen() {
           { id: 'body', title: 'Body OS', statusText: 'Fasting & water', clayIcon: 'body', route: '/lifeos/body' },
           { id: 'mind', title: 'Mind', statusText: 'Breath & mood', clayIcon: 'mind', route: '/lifeos/health' },
           { id: 'vitals', title: 'Vitals', statusText: 'BPM, SpO₂ & watch', clayIcon: 'vitals', route: '/lifeos/vitals' },
-          { id: 'health_records', title: 'Records', statusText: 'Labs & vault', clayIcon: 'notes', route: '/lifeos/health-records' },
+          { id: 'health_records', title: 'Records', statusText: 'Labs & vault', clayIcon: 'health_records', route: '/lifeos/health-records' },
         ],
       },
       {

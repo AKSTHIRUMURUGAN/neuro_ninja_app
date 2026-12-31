@@ -1,4 +1,4 @@
-import { NativeEventEmitter, NativeModules, Platform } from 'react-native';
+import { Linking, NativeEventEmitter, NativeModules, Platform } from 'react-native';
 import {
   isDefaultLauncher as nativeIsDefaultLauncher,
   requestDefaultLauncher as nativeRequestDefaultLauncher,
@@ -90,6 +90,89 @@ export function launchApplication(packageName: string): boolean {
     return nativeLaunchApp(packageName);
   } catch (error) {
     console.warn('[LauncherService] Failed to launch application:', packageName, error);
+    return false;
+  }
+}
+
+const AssistantActionsNative = NativeModules.NinjaAssistantActionsModule as
+  | {
+      openCamera?: (front: boolean, captureMode: string) => Promise<boolean>;
+    }
+  | undefined;
+
+export async function openDeviceCamera(videoMode = false): Promise<boolean> {
+  if (Platform.OS !== 'android') return false;
+  try {
+    if (AssistantActionsNative?.openCamera) {
+      const ok = await AssistantActionsNative.openCamera(false, videoMode ? 'video' : 'photo');
+      if (ok) return true;
+    }
+  } catch {}
+  for (const pkg of [
+    'com.motorola.camera3',
+    'com.motorola.camera2',
+    'com.google.android.GoogleCamera',
+    'com.sec.android.app.camera',
+    'com.android.camera2',
+    'com.android.camera',
+  ]) {
+    if (launchApplication(pkg)) return true;
+  }
+  return false;
+}
+
+export async function openDevicePhotos(): Promise<boolean> {
+  if (Platform.OS !== 'android') return false;
+  for (const pkg of [
+    'com.google.android.apps.photos',
+    'com.sec.android.gallery3d',
+    'com.motorola.MotGallery2',
+    'com.miui.gallery',
+    'com.coloros.gallery3d',
+    'com.android.gallery3d',
+  ]) {
+    if (launchApplication(pkg)) return true;
+  }
+  try {
+    await Linking.openURL('content://media/internal/images/media');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function openDevicePhone(): Promise<boolean> {
+  try {
+    await Linking.openURL('tel:');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function openDeviceMessages(): Promise<boolean> {
+  try {
+    await Linking.openURL('sms:');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function openDeviceContacts(): Promise<boolean> {
+  if (Platform.OS === 'android') {
+    for (const pkg of [
+      'com.google.android.contacts',
+      'com.samsung.android.app.contacts',
+      'com.android.contacts',
+    ]) {
+      if (launchApplication(pkg)) return true;
+    }
+  }
+  try {
+    await Linking.openURL('content://contacts/people/');
+    return true;
+  } catch {
     return false;
   }
 }

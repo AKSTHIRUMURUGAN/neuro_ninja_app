@@ -15,8 +15,8 @@ import {
   getAccounts,
   getInvestmentsV2,
 } from '../../services/finance/finance-service';
-import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { hexToRgba, type NinjaThemeTokens } from '../../constants/theme';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export interface FinancialCalendarViewProps {
   currencySymbol: string;
@@ -35,14 +35,6 @@ interface CalendarEvent {
   subtitle: string;
 }
 
-const EVENT_COLORS: Record<CalendarEventType, string> = {
-  salary: '#10b981',
-  emi: '#ef4444',
-  bill: '#f59e0b',
-  card: '#ec4899',
-  sip: '#6366f1',
-};
-
 const EVENT_LABELS: Record<CalendarEventType, string> = {
   salary: 'Salary',
   emi: 'EMI',
@@ -54,7 +46,18 @@ const EVENT_LABELS: Record<CalendarEventType, string> = {
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export function FinancialCalendarView({ currencySymbol, onNavigateTab }: FinancialCalendarViewProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
+  const eventColors: Record<CalendarEventType, string> = useMemo(
+    () => ({
+      salary: theme.success,
+      emi: theme.danger,
+      bill: theme.warning,
+      card: theme.accent,
+      sip: theme.info,
+    }),
+    [theme.accent, theme.danger, theme.info, theme.success, theme.warning]
+  );
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth()); // 0-indexed
@@ -204,15 +207,15 @@ export function FinancialCalendarView({ currencySymbol, onNavigateTab }: Financi
     <ScrollView style={styles.container} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       {/* Monthly Summary Banner */}
       <View style={styles.summaryRow}>
-        <View style={[styles.summaryCard, { borderColor: 'rgba(16,185,129,0.28)' }]}>
+        <View style={[styles.summaryCard, { borderColor: hexToRgba(theme.success, 0.32) }]}>
           <Text style={styles.summaryLabel}>EXPECTED INFLOW</Text>
-          <Text style={[styles.summaryValue, { color: '#10b981' }]}>
+          <Text style={[styles.summaryValue, { color: theme.success }]}>
             {currencySymbol}{Math.round(totalInflow).toLocaleString()}
           </Text>
         </View>
-        <View style={[styles.summaryCard, { borderColor: 'rgba(239,68,68,0.28)' }]}>
+        <View style={[styles.summaryCard, { borderColor: hexToRgba(theme.danger, 0.32) }]}>
           <Text style={styles.summaryLabel}>SCHEDULED OUTFLOWS</Text>
-          <Text style={[styles.summaryValue, { color: '#ef4444' }]}>
+          <Text style={[styles.summaryValue, { color: theme.danger }]}>
             {currencySymbol}{Math.round(totalOutflow).toLocaleString()}
           </Text>
         </View>
@@ -222,11 +225,11 @@ export function FinancialCalendarView({ currencySymbol, onNavigateTab }: Financi
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
         {(['all', 'salary', 'emi', 'bill', 'card', 'sip'] as const).map((t) => {
           const active = filterType === t;
-          const color = t === 'all' ? '#38bdf8' : EVENT_COLORS[t];
+          const color = t === 'all' ? theme.primary : eventColors[t];
           return (
             <TouchableOpacity
               key={t}
-              style={[styles.filterPill, active && { backgroundColor: `${color}22`, borderColor: color }]}
+              style={[styles.filterPill, active && { backgroundColor: hexToRgba(color, 0.16), borderColor: color }]}
               onPress={() => {
                 void Haptics.selectionAsync();
                 setFilterType(t);
@@ -244,11 +247,11 @@ export function FinancialCalendarView({ currencySymbol, onNavigateTab }: Financi
       <View style={styles.calendarCard}>
         <View style={styles.monthHeader}>
           <TouchableOpacity style={styles.navBtn} onPress={() => handleMonthStep(-1)}>
-            <Ionicons name="chevron-back" size={18} color="#94a3b8" />
+            <Ionicons name="chevron-back" size={18} color={theme.textSecondary} />
           </TouchableOpacity>
           <Text style={styles.monthTitle}>{monthLabel}</Text>
           <TouchableOpacity style={styles.navBtn} onPress={() => handleMonthStep(1)}>
-            <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
+            <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
           </TouchableOpacity>
         </View>
 
@@ -282,8 +285,8 @@ export function FinancialCalendarView({ currencySymbol, onNavigateTab }: Financi
                 <Text
                   style={[
                     styles.dayNumber,
-                    isToday && { color: '#38bdf8' },
-                    isSelected && { color: '#fff', fontWeight: '800' },
+                    isToday && { color: theme.primary, fontWeight: '800' },
+                    isSelected && { color: theme.primaryText, fontWeight: '800' },
                   ]}
                 >
                   {day}
@@ -292,7 +295,10 @@ export function FinancialCalendarView({ currencySymbol, onNavigateTab }: Financi
                   {dayEvents.slice(0, 3).map((ev) => (
                     <View
                       key={ev.id}
-                      style={[styles.eventDot, { backgroundColor: EVENT_COLORS[ev.type] }]}
+                      style={[
+                        styles.eventDot,
+                        { backgroundColor: isSelected ? theme.primaryText : eventColors[ev.type] },
+                      ]}
                     />
                   ))}
                 </View>
@@ -309,7 +315,7 @@ export function FinancialCalendarView({ currencySymbol, onNavigateTab }: Financi
         </Text>
         {selectedDayEvents.length === 0 ? (
           <View style={styles.emptyBox}>
-            <MaterialCommunityIcons name="calendar-check-outline" size={28} color="#475569" />
+            <MaterialCommunityIcons name="calendar-check-outline" size={28} color={theme.textMuted} />
             <Text style={styles.emptyText}>No scheduled bills, EMIs, or paydays on this date.</Text>
           </View>
         ) : (
@@ -327,8 +333,8 @@ export function FinancialCalendarView({ currencySymbol, onNavigateTab }: Financi
                 else if (ev.type === 'sip') onNavigateTab('investments');
               }}
             >
-              <View style={[styles.eventBadge, { backgroundColor: `${EVENT_COLORS[ev.type]}20` }]}>
-                <Text style={[styles.eventBadgeText, { color: EVENT_COLORS[ev.type] }]}>
+              <View style={[styles.eventBadge, { backgroundColor: hexToRgba(eventColors[ev.type], 0.16) }]}>
+                <Text style={[styles.eventBadgeText, { color: eventColors[ev.type] }]}>
                   {EVENT_LABELS[ev.type]}
                 </Text>
               </View>
@@ -336,7 +342,7 @@ export function FinancialCalendarView({ currencySymbol, onNavigateTab }: Financi
                 <Text style={styles.eventTitle}>{ev.title}</Text>
                 <Text style={styles.eventSub}>{ev.subtitle}</Text>
               </View>
-              <Text style={[styles.eventAmount, { color: ev.isInflow ? '#10b981' : '#f8fafc' }]}>
+              <Text style={[styles.eventAmount, { color: ev.isInflow ? theme.success : theme.textPrimary }]}>
                 {ev.isInflow ? '+' : '-'}{currencySymbol}{Math.round(ev.amount).toLocaleString()}
               </Text>
             </TouchableOpacity>
@@ -353,7 +359,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   summaryRow: { flexDirection: 'row', gap: 10 },
   summaryCard: {
     flex: 1,
-    backgroundColor: 'rgba(15,23,42,0.85)',
+    backgroundColor: theme.card,
     borderRadius: 24,
     padding: 12,
     borderWidth: 1,
@@ -366,18 +372,18 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
-    backgroundColor: 'rgba(15,23,42,0.7)',
+    borderColor: theme.cardBorder,
+    backgroundColor: theme.surface,
   },
   filterText: { color: theme.textSecondary, fontSize: 12, fontWeight: '700' },
   calendarCard: {
-    backgroundColor: 'rgba(15,23,42,0.88)',
+    backgroundColor: theme.card,
     borderRadius: 24,
     padding: 14,
     borderWidth: 1,
     borderColor: theme.cardBorder,
-      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
-      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
+    borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+    borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
   },
   monthHeader: {
     flexDirection: 'row',
@@ -389,7 +395,9 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 10,
-    backgroundColor: theme.cardBorder,
+    backgroundColor: theme.bgAlt,
+    borderWidth: 1,
+    borderColor: theme.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -406,13 +414,14 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     gap: 3,
   },
   todayCell: {
-    borderWidth: 1,
-    borderColor: 'rgba(56,189,248,0.5)',
+    borderWidth: 1.5,
+    borderColor: theme.primary,
+    backgroundColor: theme.primarySoft,
   },
   selectedCell: {
-    backgroundColor: 'rgba(56,189,248,0.22)',
+    backgroundColor: theme.primary,
     borderWidth: 1,
-    borderColor: theme.info,
+    borderColor: theme.primaryDark,
   },
   dayNumber: { color: theme.textSecondary, fontSize: 13, fontWeight: '600' },
   dotRow: { flexDirection: 'row', gap: 2, height: 6 },
@@ -420,7 +429,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   agendaSection: { gap: 8 },
   agendaTitle: { color: theme.textPrimary, fontSize: 14, fontWeight: '800' },
   emptyBox: {
-    backgroundColor: 'rgba(15,23,42,0.65)',
+    backgroundColor: theme.surface,
     borderRadius: 14,
     padding: 20,
     alignItems: 'center',
@@ -433,13 +442,13 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: 'rgba(15,23,42,0.85)',
+    backgroundColor: theme.card,
     borderRadius: 24,
     padding: 12,
     borderWidth: 1,
     borderColor: theme.cardBorder,
-      borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
-      borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
+    borderTopColor: theme.cardHighlightBorder ?? theme.cardBorder,
+    borderLeftColor: theme.cardHighlightBorder ?? theme.cardBorder,
   },
   eventBadge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
   eventBadgeText: { fontSize: 10, fontWeight: '800' },

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Animated,
+  BackHandler,
   Easing,
   Image,
   KeyboardAvoidingView,
@@ -13,12 +14,14 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { NinjaMascotStage, type NinjaStageMode } from '../voice/NinjaMascotStage';
+import { OnboardingRadialRadar } from './OnboardingRadialRadar';
 import { CozyIcon } from '../ui/CozyIcon';
 import type { CozyIconName } from '../../constants/cozy-icons';
-import { type MascotBuddy, type MascotPose } from '../../constants/mascots';
+import { MASCOT_SM, type MascotBuddy, type MascotPose } from '../../constants/mascots';
 import { hexToRgba, type NinjaThemeTokens } from '../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 import { usePersonalityLanguage } from '../../context/language-context';
@@ -28,7 +31,6 @@ import {
 } from '../../services/i18n/personality-strings';
 import { voiceService } from '../../services/voice/voice-service';
 
-const WIDGET_CARD_IMG = require('../../../assets/onboarding/ninja_goal_widget.png');
 const STRICT_LOCK_IMG = require('../../../assets/onboarding/strict_lock_dial.png');
 
 export type PurposeDomainId = 'daily' | 'focus' | 'finance' | 'health' | 'mind' | 'study';
@@ -48,6 +50,7 @@ interface Props {
 }
 
 const TOTAL_STEPS = 10;
+const ONBOARDING_DRAFT_KEY = '@nn_onboarding_draft_v1';
 
 interface PurposeOption {
   id: PurposeDomainId;
@@ -180,7 +183,6 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
   const displayNameRef = useRef('');
   const nameGreetingRef = useRef('');
 
-  const [radarSpin] = useState(() => new Animated.Value(0));
   const [fadeAnim] = useState(() => new Animated.Value(1));
 
   const displayName = nameInput.trim();
@@ -275,19 +277,6 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
     return () => clearTimeout(t);
   }, [step, vibePhase, speakLine]);
 
-  useEffect(() => {
-    const spinLoop = Animated.loop(
-      Animated.timing(radarSpin, {
-        toValue: 1,
-        duration: 14000,
-        easing: Easing.linear,
-        useNativeDriver: true,
-      })
-    );
-    spinLoop.start();
-    return () => spinLoop.stop();
-  }, [radarSpin]);
-
   // Auto-animate 2-phase Notification Shield & Strict Lock showcase
   useEffect(() => {
     if (step === 7) {
@@ -345,6 +334,7 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
     if (step < TOTAL_STEPS - 1) {
       transitionTo(step + 1);
     } else {
+      void AsyncStorage.removeItem(ONBOARDING_DRAFT_KEY).catch(() => {});
       onComplete({
         purposes: purposes.length > 0 ? purposes : ['daily'],
         screenTimeHours,
@@ -357,7 +347,7 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
     }
   };
 
-  const goBack = () => {
+  const goBack = useCallback(() => {
     void Haptics.selectionAsync();
     if (step === 1 && vibePhase === 'vibe') {
       setVibePhase('name');
@@ -370,7 +360,53 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
     if (step > 0) {
       transitionTo(step - 1);
     }
-  };
+  }, [step, transitionTo, vibePhase]);
+
+  // Restore saved onboarding draft on reopen
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem(ONBOARDING_DRAFT_KEY)
+      .then((raw) => {
+        if (!active || !raw) return;
+        const d = JSON.parse(raw) as Partial<{
+          step: number;
+          purposes: PurposeDomainId[];
+          screenTimeHours: number;
+          dailyGoalHours: number;
+        }>;
+        if (typeof d.step === 'number' && d.step > 0 && d.step < TOTAL_STEPS) setStep(d.step);
+        if (Array.isArray(d.purposes) && d.purposes.length > 0) setPurposes(d.purposes);
+        if (typeof d.screenTimeHours === 'number') setScreenTimeHours(d.screenTimeHours);
+        if (typeof d.dailyGoalHours === 'number' && d.dailyGoalHours > 0) {
+          setDailyGoalHours(d.dailyGoalHours);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Autosave draft whenever step or key selections change
+  useEffect(() => {
+    if (step <= 0) return;
+    void AsyncStorage.setItem(
+      ONBOARDING_DRAFT_KEY,
+      JSON.stringify({ step, purposes, screenTimeHours, dailyGoalHours })
+    ).catch(() => {});
+  }, [step, purposes, screenTimeHours, dailyGoalHours]);
+
+  // Android hardware back steps backward inside onboarding instead of exiting
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (step > 0 || (step === 1 && vibePhase !== 'none')) {
+        goBack();
+        return true;
+      }
+      return false;
+    });
+    return () => sub.remove();
+  }, [goBack, step, vibePhase]);
 
   const togglePurpose = (id: PurposeDomainId) => {
     void Haptics.selectionAsync();
@@ -391,11 +427,6 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
 
   const canContinue = step === 2 ? purposes.length > 0 : true;
   const progressPct = step > 0 ? step / (TOTAL_STEPS - 1) : 0;
-
-  const radarRotate = radarSpin.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['0deg', '360deg'],
-  });
 
   const yearsLost = calcYearsLost(screenTimeHours);
   const selectedOptions = PURPOSE_OPTIONS.filter((o) => purposes.includes(o.id));
@@ -456,7 +487,7 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
       )}
 
       <Animated.View style={[styles.stageBody, { opacity: fadeAnim }]}>
-        {/* STEP 0: COZY HERO RADAR */}
+        {/* STEP 0: COZY HERO RADAR (Web RadialRadarHero parity) */}
         {step === 0 && (
           <View style={styles.centerScreen}>
             <Text style={styles.eyebrow}>NEURONINJA LIFE OS</Text>
@@ -464,39 +495,7 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
               One quiet home for your{'\n'}focus, habits, health &amp; money.
             </Text>
 
-            <View style={styles.radarContainer}>
-              <View style={[styles.radarRing, { width: 276, height: 276 }]} />
-              <View style={[styles.radarRing, { width: 196, height: 196 }]} />
-
-              <Animated.View
-                style={[styles.radarSweep, { transform: [{ rotate: radarRotate }] }]}
-              >
-                <View style={styles.radarBeam} />
-              </Animated.View>
-
-              <View style={[styles.orbitIcon, { top: 8, left: 120 }]}>
-                <CozyIcon name="task" size={26} />
-              </View>
-              <View style={[styles.orbitIcon, { top: 64, right: 12 }]}>
-                <CozyIcon name="scroll_guard" size={26} />
-              </View>
-              <View style={[styles.orbitIcon, { bottom: 64, right: 12 }]}>
-                <CozyIcon name="finance" size={26} />
-              </View>
-              <View style={[styles.orbitIcon, { bottom: 8, left: 120 }]}>
-                <CozyIcon name="body" size={26} />
-              </View>
-              <View style={[styles.orbitIcon, { bottom: 64, left: 12 }]}>
-                <CozyIcon name="mind" size={26} />
-              </View>
-              <View style={[styles.orbitIcon, { top: 64, left: 12 }]}>
-                <CozyIcon name="arena" size={26} />
-              </View>
-
-              <View style={styles.centerMascotRing}>
-                <NinjaMascotStage mode="idle" size={96} />
-              </View>
-            </View>
+            <OnboardingRadialRadar active={step === 0} />
           </View>
         )}
 
@@ -731,8 +730,30 @@ export function NinjaJourneyFlow({ onComplete }: Props) {
                 })}
               </View>
             </View>
-            <View style={styles.phoneFrameMock}>
-              <Image source={WIDGET_CARD_IMG} style={styles.widgetPreviewImg} resizeMode="contain" />
+            <View style={styles.goalWidgetCard}>
+              <View style={styles.goalWidgetTextCol}>
+                <Text style={styles.goalWidgetEyebrow}>DAILY FOCUS TARGET</Text>
+                <Text style={styles.goalWidgetValue}>
+                  {dailyGoalHours}h{' '}
+                  <Text style={styles.goalWidgetUnit}>/ day</Text>
+                </Text>
+                <Text style={styles.goalWidgetSub}>
+                  {dailyGoalHours * 2} calm 30-min sessions · +{dailyGoalHours * 100} XP
+                </Text>
+                <View style={styles.goalWidgetBarTrack}>
+                  <View
+                    style={[
+                      styles.goalWidgetBarFill,
+                      { width: `${Math.min(100, Math.round((dailyGoalHours / 6) * 100))}%` },
+                    ]}
+                  />
+                </View>
+              </View>
+              <Image
+                source={MASCOT_SM.focused}
+                style={styles.goalWidgetMascot}
+                resizeMode="contain"
+              />
             </View>
           </View>
         )}
@@ -1124,15 +1145,65 @@ const createStyles = (theme: NinjaThemeTokens) =>
       alignItems: 'center',
       gap: 6,
     },
-    phoneFrameMock: {
+    goalWidgetCard: {
       width: '100%',
-      height: 220,
+      flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'center',
+      justifyContent: 'space-between',
+      backgroundColor: theme.surface,
+      borderRadius: 24,
+      borderWidth: 1.5,
+      borderColor: theme.cardBorder,
+      padding: 18,
+      gap: 12,
+      shadowColor: '#000',
+      shadowOpacity: 0.06,
+      shadowRadius: 12,
+      shadowOffset: { width: 0, height: 4 },
+      elevation: 3,
     },
-    widgetPreviewImg: {
+    goalWidgetTextCol: {
+      flex: 1,
+      gap: 6,
+    },
+    goalWidgetEyebrow: {
+      fontSize: 10.5,
+      fontWeight: '800',
+      letterSpacing: 1.1,
+      color: theme.primary,
+    },
+    goalWidgetValue: {
+      fontSize: 30,
+      fontWeight: '900',
+      color: theme.textPrimary,
+      lineHeight: 34,
+    },
+    goalWidgetUnit: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: theme.textSecondary,
+    },
+    goalWidgetSub: {
+      fontSize: 12.5,
+      fontWeight: '600',
+      color: theme.textSecondary,
+    },
+    goalWidgetBarTrack: {
       width: '100%',
+      height: 8,
+      borderRadius: 999,
+      backgroundColor: theme.bgAlt,
+      overflow: 'hidden',
+      marginTop: 4,
+    },
+    goalWidgetBarFill: {
       height: '100%',
+      borderRadius: 999,
+      backgroundColor: theme.primary,
+    },
+    goalWidgetMascot: {
+      width: 92,
+      height: 92,
     },
     showcaseTopTitle: {
       fontSize: 22,

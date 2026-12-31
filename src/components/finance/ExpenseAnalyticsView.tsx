@@ -18,13 +18,14 @@ import {
 import { FamilyMember, MajorCategoryGroup } from '../../services/finance/finance-types';
 import { MemberAvatar } from './MemberAvatar';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export interface ExpenseAnalyticsViewProps {
   currencySymbol: string;
 }
 
 export function ExpenseAnalyticsView({ currencySymbol }: ExpenseAnalyticsViewProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [timeRange, setTimeRange] = useState<'7d' | '30d' | '90d' | '1y'>('30d');
   const [personas, setPersonas] = useState<{ persona: FamilyMember; amount: number; percentage: number; count: number }[]>([]);
@@ -118,7 +119,7 @@ export function ExpenseAnalyticsView({ currencySymbol }: ExpenseAnalyticsViewPro
       <View style={styles.kpiGrid}>
         <View style={styles.kpiCard}>
           <Text style={styles.kpiLabel}>DAILY BURN RATE</Text>
-          <Text style={[styles.kpiValue, { color: '#F43F5E' }]}>
+          <Text style={[styles.kpiValue, { color: theme.danger }]}>
             {currencySymbol}
             {burnRate.dailyBurn.toLocaleString()}
           </Text>
@@ -127,7 +128,7 @@ export function ExpenseAnalyticsView({ currencySymbol }: ExpenseAnalyticsViewPro
 
         <View style={styles.kpiCard}>
           <Text style={styles.kpiLabel}>PROJECTED 30D</Text>
-          <Text style={[styles.kpiValue, { color: '#F59E0B' }]}>
+          <Text style={[styles.kpiValue, { color: theme.warning }]}>
             {currencySymbol}
             {burnRate.projectedMonthlyExpense.toLocaleString()}
           </Text>
@@ -156,7 +157,7 @@ export function ExpenseAnalyticsView({ currencySymbol }: ExpenseAnalyticsViewPro
       {/* "Spent For Whom" Persona Breakdown */}
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeaderRow}>
-          <MaterialCommunityIcons name="account-group" size={20} color="#38BDF8" />
+          <MaterialCommunityIcons name="account-group" size={20} color={theme.info}/>
           <Text style={styles.sectionTitle}>SPENT FOR WHOM (PERSONAS)</Text>
         </View>
         <Text style={styles.sectionSub}>Breakdown of capital allocated to family, dependents, self & work</Text>
@@ -197,7 +198,7 @@ export function ExpenseAnalyticsView({ currencySymbol }: ExpenseAnalyticsViewPro
       {/* Major Category Group Split */}
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeaderRow}>
-          <MaterialCommunityIcons name="shape" size={20} color="#00E699" />
+          <MaterialCommunityIcons name="shape" size={20} color={theme.primary}/>
           <Text style={styles.sectionTitle}>CATEGORY GROUP DISTRIBUTION</Text>
         </View>
         <Text style={styles.sectionSub}>Macro-allocation across your financial domains</Text>
@@ -238,7 +239,7 @@ export function ExpenseAnalyticsView({ currencySymbol }: ExpenseAnalyticsViewPro
       {/* Cashflow Trend Bar Chart Simulation */}
       <View style={[styles.sectionCard, { marginBottom: 30 }]}>
         <View style={styles.sectionHeaderRow}>
-          <MaterialCommunityIcons name="chart-bell-curve-cumulative" size={20} color="#F59E0B" />
+          <MaterialCommunityIcons name="chart-bell-curve-cumulative" size={20} color={theme.warning}/>
           <Text style={styles.sectionTitle}>DAILY CASHFLOW TREND</Text>
         </View>
         <Text style={styles.sectionSub}>Net daily velocity (Income minus Expenses)</Text>
@@ -279,10 +280,10 @@ export function ExpenseAnalyticsView({ currencySymbol }: ExpenseAnalyticsViewPro
           <View style={{ gap: 8, marginTop: 8 }}>
             {merchants.slice(0, 6).map((m) => (
               <View key={m.merchant} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={{ color: '#CBD5E1', fontSize: 12.5, fontWeight: '600' }} numberOfLines={1}>
+                <Text style={{ color: theme.textPrimary, fontSize: 12.5, fontWeight: '600' }} numberOfLines={1}>
                   {m.merchant} ({m.count}x)
                 </Text>
-                <Text style={{ color: '#F8FAFC', fontSize: 13, fontWeight: '800' }}>
+                <Text style={{ color: theme.textPrimary, fontSize: 13, fontWeight: '800' }}>
                   {currencySymbol}{m.total.toLocaleString()}
                 </Text>
               </View>
@@ -309,8 +310,8 @@ export function ExpenseAnalyticsView({ currencySymbol }: ExpenseAnalyticsViewPro
           )}
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
             {forecast.map((f) => (
-              <View key={f.month} style={{ flex: 1, backgroundColor: '#070A11', borderRadius: 10, padding: 8 }}>
-                <Text style={{ color: '#64748B', fontSize: 10, fontWeight: '700' }}>{f.month}</Text>
+              <View key={f.month} style={{ flex: 1, backgroundColor: theme.bg, borderRadius: 10, padding: 8 }}>
+                <Text style={{ color: theme.textMuted, fontSize: 10, fontWeight: '700' }}>{f.month}</Text>
                 <Text style={{ color: f.projectedNet >= 0 ? '#10B981' : '#F43F5E', fontSize: 12.5, fontWeight: '800', marginTop: 2 }}>
                   {f.projectedNet >= 0 ? '+' : '-'}{currencySymbol}{Math.abs(f.projectedNet).toLocaleString()}
                 </Text>
@@ -330,19 +331,19 @@ export function ExpenseAnalyticsView({ currencySymbol }: ExpenseAnalyticsViewPro
                 void generatePrintableFinanceReport().then((txt) => Share.share({ message: txt }));
               }}
             >
-              <Text style={{ color: '#00E699', fontSize: 11.5, fontWeight: '800' }}>Export Report →</Text>
+              <Text style={{ color: theme.primary, fontSize: 11.5, fontWeight: '800' }}>Export Report →</Text>
             </TouchableOpacity>
           </View>
-          <Text style={{ color: '#CBD5E1', fontSize: 12.5, marginTop: 8, lineHeight: 19 }}>
+          <Text style={{ color: theme.textPrimary, fontSize: 12.5, marginTop: 8, lineHeight: 19 }}>
             Income: {currencySymbol}{annual.totalIncome.toLocaleString()} • Expense: {currencySymbol}{annual.totalExpense.toLocaleString()} • Saved: {currencySymbol}{annual.netSaved.toLocaleString()} ({annual.savingsRate}%) • Top: {annual.topCategory}
           </Text>
           {momComp && (
-            <Text style={{ color: '#94A3B8', fontSize: 11.5, marginTop: 6 }}>
+            <Text style={{ color: theme.textSecondary, fontSize: 11.5, marginTop: 6 }}>
               Month-over-Month Spend: {currencySymbol}{momComp.cur.toLocaleString()} vs {currencySymbol}{momComp.prev.toLocaleString()} last month
             </Text>
           )}
           {debtSummary && (
-            <Text style={{ color: '#F59E0B', fontSize: 11.5, marginTop: 4 }}>
+            <Text style={{ color: theme.warning, fontSize: 11.5, marginTop: 4 }}>
               Active Debt Load: {currencySymbol}{debtSummary.totalDebt.toLocaleString()} across {debtSummary.count} loan(s)
             </Text>
           )}

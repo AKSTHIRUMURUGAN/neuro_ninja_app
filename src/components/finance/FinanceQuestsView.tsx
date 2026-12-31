@@ -19,9 +19,10 @@ import {
   type MasteryLesson,
 } from '../../services/finance/finance-gamification-engine';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export function FinanceQuestsView() {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [quests, setQuests] = useState<FinanceQuestItem[]>([]);
   const [assets, setAssets] = useState<FinanceRealmAsset[]>([]);
@@ -96,7 +97,7 @@ export function FinanceQuestsView() {
       {boss && (
         <View style={styles.bossCard}>
           <View style={styles.bossTop}>
-            <MaterialCommunityIcons name="skull-outline" size={22} color="#F43F5E" />
+            <MaterialCommunityIcons name="skull-outline" size={22} color={theme.danger}/>
             <View style={{ flex: 1 }}>
               <Text style={styles.bossTag}>ACTIVE REALM VILLAIN • ATK {boss.attackPower}</Text>
               <Text style={styles.bossName}>{boss.name}</Text>
@@ -219,7 +220,7 @@ export function FinanceQuestsView() {
               return (
                 <TouchableOpacity
                   key={opt}
-                  style={[styles.optBtn, wrong && { borderColor: '#F43F5E' }]}
+                  style={[styles.optBtn, wrong && { borderColor: theme.danger }]}
                   onPress={() => void handleAnswerQuiz(idx)}
                 >
                   <Text style={styles.optText}>{opt}</Text>
@@ -246,11 +247,11 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginBottom: 12,
   },
   bossTop: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
-  bossTag: { color: '#F43F5E', fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
+  bossTag: { color: theme.danger, fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
   bossName: { color: theme.textPrimary, fontSize: 15, fontWeight: '900' },
-  bossHp: { color: '#F43F5E', fontSize: 12, fontWeight: '800' },
+  bossHp: { color: theme.danger, fontSize: 12, fontWeight: '800' },
   hpTrack: { height: 6, borderRadius: 3, backgroundColor: theme.cardBorder, overflow: 'hidden' },
-  hpFill: { height: 6, borderRadius: 3, backgroundColor: '#F43F5E' },
+  hpFill: { height: 6, borderRadius: 3, backgroundColor: theme.danger },
   bossHint: { color: theme.textSecondary, fontSize: 11, marginTop: 6 },
   feedbackBox: {
     backgroundColor: 'rgba(16, 185, 129, 0.14)',

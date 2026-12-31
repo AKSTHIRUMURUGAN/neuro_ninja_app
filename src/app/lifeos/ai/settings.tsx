@@ -35,7 +35,30 @@ import {
   type ModuleAccessLevel,
   type ModuleAccessMap,
 } from '../../../services/ai/ai-permissions';
-import { CHARACTER_MODE_META, saveMascotPersonaConfig } from '../../../services/ai/neuro-ai-persona';
+import {
+  applyPersonalityPreset,
+  PERSONALITY_PRESETS,
+  resolvePersonalityPresetId,
+  type CompanionPersonalityId,
+} from '../../../services/ai/neuro-ai-persona';
+import { getConfiguredPersonalityMode } from '../../../services/ai/roast-mode-service';
+import {
+  canDrawMascotOverlay,
+  getAlwaysOnKagePrefs,
+  isAlwaysOnMascotEnabled,
+  recenterAlwaysOnMascot,
+  requestMascotOverlayPermission,
+  setAlwaysOnCuriosityPeekEnabled,
+  setAlwaysOnMascotEnabled,
+  setAlwaysOnPeekEnabled,
+  setAlwaysOnQuietSleepEnabled,
+  setAlwaysOnScale,
+} from '../../../services/ai/mascot-scheduler';
+import type { KageMascotScale } from '../../../services/ai/floating-kage-types';
+import {
+  clearNativeLearnedMemory,
+  getNativeLearnedCount,
+} from '../../../services/ai/screen-agent/ui-locator-cache';
 import { undoAiActivityEntry } from '../../../services/ai/neuro-ai-router';
 import type { NinjaThemeTokens } from '../../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
@@ -46,21 +69,41 @@ export default function NeuroAiSettingsScreen() {
   const { handleSmartBack } = useNinjaBack({ fallbackRoute: '/lifeos/ai' });
   const [accessMap, setAccessMap] = useState<ModuleAccessMap | null>(null);
   const [memory, setMemory] = useState<ScopedPreferenceMemory | null>(null);
+  const [selectedPreset, setSelectedPreset] = useState<CompanionPersonalityId>('friendly');
+  const [floatingKageOn, setFloatingKageOn] = useState(false);
+  const [floatingPeekOn, setFloatingPeekOn] = useState(true);
+  const [floatingCuriosityOn, setFloatingCuriosityOn] = useState(true);
+  const [floatingQuietSleepOn, setFloatingQuietSleepOn] = useState(true);
+  const [floatingScale, setFloatingScale] = useState<KageMascotScale>('medium');
+  const [learnedCount, setLearnedCount] = useState(0);
   const [activity, setActivity] = useState<AiActivityEntry[]>([]);
   const [newRule, setNewRule] = useState('');
 
   useEffect(() => {
     let active = true;
     void (async () => {
-      const [acc, mem, act] = await Promise.all([
+      const [acc, mem, act, roastMode, kageOn, kagePrefs, learned] = await Promise.all([
         getModuleAccessMap(),
         getScopedPreferenceMemory(),
         getAiActivityLog(),
+        getConfiguredPersonalityMode(),
+        isAlwaysOnMascotEnabled(),
+        getAlwaysOnKagePrefs(),
+        getNativeLearnedCount(),
       ]);
       if (!active) return;
       setAccessMap(acc);
       setMemory(mem);
       setActivity(act);
+      setSelectedPreset(resolvePersonalityPresetId(undefined, roastMode));
+      setFloatingKageOn(kagePrefs ? kagePrefs.enabled : kageOn);
+      if (kagePrefs) {
+        setFloatingPeekOn(kagePrefs.peekEnabled);
+        setFloatingCuriosityOn(kagePrefs.curiosityPeekEnabled);
+        setFloatingQuietSleepOn(kagePrefs.quietSleepEnabled);
+        setFloatingScale(kagePrefs.scale);
+      }
+      setLearnedCount(learned);
     })();
     return () => {
       active = false;
@@ -72,9 +115,10 @@ export default function NeuroAiSettingsScreen() {
     setAccessMap(next);
   };
 
-  const handleCharacterMode = async (mode: CharacterMode) => {
-    const next = await saveScopedPreferenceMemory({ preferredCharacterMode: mode });
-    await saveMascotPersonaConfig({ characterMode: mode });
+  const handleCharacterMode = async (presetId: CompanionPersonalityId) => {
+    const preset = await applyPersonalityPreset(presetId);
+    const next = await saveScopedPreferenceMemory({ preferredCharacterMode: preset.characterMode });
+    setSelectedPreset(preset.id);
     setMemory(next);
   };
 
@@ -104,24 +148,156 @@ export default function NeuroAiSettingsScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+        {/* Always-On Floating Kage Bubble */}
+        <View style={styles.card}>
+          <Text style={styles.sectionLabel}>FLOATING KAGE BUBBLE</Text>
+          <View style={styles.switchRow}>
+            <View style={{ flex: 1, paddingRight: 10 }}>
+              <Text style={styles.switchLabel}>Show Kage on Every App</Text>
+              <Text style={styles.modeDesc}>
+                Drag anywhere · peeks on edges · auto-hides in banking &amp; UPI apps
+              </Text>
+            </View>
+            <Switch
+              value={floatingKageOn}
+              onValueChange={async (val) => {
+                if (val) {
+                  const ok = await canDrawMascotOverlay();
+                  if (!ok) {
+                    await requestMascotOverlayPermission();
+                    return;
+                  }
+                }
+                const applied = await setAlwaysOnMascotEnabled(val);
+                if (applied) setFloatingKageOn(val);
+              }}
+            />
+          </View>
+
+          <View style={styles.switchRow}>
+            <View style={{ flex: 1, paddingRight: 10 }}>
+              <Text style={styles.switchLabel}>Edge Peek-Hide</Text>
+              <Text style={styles.modeDesc}>
+                Tuck gently to left, right, top or bottom when idle
+              </Text>
+            </View>
+            <Switch
+              value={floatingPeekOn}
+              onValueChange={(val) => {
+                setFloatingPeekOn(val);
+                void setAlwaysOnPeekEnabled(val);
+              }}
+            />
+          </View>
+
+          <View style={styles.switchRow}>
+            <View style={{ flex: 1, paddingRight: 10 }}>
+              <Text style={styles.switchLabel}>Occasional Curiosity Peeks</Text>
+              <Text style={styles.modeDesc}>
+                Briefly peeks out every 25–50s like a living buddy
+              </Text>
+            </View>
+            <Switch
+              value={floatingCuriosityOn}
+              onValueChange={(val) => {
+                setFloatingCuriosityOn(val);
+                void setAlwaysOnCuriosityPeekEnabled(val);
+              }}
+            />
+          </View>
+
+          <View style={styles.switchRow}>
+            <View style={{ flex: 1, paddingRight: 10 }}>
+              <Text style={styles.switchLabel}>Quiet-Hours Sleepy Mode</Text>
+              <Text style={styles.modeDesc}>
+                Uses cozy sleepy pose from 10:30 PM to 7:00 AM
+              </Text>
+            </View>
+            <Switch
+              value={floatingQuietSleepOn}
+              onValueChange={(val) => {
+                setFloatingQuietSleepOn(val);
+                void setAlwaysOnQuietSleepEnabled(val);
+              }}
+            />
+          </View>
+
+          <View style={[styles.switchRow, { marginTop: 4 }]}>
+            <Text style={styles.switchLabel}>Mascot Size</Text>
+            <View style={{ flexDirection: 'row', gap: 6 }}>
+              {(['small', 'medium', 'large'] as KageMascotScale[]).map((sz) => {
+                const active = floatingScale === sz;
+                return (
+                  <TouchableOpacity
+                    key={sz}
+                    onPress={() => {
+                      setFloatingScale(sz);
+                      void setAlwaysOnScale(sz);
+                    }}
+                    style={[
+                      styles.levelChip,
+                      active && styles.levelChipActive,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.levelText,
+                        active && { color: theme.primary },
+                      ]}
+                    >
+                      {sz.toUpperCase()}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+
+          {floatingKageOn ? (
+            <TouchableOpacity
+              style={[styles.modeCard, { marginTop: 8, alignItems: 'center' }]}
+              onPress={() => void recenterAlwaysOnMascot()}
+            >
+              <Text style={styles.modeTitle}>Re-center Floating Kage</Text>
+            </TouchableOpacity>
+          ) : null}
+
+          <View style={[styles.switchRow, { marginTop: 10 }]}>
+            <View style={{ flex: 1, paddingRight: 10 }}>
+              <Text style={styles.switchLabel}>Learned Screen Shortcuts</Text>
+              <Text style={styles.modeDesc}>
+                {learnedCount} saved button{learnedCount === 1 ? '' : 's'} learned from your taps
+              </Text>
+            </View>
+            {learnedCount > 0 ? (
+              <TouchableOpacity
+                onPress={() => {
+                  void clearNativeLearnedMemory().then(() => setLearnedCount(0));
+                }}
+              >
+                <Text style={{ color: '#EF4444', fontWeight: '700', fontSize: 12.5 }}>Clear</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        </View>
+
         {/* 6 Character Modes */}
         {memory && (
           <View style={styles.card}>
-            <Text style={styles.sectionLabel}>6 CHARACTER MODES</Text>
+            <Text style={styles.sectionLabel}>COMPANION PERSONALITY</Text>
             <View style={styles.modeGrid}>
-              {(Object.keys(CHARACTER_MODE_META) as CharacterMode[]).map((mode) => {
-                const meta = CHARACTER_MODE_META[mode];
-                const active = memory.preferredCharacterMode === mode;
+              {PERSONALITY_PRESETS.map((preset) => {
+                const active = selectedPreset === preset.id;
                 return (
                   <TouchableOpacity
-                    key={mode}
+                    key={preset.id}
                     style={[styles.modeCard, active && styles.modeCardActive]}
-                    onPress={() => void handleCharacterMode(mode)}
+                    onPress={() => void handleCharacterMode(preset.id)}
                   >
                     <Text style={[styles.modeTitle, active && { color: '#10B981' }]}>
-                      {meta.label}
+                      {preset.emoji} {preset.label}
                     </Text>
-                    <Text style={styles.modeDesc}>{meta.description}</Text>
+                    <Text style={styles.modeDesc}>{preset.description}</Text>
                   </TouchableOpacity>
                 );
               })}

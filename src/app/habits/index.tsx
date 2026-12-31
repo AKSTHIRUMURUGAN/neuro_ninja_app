@@ -13,6 +13,7 @@ import { CozyIcon } from '../../components/ui/CozyIcon';
 import { CozyScreenBackdrop } from '../../components/ui/CozyScreenBackdrop';
 import { useNinjaTheme } from '../../context/theme-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { CuteIcon } from '../../components/ui/CuteIcon';
 import { useRouter, useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 
@@ -478,12 +479,12 @@ export default function HabitsScreen() {
             }}
             accessibilityLabel="Voice Habit"
           >
-            <Ionicons name="mic-outline" size={17} color="#38BDF8" />
+            <Ionicons name="mic-outline" size={17} color={theme.info}/>
           </TouchableOpacity>
 
           {/* Add Habit Button */}
           <TouchableOpacity style={styles.addBtn} onPress={() => setCreateOpen(true)}>
-            <Ionicons name="add" size={18} color="#070A11" />
+            <Ionicons name="add" size={18} color={theme.primaryText}/>
           </TouchableOpacity>
         </View>
       </View>
@@ -522,7 +523,7 @@ export default function HabitsScreen() {
             </Text>
             {weekly && (
               <View style={styles.streakBadge}>
-                <Ionicons name="flame" size={14} color="#F59E0B" />
+                <CuteIcon name="flame" size={15} color={theme.warning} accentColor="#FDE047" />
                 <Text style={styles.streakText}>
                   Weekly: {weekly.completedThisWeek} done · {weekly.restDaysThisWeek} rest · {weekly.adherencePercent}%
                 </Text>
@@ -724,13 +725,13 @@ export default function HabitsScreen() {
 
                     {/* Recurrence Pill */}
                     <View style={styles.recurrencePill}>
-                      <MaterialCommunityIcons name="repeat" size={11} color="#94A3B8" />
+                      <MaterialCommunityIcons name="repeat" size={11} color={theme.textSecondary}/>
                       <Text style={styles.recurrenceText}>{formatRecurrenceBadge(item)}</Text>
                     </View>
 
                     {/* Streak Badge */}
                     <View style={styles.habitStreak}>
-                      <Ionicons name="flame" size={12} color="#F59E0B" />
+                      <CuteIcon name="flame" size={13} color={theme.warning} accentColor="#FDE047" />
                       <Text style={styles.streakNum}>
                         {item.streak}/{item.challengeTargetDays}d ({challengePct}%)
                       </Text>
@@ -739,7 +740,7 @@ export default function HabitsScreen() {
                     {/* Rest Day Indicator */}
                     {!isScheduled && (
                       <View style={styles.restDayBadge}>
-                        <Ionicons name="cafe-outline" size={11} color="#F59E0B" />
+                        <Ionicons name="cafe-outline" size={11} color={theme.warning}/>
                         <Text style={styles.restDayText}>Rest Day</Text>
                       </View>
                     )}
@@ -748,7 +749,7 @@ export default function HabitsScreen() {
 
                 {/* Arrow to detail screen */}
                 <TouchableOpacity onPress={() => router.push(`/habits/${item.id}` as any)}>
-                  <Ionicons name="calendar-outline" size={20} color="#64748B" />
+                  <Ionicons name="calendar-outline" size={20} color={theme.textMuted}/>
                 </TouchableOpacity>
               </View>
 
@@ -776,14 +777,14 @@ export default function HabitsScreen() {
                       onPress={() => void handleStepperDelta(item.id, -1)}
                       disabled={currentCount <= 0}
                     >
-                      <Ionicons name="remove" size={16} color="#F8FAFC" />
+                      <Ionicons name="remove" size={16} color={theme.textPrimary}/>
                     </TouchableOpacity>
 
                     <TouchableOpacity
                       style={[styles.stepBtn, styles.stepBtnAdd]}
                       onPress={() => void handleStepperDelta(item.id, 1)}
                     >
-                      <Ionicons name="add" size={16} color="#070A11" />
+                      <Ionicons name="add" size={16} color={theme.primaryText}/>
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -810,8 +811,8 @@ export default function HabitsScreen() {
                       )
                     }
                   >
-                    <Ionicons name="timer-outline" size={13} color="#10B981" />
-                    <Text style={[styles.miniActionText, { color: '#10B981' }]}>
+                    <Ionicons name="timer-outline" size={13} color={theme.success}/>
+                    <Text style={[styles.miniActionText, { color: theme.success }]}>
                       Start {item.linkedFocusMinutes}m Focus
                     </Text>
                   </TouchableOpacity>
@@ -822,8 +823,8 @@ export default function HabitsScreen() {
                     style={styles.miniAction}
                     onPress={() => router.push('/alarms' as any)}
                   >
-                    <Ionicons name="alarm-outline" size={13} color="#F59E0B" />
-                    <Text style={[styles.miniActionText, { color: '#F59E0B' }]}>Alarm Linked</Text>
+                    <Ionicons name="alarm-outline" size={13} color={theme.warning}/>
+                    <Text style={[styles.miniActionText, { color: theme.warning }]}>Alarm Linked</Text>
                   </TouchableOpacity>
                 ) : null}
               </View>
@@ -840,7 +841,7 @@ export default function HabitsScreen() {
               <View style={styles.modalHeader}>
                 <Text style={styles.modalTitle}>New Habit Mission</Text>
                 <TouchableOpacity onPress={() => setCreateOpen(false)}>
-                  <Ionicons name="close" size={20} color="#94A3B8" />
+                  <CuteIcon name="close" size={19} color={theme.textSecondary} />
                 </TouchableOpacity>
               </View>
 
@@ -849,16 +850,14 @@ export default function HabitsScreen() {
                 value={newTitle}
                 onChangeText={setNewTitle}
                 placeholder="Habit title (e.g. Read 20 mins, Drink water)"
-                placeholderTextColor="#64748B"
-              />
+                placeholderTextColor={theme.textMuted}/>
 
               <TextInput
                 style={[styles.modalInput, { height: 50, textAlignVertical: 'top' }]}
                 value={newDesc}
                 onChangeText={setNewDesc}
                 placeholder="Motivation / Why this habit matters..."
-                placeholderTextColor="#64748B"
-                multiline
+                placeholderTextColor={theme.textMuted}multiline
               />
 
               {/* Atomic Habits Stacking Cue */}
@@ -868,8 +867,7 @@ export default function HabitsScreen() {
                 value={stackingCue}
                 onChangeText={setStackingCue}
                 placeholder="After [Current Routine], I will [Do this habit]..."
-                placeholderTextColor="#64748B"
-              />
+                placeholderTextColor={theme.textMuted}/>
 
               {/* Category Chips */}
               <Text style={styles.fieldLabel}>CATEGORY</Text>
@@ -880,7 +878,7 @@ export default function HabitsScreen() {
                     style={[styles.chip, newCat === c && styles.chipActive]}
                     onPress={() => setNewCat(c)}
                   >
-                    <Text style={[styles.chipText, newCat === c && { color: '#070A11' }]}>
+                    <Text style={[styles.chipText, newCat === c && { color: theme.primaryText }]}>
                       {c.toUpperCase()}
                     </Text>
                   </TouchableOpacity>
@@ -908,7 +906,7 @@ export default function HabitsScreen() {
                       setRecurrenceType(r.id);
                     }}
                   >
-                    <Text style={[styles.chipText, recurrenceType === r.id && { color: '#070A11' }]}>
+                    <Text style={[styles.chipText, recurrenceType === r.id && { color: theme.primaryText }]}>
                       {r.label}
                     </Text>
                   </TouchableOpacity>
@@ -984,7 +982,7 @@ export default function HabitsScreen() {
                     style={[styles.chip, timeOfDay === t.id && styles.chipActive]}
                     onPress={() => setTimeOfDay(t.id)}
                   >
-                    <Text style={[styles.chipText, timeOfDay === t.id && { color: '#070A11' }]}>
+                    <Text style={[styles.chipText, timeOfDay === t.id && { color: theme.primaryText }]}>
                       {t.label}
                     </Text>
                   </TouchableOpacity>
@@ -1027,8 +1025,7 @@ export default function HabitsScreen() {
                     value={targetUnit}
                     onChangeText={setTargetUnit}
                     placeholder="glasses, pages"
-                    placeholderTextColor="#64748B"
-                  />
+                    placeholderTextColor={theme.textMuted}/>
                 </View>
               )}
 
@@ -1041,7 +1038,7 @@ export default function HabitsScreen() {
                     style={[styles.chip, challengeDays === d && styles.chipActive]}
                     onPress={() => setChallengeDays(d)}
                   >
-                    <Text style={[styles.chipText, challengeDays === d && { color: '#070A11' }]}>
+                    <Text style={[styles.chipText, challengeDays === d && { color: theme.primaryText }]}>
                       {d}-Day Challenge
                     </Text>
                   </TouchableOpacity>
@@ -1057,7 +1054,7 @@ export default function HabitsScreen() {
                     style={[styles.chip, linkedFocusMin === mins && styles.chipActive]}
                     onPress={() => setLinkedFocusMin(mins)}
                   >
-                    <Text style={[styles.chipText, linkedFocusMin === mins && { color: '#070A11' }]}>
+                    <Text style={[styles.chipText, linkedFocusMin === mins && { color: theme.primaryText }]}>
                       {mins ? `${mins}m Focus` : 'None'}
                     </Text>
                   </TouchableOpacity>
@@ -1079,7 +1076,7 @@ export default function HabitsScreen() {
                   {verifierType.toUpperCase()}
                   {verifierEmail ? ` (${verifierEmail})` : ' (Tap to configure)'}
                 </Text>
-                <Ionicons name="chevron-forward" size={16} color="#64748B" />
+                <Ionicons name="chevron-forward" size={16} color={theme.textMuted}/>
               </TouchableOpacity>
 
               {/* Submit Button */}
@@ -1118,7 +1115,7 @@ export default function HabitsScreen() {
         <View style={styles.modalBackdrop}>
           <View style={[styles.modalBox, { padding: 20, gap: 12 }]}>
             <Text style={styles.modalTitle}>Voice Habit Capture</Text>
-            <Text style={{ color: '#94A3B8', fontSize: 12, lineHeight: 17 }}>
+            <Text style={{ color: theme.textSecondary, fontSize: 12, lineHeight: 17 }}>
               Say &quot;Create Meditate 10 minutes&quot; to add a daily habit, or &quot;Done Meditate&quot; to check in today.
             </Text>
             <TouchableOpacity
@@ -1148,8 +1145,7 @@ export default function HabitsScreen() {
               value={voiceHabitText}
               onChangeText={setVoiceHabitText}
               placeholder='e.g. "Create Morning Walk" or "Done Walk"'
-              placeholderTextColor="#64748B"
-            />
+              placeholderTextColor={theme.textMuted}/>
             <TouchableOpacity
               style={[styles.submitBtn, !voiceHabitText.trim() && { opacity: 0.5 }]}
               disabled={!voiceHabitText.trim()}
@@ -1171,7 +1167,7 @@ export default function HabitsScreen() {
               }}
               style={{ alignItems: 'center', paddingVertical: 6 }}
             >
-              <Text style={{ color: '#94A3B8', fontSize: 13, fontWeight: '700' }}>Cancel</Text>
+              <Text style={{ color: theme.textSecondary, fontSize: 13, fontWeight: '700' }}>Cancel</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -1246,7 +1242,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(129, 140, 248, 0.15)',
+    backgroundColor: theme.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
@@ -1272,7 +1268,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(56, 189, 248, 0.15)',
+    backgroundColor: theme.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1309,7 +1305,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: 'rgba(0, 230, 153, 0.1)',
+    backgroundColor: theme.primarySoft,
     borderWidth: 2,
     borderColor: theme.primary,
     alignItems: 'center',

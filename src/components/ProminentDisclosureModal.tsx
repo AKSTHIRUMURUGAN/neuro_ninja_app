@@ -8,9 +8,8 @@ import {
   ScrollView,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { NinjaPalette } from '../constants/theme';
-import type { NinjaThemeTokens } from '../constants/theme';
-import { useThemedStyles } from '../context/theme-context';
+import { hexToRgba, type NinjaThemeTokens } from '../constants/theme';
+import { useNinjaTheme, useThemedStyles } from '../context/theme-context';
 
 interface ProminentDisclosureModalProps {
   visible: boolean;
@@ -28,6 +27,7 @@ export const ProminentDisclosureModal: React.FC<ProminentDisclosureModalProps> =
   onAgree,
   onDecline,
 }) => {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   return (
     <Modal
@@ -43,7 +43,7 @@ export const ProminentDisclosureModal: React.FC<ProminentDisclosureModalProps> =
             <MaterialCommunityIcons
               name="shield-check"
               size={36}
-              color={NinjaPalette.emerald}
+              color={theme.primary}
             />
           </View>
 
@@ -63,7 +63,7 @@ export const ProminentDisclosureModal: React.FC<ProminentDisclosureModalProps> =
               <MaterialCommunityIcons
                 name="movie-play-outline"
                 size={20}
-                color={NinjaPalette.emerald}
+                color={theme.primary}
                 style={styles.bulletIcon}
               />
               <Text style={styles.bulletText}>
@@ -75,7 +75,7 @@ export const ProminentDisclosureModal: React.FC<ProminentDisclosureModalProps> =
               <MaterialCommunityIcons
                 name="timer-sand"
                 size={20}
-                color={NinjaPalette.emerald}
+                color={theme.primary}
                 style={styles.bulletIcon}
               />
               <Text style={styles.bulletText}>
@@ -87,7 +87,7 @@ export const ProminentDisclosureModal: React.FC<ProminentDisclosureModalProps> =
               <MaterialCommunityIcons
                 name="hand-back-right-outline"
                 size={20}
-                color={NinjaPalette.emerald}
+                color={theme.primary}
                 style={styles.bulletIcon}
               />
               <Text style={styles.bulletText}>
@@ -97,7 +97,7 @@ export const ProminentDisclosureModal: React.FC<ProminentDisclosureModalProps> =
 
             <View style={styles.privacyCard}>
               <View style={styles.privacyHeader}>
-                <MaterialCommunityIcons name="lock-outline" size={18} color="#10B981" />
+                <MaterialCommunityIcons name="lock-outline" size={18} color={theme.primary} />
                 <Text style={styles.privacyTitle}>Your Privacy Guarantee</Text>
               </View>
               <Text style={styles.privacyText}>
@@ -134,7 +134,7 @@ export const ProminentDisclosureModal: React.FC<ProminentDisclosureModalProps> =
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.85)',
+    backgroundColor: 'rgba(15, 23, 42, 0.58)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
@@ -142,12 +142,17 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   container: {
     width: '100%',
     maxHeight: '85%',
-    backgroundColor: '#0B111E',
+    backgroundColor: theme.surfaceElevated ?? theme.card,
     borderRadius: 24,
     borderWidth: 1.5,
-    borderColor: theme.primaryGlow,
+    borderColor: theme.cardBorder,
     padding: 24,
     alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.18,
+    shadowRadius: 24,
+    elevation: 12,
   },
   iconBadge: {
     width: 64,
@@ -212,10 +217,10 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     color: theme.textPrimary,
   },
   privacyCard: {
-    backgroundColor: 'rgba(16, 185, 129, 0.08)',
-    borderRadius: 24,
+    backgroundColor: theme.primarySoft,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.25)',
+    borderColor: hexToRgba(theme.primary, 0.3),
     padding: 14,
     marginTop: 12,
     marginBottom: 8,
@@ -253,7 +258,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     elevation: 4,
   },
   agreeButtonText: {
-    color: theme.bg,
+    color: theme.primaryText,
     fontWeight: '800',
     fontSize: 15,
   },

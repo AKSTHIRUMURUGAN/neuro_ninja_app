@@ -18,7 +18,7 @@ import { generateTransactionsCsv } from '../../services/finance/finance-service'
 import { importBankCsvStatement } from '../../services/finance/statement-importer';
 import type { FinanceTransaction } from '../../services/finance/finance-types';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export interface CsvImportModalProps {
   visible: boolean;
@@ -33,6 +33,7 @@ export function CsvImportModal({
   transactions,
   onImported,
 }: CsvImportModalProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [csvInput, setCsvInput] = useState('');
   const [status, setStatus] = useState<string | null>(null);
@@ -82,11 +83,11 @@ export function CsvImportModal({
           >
           <View style={styles.header}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <MaterialCommunityIcons name="file-delimited-outline" size={22} color="#38BDF8" />
+              <MaterialCommunityIcons name="file-delimited-outline" size={22} color={theme.info}/>
               <Text style={styles.title}>CSV Statement Import &amp; Export</Text>
             </View>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <Ionicons name="close" size={20} color="#94A3B8" />
+              <Ionicons name="close" size={20} color={theme.textSecondary}/>
             </TouchableOpacity>
           </View>
 
@@ -99,8 +100,7 @@ export function CsvImportModal({
             multiline
             numberOfLines={6}
             placeholder={'Date,Narration,Debit,Credit\n2026-12-01,UPI/Swiggy,450,\n2026-12-02,Salary,,50000'}
-            placeholderTextColor="#475569"
-            value={csvInput}
+            placeholderTextColor={theme.textMuted}value={csvInput}
             onChangeText={setCsvInput}
           />
 
@@ -119,7 +119,7 @@ export function CsvImportModal({
               <Text style={styles.importBtnText}>{busy ? 'Importing...' : 'Import CSV Rows'}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.exportBtn} onPress={handleExportShare}>
-              <MaterialCommunityIcons name="export-variant" size={16} color="#10B981" />
+              <MaterialCommunityIcons name="export-variant" size={16} color={theme.success}/>
               <Text style={styles.exportBtnText}>Export ({transactions.length})</Text>
             </TouchableOpacity>
           </View>

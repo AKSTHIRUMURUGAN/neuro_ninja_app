@@ -16,15 +16,15 @@ import {
   voicePackManager,
   type VoicePackModule,
 } from '../../services/voice/voice-pack-manager';
+import {
+  formatCompactPackSize,
+  getFriendlyPackMeta,
+} from '../../services/voice/voice-pack-labels';
+import { promptTurnOnInternet } from '../../services/network/network-guard';
 import { voiceService } from '../../services/voice/voice-service';
 import { assistantController } from '../../services/voice/assistant-controller';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
-
-function formatMb(bytes: number): string {
-  const mb = bytes / (1024 * 1024);
-  return mb < 10 ? `${mb.toFixed(1)} MB` : `${Math.round(mb)} MB`;
-}
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export interface AiOfflinePacksPanelProps {
   /** Show only packages relevant to the current Setup step */
@@ -32,6 +32,7 @@ export interface AiOfflinePacksPanelProps {
 }
 
 export function AiOfflinePacksPanel({ section = 'all' }: AiOfflinePacksPanelProps = {}) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const { showToast, showAlert } = useNinjaAlert();
 
@@ -43,6 +44,7 @@ export function AiOfflinePacksPanel({ section = 'all' }: AiOfflinePacksPanelProp
   const [progressMap, setProgressMap] = useState<Record<string, number>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [showLangDrawer, setShowLangDrawer] = useState(false);
 
   const refreshState = useCallback(async () => {
     const [list, base, nnapi, bg, ignoreMedia] = await Promise.all([
@@ -77,11 +79,15 @@ export function AiOfflinePacksPanel({ section = 'all' }: AiOfflinePacksPanelProp
       return modules.filter((m) => m.capability === 'llm');
     }
     if (section === 'ears') {
+      // vad-silero-v1 & oww-en-v1 auto-install silently in the background (~5.5 MB);
+      // Step 2 (Ears) only surfaces optional Hearing packs + Wake Word configuration.
       return modules.filter(
         (m) =>
-          m.capability === 'kws' ||
-          m.capability === 'vad' ||
-          (m.capability === 'stt' && (m.languageId === 'shared' || m.languageId === 'base'))
+          m.id !== 'kws-en-v1' &&
+          m.id !== 'vad-silero-v1' &&
+          m.id !== 'oww-en-v1' &&
+          m.capability === 'stt' &&
+          (m.languageId === 'shared' || m.languageId === 'base')
       );
     }
     if (section === 'voice') {
@@ -89,10 +95,11 @@ export function AiOfflinePacksPanel({ section = 'all' }: AiOfflinePacksPanelProp
     }
     return modules.filter(
       (m) =>
-        m.capability === 'llm' ||
-        m.capability === 'kws' ||
-        m.languageId === 'shared' ||
-        m.languageId === 'base'
+        m.id !== 'kws-en-v1' &&
+        (m.capability === 'llm' ||
+          m.capability === 'kws' ||
+          m.languageId === 'shared' ||
+          m.languageId === 'base')
     );
   }, [modules, section]);
 
@@ -134,6 +141,7 @@ export function AiOfflinePacksPanel({ section = 'all' }: AiOfflinePacksPanelProp
   }, [modules]);
 
   const handleDownload = async (mod: VoicePackModule) => {
+    if (busyId === mod.id) return;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setBusyId(mod.id);
     setProgressMap((prev) => ({ ...prev, [mod.id]: 1 }));
@@ -142,25 +150,38 @@ export function AiOfflinePacksPanel({ section = 'all' }: AiOfflinePacksPanelProp
         setProgressMap((prev) => ({ ...prev, [mod.id]: pct }));
       });
       await refreshState();
+      const friendly = getFriendlyPackMeta(mod);
       showToast({
-        title: `${mod.displayName} Ready`,
-        message: 'Installed and verified for offline use.',
+        title: `${friendly.title} Ready`,
+        message: 'Installed and ready to use offline.',
         type: 'success',
         icon: 'check-circle',
       });
-    } catch (e: any) {
+    } catch (e: unknown) {
+      if ((e as { code?: string })?.code === 'E_OFFLINE') {
+        promptTurnOnInternet(`Downloading ${getFriendlyPackMeta(mod).title}`, () => {
+          void handleDownload(mod);
+        });
+        return;
+      }
+      const raw = e instanceof Error ? e.message : 'Check internet connection or CDN settings.';
+      const cleanMsg = raw.includes('/data/user/')
+        ? 'Download interrupted while finalizing files. Progress is saved — tap to resume.'
+        : raw;
       showAlert({
-        title: 'Install Failed',
-        message: e?.message || 'Check internet connection or CDN settings.',
+        title: raw.toLowerCase().includes('paused') ? 'Download Paused' : 'Install Failed',
+        message: cleanMsg,
       });
+      await refreshState();
     } finally {
       setBusyId(null);
     }
   };
 
   const handleRemove = (mod: VoicePackModule) => {
+    const friendly = getFriendlyPackMeta(mod);
     showAlert({
-      title: `Remove ${mod.displayName}?`,
+      title: `Remove ${friendly.title}?`,
       message: 'Frees local storage. You can re-install anytime.',
       buttons: [
         { text: 'Cancel', style: 'cancel' },
@@ -244,46 +265,95 @@ export function AiOfflinePacksPanel({ section = 'all' }: AiOfflinePacksPanelProp
       <>
       <Text style={styles.sectionHeader}>
         {section === 'brain'
-          ? 'OFFLINE AI BRAIN PACKS (LLM)'
+          ? 'CHOOSE YOUR LOCAL AI'
           : section === 'ears'
-            ? 'OFFLINE WAKE-WORD & VAD ENGINES'
-            : 'OFFLINE AI BRAIN & CORE ENGINES'}
+            ? 'HANDS-FREE & PAUSE DETECTION'
+            : 'LOCAL AI & VOICE ESSENTIALS'}
       </Text>
       {aiAndCoreModules.map((mod) => {
         const installed = mod.status === 'installed';
         const isBusy = busyId === mod.id;
         const pct = progressMap[mod.id] ?? 0;
+        const meta = getFriendlyPackMeta(mod);
         const iconName =
           mod.capability === 'llm'
-            ? 'chip'
+            ? 'creation'
             : mod.capability === 'kws'
-            ? 'ear-hearing'
-            : 'waveform';
+              ? 'ear-hearing'
+              : 'waveform';
 
         return (
           <View key={mod.id} style={[styles.card, installed && styles.cardReady]}>
             <View style={styles.cardTop}>
-              <View style={[styles.iconBox, { backgroundColor: installed ? 'rgba(16,185,129,0.16)' : 'rgba(96,165,250,0.14)' }]}>
+              <View
+                style={[
+                  styles.iconBox,
+                  {
+                    backgroundColor: installed ? theme.primarySoft : theme.bgAlt,
+                  },
+                ]}
+              >
                 <MaterialCommunityIcons
                   name={iconName}
                   size={20}
-                  color={installed ? '#10B981' : '#60A5FA'}
+                  color={installed ? theme.primary : theme.textSecondary}
                 />
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.cardTitle}>{mod.displayName}</Text>
-                <Text style={styles.cardDesc}>
-                  {mod.capability.toUpperCase()} · {formatMb(mod.sizeBytes)}
-                </Text>
+              <View style={{ flex: 1, gap: 2 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                  <Text style={styles.cardTitle}>{meta.title}</Text>
+                  <View
+                    style={{
+                      paddingHorizontal: 6,
+                      paddingVertical: 1.5,
+                      borderRadius: 999,
+                      backgroundColor: theme.bgAlt,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: 9.5,
+                        fontWeight: '700',
+                        color: theme.textSecondary,
+                      }}
+                    >
+                      {formatCompactPackSize(mod.sizeBytes)}
+                    </Text>
+                  </View>
+                  {meta.badge ? (
+                    <View
+                      style={{
+                        paddingHorizontal: 6,
+                        paddingVertical: 1.5,
+                        borderRadius: 999,
+                        backgroundColor: theme.primarySoft,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 9,
+                          fontWeight: '800',
+                          color: theme.primary,
+                        }}
+                      >
+                        {meta.badge}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+                <Text style={styles.cardDesc}>{meta.subtitle}</Text>
               </View>
 
               {installed ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <View style={styles.readyBadge}>
-                    <Text style={styles.readyBadgeText}>INSTALLED</Text>
+                    <Text style={styles.readyBadgeText}>Ready ✓</Text>
                   </View>
-                  <TouchableOpacity onPress={() => handleRemove(mod)}>
-                    <Ionicons name="trash-outline" size={18} color="#94A3B8" />
+                  <TouchableOpacity
+                    accessibilityLabel={`Remove ${meta.title}`}
+                    onPress={() => handleRemove(mod)}
+                  >
+                    <Ionicons name="trash-outline" size={17} color={theme.textMuted} />
                   </TouchableOpacity>
                 </View>
               ) : (
@@ -293,7 +363,7 @@ export function AiOfflinePacksPanel({ section = 'all' }: AiOfflinePacksPanelProp
                   onPress={() => void handleDownload(mod)}
                 >
                   {isBusy ? (
-                    <ActivityIndicator size="small" color="#070A11" />
+                    <Text style={styles.installBtnText}>{pct}%</Text>
                   ) : (
                     <Text style={styles.installBtnText}>Install</Text>
                   )}
@@ -312,17 +382,28 @@ export function AiOfflinePacksPanel({ section = 'all' }: AiOfflinePacksPanelProp
       </>
       )}
 
-      {/* Language Voice Packs (STT only on Ears, TTS only on Voice) */}
+      {/* Language Voice Packs — Collapsible Drawer (Closed by Default) */}
       {showLanguageGroups && (
       <>
-      <Text style={styles.sectionHeader}>
-        {section === 'ears'
-          ? 'OFFLINE HEARING PACKS (STT ONLY)'
-          : section === 'voice'
-            ? 'OFFLINE VOICE PACKS (TTS ONLY)'
-            : 'OFFLINE SPEECH & VOICE PACKS (STT + TTS)'}
-      </Text>
-      {languageGroups.map((grp) => (
+      <TouchableOpacity
+        activeOpacity={0.8}
+        style={styles.advancedToggle}
+        onPress={() => setShowLangDrawer((p) => !p)}
+      >
+        <Text style={styles.advancedToggleText}>
+          {section === 'ears'
+            ? `Offline Hearing Packs (${languageGroups.length} languages)`
+            : section === 'voice'
+              ? `Offline Voice Packs (${languageGroups.length} languages)`
+              : `Language Hearing & Voice (${languageGroups.length} languages)`}
+        </Text>
+        <Ionicons
+          name={showLangDrawer ? 'chevron-up' : 'chevron-down'}
+          size={16}
+          color={theme.textSecondary}
+        />
+      </TouchableOpacity>
+      {showLangDrawer && languageGroups.map((grp) => (
         <View key={grp.languageId} style={[styles.card, grp.isActive && styles.cardReady]}>
           <View style={styles.cardTop}>
             <TouchableOpacity
@@ -373,10 +454,10 @@ export function AiOfflinePacksPanel({ section = 'all' }: AiOfflinePacksPanelProp
                 />
                 <Text style={styles.packChipText}>
                   {busyId === grp.stt.id
-                    ? `STT ${progressMap[grp.stt.id] ?? 0}%`
+                    ? `Hearing ${progressMap[grp.stt.id] ?? 0}%`
                     : grp.stt.status === 'installed'
-                    ? 'STT Ready'
-                    : `Install STT (${formatMb(grp.stt.sizeBytes)})`}
+                      ? 'Hearing Ready'
+                      : `Hearing · ${formatCompactPackSize(grp.stt.sizeBytes)}`}
                 </Text>
               </TouchableOpacity>
             )}
@@ -401,10 +482,10 @@ export function AiOfflinePacksPanel({ section = 'all' }: AiOfflinePacksPanelProp
                 />
                 <Text style={styles.packChipText}>
                   {busyId === grp.tts.id
-                    ? `TTS ${progressMap[grp.tts.id] ?? 0}%`
+                    ? `Voice ${progressMap[grp.tts.id] ?? 0}%`
                     : grp.tts.status === 'installed'
-                    ? 'TTS Ready'
-                    : `Install TTS (${formatMb(grp.tts.sizeBytes)})`}
+                      ? 'Voice Ready'
+                      : `Voice · ${formatCompactPackSize(grp.tts.sizeBytes)}`}
                 </Text>
               </TouchableOpacity>
             )}

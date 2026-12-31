@@ -21,7 +21,7 @@ import {
 import type { FinanceVaultItem } from '../../services/finance/finance-types';
 import { FinanceQuestsView } from './FinanceQuestsView';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 const VAULT_KINDS: { id: FinanceVaultItem['kind']; label: string; icon: string }[] = [
   { id: 'insurance', label: 'Insurance Policy', icon: 'shield-check-outline' },
@@ -34,6 +34,7 @@ export interface FinanceVaultViewProps {
 }
 
 export function FinanceVaultView({ currencySymbol }: FinanceVaultViewProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [items, setItems] = useState<FinanceVaultItem[]>([]);
   const [filterKind, setFilterKind] = useState<'all' | FinanceVaultItem['kind']>('all');
@@ -140,8 +141,7 @@ export function FinanceVaultView({ currencySymbol }: FinanceVaultViewProps) {
               keyboardType="numeric"
               value={annualIncome}
               onChangeText={setAnnualIncome}
-              placeholderTextColor="#475569"
-            />
+              placeholderTextColor={theme.textMuted}/>
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.taxInputLabel}>HRA / Other Exempt</Text>
@@ -150,8 +150,7 @@ export function FinanceVaultView({ currencySymbol }: FinanceVaultViewProps) {
               keyboardType="numeric"
               value={hraExempt}
               onChangeText={setHraExempt}
-              placeholderTextColor="#475569"
-            />
+              placeholderTextColor={theme.textMuted}/>
           </View>
         </View>
         <View style={styles.taxMeterRow}>
@@ -184,7 +183,7 @@ export function FinanceVaultView({ currencySymbol }: FinanceVaultViewProps) {
           {taxEstimate.recommended} saves {currencySymbol}{taxEstimate.savings.toLocaleString()}/yr
         </Text>
         {fySummary && (
-          <Text style={{ color: '#94A3B8', fontSize: 11, marginTop: 6, textAlign: 'center' }}>
+          <Text style={{ color: theme.textSecondary, fontSize: 11, marginTop: 6, textAlign: 'center' }}>
             {fySummary.fyLabel} Ledger: Income {currencySymbol}{fySummary.ledgerIncome.toLocaleString()} • Business Exp {currencySymbol}{fySummary.ledgerBusinessExpense.toLocaleString()} • Tax-Related {currencySymbol}{fySummary.ledgerTaxRelated.toLocaleString()}
           </Text>
         )}
@@ -194,7 +193,7 @@ export function FinanceVaultView({ currencySymbol }: FinanceVaultViewProps) {
       <View style={styles.headerRow}>
         <Text style={styles.sectionTitle}>INSURANCE, TAX &amp; DOCUMENT VAULT ({filteredItems.length})</Text>
         <TouchableOpacity style={styles.addBtn} onPress={() => setShowAdd(true)}>
-          <Ionicons name="add" size={16} color="#070A11" />
+          <Ionicons name="add" size={16} color={theme.primaryText}/>
           <Text style={styles.addBtnText}>Add Item</Text>
         </TouchableOpacity>
       </View>
@@ -212,14 +211,14 @@ export function FinanceVaultView({ currencySymbol }: FinanceVaultViewProps) {
             style={[styles.chip, filterKind === f.id && styles.chipActive]}
             onPress={() => setFilterKind(f.id)}
           >
-            <Text style={[styles.chipText, filterKind === f.id && { color: '#10B981' }]}>{f.label}</Text>
+            <Text style={[styles.chipText, filterKind === f.id && { color: theme.success }]}>{f.label}</Text>
           </TouchableOpacity>
         ))}
       </View>
 
       {filteredItems.length === 0 ? (
         <View style={styles.emptyCard}>
-          <MaterialCommunityIcons name="shield-lock-outline" size={30} color="#38BDF8" />
+          <MaterialCommunityIcons name="shield-lock-outline" size={30} color={theme.info}/>
           <Text style={styles.emptyTitle}>Your Private Finance Vault</Text>
           <Text style={styles.emptySub}>
             Store Health/Term Insurance coverage &amp; nominees, 80C/80D tax deductions, and receipt/policy URIs locally.
@@ -254,7 +253,7 @@ export function FinanceVaultView({ currencySymbol }: FinanceVaultViewProps) {
               style={{ marginLeft: 10 }}
               onPress={() => void deleteVaultItem(item.id).then(() => refresh())}
             >
-              <Ionicons name="trash-outline" size={16} color="#F43F5E" />
+              <Ionicons name="trash-outline" size={16} color={theme.danger}/>
             </TouchableOpacity>
           </View>
         ))
@@ -278,31 +277,27 @@ export function FinanceVaultView({ currencySymbol }: FinanceVaultViewProps) {
             <TextInput
               style={styles.input}
               placeholder="Title (e.g. HDFC Ergo Health, PPF 80C)"
-              placeholderTextColor="#475569"
-              value={title}
+              placeholderTextColor={theme.textMuted}value={title}
               onChangeText={setTitle}
             />
             <TextInput
               style={styles.input}
               placeholder="Provider / Tax Section (e.g. Section 80C, LIC)"
-              placeholderTextColor="#475569"
-              value={provider}
+              placeholderTextColor={theme.textMuted}value={provider}
               onChangeText={setProvider}
             />
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <TextInput
                 style={[styles.input, { flex: 1 }]}
                 placeholder={`Amount (${currencySymbol})`}
-                placeholderTextColor="#475569"
-                keyboardType="numeric"
+                placeholderTextColor={theme.textMuted}keyboardType="numeric"
                 value={amount}
                 onChangeText={setAmount}
               />
               <TextInput
                 style={[styles.input, { flex: 1 }]}
                 placeholder="Date / Renewal (YYYY-MM-DD)"
-                placeholderTextColor="#475569"
-                value={dateStr}
+                placeholderTextColor={theme.textMuted}value={dateStr}
                 onChangeText={setDateStr}
               />
             </View>
@@ -312,24 +307,21 @@ export function FinanceVaultView({ currencySymbol }: FinanceVaultViewProps) {
                   <TextInput
                     style={[styles.input, { flex: 1 }]}
                     placeholder={`Sum Assured (${currencySymbol})`}
-                    placeholderTextColor="#475569"
-                    keyboardType="numeric"
+                    placeholderTextColor={theme.textMuted}keyboardType="numeric"
                     value={coverageAmount}
                     onChangeText={setCoverageAmount}
                   />
                   <TextInput
                     style={[styles.input, { flex: 1 }]}
                     placeholder="Policy Number"
-                    placeholderTextColor="#475569"
-                    value={policyNumber}
+                    placeholderTextColor={theme.textMuted}value={policyNumber}
                     onChangeText={setPolicyNumber}
                   />
                 </View>
                 <TextInput
                   style={styles.input}
                   placeholder="Nominee Name"
-                  placeholderTextColor="#475569"
-                  value={nominee}
+                  placeholderTextColor={theme.textMuted}value={nominee}
                   onChangeText={setNominee}
                 />
               </>
@@ -337,8 +329,7 @@ export function FinanceVaultView({ currencySymbol }: FinanceVaultViewProps) {
             <TextInput
               style={styles.input}
               placeholder="Document / Receipt Link or File Ref (optional)"
-              placeholderTextColor="#475569"
-              value={attachmentUri}
+              placeholderTextColor={theme.textMuted}value={attachmentUri}
               onChangeText={setAttachmentUri}
             />
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>

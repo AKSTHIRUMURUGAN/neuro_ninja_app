@@ -18,7 +18,7 @@ import type {
   FinancialHealthScore,
 } from '../../services/finance/finance-types';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export interface MoneyHomeViewProps {
   currencySymbol: string;
@@ -26,6 +26,7 @@ export interface MoneyHomeViewProps {
 }
 
 export function MoneyHomeView({ currencySymbol, onNavigateTab }: MoneyHomeViewProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [health, setHealth] = useState<FinancialHealthScore>({
     score: 0,
@@ -87,7 +88,13 @@ export function MoneyHomeView({ currencySymbol, onNavigateTab }: MoneyHomeViewPr
   }, [summaryRange]);
 
   const scoreColor =
-    health.score >= 80 ? '#10B981' : health.score >= 60 ? '#38BDF8' : health.score >= 40 ? '#F59E0B' : '#F43F5E';
+    health.score >= 80
+      ? theme.success
+      : health.score >= 60
+        ? theme.info
+        : health.score >= 40
+          ? theme.warning
+          : theme.danger;
 
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.container}>
@@ -101,10 +108,6 @@ export function MoneyHomeView({ currencySymbol, onNavigateTab }: MoneyHomeViewPr
               <Text style={styles.healthOutOf}> / 100 • {health.grade}</Text>
             </Text>
           </View>
-          <TouchableOpacity style={styles.aiBadgeBtn} onPress={() => onNavigateTab('ai_buddy')}>
-            <MaterialCommunityIcons name="robot-happy-outline" size={16} color="#070A11" />
-            <Text style={styles.aiBadgeText}>Ask Neuro AI</Text>
-          </TouchableOpacity>
         </View>
 
         <View style={styles.breakdownRow}>
@@ -183,14 +186,14 @@ export function MoneyHomeView({ currencySymbol, onNavigateTab }: MoneyHomeViewPr
       <View style={styles.cashRow}>
         <View style={styles.cashBox}>
           <Text style={styles.cashLabel}>INCOME</Text>
-          <Text style={[styles.cashVal, { color: '#10B981' }]}>
+          <Text style={[styles.cashVal, { color: theme.success }]}>
             {currencySymbol}
             {monthSummary.income.toLocaleString()}
           </Text>
         </View>
         <View style={styles.cashBox}>
           <Text style={styles.cashLabel}>SPENT</Text>
-          <Text style={[styles.cashVal, { color: '#F43F5E' }]}>
+          <Text style={[styles.cashVal, { color: theme.danger }]}>
             {currencySymbol}
             {monthSummary.spent.toLocaleString()}
           </Text>
@@ -214,7 +217,7 @@ export function MoneyHomeView({ currencySymbol, onNavigateTab }: MoneyHomeViewPr
       <View style={styles.cashRow}>
         <TouchableOpacity style={styles.cashBox} onPress={() => onNavigateTab('budgets')}>
           <Text style={styles.cashLabel}>BUDGET LEFT ({monthSummary.savingsRate}% SAVED)</Text>
-          <Text style={[styles.cashVal, { color: '#00E699' }]}>
+          <Text style={[styles.cashVal, { color: theme.primary }]}>
             {monthlyBudget > 0
               ? `${currencySymbol}${Math.max(0, Math.round(monthlyBudget - monthSummary.spent)).toLocaleString()}`
               : `${currencySymbol}${totalBankCash.toLocaleString()} Cash`}
@@ -222,7 +225,7 @@ export function MoneyHomeView({ currencySymbol, onNavigateTab }: MoneyHomeViewPr
         </TouchableOpacity>
         <TouchableOpacity style={styles.cashBox} onPress={() => onNavigateTab('emis')}>
           <Text style={styles.cashLabel}>DEBTS &amp; CC DUES</Text>
-          <Text style={[styles.cashVal, { color: '#F59E0B' }]}>
+          <Text style={[styles.cashVal, { color: theme.warning }]}>
             {currencySymbol}
             {Math.round(debtOverview.loanPrincipal + debtOverview.ccDues).toLocaleString()}
           </Text>
@@ -289,12 +292,12 @@ export function MoneyHomeView({ currencySymbol, onNavigateTab }: MoneyHomeViewPr
 
       {/* Quick Shortcuts to New Pillars */}
       <View style={styles.quickGrid}>
-        <TouchableOpacity style={styles.quickTile} onPress={() => onNavigateTab('ai_buddy')}>
-          <MaterialCommunityIcons name="chat-processing-outline" size={20} color="#10B981" />
+        <TouchableOpacity style={styles.quickTile} onPress={() => onNavigateTab('smart_buy')}>
+          <MaterialCommunityIcons name="chat-processing-outline" size={20} color={theme.success}/>
           <Text style={styles.quickText}>Before You Buy</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.quickTile} onPress={() => onNavigateTab('vault')}>
-          <MaterialCommunityIcons name="shield-lock-outline" size={20} color="#38BDF8" />
+          <MaterialCommunityIcons name="shield-lock-outline" size={20} color={theme.info}/>
           <Text style={styles.quickText}>Tax &amp; Insurance Vault</Text>
         </TouchableOpacity>
       </View>

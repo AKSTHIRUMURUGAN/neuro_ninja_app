@@ -18,13 +18,14 @@ import {
 } from '../../services/finance/finance-service';
 import type { FinanceTrip } from '../../services/finance/finance-types';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export interface TravelPlannerViewProps {
   currencySymbol: string;
 }
 
 export function TravelPlannerView({ currencySymbol }: TravelPlannerViewProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [trips, setTrips] = useState<FinanceTrip[]>([]);
   const [showNewTrip, setShowNewTrip] = useState(false);
@@ -96,14 +97,14 @@ export function TravelPlannerView({ currencySymbol }: TravelPlannerViewProps) {
           <Text style={styles.title}>Trips &amp; Group Settlements</Text>
         </View>
         <TouchableOpacity style={styles.addBtn} onPress={() => setShowNewTrip(true)}>
-          <Ionicons name="add" size={16} color="#070A11" />
+          <Ionicons name="add" size={16} color={theme.primaryText}/>
           <Text style={styles.addBtnText}>New Trip</Text>
         </TouchableOpacity>
       </View>
 
       {trips.length === 0 ? (
         <View style={styles.emptyCard}>
-          <MaterialCommunityIcons name="airplane-takeoff" size={34} color="#38BDF8" />
+          <MaterialCommunityIcons name="airplane-takeoff" size={34} color={theme.info}/>
           <Text style={styles.emptyTitle}>Plan Your Next Trip Budget</Text>
           <Text style={styles.emptySub}>
             Set a trip budget, add travelers, log trip expenses in 1 tap, and auto-calculate per-person split.
@@ -127,14 +128,14 @@ export function TravelPlannerView({ currencySymbol }: TravelPlannerViewProps) {
                   </Text>
                 </View>
                 <TouchableOpacity onPress={() => void deleteTrip(trip.id).then(() => refresh())}>
-                  <Ionicons name="trash-outline" size={16} color="#64748B" />
+                  <Ionicons name="trash-outline" size={16} color={theme.textMuted}/>
                 </TouchableOpacity>
               </View>
 
               <View style={styles.tripStats}>
                 <View>
                   <Text style={styles.statLabel}>SPENT</Text>
-                  <Text style={[styles.statVal, over && { color: '#F43F5E' }]}>
+                  <Text style={[styles.statVal, over && { color: theme.danger }]}>
                     {currencySymbol}{Math.round(trip.spentAmount).toLocaleString()}
                   </Text>
                 </View>
@@ -144,7 +145,7 @@ export function TravelPlannerView({ currencySymbol }: TravelPlannerViewProps) {
                 </View>
                 <View>
                   <Text style={styles.statLabel}>PER PERSON</Text>
-                  <Text style={[styles.statVal, { color: '#38BDF8' }]}>
+                  <Text style={[styles.statVal, { color: theme.info }]}>
                     {currencySymbol}{perPerson.toLocaleString()}
                   </Text>
                 </View>
@@ -166,7 +167,7 @@ export function TravelPlannerView({ currencySymbol }: TravelPlannerViewProps) {
                   setExpenseTripId(trip.id);
                 }}
               >
-                <MaterialCommunityIcons name="cash-plus" size={16} color="#00E699" />
+                <MaterialCommunityIcons name="cash-plus" size={16} color={theme.primary}/>
                 <Text style={styles.logExpText}>Log Trip Expense</Text>
               </TouchableOpacity>
             </View>
@@ -182,30 +183,26 @@ export function TravelPlannerView({ currencySymbol }: TravelPlannerViewProps) {
             <TextInput
               style={styles.input}
               placeholder="Trip Name (e.g. Goa Weekend)"
-              placeholderTextColor="#475569"
-              value={name}
+              placeholderTextColor={theme.textMuted}value={name}
               onChangeText={setName}
             />
             <TextInput
               style={styles.input}
               placeholder="Destination (optional)"
-              placeholderTextColor="#475569"
-              value={destination}
+              placeholderTextColor={theme.textMuted}value={destination}
               onChangeText={setDestination}
             />
             <TextInput
               style={styles.input}
               placeholder={`Total Budget (${currencySymbol})`}
-              placeholderTextColor="#475569"
-              keyboardType="numeric"
+              placeholderTextColor={theme.textMuted}keyboardType="numeric"
               value={budget}
               onChangeText={setBudget}
             />
             <TextInput
               style={styles.input}
               placeholder="Travelers comma-separated (e.g. Me, Sam, Priya)"
-              placeholderTextColor="#475569"
-              value={travelersText}
+              placeholderTextColor={theme.textMuted}value={travelersText}
               onChangeText={setTravelersText}
             />
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
@@ -233,16 +230,14 @@ export function TravelPlannerView({ currencySymbol }: TravelPlannerViewProps) {
             <TextInput
               style={styles.input}
               placeholder={`Amount (${currencySymbol})`}
-              placeholderTextColor="#475569"
-              keyboardType="numeric"
+              placeholderTextColor={theme.textMuted}keyboardType="numeric"
               value={expAmt}
               onChangeText={setExpAmt}
             />
             <TextInput
               style={styles.input}
               placeholder="What was it for? (e.g. Hotel, Dinner, Cab)"
-              placeholderTextColor="#475569"
-              value={expDesc}
+              placeholderTextColor={theme.textMuted}value={expDesc}
               onChangeText={setExpDesc}
             />
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>

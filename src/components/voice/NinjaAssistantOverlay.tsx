@@ -3,11 +3,13 @@ import {
   ActivityIndicator,
   Animated,
   BackHandler,
+  KeyboardAvoidingView,
   Modal,
   Platform,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -46,8 +48,18 @@ import {
   launchApplication,
 } from '../../services/launcher/launcher-service';
 import { NinjaMascotStage, type NinjaStageMode } from './NinjaMascotStage';
+import { KagePackInstallCard } from './KagePackInstallCard';
+import {
+  checkLanguageReadiness,
+  LANGUAGE_GREETINGS,
+  resolveLanguageGreeting,
+  type LanguageReadinessReport,
+} from '../../services/voice/language-readiness';
+import { voicePackManager } from '../../services/voice/voice-pack-manager';
 import { hexToRgba, type NinjaThemeTokens } from '../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
+import { translationService } from '../../services/translate/translation-service';
+import { getTranslateLanguage, type TranslateLangCode } from '../../services/translate/translate-types';
 
 type AssistantStage = 'greeting' | 'listening' | 'thinking' | 'speaking' | 'done';
 
@@ -55,10 +67,13 @@ type AssistantStage = 'greeting' | 'listening' | 'thinking' | 'speaking' | 'done
 let hasWalkedInThisLaunch = false;
 
 const AI_LANG_OPTIONS: { id: AiLanguageMode; label: string; speechLang: string }[] = [
-  { id: 'auto', label: 'Auto (EN+Indic)', speechLang: 'en-IN' },
-  { id: 'en-IN', label: 'English', speechLang: 'en-IN' },
+  { id: 'auto', label: 'AUTO', speechLang: 'en-IN' },
+  { id: 'en-IN', label: 'EN', speechLang: 'en-IN' },
   { id: 'ta-IN', label: 'தமிழ்', speechLang: 'ta-IN' },
   { id: 'hi-IN', label: 'हिन्दी', speechLang: 'hi-IN' },
+  { id: 'te-IN', label: 'తెలుగు', speechLang: 'te-IN' },
+  { id: 'ml-IN', label: 'മലയാളം', speechLang: 'ml-IN' },
+  { id: 'kn-IN', label: 'ಕನ್ನಡ', speechLang: 'kn-IN' },
 ];
 
 export function NinjaAssistantOverlay() {
@@ -67,7 +82,15 @@ export function NinjaAssistantOverlay() {
   const { theme } = useNinjaTheme();
   const [visible, setVisible] = useState(false);
   const [stage, setStage] = useState<AssistantStage>('greeting');
-  const [aiLang] = useState<AiLanguageMode>(() => localLlmService.getAiLanguageMode());
+  const [aiLang, setAiLang] = useState<AiLanguageMode>(() => localLlmService.getAiLanguageMode());
+  const [typedInput, setTypedInput] = useState('');
+  const [langPickerOpen, setLangPickerOpen] = useState(false);
+  const [readinessReport, setReadinessReport] = useState<LanguageReadinessReport | null>(null);
+  const [downloadingMlkitLang, setDownloadingMlkitLang] = useState<TranslateLangCode | null>(null);
+  const [mlkitProgress, setMlkitProgress] = useState(0);
+  const [mlkitStatusText, setMlkitStatusText] = useState<string | null>(null);
+  const [mlkitErrorMsg, setMlkitErrorMsg] = useState<string | null>(null);
+  const [mlkitAllowCellular, setMlkitAllowCellular] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [reply, setReply] = useState('');
   const [toolResult, setToolResult] = useState<VoiceToolResult | null>(null);
@@ -369,9 +392,68 @@ export function NinjaAssistantOverlay() {
     return () => loop.stop();
   }, [visible, pulseAnim]);
 
+  const handleSwitchLanguage = useCallback(
+    async (newLang: AiLanguageMode) => {
+      void Haptics.selectionAsync();
+      setAiLang(newLang);
+      setLangPickerOpen(false);
+      await Promise.all([
+        localLlmService.setAiLanguageMode(newLang),
+        voiceService.setSttLanguageMode(newLang as any),
+        voicePackManager.setActiveLanguage(resolveLanguageGreeting(newLang).packLangId),
+      ]).catch(() => {});
+
+      const report = await checkLanguageReadiness(newLang);
+      setReadinessReport(report.isFullyReady ? null : report);
+      setReply(report.meta.greetingText);
+      setTranscript('');
+      setToolResult(null);
+      setPendingApprovals([]);
+      setStage('speaking');
+      if (report.hasTts || newLang === 'en-IN' || newLang === 'auto') {
+        await voiceService.speak(report.meta.greetingSpeak, { lang: newLang === 'auto' ? 'en-IN' : newLang });
+      }
+      setStage('done');
+    },
+    []
+  );
+
+  const handleSubmitTyped = useCallback(async () => {
+    const clean = typedInput.trim();
+    if (!clean) return;
+    setTypedInput('');
+    bargedInRef.current = true;
+    stopBargeIn();
+    await voiceBridge.stopListening().catch(() => {});
+    await voiceService.stopListening().catch(() => {});
+    await voiceService.stopSpeaking().catch(() => {});
+    activeSessionRef.current = true;
+    assistantController.setOverlayActive(true);
+    setVisible(true);
+    await runDirectCommand(clean);
+  }, [runDirectCommand, stopBargeIn, typedInput]);
+
   // Subscribe to single unified assistantController
   useEffect(() => {
-    const unsub = assistantController.onTrigger((kw) => {
+    const unsub = assistantController.onTrigger((kw, opts) => {
+      if (opts?.switchLanguage) {
+        activeSessionRef.current = true;
+        bargedInRef.current = false;
+        assistantController.setOverlayActive(true);
+        setVisible(true);
+        setOptionsOpen(false);
+        void handleSwitchLanguage(opts.switchLanguage as AiLanguageMode);
+        return;
+      }
+      if (opts?.initialPrompt) {
+        activeSessionRef.current = true;
+        bargedInRef.current = false;
+        assistantController.setOverlayActive(true);
+        setVisible(true);
+        setOptionsOpen(false);
+        void runDirectCommand(opts.initialPrompt);
+        return;
+      }
       void startAssistantSession(kw);
     });
     void assistantController.armWakeWord();
@@ -379,7 +461,7 @@ export function NinjaAssistantOverlay() {
       unsub();
       void assistantController.disarmWakeWord();
     };
-  }, [startAssistantSession]);
+  }, [handleSwitchLanguage, runDirectCommand, startAssistantSession]);
 
   const handleOpenHistory = useCallback(async () => {
     const list = await listConversations();
@@ -496,6 +578,61 @@ export function NinjaAssistantOverlay() {
             </View>
           )}
 
+          {/* Compact Language Chip Strip */}
+          <View style={styles.langStripRow}>
+            <TouchableOpacity
+              onPress={() => setLangPickerOpen((v) => !v)}
+              style={[
+                styles.langActiveChip,
+                { backgroundColor: theme.surface, borderColor: `${theme.primary}66` },
+              ]}
+            >
+              <Ionicons name="language-outline" size={13} color={theme.primary} />
+              <Text style={[styles.langActiveChipText, { color: theme.primary }]}>
+                {(LANGUAGE_GREETINGS[aiLang] || LANGUAGE_GREETINGS.auto).shortLabel}
+              </Text>
+              <Ionicons
+                name={langPickerOpen ? 'chevron-up' : 'chevron-down'}
+                size={12}
+                color={theme.primary}
+              />
+            </TouchableOpacity>
+            {langPickerOpen ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 6, paddingLeft: 6 }}
+              >
+                {AI_LANG_OPTIONS.map((opt) => {
+                  const active = opt.id === aiLang;
+                  return (
+                    <TouchableOpacity
+                      key={opt.id}
+                      onPress={() => void handleSwitchLanguage(opt.id)}
+                      style={[
+                        styles.langOptionChip,
+                        {
+                          backgroundColor: active ? theme.primary : theme.surface,
+                          borderColor: active ? theme.primary : theme.cardBorder,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 11.5,
+                          fontWeight: '800',
+                          color: active ? theme.primaryText : theme.textPrimary,
+                        }}
+                      >
+                        {opt.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            ) : null}
+          </View>
+
           {/* Side-by-Side Real Conversation: Pure Floating Larger Clay Kage Lower-Left, Bubble Lifted */}
           <View style={styles.sideRow}>
             <View style={styles.mascotCol}>
@@ -542,6 +679,172 @@ export function NinjaAssistantOverlay() {
                   <Text style={styles.dialogueText} numberOfLines={6}>
                     {latestAiText || 'Hi! Tap me and speak anytime.'}
                   </Text>
+
+                  {/* Inline ML Kit Translation Pack Card — lives inside the bubble so it is never hidden/clipped */}
+                  {(() => {
+                    const source = latestAiText || '';
+                    const match = source.match(
+                      /\b(?:download|install|missing|could not download)\b[\s\S]{0,60}\b(tamil|hindi|telugu|kannada|bengali)\b/i
+                    );
+                    if (!match) return null;
+                    const nameMap: Record<string, TranslateLangCode> = {
+                      tamil: 'ta',
+                      hindi: 'hi',
+                      telugu: 'te',
+                      kannada: 'kn',
+                      bengali: 'bn',
+                    };
+                    const code = nameMap[match[1].toLowerCase()];
+                    if (!code) return null;
+                    const info = getTranslateLanguage(code);
+                    const busy = downloadingMlkitLang === code;
+                    return (
+                      <View style={{ marginTop: 10, gap: 8 }}>
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+                          <TouchableOpacity
+                            disabled={busy}
+                            onPress={async () => {
+                              setDownloadingMlkitLang(code);
+                              setMlkitErrorMsg(null);
+                              setMlkitProgress(8);
+                              setMlkitStatusText(`Checking network for ${info.label}...`);
+                              let pct = 8;
+                              const tick = setInterval(() => {
+                                pct = pct < 55 ? pct + 7 : pct < 88 ? pct + 3 : pct;
+                                setMlkitProgress(pct);
+                                setMlkitStatusText(
+                                  pct < 35
+                                    ? `Starting ${info.label} pack...`
+                                    : pct < 85
+                                      ? `Downloading ${info.label} (~${info.approxSizeMb} MB)...`
+                                      : `Finalizing ${info.label} model...`
+                                );
+                              }, 650);
+                              const dlPromise = translationService.downloadModel(
+                                code,
+                                'en',
+                                mlkitAllowCellular
+                              );
+                              const timeoutPromise = new Promise<never>((_, reject) =>
+                                setTimeout(
+                                  () =>
+                                    reject(
+                                      new Error(
+                                        mlkitAllowCellular
+                                          ? 'Download timed out. Please check your internet and retry.'
+                                          : 'Waiting for Wi-Fi. Check "Allow mobile data download" below and tap Download again.'
+                                      )
+                                    ),
+                                  mlkitAllowCellular ? 45000 : 12000
+                                )
+                              );
+                              try {
+                                await Promise.race([dlPromise, timeoutPromise]);
+                                setMlkitProgress(100);
+                                setMlkitStatusText(`${info.label} pack installed!`);
+                                setReply(`${info.label} offline translation pack is ready! Try asking me again.`);
+                              } catch (err) {
+                                const msg =
+                                  err instanceof Error
+                                    ? err.message
+                                    : 'Download failed or waiting for Wi-Fi.';
+                                setMlkitErrorMsg(msg);
+                                setMlkitStatusText(null);
+                                setMlkitProgress(0);
+                              } finally {
+                                clearInterval(tick);
+                                setDownloadingMlkitLang(null);
+                              }
+                            }}
+                            style={{
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              gap: 6,
+                              paddingHorizontal: 12,
+                              paddingVertical: 8,
+                              borderRadius: 999,
+                              backgroundColor: theme.primary,
+                            }}
+                          >
+                            {busy ? (
+                              <ActivityIndicator size="small" color={theme.primaryText} />
+                            ) : (
+                              <Ionicons name="cloud-download-outline" size={15} color={theme.primaryText} />
+                            )}
+                            <Text style={{ color: theme.primaryText, fontSize: 12, fontWeight: '700' }}>
+                              {busy
+                                ? `${mlkitProgress}% Downloading...`
+                                : `Download ${info.label} (~${info.approxSizeMb} MB)`}
+                            </Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            onPress={() => {
+                              setVisible(false);
+                              router.push('/tools/translate' as any);
+                            }}
+                            style={{
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              gap: 5,
+                              paddingHorizontal: 12,
+                              paddingVertical: 8,
+                              borderRadius: 999,
+                              backgroundColor: theme.surface,
+                              borderWidth: 1,
+                              borderColor: `${theme.primary}55`,
+                            }}
+                          >
+                            <Ionicons name="open-outline" size={14} color={theme.primary} />
+                            <Text style={{ color: theme.primary, fontSize: 12, fontWeight: '700' }}>
+                              Open Translate
+                            </Text>
+                          </TouchableOpacity>
+                        </View>
+                        {busy && mlkitProgress > 0 ? (
+                          <View style={{ gap: 4 }}>
+                            <View
+                              style={{
+                                height: 6,
+                                borderRadius: 999,
+                                backgroundColor: theme.surface,
+                                overflow: 'hidden',
+                              }}
+                            >
+                              <View
+                                style={{
+                                  height: 6,
+                                  borderRadius: 999,
+                                  width: `${Math.min(100, Math.max(5, mlkitProgress))}%`,
+                                  backgroundColor: theme.primary,
+                                }}
+                              />
+                            </View>
+                            <Text style={{ fontSize: 11, color: theme.textSecondary }}>
+                              {mlkitStatusText || `Downloading… ${mlkitProgress}%`}
+                            </Text>
+                          </View>
+                        ) : null}
+                        <TouchableOpacity
+                          onPress={() => setMlkitAllowCellular((v) => !v)}
+                          style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+                        >
+                          <Ionicons
+                            name={mlkitAllowCellular ? 'checkbox' : 'square-outline'}
+                            size={15}
+                            color={mlkitAllowCellular ? theme.primary : theme.textMuted}
+                          />
+                          <Text style={{ fontSize: 11, color: theme.textSecondary }}>
+                            Allow mobile data download
+                          </Text>
+                        </TouchableOpacity>
+                        {mlkitErrorMsg ? (
+                          <Text style={{ fontSize: 11, color: theme.danger }}>
+                            {mlkitErrorMsg}
+                          </Text>
+                        ) : null}
+                      </View>
+                    );
+                  })()}
 
                   {!latestAiText && stage !== 'listening' && (
                     <ScrollView
@@ -661,6 +964,19 @@ export function NinjaAssistantOverlay() {
                 </ScrollView>
               ) : null}
 
+              {/* Inline One-Click Offline Pack Install Card */}
+              {readinessReport && !readinessReport.isFullyReady ? (
+                <KagePackInstallCard
+                  report={readinessReport}
+                  onDismiss={() => setReadinessReport(null)}
+                  onAllInstalled={(msg) => {
+                    setReadinessReport(null);
+                    setReply(msg);
+                    void voiceService.speak(msg, { lang: aiLang === 'auto' ? 'en-IN' : aiLang });
+                  }}
+                />
+              ) : null}
+
               {/* User's Spoken Line Below Ninja's Bubble */}
               {latestUserText ? (
                 <View style={styles.userBelowPill}>
@@ -671,6 +987,65 @@ export function NinjaAssistantOverlay() {
               ) : null}
             </View>
           </View>
+
+          {/* Hybrid Voice + Type Input Bar (WhatsApp / Gemini style) */}
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            style={styles.typeBarWrap}
+          >
+            <View
+              style={[
+                styles.typeBar,
+                { backgroundColor: theme.surface, borderColor: `${theme.primary}55` },
+              ]}
+            >
+              <TextInput
+                style={[styles.typeInput, { color: theme.textPrimary }]}
+                placeholder={(LANGUAGE_GREETINGS[aiLang] || LANGUAGE_GREETINGS.auto).placeholder}
+                placeholderTextColor={theme.textMuted}
+                value={typedInput}
+                onChangeText={setTypedInput}
+                returnKeyType="send"
+                onFocus={() => {
+                  if (stage === 'listening') {
+                    void voiceBridge.stopListening().catch(() => {});
+                    void voiceService.stopListening().catch(() => {});
+                  }
+                  if (stage === 'speaking' || stage === 'greeting') {
+                    void voiceService.stopSpeaking().catch(() => {});
+                  }
+                }}
+                onSubmitEditing={() => void handleSubmitTyped()}
+              />
+              {typedInput.trim().length > 0 ? (
+                <TouchableOpacity
+                  onPress={() => void handleSubmitTyped()}
+                  style={[styles.typeActionBtn, { backgroundColor: theme.primary }]}
+                  accessibilityLabel="Send message to Kage"
+                >
+                  <Ionicons name="send" size={16} color={theme.primaryText} />
+                </TouchableOpacity>
+              ) : (
+                <TouchableOpacity
+                  onPress={() => void handleMascotPress()}
+                  style={[
+                    styles.typeActionBtn,
+                    {
+                      backgroundColor:
+                        stage === 'listening' ? '#EF4444' : theme.primarySoft,
+                    },
+                  ]}
+                  accessibilityLabel="Tap to speak to Kage"
+                >
+                  <Ionicons
+                    name={stage === 'listening' ? 'stop' : 'mic'}
+                    size={17}
+                    color={stage === 'listening' ? '#FFFFFF' : theme.primary}
+                  />
+                </TouchableOpacity>
+              )}
+            </View>
+          </KeyboardAvoidingView>
         </View>
 
         {/* Full History Sheet */}
@@ -717,6 +1092,60 @@ export function NinjaAssistantOverlay() {
 }
 
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
+  langStripRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    marginBottom: 8,
+    paddingHorizontal: 14,
+    maxWidth: '100%',
+  },
+  langActiveChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  langActiveChipText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+  },
+  langOptionChip: {
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  typeBarWrap: {
+    paddingHorizontal: 14,
+    paddingTop: 8,
+    paddingBottom: 6,
+  },
+  typeBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingLeft: 14,
+    paddingRight: 5,
+    paddingVertical: 4,
+  },
+  typeInput: {
+    flex: 1,
+    fontSize: 13.5,
+    paddingVertical: 7,
+  },
+  typeActionBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   overlayRoot: {
     ...StyleSheet.absoluteFill,
     zIndex: 999,

@@ -367,11 +367,46 @@ export function openExactAlarmSettings(): void {
   }
 }
 
+export async function ensureAlarmNotificationPermission(): Promise<boolean> {
+  try {
+    if (Platform.OS === 'android') {
+      await Notifications.setNotificationChannelAsync('neuroninja_alarms', {
+        name: 'NeuroNinja Mission Alarms',
+        description: 'Urgent wake-up alarms with mission challenges',
+        importance: 5, // AndroidImportance.MAX
+        vibrationPattern: [0, 350, 200, 350],
+        enableVibrate: true,
+        lockscreenVisibility: 1, // AndroidNotificationVisibility.PUBLIC
+        bypassDnd: true,
+        sound: null, // Audio handled by NinjaAlarmAudioService on STREAM_ALARM
+      });
+    }
+
+    const current = await Notifications.getPermissionsAsync();
+    if (current.granted || current.status === 'granted') {
+      return true;
+    }
+
+    const requested = await Notifications.requestPermissionsAsync();
+    return Boolean(requested.granted || requested.status === 'granted');
+  } catch (e) {
+    console.warn('[AlarmEngine] Failed to request notification permission:', e);
+    return false;
+  }
+}
+
 export async function scheduleAlarmNative(alarm: MissionAlarm, explicitTriggerMs?: number): Promise<void> {
   const [hour, minute] = alarm.time.split(':').map(Number);
   const triggerDate = explicitTriggerMs
     ? new Date(explicitTriggerMs)
     : computeNextAlarmDate(hour, minute, alarm.days);
+
+  // Ensure POST_NOTIFICATIONS & the neuroninja_alarms channel are enabled on Android 13+
+  // so alarm ring notifications are never silently dropped while audio rings.
+  const hasNotifPerm = await ensureAlarmNotificationPermission();
+  if (!hasNotifPerm) {
+    console.warn('[AlarmEngine] Notification permission denied — alarm audio may ring without a notification.');
+  }
 
   if (Platform.OS === 'android' && NativeAlarm) {
     await NativeAlarm.scheduleNativeAlarm(
@@ -386,8 +421,7 @@ export async function scheduleAlarmNative(alarm: MissionAlarm, explicitTriggerMs
     ).catch((e) => console.warn('Native exact alarm scheduling failed:', e));
   } else {
     try {
-      const perms = await Notifications.getPermissionsAsync();
-      if (perms.status === 'granted') {
+      if (hasNotifPerm) {
         await Notifications.scheduleNotificationAsync({
           identifier: alarm.id,
           content: {

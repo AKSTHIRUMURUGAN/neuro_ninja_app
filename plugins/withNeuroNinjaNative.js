@@ -13,6 +13,7 @@ const CUSTOM_PACKAGES = [
   'NinjaFinancePackage()',
   'NinjaLauncherPackage()',
   'NinjaOfflineSpeechPackage()',
+  'NinjaTranslatePackage()',
 ];
 
 const PROGUARD_MARKER = '# NeuroNinja native modules & voice/AI engines';
@@ -140,12 +141,33 @@ module.exports = function withNeuroNinjaNative(config) {
     let contents = cfg.modResults.contents;
 
     const mlkitDep = 'implementation("com.google.mlkit:text-recognition:16.0.1")';
+    const mlkitTranslateDep = 'implementation("com.google.mlkit:translate:17.0.3")';
+    const mlkitLangIdDep = 'implementation("com.google.mlkit:language-id:17.0.6")';
+    const workManagerDep = 'implementation("androidx.work:work-runtime-ktx:2.9.1")';
     const onnxDep = 'implementation("com.microsoft.onnxruntime:onnxruntime-android:1.19.2")';
     const sherpaDep = 'implementation(files("libs/sherpa-onnx.aar"))';
     if (!contents.includes('com.google.mlkit:text-recognition')) {
       contents = contents.replace(
         'implementation("com.facebook.react:react-android")',
         `implementation("com.facebook.react:react-android")\n    ${mlkitDep}`
+      );
+    }
+    if (!contents.includes('com.google.mlkit:translate')) {
+      contents = contents.replace(
+        'implementation("com.facebook.react:react-android")',
+        `implementation("com.facebook.react:react-android")\n    ${mlkitTranslateDep}`
+      );
+    }
+    if (!contents.includes('com.google.mlkit:language-id')) {
+      contents = contents.replace(
+        'implementation("com.facebook.react:react-android")',
+        `implementation("com.facebook.react:react-android")\n    ${mlkitLangIdDep}`
+      );
+    }
+    if (!contents.includes('androidx.work:work-runtime-ktx')) {
+      contents = contents.replace(
+        'implementation("com.facebook.react:react-android")',
+        `implementation("com.facebook.react:react-android")\n    ${workManagerDep}`
       );
     }
     if (!contents.includes('com.microsoft.onnxruntime:onnxruntime-android')) {

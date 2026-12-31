@@ -81,7 +81,7 @@ export async function initMedicineNotificationChannel(): Promise<void> {
     await Notifications.setNotificationChannelAsync(MED_CHANNEL_ID, {
       name: 'Medicine Reminders',
       importance: 4, // AndroidImportance.HIGH
-      sound: 'default',
+      sound: undefined,
       vibrationPattern: [0, 300, 200, 300],
       enableVibrate: true,
       enableLights: true,
@@ -238,7 +238,7 @@ export async function scheduleMedicationNotifications(
               medicationId: med.id,
               scheduledTime: time,
             },
-            sound: 'default',
+            sound: undefined,
             priority: Notifications.AndroidNotificationPriority.HIGH,
           },
           trigger: {
@@ -265,7 +265,7 @@ export async function scheduleMedicationNotifications(
                   scheduledTime: time,
                   isFollowUp: true,
                 },
-                sound: 'default',
+                sound: undefined,
                 priority: Notifications.AndroidNotificationPriority.HIGH,
               },
               trigger: {
@@ -305,7 +305,7 @@ export async function scheduleMedicationNotifications(
                 medicationId: med.id,
                 scheduledTime: time,
               },
-              sound: 'default',
+              sound: undefined,
               priority: Notifications.AndroidNotificationPriority.HIGH,
             },
             trigger: {
@@ -396,7 +396,7 @@ export async function sendTestMedicineNotification(): Promise<boolean> {
           type: 'medicine_reminder',
           isTest: true,
         },
-        sound: 'default',
+        sound: undefined,
         priority: Notifications.AndroidNotificationPriority.HIGH,
       },
       trigger: {
@@ -431,7 +431,7 @@ export async function scheduleSnoozeNotification(
         medicationId,
         scheduledTime,
       },
-      sound: 'default',
+      sound: undefined,
       priority: Notifications.AndroidNotificationPriority.HIGH,
     },
     trigger: {
@@ -451,7 +451,7 @@ export async function scheduleRefillAlertNotification(med: Medication): Promise<
         title: `Refill soon: ${med.name}`,
         body: `Only ${med.inventoryCount} left in your Medicine Cabinet.`,
         data: { type: 'medicine_refill', medicationId: med.id },
-        sound: 'default',
+        sound: undefined,
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,

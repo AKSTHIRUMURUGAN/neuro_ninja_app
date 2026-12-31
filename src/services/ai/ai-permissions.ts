@@ -112,6 +112,8 @@ export function getIntentModule(intent: NinjaIntentType | string): AiModuleKey {
     case 'LOG_EXPENSE':
     case 'LOG_INCOME':
     case 'QUERY_FINANCE':
+    case 'UPDATE_EXPENSE':
+    case 'UPDATE_INCOME':
     case 'DELETE_EXPENSE':
     case 'CREATE_GOAL':
     case 'QUERY_GOALS':
@@ -182,6 +184,8 @@ const READ_ONLY_INTENTS = new Set<string>([
 const SENSITIVE_APPROVAL_INTENTS = new Set<string>([
   'DELETE_HABIT',
   'DELETE_TASK',
+  'UPDATE_EXPENSE',
+  'UPDATE_INCOME',
   'DELETE_EXPENSE',
   'DELETE_REMINDER',
   'DELETE_ALARM',

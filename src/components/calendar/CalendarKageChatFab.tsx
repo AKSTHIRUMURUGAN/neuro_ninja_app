@@ -31,9 +31,13 @@ import {
   formatShareableSlotsText,
 } from '../../services/calendar/availability-service';
 import {
+  approvePendingToolCall,
   runNeuroAiCommand,
   type AiHistoryMessage,
+  type PendingApprovalItem,
 } from '../../services/ai/neuro-ai-router';
+import { AiPendingApprovalsBar } from '../ai/AiPendingApprovalsBar';
+import { AiMicButton } from '../ai/AiMicButton';
 
 interface CalChatMessage {
   id: string;
@@ -42,6 +46,7 @@ interface CalChatMessage {
   time: string;
   actionLabel?: string;
   onAction?: () => void;
+  pendingApprovals?: PendingApprovalItem[];
 }
 
 interface CalendarKageChatFabProps {
@@ -137,7 +142,7 @@ export function CalendarKageChatFab({
                 title: `${dur}m Scheduled Block`,
                 startDate: new Date(firstSlot.startAtUtc),
                 endDate: new Date(firstSlot.endAtUtc),
-                color: '#6366F1',
+                color: theme.accent,
                 icon: 'videocam-outline',
                 eventType: 'meeting',
                 flexibility: 'locked',
@@ -275,6 +280,7 @@ export function CalendarKageChatFab({
           sender: 'kage',
           text: aiRes.reply || 'Done! Anything else on your schedule?',
           time: nowTimeLabel(),
+          pendingApprovals: aiRes.pendingApprovals,
         };
       } catch {
         showToast({
@@ -358,6 +364,51 @@ export function CalendarKageChatFab({
                           <Text style={styles.actionBtnText}>{m.actionLabel}</Text>
                         </TouchableOpacity>
                       ) : null}
+                      <AiPendingApprovalsBar
+                        items={m.pendingApprovals}
+                        onApprove={(item) => {
+                          void approvePendingToolCall(item.intent).then((res) => {
+                            if (res.ok) onCalendarChanged();
+                            showToast({
+                              title: res.displayTitle || (res.ok ? 'Done!' : 'Oops!'),
+                              message: res.spokenReply,
+                              mood: res.ok ? 'celebrate' : 'sad',
+                            });
+                            setMessages((prev) => [
+                              ...prev.map((msg) =>
+                                msg.id === m.id
+                                  ? {
+                                      ...msg,
+                                      pendingApprovals: (msg.pendingApprovals || []).filter(
+                                        (p) => p.id !== item.id
+                                      ),
+                                    }
+                                  : msg
+                              ),
+                              {
+                                id: nextMsgId('k'),
+                                sender: 'kage',
+                                text: res.spokenReply || (res.ok ? 'Done!' : 'Could not complete that.'),
+                                time: nowTimeLabel(),
+                              },
+                            ]);
+                          });
+                        }}
+                        onCancel={(item) => {
+                          setMessages((prev) =>
+                            prev.map((msg) =>
+                              msg.id === m.id
+                                ? {
+                                    ...msg,
+                                    pendingApprovals: (msg.pendingApprovals || []).filter(
+                                      (p) => p.id !== item.id
+                                    ),
+                                  }
+                                : msg
+                            )
+                          );
+                        }}
+                      />
                       <Text style={styles.bubbleTime}>{m.time}</Text>
                     </View>
                   </View>
@@ -402,6 +453,14 @@ export function CalendarKageChatFab({
                 placeholderTextColor={theme.textMuted}
                 returnKeyType="send"
                 onSubmitEditing={() => void handleSend()}
+              />
+              <AiMicButton
+                size={42}
+                disabled={thinking}
+                onTranscript={(text) => {
+                  setDraft(text);
+                  void handleSend(text);
+                }}
               />
               <TouchableOpacity
                 style={[styles.sendBtn, !draft.trim() && { opacity: 0.45 }]}

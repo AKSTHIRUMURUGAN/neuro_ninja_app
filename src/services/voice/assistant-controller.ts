@@ -8,7 +8,12 @@ const WAKE_THRESHOLD_KEY = 'neuroninja_wake_threshold';
 const WAKE_MODE_KEY = 'neuroninja_wake_mode';
 const IGNORE_MEDIA_KEY = 'neuroninja_ignore_device_media';
 
-type TriggerListener = (source: string) => void;
+export interface AssistantTriggerOptions {
+  initialPrompt?: string;
+  switchLanguage?: string;
+}
+
+type TriggerListener = (source: string, options?: AssistantTriggerOptions) => void;
 type StatusListener = (armed: boolean) => void;
 
 class VoiceAssistantController {
@@ -71,10 +76,18 @@ class VoiceAssistantController {
     return this.armed;
   }
 
-  trigger(source = 'Tap'): void {
+  trigger(source = 'Tap', options?: AssistantTriggerOptions): void {
     for (const cb of this.triggerListeners) {
-      cb(source);
+      cb(source, options);
     }
+  }
+
+  triggerWithPrompt(prompt: string, source = 'Ghost Launcher'): void {
+    this.trigger(source, { initialPrompt: prompt });
+  }
+
+  triggerWithLanguage(langCode: string, source = 'Language Picker'): void {
+    this.trigger(source, { switchLanguage: langCode });
   }
 
   setOverlayActive(active: boolean): void {

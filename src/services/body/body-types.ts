@@ -302,6 +302,13 @@ export interface WomensHealthLog {
   createdAt: string;
 }
 
+export interface ConfirmedPeriodEpisode {
+  startDate: string; // YYYY-MM-DD (local)
+  endDate: string; // YYYY-MM-DD (local)
+  days: string[]; // All confirmed YYYY-MM-DD dates in this episode
+  isOngoing: boolean;
+}
+
 export interface CycleStats {
   currentCycleDay: number;
   totalCycleDays: number;
@@ -316,6 +323,9 @@ export interface CycleStats {
   pregnancy?: PregnancyProfile;
   isLate?: boolean;
   daysLate?: number;
+  hasConfirmedHistory?: boolean;
+  lastConfirmedPeriodStart?: string;
+  averagePeriodLength?: number;
 }
 
 // ────────── Vitality Score (0-100 Composite) ──────────

@@ -29,9 +29,13 @@ import {
 } from '../../services/tasks/task-engine';
 import { parseTaskNaturalLanguage } from '../../services/tasks/nlp-parser';
 import {
+  approvePendingToolCall,
   runNeuroAiCommand,
   type AiHistoryMessage,
+  type PendingApprovalItem,
 } from '../../services/ai/neuro-ai-router';
+import { AiPendingApprovalsBar } from '../ai/AiPendingApprovalsBar';
+import { AiMicButton } from '../ai/AiMicButton';
 
 interface ChatMessage {
   id: string;
@@ -40,6 +44,7 @@ interface ChatMessage {
   time: string;
   actionLabel?: string;
   onAction?: () => void;
+  pendingApprovals?: PendingApprovalItem[];
 }
 
 interface TaskKageChatFabProps {
@@ -325,6 +330,7 @@ export function TaskKageChatFab({ tasks, onTasksChanged }: TaskKageChatFabProps)
           sender: 'kage',
           text: aiRes.reply || 'Got it! Ask me anything about your tasks.',
           time: nowTimeLabel(),
+          pendingApprovals: aiRes.pendingApprovals,
         };
       } catch {
         showToast({
@@ -441,6 +447,51 @@ export function TaskKageChatFab({ tasks, onTasksChanged }: TaskKageChatFabProps)
                           <Text style={styles.bubbleActionText}>{m.actionLabel}</Text>
                         </TouchableOpacity>
                       ) : null}
+                      <AiPendingApprovalsBar
+                        items={m.pendingApprovals}
+                        onApprove={(item) => {
+                          void approvePendingToolCall(item.intent).then((res) => {
+                            if (res.ok) onTasksChanged();
+                            showToast({
+                              title: res.displayTitle || (res.ok ? 'Done!' : 'Oops!'),
+                              message: res.spokenReply,
+                              mood: res.ok ? 'celebrate' : 'sad',
+                            });
+                            setMessages((prev) => [
+                              ...prev.map((msg) =>
+                                msg.id === m.id
+                                  ? {
+                                      ...msg,
+                                      pendingApprovals: (msg.pendingApprovals || []).filter(
+                                        (p) => p.id !== item.id
+                                      ),
+                                    }
+                                  : msg
+                              ),
+                              {
+                                id: `k_${Date.now()}`,
+                                sender: 'kage',
+                                text: res.spokenReply || (res.ok ? 'Done!' : 'Could not complete that.'),
+                                time: nowTimeLabel(),
+                              },
+                            ]);
+                          });
+                        }}
+                        onCancel={(item) => {
+                          setMessages((prev) =>
+                            prev.map((msg) =>
+                              msg.id === m.id
+                                ? {
+                                    ...msg,
+                                    pendingApprovals: (msg.pendingApprovals || []).filter(
+                                      (p) => p.id !== item.id
+                                    ),
+                                  }
+                                : msg
+                            )
+                          );
+                        }}
+                      />
                       <Text style={styles.bubbleTime}>{m.time}</Text>
                     </View>
                   </View>
@@ -504,6 +555,14 @@ export function TaskKageChatFab({ tasks, onTasksChanged }: TaskKageChatFabProps)
                 placeholderTextColor={theme.textMuted}
                 returnKeyType="send"
                 onSubmitEditing={() => void handleSend()}
+              />
+              <AiMicButton
+                size={42}
+                disabled={thinking}
+                onTranscript={(text) => {
+                  setDraft(text);
+                  void handleSend(text);
+                }}
               />
               <TouchableOpacity
                 style={[styles.sendBtn, !draft.trim() && { opacity: 0.45 }]}

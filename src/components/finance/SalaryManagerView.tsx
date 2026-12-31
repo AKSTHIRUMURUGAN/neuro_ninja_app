@@ -24,13 +24,14 @@ import {
 } from '../../services/finance/finance-service';
 import { SalaryProfile, FreelanceInvoice } from '../../services/finance/finance-types';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export interface SalaryManagerViewProps {
   currencySymbol: string;
 }
 
 export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [profiles, setProfiles] = useState<SalaryProfile[]>([]);
   const [household, setHousehold] = useState<{
@@ -187,7 +188,7 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
       {/* Household Summary Card */}
       <View style={styles.heroCard}>
         <Text style={styles.heroTag}>COMBINED HOUSEHOLD MONTHLY INFLOW</Text>
-        <Text style={[styles.heroTotal, { color: '#00E699' }]}>
+        <Text style={[styles.heroTotal, { color: theme.primary }]}>
           {currencySymbol}
           {household.effectiveTotalMonthlyIncome.toLocaleString()}
         </Text>
@@ -204,7 +205,7 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
           <View style={styles.metricDivider} />
           <View style={styles.metricItem}>
             <Text style={styles.metricLabel}>DEDUCTIONS (TAX+PF)</Text>
-            <Text style={[styles.metricValue, { color: '#F43F5E' }]}>
+            <Text style={[styles.metricValue, { color: theme.danger }]}>
               -{currencySymbol}
               {household.totalDeductions.toLocaleString()}
             </Text>
@@ -212,7 +213,7 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
           <View style={styles.metricDivider} />
           <View style={styles.metricItem}>
             <Text style={styles.metricLabel}>SIDE INCOMES</Text>
-            <Text style={[styles.metricValue, { color: '#38BDF8' }]}>
+            <Text style={[styles.metricValue, { color: theme.info }]}>
               +{currencySymbol}
               {household.totalSideIncome.toLocaleString()}
             </Text>
@@ -228,7 +229,7 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
           setIsModalOpen(true);
         }}
       >
-        <MaterialCommunityIcons name="account-cash" size={20} color="#070A11" />
+        <MaterialCommunityIcons name="account-cash" size={20} color={theme.primaryText}/>
         <Text style={styles.addBtnText}>+ Add Earner / Salary Profile</Text>
       </TouchableOpacity>
 
@@ -237,7 +238,7 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
 
       {profiles.length === 0 ? (
         <View style={styles.emptyCard}>
-          <MaterialCommunityIcons name="wallet-giftcard" size={42} color="#334155" />
+          <MaterialCommunityIcons name="wallet-giftcard" size={42} color={theme.textMuted}/>
           <Text style={styles.emptyTitle}>No Salary Profiles Added</Text>
           <Text style={styles.emptySub}>Add salary and freelance profiles to track multi-income households.</Text>
         </View>
@@ -264,7 +265,7 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
                     {p.inHandSalary.toLocaleString()}
                   </Text>
                 </View>
-                <Ionicons name={isExp ? 'chevron-up' : 'chevron-down'} size={20} color="#94A3B8" />
+                <Ionicons name={isExp ? 'chevron-up' : 'chevron-down'} size={20} color={theme.textSecondary}/>
               </TouchableOpacity>
 
               {/* Expandable Pay Slip */}
@@ -273,7 +274,7 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
                   <View style={styles.slipHeader}>
                     <Text style={styles.slipTitle}>ESTIMATED PAY SLIP BREAKDOWN</Text>
                     <TouchableOpacity onPress={() => handleDelete(p.id)}>
-                      <Ionicons name="trash-outline" size={16} color="#F43F5E" />
+                      <Ionicons name="trash-outline" size={16} color={theme.danger}/>
                     </TouchableOpacity>
                   </View>
 
@@ -302,29 +303,29 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
                   <View style={styles.slipDivider} />
 
                   <View style={styles.slipRow}>
-                    <Text style={[styles.slipLabel, { color: '#F43F5E' }]}>Provident Fund (PF)</Text>
-                    <Text style={[styles.slipVal, { color: '#F43F5E' }]}>
+                    <Text style={[styles.slipLabel, { color: theme.danger }]}>Provident Fund (PF)</Text>
+                    <Text style={[styles.slipVal, { color: theme.danger }]}>
                       -{currencySymbol}
                       {(p.deductions.pf || 0).toLocaleString()}
                     </Text>
                   </View>
                   <View style={styles.slipRow}>
-                    <Text style={[styles.slipLabel, { color: '#F43F5E' }]}>Professional Tax (PT)</Text>
-                    <Text style={[styles.slipVal, { color: '#F43F5E' }]}>
+                    <Text style={[styles.slipLabel, { color: theme.danger }]}>Professional Tax (PT)</Text>
+                    <Text style={[styles.slipVal, { color: theme.danger }]}>
                       -{currencySymbol}
                       {(p.deductions.pt || 0).toLocaleString()}
                     </Text>
                   </View>
                   <View style={styles.slipRow}>
-                    <Text style={[styles.slipLabel, { color: '#F43F5E' }]}>Income Tax (TDS)</Text>
-                    <Text style={[styles.slipVal, { color: '#F43F5E' }]}>
+                    <Text style={[styles.slipLabel, { color: theme.danger }]}>Income Tax (TDS)</Text>
+                    <Text style={[styles.slipVal, { color: theme.danger }]}>
                       -{currencySymbol}
                       {(p.deductions.tds || 0).toLocaleString()}
                     </Text>
                   </View>
                   <View style={styles.slipRow}>
-                    <Text style={[styles.slipLabel, { color: '#F43F5E' }]}>Health Insurance</Text>
-                    <Text style={[styles.slipVal, { color: '#F43F5E' }]}>
+                    <Text style={[styles.slipLabel, { color: theme.danger }]}>Health Insurance</Text>
+                    <Text style={[styles.slipVal, { color: theme.danger }]}>
                       -{currencySymbol}
                       {(p.deductions.insurance || 0).toLocaleString()}
                     </Text>
@@ -342,8 +343,8 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
 
                   {p.sideIncome > 0 && (
                     <View style={[styles.slipRow, { marginTop: 6 }]}>
-                      <Text style={[styles.slipLabel, { color: '#38BDF8' }]}>+ Moonlighting / Side Income</Text>
-                      <Text style={[styles.slipVal, { color: '#38BDF8', fontWeight: '800' }]}>
+                      <Text style={[styles.slipLabel, { color: theme.info }]}>+ Moonlighting / Side Income</Text>
+                      <Text style={[styles.slipVal, { color: theme.info, fontWeight: '800' }]}>
                         +{currencySymbol}
                         {p.sideIncome.toLocaleString()}
                       </Text>
@@ -401,16 +402,16 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
               </View>
               <View style={styles.allocRow}>
                 <Text style={styles.allocLabel}>Goals & SIPs ({savePct}%)</Text>
-                <Text style={[styles.allocVal, { color: '#10B981' }]}>{currencySymbol}{saveAmt.toLocaleString()}</Text>
+                <Text style={[styles.allocVal, { color: theme.success }]}>{currencySymbol}{saveAmt.toLocaleString()}</Text>
               </View>
               <View style={styles.allocRow}>
                 <Text style={styles.allocLabel}>Lifestyle & Wants ({wantsPct}%)</Text>
-                <Text style={[styles.allocVal, { color: '#38BDF8' }]}>{currencySymbol}{wantsAmt.toLocaleString()}</Text>
+                <Text style={[styles.allocVal, { color: theme.info }]}>{currencySymbol}{wantsAmt.toLocaleString()}</Text>
               </View>
               <View style={styles.allocHighlight}>
                 <Text style={styles.allocHighlightText}>
                   After {currencySymbol}{Math.round(fixedOutflow).toLocaleString()} EMIs/Bills & {savePct}% savings, safe daily spend is{' '}
-                  <Text style={{ color: '#00E699', fontWeight: '900' }}>{currencySymbol}{dailySafe.toLocaleString()}/day</Text>
+                  <Text style={{ color: theme.primary, fontWeight: '900' }}>{currencySymbol}{dailySafe.toLocaleString()}/day</Text>
                 </Text>
               </View>
             </View>
@@ -422,7 +423,7 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
       <View style={styles.premiumCard}>
         <View style={styles.premiumHeader}>
           <View>
-            <Text style={[styles.premiumTag, { color: '#38BDF8' }]}>FREELANCE & INVOICES</Text>
+            <Text style={[styles.premiumTag, { color: theme.info }]}>FREELANCE & INVOICES</Text>
             <Text style={styles.premiumTitle}>
               Pending: {currencySymbol}
               {invoices.filter((i) => i.status !== 'paid').reduce((s, i) => s + i.amount, 0).toLocaleString()}
@@ -435,7 +436,7 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
               setIsInvModalOpen(true);
             }}
           >
-            <Ionicons name="add" size={16} color="#070A11" />
+            <Ionicons name="add" size={16} color={theme.primaryText}/>
             <Text style={styles.addInvText}>Invoice</Text>
           </TouchableOpacity>
         </View>
@@ -455,7 +456,7 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
                   </Text>
                 </View>
                 <View style={{ alignItems: 'flex-end', gap: 4 }}>
-                  <Text style={[styles.invAmt, inv.status === 'paid' && { color: '#10B981' }]}>
+                  <Text style={[styles.invAmt, inv.status === 'paid' && { color: theme.success }]}>
                     {currencySymbol}{inv.amount.toLocaleString()}
                   </Text>
                   <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
@@ -479,7 +480,7 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
                         await loadSalaries();
                       }}
                     >
-                      <Ionicons name="trash-outline" size={14} color="#64748B" />
+                      <Ionicons name="trash-outline" size={14} color={theme.textMuted}/>
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -496,7 +497,7 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>New Earner Profile</Text>
               <TouchableOpacity onPress={() => setIsModalOpen(false)}>
-                <Ionicons name="close" size={22} color="#94A3B8" />
+                <Ionicons name="close" size={22} color={theme.textSecondary}/>
               </TouchableOpacity>
             </View>
 
@@ -505,8 +506,7 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
               <TextInput
                 style={styles.input}
                 placeholder="e.g. Self, Spouse, Parent"
-                placeholderTextColor="#64748B"
-                value={name}
+                placeholderTextColor={theme.textMuted}value={name}
                 onChangeText={setName}
               />
 
@@ -514,8 +514,7 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
               <TextInput
                 style={styles.input}
                 placeholder="₹ 85000"
-                placeholderTextColor="#64748B"
-                keyboardType="numeric"
+                placeholderTextColor={theme.textMuted}keyboardType="numeric"
                 value={gross}
                 onChangeText={setGross}
               />
@@ -524,8 +523,7 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
               <TextInput
                 style={styles.input}
                 placeholder="1"
-                placeholderTextColor="#64748B"
-                keyboardType="numeric"
+                placeholderTextColor={theme.textMuted}keyboardType="numeric"
                 value={payDay}
                 onChangeText={setPayDay}
               />
@@ -534,8 +532,7 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
               <TextInput
                 style={styles.input}
                 placeholder="₹ 0"
-                placeholderTextColor="#64748B"
-                keyboardType="numeric"
+                placeholderTextColor={theme.textMuted}keyboardType="numeric"
                 value={sideIncome}
                 onChangeText={setSideIncome}
               />
@@ -548,8 +545,7 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
                   <TextInput
                     style={styles.input}
                     placeholder="1800"
-                    placeholderTextColor="#64748B"
-                    keyboardType="numeric"
+                    placeholderTextColor={theme.textMuted}keyboardType="numeric"
                     value={pf}
                     onChangeText={setPf}
                   />
@@ -559,8 +555,7 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
                   <TextInput
                     style={styles.input}
                     placeholder="200"
-                    placeholderTextColor="#64748B"
-                    keyboardType="numeric"
+                    placeholderTextColor={theme.textMuted}keyboardType="numeric"
                     value={pt}
                     onChangeText={setPt}
                   />
@@ -573,8 +568,7 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
                   <TextInput
                     style={styles.input}
                     placeholder="0"
-                    placeholderTextColor="#64748B"
-                    keyboardType="numeric"
+                    placeholderTextColor={theme.textMuted}keyboardType="numeric"
                     value={tds}
                     onChangeText={setTds}
                   />
@@ -584,8 +578,7 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
                   <TextInput
                     style={styles.input}
                     placeholder="0"
-                    placeholderTextColor="#64748B"
-                    keyboardType="numeric"
+                    placeholderTextColor={theme.textMuted}keyboardType="numeric"
                     value={insurance}
                     onChangeText={setInsurance}
                   />
@@ -607,7 +600,7 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>New Freelance Invoice</Text>
               <TouchableOpacity onPress={() => setIsInvModalOpen(false)}>
-                <Ionicons name="close" size={22} color="#94A3B8" />
+                <Ionicons name="close" size={22} color={theme.textSecondary}/>
               </TouchableOpacity>
             </View>
             <ScrollView style={styles.modalScroll} showsVerticalScrollIndicator={false}>
@@ -615,24 +608,21 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
               <TextInput
                 style={styles.input}
                 placeholder="e.g. Acme Studio"
-                placeholderTextColor="#64748B"
-                value={clientName}
+                placeholderTextColor={theme.textMuted}value={clientName}
                 onChangeText={setClientName}
               />
               <Text style={styles.inputLabel}>Project / Deliverable</Text>
               <TextInput
                 style={styles.input}
                 placeholder="e.g. App UI Sprint"
-                placeholderTextColor="#64748B"
-                value={projectTitle}
+                placeholderTextColor={theme.textMuted}value={projectTitle}
                 onChangeText={setProjectTitle}
               />
               <Text style={styles.inputLabel}>Invoice Amount ({currencySymbol})</Text>
               <TextInput
                 style={styles.input}
                 placeholder="25000"
-                placeholderTextColor="#64748B"
-                keyboardType="numeric"
+                placeholderTextColor={theme.textMuted}keyboardType="numeric"
                 value={invAmount}
                 onChangeText={setInvAmount}
               />
@@ -640,8 +630,7 @@ export function SalaryManagerView({ currencySymbol }: SalaryManagerViewProps) {
               <TextInput
                 style={styles.input}
                 placeholder="2026-12-31"
-                placeholderTextColor="#64748B"
-                value={invDueDate}
+                placeholderTextColor={theme.textMuted}value={invDueDate}
                 onChangeText={setInvDueDate}
               />
               <TouchableOpacity style={styles.submitBtn} onPress={handleSaveInvoice}>
@@ -917,7 +906,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   subTitle: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#F43F5E',
+    color: theme.danger,
     letterSpacing: 0.8,
     marginTop: 6,
     marginBottom: 8,

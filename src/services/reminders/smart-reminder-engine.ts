@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { getQuietHoursConfig, type QuietHoursConfig, type SmartReminder } from './reminder-service';
+import { getQuietHoursConfig, type QuietHoursConfig, type SmartReminder } from './reminder-config';
 import {
   cancelMascotPopup,
   scheduleMascotPopup,

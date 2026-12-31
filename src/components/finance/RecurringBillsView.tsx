@@ -21,7 +21,7 @@ import {
 import { syncBillReminderNotifications } from '../../services/finance/bill-reminder-service';
 import type { BillReminder, RecurringBill } from '../../services/finance/finance-types';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 const BILL_CATEGORIES: { id: BillReminder['category']; label: string }[] = [
   { id: 'rent', label: 'House Rent' },
@@ -39,6 +39,7 @@ export interface RecurringBillsViewProps {
 }
 
 export function RecurringBillsView({ currencySymbol }: RecurringBillsViewProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [bills, setBills] = useState<RecurringBill[]>([]);
   const [reminders, setReminders] = useState<BillReminder[]>([]);
@@ -121,7 +122,7 @@ export function RecurringBillsView({ currencySymbol }: RecurringBillsViewProps) 
             </Text>
           </View>
           <TouchableOpacity style={styles.addBtn} onPress={() => setShowAddModal(true)}>
-            <Ionicons name="notifications-outline" size={16} color="#070A11" />
+            <Ionicons name="notifications-outline" size={16} color={theme.primaryText}/>
             <Text style={styles.addBtnText}>Add Bill</Text>
           </TouchableOpacity>
         </View>
@@ -134,7 +135,7 @@ export function RecurringBillsView({ currencySymbol }: RecurringBillsViewProps) 
       <Text style={styles.sectionTitle}>BILL REMINDERS ({reminders.length})</Text>
       {reminders.length === 0 ? (
         <View style={[styles.emptyCard, { marginBottom: 14 }]}>
-          <MaterialCommunityIcons name="bell-ring-outline" size={28} color="#38BDF8" />
+          <MaterialCommunityIcons name="bell-ring-outline" size={28} color={theme.info}/>
           <Text style={styles.emptyTitle}>No Manual Bill Reminders Yet</Text>
           <Text style={styles.emptySub}>
             Tap &quot;Add Bill&quot; for House Rent, Mobile Recharge, or EMI/Card reminders (active EMIs &amp; Credit Cards also auto-schedule).
@@ -202,7 +203,7 @@ export function RecurringBillsView({ currencySymbol }: RecurringBillsViewProps) 
                     .then(() => refresh());
                 }}
               >
-                <Ionicons name="trash-outline" size={16} color="#F43F5E" />
+                <Ionicons name="trash-outline" size={16} color={theme.danger}/>
               </TouchableOpacity>
             </View>
           );
@@ -215,7 +216,7 @@ export function RecurringBillsView({ currencySymbol }: RecurringBillsViewProps) 
           <Text style={styles.sectionTitle}>WEEKLY SPEND ANOMALIES</Text>
           {anomalies.map((a) => (
             <View key={a.category} style={styles.anomalyCard}>
-              <MaterialCommunityIcons name="alert-decagram" size={20} color="#F59E0B" />
+              <MaterialCommunityIcons name="alert-decagram" size={20} color={theme.warning}/>
               <View style={{ flex: 1 }}>
                 <Text style={styles.anomalyTitle}>
                   {a.category} is {a.ratio}× higher this week
@@ -234,7 +235,7 @@ export function RecurringBillsView({ currencySymbol }: RecurringBillsViewProps) 
       <Text style={styles.sectionTitle}>AUTO-DETECTED RECURRING ({bills.length})</Text>
       {bills.length === 0 ? (
         <View style={styles.emptyCard}>
-          <MaterialCommunityIcons name="calendar-clock" size={28} color="#475569" />
+          <MaterialCommunityIcons name="calendar-clock" size={28} color={theme.textMuted}/>
           <Text style={styles.emptyTitle}>No Auto-Detected Patterns Yet</Text>
           <Text style={styles.emptySub}>
             Once you have 2+ monthly or annual charges from the same merchant, they appear here automatically.
@@ -283,32 +284,28 @@ export function RecurringBillsView({ currencySymbol }: RecurringBillsViewProps) 
               <TextInput
                 style={styles.input}
                 placeholder="Trial End Date (YYYY-MM-DD)"
-                placeholderTextColor="#475569"
-                value={trialEndDate}
+                placeholderTextColor={theme.textMuted}value={trialEndDate}
                 onChangeText={setTrialEndDate}
               />
             )}
             <TextInput
               style={styles.input}
               placeholder="Bill Name (e.g. House Rent, Jio Recharge, HDFC EMI)"
-              placeholderTextColor="#475569"
-              value={name}
+              placeholderTextColor={theme.textMuted}value={name}
               onChangeText={setName}
             />
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <TextInput
                 style={[styles.input, { flex: 1 }]}
                 placeholder={`Amount (${currencySymbol})`}
-                placeholderTextColor="#475569"
-                keyboardType="numeric"
+                placeholderTextColor={theme.textMuted}keyboardType="numeric"
                 value={amount}
                 onChangeText={setAmount}
               />
               <TextInput
                 style={[styles.input, { flex: 1 }]}
                 placeholder="Due Day (1-28)"
-                placeholderTextColor="#475569"
-                keyboardType="numeric"
+                placeholderTextColor={theme.textMuted}keyboardType="numeric"
                 value={dueDay}
                 onChangeText={setDueDay}
               />

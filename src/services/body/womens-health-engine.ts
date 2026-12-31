@@ -8,12 +8,41 @@ import type {
   CycleStats,
   CyclePhase,
   PregnancyProfile,
+  ConfirmedPeriodEpisode,
+  FlowLevel,
 } from './body-types';
 import { CYCLE_PHASE_META } from './body-types';
 
+/** Local YYYY-MM-DD formatter (avoids UTC off-by-one shifts in non-UTC timezones) */
+export function formatLocalDate(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/** Local YYYY-MM-DD parser */
+export function parseLocalDate(dateStr: string): Date {
+  const [y, m, d] = dateStr.split('-').map((n) => parseInt(n, 10));
+  return new Date(y || 2000, (m || 1) - 1, d || 1);
+}
+
+/** Whole-day difference (b - a) using local midnight */
+export function diffLocalDays(aStr: string, bStr: string): number {
+  const a = parseLocalDate(aStr);
+  const b = parseLocalDate(bStr);
+  return Math.round((b.getTime() - a.getTime()) / 86_400_000);
+}
+
+export function addLocalDays(dateStr: string, days: number): string {
+  const d = parseLocalDate(dateStr);
+  d.setDate(d.getDate() + days);
+  return formatLocalDate(d);
+}
+
 export class WomensHealthEngine {
   private getTodayStr(): string {
-    return new Date().toISOString().split('T')[0];
+    return formatLocalDate(new Date());
   }
 
   // ────────── Profile Operations ──────────
@@ -31,17 +60,13 @@ export class WomensHealthEngine {
     }>('SELECT * FROM womens_health_profiles WHERE user_id = ?', ['default_user']);
 
     if (!row) {
-      // Seed default profile with last period 14 days ago for realistic demo
-      const twoWeeksAgo = new Date();
-      twoWeeksAgo.setDate(twoWeeksAgo.getDate() - 14);
-      const defaultLmp = twoWeeksAgo.toISOString().split('T')[0];
-
+      // Do NOT auto-seed a fake period start date; wait for explicit user confirmation.
       const defaultProfile: WomensHealthProfile = {
         userId: 'default_user',
         mode: 'cycle',
         averageCycleLength: 28,
         averagePeriodLength: 5,
-        lastPeriodStartDate: defaultLmp,
+        lastPeriodStartDate: undefined,
         isIrregular: false,
         privacyPinEnabled: false,
         updatedAt: new Date().toISOString(),
@@ -58,7 +83,7 @@ export class WomensHealthEngine {
           defaultProfile.mode,
           defaultProfile.averageCycleLength,
           defaultProfile.averagePeriodLength,
-          defaultProfile.lastPeriodStartDate ?? null,
+          null,
           0,
           null,
           defaultProfile.updatedAt,
@@ -202,9 +227,13 @@ export class WomensHealthEngine {
       ]
     );
 
-    // If period start was checked, update profile's last period date
-    if (updated.isPeriodStart) {
-      await this.saveProfile({ lastPeriodStartDate: targetDate });
+    // Keep profile lastPeriodStartDate & cycle averages synced with confirmed SQLite logs
+    if (
+      'isPeriodStart' in log ||
+      'isPeriodEnd' in log ||
+      'flowLevel' in log
+    ) {
+      await this.syncProfileFromLogs();
     }
 
     // Gamification Hook: Logging cycle symptoms/period awards coins & deals combat damage once!
@@ -226,34 +255,301 @@ export class WomensHealthEngine {
     return updated;
   }
 
+  // ────────── Confirmed Period Episodes (Single Source of Truth) ──────────
+  async getAllPeriodLogs(): Promise<WomensHealthLog[]> {
+    const db = await getDatabase();
+    try {
+      const rows = await db.getAllAsync<any>(
+        `SELECT * FROM womens_health_logs
+         WHERE is_period_start = 1 OR is_period_end = 1 OR flow_level IS NOT NULL
+         ORDER BY date ASC`
+      );
+      return rows.map((row) => {
+        let symptoms: string[] = [];
+        let moods: string[] = [];
+        try {
+          if (row.symptoms_json) symptoms = JSON.parse(row.symptoms_json);
+          if (row.moods_json) moods = JSON.parse(row.moods_json);
+        } catch {
+          // ignore malformed json
+        }
+        return {
+          logId: row.log_id,
+          date: row.date,
+          isPeriodStart: Boolean(row.is_period_start),
+          isPeriodEnd: Boolean(row.is_period_end),
+          flowLevel: (row.flow_level as FlowLevel) ?? undefined,
+          symptoms,
+          moods,
+          bbtCelsius: row.bbt_celsius ?? undefined,
+          cervicalMucus: (row.cervical_mucus as any) ?? undefined,
+          notes: row.notes ?? undefined,
+          createdAt: row.created_at,
+        };
+      });
+    } catch {
+      return [];
+    }
+  }
+
+  /**
+   * Builds confirmed period episodes strictly from user-recorded SQLite logs.
+   * Never fabricates or auto-confirms predicted dates.
+   */
+  async getConfirmedPeriodEpisodes(): Promise<ConfirmedPeriodEpisode[]> {
+    const logs = await this.getAllPeriodLogs();
+    if (logs.length === 0) return [];
+
+    const activeDatesSet = new Set<string>();
+    const startDates = logs.filter((l) => l.isPeriodStart).map((l) => l.date);
+    const endDates = logs.filter((l) => l.isPeriodEnd).map((l) => l.date);
+
+    // 1) Add every explicitly logged period/flow day
+    for (const l of logs) {
+      if (l.isPeriodStart || l.isPeriodEnd || l.flowLevel) {
+        activeDatesSet.add(l.date);
+      }
+    }
+
+    // 2) Expand confirmed start → end spans (1..12 days)
+    for (const start of startDates) {
+      const matchEnd = endDates.find((end) => {
+        const gap = diffLocalDays(start, end);
+        return gap >= 1 && gap <= 12;
+      });
+      if (matchEnd) {
+        const gap = diffLocalDays(start, matchEnd);
+        for (let i = 0; i <= gap; i += 1) {
+          activeDatesSet.add(addLocalDays(start, i));
+        }
+      }
+    }
+
+    // 3) Group sorted confirmed dates into contiguous episodes
+    const sorted = Array.from(activeDatesSet).sort();
+    const episodes: ConfirmedPeriodEpisode[] = [];
+    const endSet = new Set(endDates);
+    const todayStr = this.getTodayStr();
+
+    for (const d of sorted) {
+      const prev = episodes[episodes.length - 1];
+      if (prev && diffLocalDays(prev.endDate, d) === 1) {
+        prev.endDate = d;
+        prev.days.push(d);
+      } else {
+        episodes.push({ startDate: d, endDate: d, days: [d], isOngoing: false });
+      }
+    }
+
+    for (const ep of episodes) {
+      const hasExplicitEnd = ep.days.some((d) => endSet.has(d));
+      const daysSinceStart = diffLocalDays(ep.startDate, todayStr);
+      ep.isOngoing = !hasExplicitEnd && daysSinceStart >= 0 && daysSinceStart <= 7 && ep.endDate === todayStr;
+    }
+
+    return episodes;
+  }
+
+  /**
+   * Recomputes lastPeriodStartDate, averageCycleLength, and averagePeriodLength
+   * strictly from confirmed user episodes in SQLite.
+   */
+  async syncProfileFromLogs(): Promise<WomensHealthProfile> {
+    const profile = await this.getProfile();
+    const episodes = await this.getConfirmedPeriodEpisodes();
+
+    if (episodes.length === 0) {
+      return this.saveProfile({
+        lastPeriodStartDate: undefined,
+        isIrregular: false,
+      });
+    }
+
+    const latestStart = episodes[episodes.length - 1].startDate;
+
+    // Learn average cycle length from consecutive confirmed episode starts (15..60d)
+    const cycleGaps: number[] = [];
+    for (let i = 0; i < episodes.length - 1; i += 1) {
+      const gap = diffLocalDays(episodes[i].startDate, episodes[i + 1].startDate);
+      if (gap >= 15 && gap <= 60) cycleGaps.push(gap);
+    }
+
+    let avgCycle = profile.averageCycleLength || 28;
+    let isIrregular = profile.isIrregular;
+    if (cycleGaps.length >= 1) {
+      avgCycle = Math.round(cycleGaps.reduce((a, b) => a + b, 0) / cycleGaps.length);
+      const variation = Math.max(...cycleGaps) - Math.min(...cycleGaps);
+      isIrregular = cycleGaps.length >= 2 ? variation > 7 || avgCycle < 21 || avgCycle > 35 : avgCycle < 21 || avgCycle > 35;
+    }
+
+    // Learn average period duration from confirmed episodes with >= 2 days
+    const multiDayDurs = episodes.filter((e) => e.days.length >= 2 && e.days.length <= 12).map((e) => e.days.length);
+    const avgPeriod =
+      multiDayDurs.length >= 1
+        ? Math.round(multiDayDurs.reduce((a, b) => a + b, 0) / multiDayDurs.length)
+        : profile.averagePeriodLength || 5;
+
+    return this.saveProfile({
+      lastPeriodStartDate: latestStart,
+      averageCycleLength: avgCycle,
+      averagePeriodLength: avgPeriod,
+      isIrregular,
+    });
+  }
+
+  /**
+   * Explicitly mark a date as Period Start (with optional flow level).
+   */
+  async setPeriodStart(date: string, flowLevel: FlowLevel = 'medium'): Promise<WomensHealthLog> {
+    return this.saveTodayLog({ isPeriodStart: true, flowLevel }, date);
+  }
+
+  /**
+   * Explicitly mark a date as Period End.
+   */
+  async setPeriodEnd(date: string): Promise<WomensHealthLog> {
+    const existing = await this.getTodayLog(date);
+    return this.saveTodayLog(
+      { isPeriodEnd: true, flowLevel: existing?.flowLevel ?? 'light' },
+      date
+    );
+  }
+
+  /**
+   * Remove only the period markers/flow for a date while preserving notes, symptoms, moods & BBT.
+   */
+  async clearPeriodMark(date: string): Promise<void> {
+    const db = await getDatabase();
+    const existing = await this.getTodayLog(date);
+    if (!existing) return;
+
+    await db.runAsync(
+      `UPDATE womens_health_logs
+       SET is_period_start = 0, is_period_end = 0, flow_level = NULL
+       WHERE date = ?`,
+      [date]
+    );
+    await this.syncProfileFromLogs();
+  }
+
+  /**
+   * Batch save manual period dates from Calendar "Log / Edit Period" multi-select mode.
+   * Automatically assigns is_period_start / is_period_end for each contiguous span.
+   */
+  async applyManualPeriodDates(finalSelectedDates: string[], previouslyConfirmedDates: string[]): Promise<void> {
+    const db = await getDatabase();
+    const finalSet = new Set(finalSelectedDates);
+    const toClear = previouslyConfirmedDates.filter((d) => !finalSet.has(d));
+
+    // Clear removed dates (preserve symptoms/moods/notes/BBT)
+    for (const date of toClear) {
+      await db.runAsync(
+        `UPDATE womens_health_logs
+         SET is_period_start = 0, is_period_end = 0, flow_level = NULL
+         WHERE date = ?`,
+        [date]
+      );
+    }
+
+    // Group final selected dates into contiguous blocks
+    const sorted = Array.from(finalSet).sort();
+    const blocks: string[][] = [];
+    for (const d of sorted) {
+      const prev = blocks[blocks.length - 1];
+      if (prev && diffLocalDays(prev[prev.length - 1], d) === 1) {
+        prev.push(d);
+      } else {
+        blocks.push([d]);
+      }
+    }
+
+    for (const block of blocks) {
+      for (let i = 0; i < block.length; i += 1) {
+        const date = block[i];
+        const isStart = i === 0;
+        const isEnd = block.length >= 2 && i === block.length - 1;
+        const existing = await this.getTodayLog(date);
+        const logId = existing?.logId || `wh_log_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        const createdAt = existing?.createdAt || new Date().toISOString();
+        const flow = existing?.flowLevel ?? 'medium';
+
+        await db.runAsync(
+          `INSERT OR REPLACE INTO womens_health_logs (
+            log_id, date, is_period_start, is_period_end, flow_level,
+            symptoms_json, moods_json, bbt_celsius, cervical_mucus, notes, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            logId,
+            date,
+            isStart ? 1 : 0,
+            isEnd ? 1 : 0,
+            flow,
+            JSON.stringify(existing?.symptoms || []),
+            JSON.stringify(existing?.moods || []),
+            existing?.bbtCelsius ?? null,
+            existing?.cervicalMucus ?? null,
+            existing?.notes ?? null,
+            createdAt,
+          ]
+        );
+      }
+    }
+
+    await this.syncProfileFromLogs();
+  }
+
   // ────────── Cycle Statistics & Prediction Engine ──────────
   async calculateCycleStats(targetDateStr?: string): Promise<CycleStats> {
     const date = targetDateStr || this.getTodayStr();
-    const profile = await this.getProfile();
-    const todayLog = await this.getTodayLog(date);
+    const [profile, todayLog, episodes] = await Promise.all([
+      this.getProfile(),
+      this.getTodayLog(date),
+      this.getConfirmedPeriodEpisodes(),
+    ]);
 
     const cycleLength = profile.averageCycleLength || 28;
     const periodLength = profile.averagePeriodLength || 5;
+    const lastConfirmedStart = episodes.length > 0 ? episodes[episodes.length - 1].startDate : undefined;
+    const hasConfirmedHistory = Boolean(lastConfirmedStart);
 
-    // Calculate days elapsed since last period start
-    let daysSinceLmp = 0;
-    if (profile.lastPeriodStartDate) {
-      const lmpTime = new Date(profile.lastPeriodStartDate).getTime();
-      const curTime = new Date(date).getTime();
-      const diffDays = Math.floor((curTime - lmpTime) / (1000 * 60 * 60 * 24));
-      daysSinceLmp = Math.max(0, diffDays);
+    // No confirmed period history yet → do NOT fabricate cycle day / predictions
+    if (!lastConfirmedStart) {
+      return {
+        currentCycleDay: 0,
+        totalCycleDays: cycleLength,
+        predictedPhase: 'follicular',
+        daysUntilNextPeriod: 0,
+        isFertileWindow: false,
+        conceptionProbability: 'low',
+        nextPeriodStartDate: '',
+        ovulationDate: '',
+        phaseMeta: CYCLE_PHASE_META.follicular,
+        todayLog,
+        pregnancy: undefined,
+        isLate: false,
+        daysLate: 0,
+        hasConfirmedHistory: false,
+        lastConfirmedPeriodStart: undefined,
+        averagePeriodLength: periodLength,
+      };
     }
+
+    // Calculate days elapsed since last CONFIRMED period start (local timezone)
+    const daysSinceLmp = Math.max(0, diffLocalDays(lastConfirmedStart, date));
 
     // Stop silently wrapping past expected period day (Flo & Clue "Period X days late" logic)
     const rawDay = daysSinceLmp + 1;
     const isLate = rawDay > cycleLength;
     const daysLate = isLate ? rawDay - cycleLength : 0;
-    const currentCycleDay = isLate ? rawDay : rawDay;
+    const currentCycleDay = rawDay;
     const ovulationDay = Math.round(cycleLength - 14); // Standard luteal phase is ~14 days
 
     // Determine predicted cycle phase
     let predictedPhase: CyclePhase = 'follicular';
-    if (currentCycleDay <= periodLength) {
+    const isTodayConfirmedPeriod = episodes.some((ep) => ep.days.includes(date));
+    if (isTodayConfirmedPeriod) {
+      predictedPhase = 'menstrual';
+    } else if (currentCycleDay <= periodLength && !isLate) {
       predictedPhase = 'menstrual';
     } else if (currentCycleDay < ovulationDay - 1) {
       predictedPhase = 'follicular';
@@ -279,33 +575,20 @@ export class WomensHealthEngine {
       }
     }
 
-    // Days until next period
+    // Days until next predicted period
     const daysUntilNextPeriod = isLate ? 0 : Math.max(0, cycleLength - currentCycleDay + 1);
-
-    // Compute next period start date
-    const nextPeriodDate = new Date();
-    nextPeriodDate.setDate(nextPeriodDate.getDate() + daysUntilNextPeriod);
-    const nextPeriodStartDate = nextPeriodDate.toISOString().split('T')[0];
-
-    // Compute ovulation date
-    const ovulDate = new Date();
-    ovulDate.setDate(ovulDate.getDate() + (ovulationDay - currentCycleDay));
-    const ovulationDate = ovulDate.toISOString().split('T')[0];
+    const nextPeriodStartDate = addLocalDays(lastConfirmedStart, cycleLength);
+    const ovulationDate = addLocalDays(lastConfirmedStart, ovulationDay - 1);
 
     // Pregnancy Calculation if in Pregnancy Mode
     let pregnancy: PregnancyProfile | undefined;
-    if (profile.mode === 'pregnancy' && profile.lastPeriodStartDate) {
-      const lmp = new Date(profile.lastPeriodStartDate);
-      const cur = new Date(date);
-      const totalDays = Math.max(0, Math.floor((cur.getTime() - lmp.getTime()) / (1000 * 60 * 60 * 24)));
+    if (profile.mode === 'pregnancy') {
+      const totalDays = Math.max(0, diffLocalDays(lastConfirmedStart, date));
       const currentWeek = Math.min(40, Math.floor(totalDays / 7) + 1);
       const currentDay = totalDays % 7;
       const currentTrimester = currentWeek <= 13 ? 1 : currentWeek <= 26 ? 2 : 3;
 
-      // Estimated Due Date: LMP + 280 days (Naegele's rule)
-      const due = new Date(lmp);
-      due.setDate(due.getDate() + 280);
-      const dueDate = due.toISOString().split('T')[0];
+      const dueDate = addLocalDays(lastConfirmedStart, 280);
 
       const fruitSizes: Record<number, string> = {
         4: 'Poppy Seed (1mm)',
@@ -326,7 +609,7 @@ export class WomensHealthEngine {
         .find((w) => currentWeek >= w) || 4;
 
       pregnancy = {
-        lmpDate: profile.lastPeriodStartDate,
+        lmpDate: lastConfirmedStart,
         dueDate,
         currentWeek,
         currentDay,
@@ -355,6 +638,9 @@ export class WomensHealthEngine {
       pregnancy,
       isLate,
       daysLate,
+      hasConfirmedHistory,
+      lastConfirmedPeriodStart: lastConfirmedStart,
+      averagePeriodLength: periodLength,
     };
   }
 

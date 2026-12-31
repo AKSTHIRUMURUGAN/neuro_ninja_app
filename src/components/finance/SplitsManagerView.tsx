@@ -35,7 +35,7 @@ import type {
   StudentAllowance,
 } from '../../services/finance/finance-types';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export interface SplitsManagerViewProps {
   transactions: FinanceTransaction[];
@@ -48,6 +48,7 @@ export function SplitsManagerView({
   members,
   currencySymbol,
 }: SplitsManagerViewProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [splits, setSplits] = useState<FinanceSplit[]>([]);
   const [p2pLoans, setP2pLoans] = useState<P2PLoanRecord[]>([]);
@@ -144,7 +145,7 @@ export function SplitsManagerView({
       <View style={styles.familyCard}>
         <View style={[styles.familyHeader, { justifyContent: 'space-between' }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <MaterialCommunityIcons name="home-account" size={18} color="#38BDF8" />
+            <MaterialCommunityIcons name="home-account" size={18} color={theme.info}/>
             <Text style={styles.familyTitle}>FAMILY DASHBOARD (30D SPEND)</Text>
           </View>
           <TouchableOpacity
@@ -158,7 +159,7 @@ export function SplitsManagerView({
               void Share.share({ message: `Monthly Family Spend Report:\n${lines.join('\n')}` });
             }}
           >
-            <Text style={{ color: '#38BDF8', fontSize: 11, fontWeight: '800' }}>Share Report</Text>
+            <Text style={{ color: theme.info, fontSize: 11, fontWeight: '800' }}>Share Report</Text>
           </TouchableOpacity>
         </View>
         <View style={styles.familyGrid}>
@@ -177,71 +178,70 @@ export function SplitsManagerView({
           })}
         </View>
         {settlements.length > 0 && (
-          <View style={{ marginTop: 10, borderTopWidth: 1, borderTopColor: '#1E293B', paddingTop: 8 }}>
-            <Text style={{ color: '#10B981', fontSize: 10.5, fontWeight: '800', marginBottom: 4 }}>
+          <View style={{ marginTop: 10, borderTopWidth: 1, borderTopColor: theme.surface, paddingTop: 8 }}>
+            <Text style={{ color: theme.success, fontSize: 10.5, fontWeight: '800', marginBottom: 4 }}>
               SIMPLIFIED SETTLEMENT SUGGESTIONS
             </Text>
             {settlements.slice(0, 4).map((st, idx) => (
-              <Text key={`${st.from}-${idx}`} style={{ color: '#CBD5E1', fontSize: 12 }}>
-                • {st.from} pays {st.to}: <Text style={{ color: '#10B981', fontWeight: '800' }}>{currencySymbol}{st.amount.toLocaleString()}</Text>
+              <Text key={`${st.from}-${idx}`} style={{ color: theme.textPrimary, fontSize: 12 }}>
+                • {st.from} pays {st.to}: <Text style={{ color: theme.success, fontWeight: '800' }}>{currencySymbol}{st.amount.toLocaleString()}</Text>
               </Text>
             ))}
           </View>
         )}
-        <View style={{ marginTop: 10, borderTopWidth: 1, borderTopColor: '#1E293B', paddingTop: 8 }}>
-          <Text style={{ color: '#F59E0B', fontSize: 10.5, fontWeight: '800', marginBottom: 6 }}>
+        <View style={{ marginTop: 10, borderTopWidth: 1, borderTopColor: theme.surface, paddingTop: 8 }}>
+          <Text style={{ color: theme.warning, fontSize: 10.5, fontWeight: '800', marginBottom: 6 }}>
             PARENT-SUPPORTED STUDENT ALLOWANCE
           </Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <TextInput
               style={{
                 flex: 1,
-                backgroundColor: '#070A11',
+                backgroundColor: theme.bg,
                 borderRadius: 8,
                 borderWidth: 1,
-                borderColor: '#1E293B',
-                color: '#F8FAFC',
+                borderColor: theme.surface,
+                color: theme.textPrimary,
                 paddingHorizontal: 10,
                 paddingVertical: 6,
                 fontSize: 12,
               }}
               placeholder="Monthly cap"
-              placeholderTextColor="#475569"
-              keyboardType="numeric"
+              placeholderTextColor={theme.textMuted}keyboardType="numeric"
               value={allowanceAmt}
               onChangeText={setAllowanceAmt}
             />
             <TouchableOpacity
-              style={{ backgroundColor: '#F59E0B', borderRadius: 8, paddingHorizontal: 10, justifyContent: 'center' }}
+              style={{ backgroundColor: theme.warning, borderRadius: 8, paddingHorizontal: 10, justifyContent: 'center' }}
               onPress={() => {
                 const cap = Number(allowanceAmt) || 0;
                 if (cap <= 0) return;
                 void saveStudentAllowance('child', 'Child / Student', cap).then(() => load());
               }}
             >
-              <Text style={{ color: '#070A11', fontSize: 11, fontWeight: '800' }}>Set Cap</Text>
+              <Text style={{ color: theme.primaryText, fontSize: 11, fontWeight: '800' }}>Set Cap</Text>
             </TouchableOpacity>
           </View>
           {allowances.map((a) => (
-            <Text key={a.id} style={{ color: '#CBD5E1', fontSize: 11.5, marginTop: 6 }}>
+            <Text key={a.id} style={{ color: theme.textPrimary, fontSize: 11.5, marginTop: 6 }}>
               {a.memberName}: {currencySymbol}{(a.spentThisMonth || 0).toLocaleString()} / {currencySymbol}{a.monthlyAllowance.toLocaleString()} this month
             </Text>
           ))}
         </View>
         {sharedGoals.length > 0 && (
-          <View style={{ marginTop: 10, borderTopWidth: 1, borderTopColor: '#1E293B', paddingTop: 8 }}>
-            <Text style={{ color: '#10B981', fontSize: 10.5, fontWeight: '800', marginBottom: 4 }}>
+          <View style={{ marginTop: 10, borderTopWidth: 1, borderTopColor: theme.surface, paddingTop: 8 }}>
+            <Text style={{ color: theme.success, fontSize: 10.5, fontWeight: '800', marginBottom: 4 }}>
               SHARED FAMILY GOALS ({sharedGoals.length})
             </Text>
             {sharedGoals.map((g) => (
-              <Text key={g.id} style={{ color: '#CBD5E1', fontSize: 11.5 }}>
+              <Text key={g.id} style={{ color: theme.textPrimary, fontSize: 11.5 }}>
                 • {g.name}: {currencySymbol}{g.currentSaved.toLocaleString()} / {currencySymbol}{g.targetAmount.toLocaleString()}
               </Text>
             ))}
           </View>
         )}
-        <View style={{ marginTop: 10, borderTopWidth: 1, borderTopColor: '#1E293B', paddingTop: 8 }}>
-          <Text style={{ color: '#94A3B8', fontSize: 10.5, fontWeight: '800', marginBottom: 6 }}>
+        <View style={{ marginTop: 10, borderTopWidth: 1, borderTopColor: theme.surface, paddingTop: 8 }}>
+          <Text style={{ color: theme.textSecondary, fontSize: 10.5, fontWeight: '800', marginBottom: 6 }}>
             MEMBER ACCESS ROLES (TAP TO CYCLE)
           </Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
@@ -253,16 +253,16 @@ export function SplitsManagerView({
                   key={m.id}
                   onPress={() => void saveMemberPermission(m.id, nextRole).then(() => load())}
                   style={{
-                    backgroundColor: '#070A11',
+                    backgroundColor: theme.bg,
                     borderWidth: 1,
-                    borderColor: '#1E293B',
+                    borderColor: theme.surface,
                     borderRadius: 8,
                     paddingHorizontal: 8,
                     paddingVertical: 4,
                   }}
                 >
-                  <Text style={{ color: '#CBD5E1', fontSize: 10.5, fontWeight: '700' }}>
-                    {m.name}: <Text style={{ color: '#38BDF8' }}>{role.toUpperCase()}</Text>
+                  <Text style={{ color: theme.textPrimary, fontSize: 10.5, fontWeight: '700' }}>
+                    {m.name}: <Text style={{ color: theme.info }}>{role.toUpperCase()}</Text>
                   </Text>
                 </TouchableOpacity>
               );
@@ -285,7 +285,7 @@ export function SplitsManagerView({
       <Text style={styles.sectionTitle}>PENDING SETTLEMENTS ({unsettled.length})</Text>
       {unsettled.length === 0 ? (
         <View style={styles.emptyCard}>
-          <MaterialCommunityIcons name="handshake-outline" size={30} color="#10B981" />
+          <MaterialCommunityIcons name="handshake-outline" size={30} color={theme.success}/>
           <Text style={styles.emptyTitle}>All Settled Up</Text>
           <Text style={styles.emptySub}>
             Tap any expense below to split it equally with family or friends.
@@ -346,7 +346,7 @@ export function SplitsManagerView({
             </TouchableOpacity>
           )}
           <TouchableOpacity style={{ marginLeft: 8 }} onPress={() => void deleteP2PLoan(l.id).then(() => load())}>
-            <Ionicons name="trash-outline" size={16} color="#64748B" />
+            <Ionicons name="trash-outline" size={16} color={theme.textMuted}/>
           </TouchableOpacity>
         </View>
       ))}
@@ -369,17 +369,15 @@ export function SplitsManagerView({
               ))}
             </View>
             <TextInput
-              style={{ backgroundColor: '#070A11', borderWidth: 1, borderColor: '#1E293B', borderRadius: 10, padding: 10, color: '#F8FAFC', marginBottom: 8 }}
+              style={{ backgroundColor: theme.bg, borderWidth: 1, borderColor: theme.surface, borderRadius: 10, padding: 10, color: theme.textPrimary, marginBottom: 8 }}
               placeholder="Person Name"
-              placeholderTextColor="#475569"
-              value={loanPerson}
+              placeholderTextColor={theme.textMuted}value={loanPerson}
               onChangeText={setLoanPerson}
             />
             <TextInput
-              style={{ backgroundColor: '#070A11', borderWidth: 1, borderColor: '#1E293B', borderRadius: 10, padding: 10, color: '#F8FAFC', marginBottom: 12 }}
+              style={{ backgroundColor: theme.bg, borderWidth: 1, borderColor: theme.surface, borderRadius: 10, padding: 10, color: theme.textPrimary, marginBottom: 12 }}
               placeholder={`Amount (${currencySymbol})`}
-              placeholderTextColor="#475569"
-              keyboardType="numeric"
+              placeholderTextColor={theme.textMuted}keyboardType="numeric"
               value={loanAmount}
               onChangeText={setLoanAmount}
             />
@@ -426,7 +424,7 @@ export function SplitsManagerView({
             {currencySymbol}
             {tx.amount.toLocaleString()}
           </Text>
-          <Ionicons name="git-branch-outline" size={18} color="#38BDF8" style={{ marginLeft: 10 }} />
+          <Ionicons name="git-branch-outline" size={18} color={theme.info}style={{ marginLeft: 10 }} />
         </TouchableOpacity>
       ))}
 

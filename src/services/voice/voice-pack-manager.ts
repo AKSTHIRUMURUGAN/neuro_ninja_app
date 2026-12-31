@@ -1,4 +1,5 @@
 import { NativeEventEmitter, NativeModules, Platform } from 'react-native';
+import * as Network from 'expo-network';
 import { getDatabase } from '../database/database';
 
 export type VoicePackStatus = 'not_installed' | 'downloading' | 'installed' | 'error';
@@ -42,12 +43,27 @@ export interface PackInspection {
   llmPath?: string;
 }
 
+export interface VoicePackProgressEvent {
+  packId: string;
+  progress: number;
+  downloadedBytes?: number;
+  totalBytes?: number;
+  state?: 'downloading' | 'retrying' | 'verifying';
+  attempt?: number;
+}
+
 const OfflineSpeechNative = NativeModules.NinjaOfflineSpeechModule as
   | {
       isSherpaAvailable: () => Promise<boolean>;
       setHardwareAcceleration: (enableNnapi: boolean) => Promise<boolean>;
       getVoicePacksBaseDir: () => Promise<string>;
       inspectPackDir: (packDir: string) => Promise<PackInspection>;
+      cancelPackDownload?: (packId: string) => Promise<boolean>;
+      getStagingProgress?: (packId: string) => Promise<number>;
+      verifyPackIntegrity?: (
+        capability: string,
+        destDir: string
+      ) => Promise<{ ok: boolean; message: string }>;
       downloadModularPack: (
         packId: string,
         capability: string,
@@ -176,6 +192,37 @@ class VoicePackManager {
       downloaded_at: string | null;
     }>('SELECT * FROM voice_pack_modules ORDER BY is_active DESC, language_id ASC, capability ASC');
 
+    const rowsBase = rows;
+    // Backfill verified Indic TTS ONNX manifests for existing installs (no DB wipe needed)
+    const indicTtsBase = 'https://huggingface.co/sriram09764/itantra-tts-onnx/resolve/main';
+    const indicTtsManifests: { id: string; lang: string; modelSize: number; tokensSize: number; configSize: number }[] = [
+      { id: 'tts-ta-in', lang: 'ta', modelSize: 114405508, tokensSize: 434, configSize: 146 },
+      { id: 'tts-hi-in', lang: 'hi', modelSize: 114416260, tokensSize: 544, configSize: 146 },
+      { id: 'tts-te-in', lang: 'te', modelSize: 114410885, tokensSize: 500, configSize: 147 },
+      { id: 'tts-ml-in', lang: 'ml', modelSize: 114425480, tokensSize: 660, configSize: 150 },
+      { id: 'tts-kn-in', lang: 'kn', modelSize: 114418566, tokensSize: 562, configSize: 148 },
+    ];
+    for (const item of indicTtsManifests) {
+      const existing = rowsBase.find((r) => r.id === item.id);
+      if (existing && !existing.manifest_json) {
+        const total = item.modelSize + item.tokensSize + item.configSize;
+        const manifest = JSON.stringify([
+          { name: 'model.onnx', url: `${indicTtsBase}/${item.lang}/model.onnx`, size: item.modelSize },
+          { name: 'tokens.txt', url: `${indicTtsBase}/${item.lang}/tokens.txt`, size: item.tokensSize },
+          { name: 'config.json', url: `${indicTtsBase}/${item.lang}/config.json`, size: item.configSize },
+        ]);
+        existing.manifest_json = manifest;
+        existing.size_bytes = total;
+        existing.model_name = 'Indic-TTS / MMS VITS (ONNX)';
+        try {
+          await db.runAsync(
+            'UPDATE voice_pack_modules SET manifest_json = ?, size_bytes = ?, model_name = ?, updated_at = ? WHERE id = ?',
+            [manifest, total, 'Indic-TTS / MMS VITS (ONNX)', new Date().toISOString(), item.id]
+          );
+        } catch {}
+      }
+    }
+
     if (!rows.some((r) => r.id === 'oww-en-v1')) {
       const owwBase = 'https://github.com/dscripka/openWakeWord/releases/download/v0.5.1';
       const owwManifest = JSON.stringify([
@@ -229,26 +276,33 @@ class VoicePackManager {
       }
     }
 
-    // Reconcile disk state for oww-en-v1 if files were already downloaded on disk
+    // Reconcile disk state for ALL voice/LLM packs if valid files already exist on disk
+    // (prevents re-downloading 100MB+ when user backed out during verification or after DB reset)
     if (Platform.OS === 'android' && OfflineSpeechNative) {
-      const owwRow = rows.find((r) => r.id === 'oww-en-v1');
-      if (owwRow && owwRow.status !== 'installed' && !this.activeDownloads.has('oww-en-v1')) {
-        try {
-          const baseDir = await OfflineSpeechNative.getVoicePacksBaseDir();
-          const expectedDir = `${baseDir}/oww-en-v1`;
+      try {
+        const baseDir = await OfflineSpeechNative.getVoicePacksBaseDir();
+        const now = new Date().toISOString();
+        for (const r of rows) {
+          if (r.status === 'installed' || this.activeDownloads.has(r.id)) continue;
+          const expectedDir = `${baseDir}/${r.id}`;
           const info = await OfflineSpeechNative.inspectPackDir(expectedDir);
-          if (info.exists && info.hasKws) {
-            const now = new Date().toISOString();
-            owwRow.status = 'installed';
-            owwRow.local_dir = expectedDir;
-            owwRow.downloaded_at = owwRow.downloaded_at || now;
+          const capOk =
+            info.exists &&
+            ((r.capability === 'tts' && info.hasTts) ||
+              (r.capability === 'stt' && info.hasStt) ||
+              (r.capability === 'kws' && Boolean(info.hasKws)) ||
+              (r.capability === 'llm' && Boolean(info.hasLlm)));
+          if (capOk) {
+            r.status = 'installed';
+            r.local_dir = expectedDir;
+            r.downloaded_at = r.downloaded_at || now;
             await db.runAsync(
-              "UPDATE voice_pack_modules SET status = 'installed', local_dir = ?, downloaded_at = COALESCE(downloaded_at, ?), updated_at = ? WHERE id = 'oww-en-v1'",
-              [expectedDir, now, now]
+              "UPDATE voice_pack_modules SET status = 'installed', local_dir = ?, downloaded_at = COALESCE(downloaded_at, ?), updated_at = ? WHERE id = ?",
+              [expectedDir, now, now, r.id]
             );
           }
-        } catch {}
-      }
+        }
+      } catch {}
     }
 
     return rows.map((r) => ({
@@ -338,10 +392,25 @@ class VoicePackManager {
   async installModule(
     moduleId: string,
     overrideUrl?: string,
-    onProgress?: (pct: number) => void
+    onProgress?: (pct: number, detail?: VoicePackProgressEvent) => void
   ): Promise<VoicePackModule | null> {
     if (Platform.OS !== 'android' || !OfflineSpeechNative) {
       throw new Error('Offline sherpa-onnx modules are supported on Android native builds.');
+    }
+
+    if (this.activeDownloads.has(moduleId)) {
+      throw new Error('This pack is already downloading. Please wait.');
+    }
+
+    try {
+      const net = await Network.getNetworkStateAsync();
+      if (net.isConnected === false || net.isInternetReachable === false) {
+        const offlineErr = new Error('No internet connection. Turn on Wi-Fi or mobile data to download this pack.');
+        (offlineErr as { code?: string }).code = 'E_OFFLINE';
+        throw offlineErr;
+      }
+    } catch (netErr) {
+      if ((netErr as { code?: string })?.code === 'E_OFFLINE') throw netErr;
     }
 
     const db = await getDatabase();
@@ -370,9 +439,10 @@ class VoicePackManager {
     const emitter = new NativeEventEmitter(NativeModules.NinjaOfflineSpeechModule);
     const sub = emitter.addListener(
       'NinjaVoicePackProgress',
-      (evt: { packId?: string; progress?: number }) => {
+      (rawEvt: unknown) => {
+        const evt = rawEvt as VoicePackProgressEvent;
         if (evt.packId === moduleId && typeof evt.progress === 'number') {
-          onProgress?.(evt.progress);
+          onProgress?.(evt.progress, evt);
         }
       }
     );
@@ -401,15 +471,58 @@ class VoicePackManager {
       const updated = await this.getModules();
       return updated.find((m) => m.id === moduleId) || null;
     } catch (e) {
+      const errCode = (e as { code?: string })?.code;
+      const nextStatus = errCode === 'E_PACK_PAUSED' ? 'not_installed' : 'error';
       await db.runAsync(
-        "UPDATE voice_pack_modules SET status = 'error', updated_at = ? WHERE id = ?",
-        [new Date().toISOString(), moduleId]
+        'UPDATE voice_pack_modules SET status = ?, updated_at = ? WHERE id = ?',
+        [nextStatus, new Date().toISOString(), moduleId]
       );
+      if (errCode === 'E_PACK_PAUSED') {
+        throw new Error('Download paused. Tap Resume anytime to continue.');
+      }
       throw e;
     } finally {
       this.activeDownloads.delete(moduleId);
       sub.remove();
     }
+  }
+
+  async cancelDownload(moduleId: string): Promise<void> {
+    if (Platform.OS === 'android' && OfflineSpeechNative?.cancelPackDownload) {
+      await OfflineSpeechNative.cancelPackDownload(moduleId);
+    }
+  }
+
+  async getStagingProgress(moduleId: string): Promise<number> {
+    if (Platform.OS !== 'android' || !OfflineSpeechNative?.getStagingProgress) return 0;
+    try {
+      return Number(await OfflineSpeechNative.getStagingProgress(moduleId)) || 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  async verifyModule(moduleId: string): Promise<{ ok: boolean; message: string }> {
+    const mods = await this.getModules();
+    const mod = mods.find((m) => m.id === moduleId);
+    if (!mod || !mod.localDir) {
+      return { ok: false, message: 'Pack is not installed.' };
+    }
+    if (Platform.OS !== 'android' || !OfflineSpeechNative?.verifyPackIntegrity) {
+      const dir = await this.getInstalledDir(moduleId);
+      return dir
+        ? { ok: true, message: 'Files present on disk.' }
+        : { ok: false, message: 'Pack files missing. Please reinstall.' };
+    }
+    const res = await OfflineSpeechNative.verifyPackIntegrity(mod.capability, mod.localDir);
+    if (!res.ok) {
+      const db = await getDatabase();
+      await db.runAsync(
+        "UPDATE voice_pack_modules SET status = 'error', updated_at = ? WHERE id = ?",
+        [new Date().toISOString(), moduleId]
+      );
+    }
+    return res;
   }
 
   async removeModule(moduleId: string): Promise<void> {

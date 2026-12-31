@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { CuteIcon } from '../ui/CuteIcon';
 import * as Haptics from 'expo-haptics';
 import { neuroBodyEngine } from '../../services/body/neurobody-engine';
 import { neuroHealthEngine } from '../../services/health/neurohealth-engine';
@@ -176,7 +177,7 @@ export function VitalsOverviewView({ onNavigateTab }: VitalsOverviewViewProps) {
           <Text style={styles.tileLabel}>Sleep logged</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.tile} onPress={() => onNavigateTab('nutrition')}>
-          <MaterialCommunityIcons name="water" size={20} color="#38BDF8" />
+          <CuteIcon name="water_drop" size={20} color="#38BDF8" />
           <Text style={styles.tileVal}>{(waterMl / 1000).toFixed(1)} L</Text>
           <Text style={styles.tileLabel}>Water logged</Text>
         </TouchableOpacity>

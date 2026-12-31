@@ -22,6 +22,12 @@ import {
   voicePackManager,
   type VoicePackModule,
 } from '../../services/voice/voice-pack-manager';
+import {
+  formatCompactPackSize,
+  getFriendlyPackMeta,
+} from '../../services/voice/voice-pack-labels';
+import { bootstrapCoreVoicePacks } from '../../services/voice/core-voice-bootstrap';
+import { promptTurnOnInternet } from '../../services/network/network-guard';
 import { voiceService } from '../../services/voice/voice-service';
 import { assistantController } from '../../services/voice/assistant-controller';
 import {
@@ -29,10 +35,17 @@ import {
   saveScopedPreferenceMemory,
   type CharacterMode,
 } from '../../services/ai/ai-memory';
-import { CHARACTER_MODE_META, saveMascotPersonaConfig } from '../../services/ai/neuro-ai-persona';
+import {
+  applyPersonalityPreset,
+  PERSONALITY_PRESETS,
+  resolvePersonalityPresetId,
+  type CompanionPersonalityId,
+} from '../../services/ai/neuro-ai-persona';
+import { getConfiguredPersonalityMode } from '../../services/ai/roast-mode-service';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
 import { usePersonalityLanguage } from '../../context/language-context';
 import { AiOfflinePacksPanel } from './AiOfflinePacksPanel';
+import { AiMicButton } from './AiMicButton';
 import type { NinjaThemeTokens } from '../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
@@ -70,10 +83,10 @@ const STEP_META = [
   },
   {
     id: 3,
-    short: 'Summon',
-    emoji: '⚡',
-    title: 'Call "Hi Ninja" & Verify',
-    story: "I'm awakened! Call 'Hi Ninja' or run a quick command to test everything.",
+    short: 'Test',
+    emoji: '✅',
+    title: 'Ready & Test',
+    story: "Everything is set! Call 'Hi Ninja' or try a quick command below.",
     mascotMode: 'idle' as const,
   },
 ];
@@ -132,12 +145,15 @@ export function AiSetupJourney({
   const [enrollSamples, setEnrollSamples] = useState<number[][]>([]);
 
   // Voice & Persona
+  const [selectedPersonality, setSelectedPersonality] = useState<CompanionPersonalityId>('friendly');
   const [characterMode, setCharacterMode] = useState<CharacterMode>('friendly_companion');
   const [speaking, setSpeaking] = useState(false);
 
   // Final command check
   const [demoPrompt, setDemoPrompt] = useState('Give me a 1-sentence motivational ninja greeting.');
   const [demoReply, setDemoReply] = useState('');
+  const [sttTestText, setSttTestText] = useState('');
+  const [ttsTested, setTtsTested] = useState(false);
   const [testingDemo, setTestingDemo] = useState(false);
 
   const loadAll = useCallback(async () => {
@@ -170,13 +186,30 @@ export function AiSetupJourney({
 
   useEffect(() => {
     let active = true;
-    void voicePackManager.resetStaleDownloads().then(() => {
-      if (active) void loadAll();
+    void Promise.all([
+      voicePackManager.resetStaleDownloads(),
+      getConfiguredPersonalityMode(),
+    ]).then(([, roastMode]) => {
+      if (active) {
+        setSelectedPersonality(resolvePersonalityPresetId(undefined, roastMode));
+        void loadAll();
+      }
     });
     return () => {
       active = false;
     };
   }, [loadAll]);
+
+  useEffect(() => {
+    if (step !== 1) return;
+    let active = true;
+    void bootstrapCoreVoicePacks().then((ok) => {
+      if (active && ok) void loadAll();
+    });
+    return () => {
+      active = false;
+    };
+  }, [step, loadAll]);
 
   const owwMod = useMemo(() => modules.find((m) => m.id === 'oww-en-v1'), [modules]);
   const localLlmMod = useMemo(() => modules.find((m) => m.capability === 'llm'), [modules]);
@@ -201,6 +234,7 @@ export function AiSetupJourney({
   const voiceReady = ttsMod?.status === 'installed';
 
   const handleInstallModule = async (mod: VoicePackModule) => {
+    if (busyId === mod.id) return;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setBusyId(mod.id);
     setProgressMap((p) => ({ ...p, [mod.id]: 1 }));
@@ -210,16 +244,27 @@ export function AiSetupJourney({
       });
       await loadAll();
       showToast({
-        title: `${mod.displayName} Ready`,
+        title: `${getFriendlyPackMeta(mod).title} Ready`,
         message: 'Installed for offline use.',
         type: 'success',
         icon: 'check-circle',
       });
-    } catch (e: any) {
+    } catch (e: unknown) {
+      if ((e as { code?: string })?.code === 'E_OFFLINE') {
+        promptTurnOnInternet(`Downloading ${getFriendlyPackMeta(mod).title}`, () => {
+          void handleInstallModule(mod);
+        });
+        return;
+      }
+      const raw = e instanceof Error ? e.message : 'Check connection or model CDN settings.';
+      const cleanMsg = raw.includes('/data/user/')
+        ? 'Download interrupted while finalizing files. Progress is saved — tap to resume.'
+        : raw;
       showAlert({
-        title: 'Install Failed',
-        message: e?.message || 'Check connection or model CDN settings.',
+        title: raw.toLowerCase().includes('paused') ? 'Download Paused' : 'Install Failed',
+        message: cleanMsg,
       });
+      await loadAll();
     } finally {
       setBusyId(null);
     }
@@ -287,10 +332,11 @@ export function AiSetupJourney({
     }
   };
 
-  const handlePickPersona = async (mode: CharacterMode) => {
-    setCharacterMode(mode);
-    await saveScopedPreferenceMemory({ preferredCharacterMode: mode });
-    await saveMascotPersonaConfig({ characterMode: mode });
+  const handlePickPersona = async (presetId: CompanionPersonalityId) => {
+    const preset = await applyPersonalityPreset(presetId);
+    setSelectedPersonality(preset.id);
+    setCharacterMode(preset.characterMode);
+    await saveScopedPreferenceMemory({ preferredCharacterMode: preset.characterMode });
   };
 
   const handleRunDemo = async () => {
@@ -442,10 +488,10 @@ export function AiSetupJourney({
               {(
                 [
                   { id: 'auto', label: 'Auto Smart', icon: 'auto-fix' },
-                  { id: 'gemini', label: 'Gemini', icon: 'creation' },
+                  { id: 'local', label: 'Local AI', icon: 'creation' },
+                  { id: 'gemini', label: 'Gemini', icon: 'google' },
                   { id: 'openrouter', label: 'OpenRouter', icon: 'routes' },
-                  { id: 'openai_compatible', label: 'OpenAI API', icon: 'api' },
-                  { id: 'local', label: 'Offline Brain', icon: 'chip' },
+                  { id: 'openai_compatible', label: 'Custom API', icon: 'api' },
                 ] as { id: AiProviderMode; label: string; icon: any }[]
               ).map((m) => {
                 const active = draft.mode === m.id;
@@ -528,33 +574,42 @@ export function AiSetupJourney({
               </>
             )}
 
-            {localLlmMod && (
-              <View style={styles.packRow}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.packName}>On-Device Offline Brain ({localLlmMod.displayName})</Text>
-                  <Text style={styles.packSub}>
-                    {localLlmMod.status === 'installed' ? 'Installed & Ready offline' : 'Optional offline fallback'}
-                  </Text>
-                </View>
-                {localLlmMod.status === 'installed' ? (
-                  <View style={styles.readyPill}>
-                    <Text style={styles.readyPillText}>READY</Text>
-                  </View>
-                ) : (
-                  <TouchableOpacity
-                    style={styles.installPill}
-                    disabled={busyId === localLlmMod.id}
-                    onPress={() => void handleInstallModule(localLlmMod)}
-                  >
-                    <Text style={styles.installPillText}>
-                      {busyId === localLlmMod.id
-                        ? `${progressMap[localLlmMod.id] ?? 0}%`
-                        : 'Install'}
+            {localLlmMod && (() => {
+              const meta = getFriendlyPackMeta(localLlmMod);
+              const sizeLabel = formatCompactPackSize(localLlmMod.sizeBytes);
+              return (
+                <View style={styles.packRow}>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                      <Text style={styles.packName}>{meta.title}</Text>
+                      <Text style={{ fontSize: 10, fontWeight: '700', color: '#94A3B8' }}>
+                        {sizeLabel}
+                      </Text>
+                    </View>
+                    <Text style={styles.packSub}>
+                      {localLlmMod.status === 'installed' ? 'Installed & ready offline' : meta.subtitle}
                     </Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-            )}
+                  </View>
+                  {localLlmMod.status === 'installed' ? (
+                    <View style={styles.readyPill}>
+                      <Text style={styles.readyPillText}>Ready ✓</Text>
+                    </View>
+                  ) : (
+                    <TouchableOpacity
+                      style={styles.installPill}
+                      disabled={busyId === localLlmMod.id}
+                      onPress={() => void handleInstallModule(localLlmMod)}
+                    >
+                      <Text style={styles.installPillText}>
+                        {busyId === localLlmMod.id
+                          ? `${progressMap[localLlmMod.id] ?? 0}%`
+                          : 'Install'}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              );
+            })()}
 
             <TouchableOpacity
               style={styles.actionBtn}
@@ -824,22 +879,41 @@ export function AiSetupJourney({
 
             <Text style={[styles.blockTitle, { marginTop: 14 }]}>2. Choose Companion Personality</Text>
             <View style={styles.modeGrid}>
-              {(Object.keys(CHARACTER_MODE_META) as CharacterMode[]).map((mode) => {
-                const meta = CHARACTER_MODE_META[mode];
-                const active = characterMode === mode;
+              {PERSONALITY_PRESETS.map((preset) => {
+                const active = selectedPersonality === preset.id;
                 return (
                   <TouchableOpacity
-                    key={mode}
+                    key={preset.id}
                     style={[styles.langChip, active && styles.modeCardActive]}
-                    onPress={() => void handlePickPersona(mode)}
+                    onPress={() => void handlePickPersona(preset.id)}
                   >
                     <Text style={[styles.modeCardText, active && { color: '#10B981' }]}>
-                      {meta.label}
+                      {preset.emoji} {preset.label}
                     </Text>
                   </TouchableOpacity>
                 );
               })}
             </View>
+            {(() => {
+              const activePreset =
+                PERSONALITY_PRESETS.find((p) => p.id === selectedPersonality) ??
+                PERSONALITY_PRESETS[0];
+              return (
+                <View style={[styles.packRow, { marginTop: 8 }]}>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={styles.packName}>
+                      {activePreset.emoji} {activePreset.label} · {activePreset.badge}
+                    </Text>
+                    <Text style={styles.packSub}>&ldquo;{activePreset.sampleLine}&rdquo;</Text>
+                    {activePreset.roastMode !== 'soft' ? (
+                      <Text style={[styles.packSub, { fontSize: 10, opacity: 0.8 }]}>
+                        Respects quiet hours &amp; you can switch anytime.
+                      </Text>
+                    ) : null}
+                  </View>
+                </View>
+              );
+            })()}
 
             <TouchableOpacity style={styles.actionBtn} onPress={() => void handleTestVoice()}>
               <Text style={styles.actionBtnText}>
@@ -850,15 +924,15 @@ export function AiSetupJourney({
           </View>
         )}
 
-        {/* STEP 4: SUMMON & VERIFY */}
+        {/* STEP 4: READY & TEST (Separate STT, TTS & Brain checks) */}
         {step === 3 && (
           <View style={styles.bodyCard}>
-            <Text style={styles.blockTitle}>Companion Awakening Checklist</Text>
+            <Text style={styles.blockTitle}>Setup Checklist</Text>
             <View style={styles.checkRow}>
               {[
-                { label: '🧠 Brain', ok: brainReady },
-                { label: '👂 Ears', ok: earsReady },
-                { label: '🗣️ Voice', ok: voiceReady },
+                { label: '🧠 Brain', ok: brainReady || Boolean(demoReply) },
+                { label: '👂 Hearing', ok: earsReady || Boolean(sttTestText) },
+                { label: '🗣️ Voice', ok: voiceReady || ttsTested },
                 { label: '🎙️ Hi Ninja', ok: bgWake },
               ].map((item) => (
                 <View
@@ -872,33 +946,86 @@ export function AiSetupJourney({
               ))}
             </View>
 
+            {/* 1. Test Hearing (STT) */}
+            <View style={styles.packRow}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={styles.packName}>
+                  1. Test Hearing (STT) {sttTestText ? '✓' : ''}
+                </Text>
+                <Text style={styles.packSub}>
+                  {sttTestText
+                    ? `Heard: "${sttTestText}"`
+                    : 'Tap the mic and speak (hold to pick language).'}
+                </Text>
+              </View>
+              <AiMicButton
+                size={40}
+                onTranscript={(text) => {
+                  setSttTestText(text);
+                }}
+              />
+            </View>
+
+            {/* 2. Test Voice (TTS) */}
+            <View style={styles.packRow}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={styles.packName}>
+                  2. Test Voice (TTS) {ttsTested ? '✓' : ''}
+                </Text>
+                <Text style={styles.packSub}>
+                  {speaking
+                    ? 'Speaking sample phrase…'
+                    : ttsTested
+                      ? 'Voice check played.'
+                      : 'Hear Kage speak in your selected language & vibe.'}
+                </Text>
+              </View>
+              <TouchableOpacity
+                style={styles.installPill}
+                onPress={() => {
+                  setTtsTested(true);
+                  void handleTestVoice();
+                }}
+              >
+                <Text style={styles.installPillText}>
+                  {speaking ? 'Stop' : 'Play'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* 3. Test Brain (AI) */}
+            <View style={{ gap: 8, marginTop: 4 }}>
+              <Text style={styles.packName}>
+                3. Test Brain (AI) {demoReply ? '✓' : ''}
+              </Text>
+              <TextInput
+                style={styles.input}
+                value={demoPrompt}
+                onChangeText={setDemoPrompt}
+                placeholder="Try a live command..."
+                placeholderTextColor="#64748B"
+              />
+              <TouchableOpacity
+                style={styles.secondaryBtn}
+                onPress={() => void handleRunDemo()}
+                disabled={testingDemo}
+              >
+                {testingDemo ? (
+                  <ActivityIndicator size="small" color="#10B981" />
+                ) : (
+                  <Text style={styles.secondaryBtnText}>Run Brain Test</Text>
+                )}
+              </TouchableOpacity>
+              {demoReply ? <Text style={styles.feedbackText}>{demoReply}</Text> : null}
+            </View>
+
             <TouchableOpacity
-              style={styles.summonBtn}
+              style={[styles.summonBtn, { marginTop: 8 }]}
               onPress={() => assistantController.trigger('Journey Demo')}
             >
               <Ionicons name="mic" size={18} color="#070A11" />
               <Text style={styles.summonBtnText}>Call &ldquo;Hi Ninja&rdquo; Now</Text>
             </TouchableOpacity>
-
-            <TextInput
-              style={styles.input}
-              value={demoPrompt}
-              onChangeText={setDemoPrompt}
-              placeholder="Try a live command..."
-              placeholderTextColor="#64748B"
-            />
-            <TouchableOpacity
-              style={styles.secondaryBtn}
-              onPress={() => void handleRunDemo()}
-              disabled={testingDemo}
-            >
-              {testingDemo ? (
-                <ActivityIndicator size="small" color="#10B981" />
-              ) : (
-                <Text style={styles.secondaryBtnText}>Run Live Command Test</Text>
-              )}
-            </TouchableOpacity>
-            {demoReply ? <Text style={styles.feedbackText}>{demoReply}</Text> : null}
           </View>
         )}
       </ScrollView>

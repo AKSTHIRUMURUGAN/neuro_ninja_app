@@ -11,7 +11,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CozyScreenBackdrop } from '../../../components/ui/CozyScreenBackdrop';
-import { KageMicroCoachCard } from '../../../components/ai/KageMicroCoachCard';
 import { FillTheJarCard } from '../../../components/cozy-widgets/FillTheJarCard';
 import { useNinjaTheme } from '../../../context/theme-context';
 import { useFocusEffect } from 'expo-router';
@@ -81,7 +80,7 @@ import { useThemedStyles } from '../../../context/theme-context';
 type FinanceTab =
   | 'overview'
   | 'ledger'
-  | 'ai_buddy'
+  | 'smart_buy'
   | 'accounts'
   | 'bills'
   | 'splits'
@@ -100,7 +99,7 @@ const TABS: { id: FinanceTab; label: string; icon: string }[] = [
   { id: 'overview', label: 'Money Home', icon: 'view-dashboard-outline' },
   { id: 'calendar', label: 'Calendar', icon: 'calendar-month-outline' },
   { id: 'ledger', label: 'Transactions', icon: 'receipt' },
-  { id: 'ai_buddy', label: 'Ask Neuro AI', icon: 'robot-happy-outline' },
+  { id: 'smart_buy', label: 'Smart Buy', icon: 'cart-check' },
   { id: 'accounts', label: 'Accounts & Cards', icon: 'credit-card-multiple-outline' },
   { id: 'bills', label: 'Bills & Alerts', icon: 'calendar-clock' },
   { id: 'splits', label: 'Splits & Family', icon: 'account-group-outline' },
@@ -392,7 +391,7 @@ export default function NeuroFinanceMasterScreen() {
             setIsProfileModalOpen(true);
           }}
         >
-          <MaterialCommunityIcons name="tune-variant" size={20} color="#38BDF8" />
+          <MaterialCommunityIcons name="tune-variant" size={20} color={theme.info}/>
         </TouchableOpacity>
 
         {/* Share Snapshot Button */}
@@ -403,7 +402,7 @@ export default function NeuroFinanceMasterScreen() {
             setIsShareModalOpen(true);
           }}
         >
-          <MaterialCommunityIcons name="share-variant-outline" size={20} color="#00E699" />
+          <MaterialCommunityIcons name="share-variant-outline" size={20} color={theme.primary}/>
         </TouchableOpacity>
       </View>
 
@@ -431,7 +430,7 @@ export default function NeuroFinanceMasterScreen() {
 
         <View style={styles.kpiPill}>
           <Text style={styles.kpiPillLabel}>RUNWAY</Text>
-          <Text style={[styles.kpiPillValue, { color: '#38BDF8' }]}>
+          <Text style={[styles.kpiPillValue, { color: theme.info }]}>
             {netWorth.emergencyFundRunwayMonths} mos
           </Text>
         </View>
@@ -450,7 +449,7 @@ export default function NeuroFinanceMasterScreen() {
           <Text
             style={[
               styles.dailyLimitTitle,
-              dailyStatus.isOverLimit && { color: '#F43F5E' },
+              dailyStatus.isOverLimit && { color: theme.danger },
             ]}
           >
             {dailyStatus.isOverLimit ? 'OVER DAILY LIMIT' : 'TODAY SPEND LIMIT'} •{' '}
@@ -487,70 +486,6 @@ export default function NeuroFinanceMasterScreen() {
         </View>
       </TouchableOpacity>
 
-      {/* Auto-Capture Quick Action Bar */}
-      <View style={styles.captureBar}>
-        <TouchableOpacity
-          style={styles.captureChip}
-          onPress={() => {
-            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            setIsVoiceModalOpen(true);
-          }}
-        >
-          <MaterialCommunityIcons name="microphone" size={15} color="#38BDF8" />
-          <Text style={styles.captureChipText}>Voice</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.captureChip}
-          onPress={() => {
-            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            setIsScannerModalOpen(true);
-          }}
-        >
-          <MaterialCommunityIcons name="camera-iris" size={15} color="#00E699" />
-          <Text style={styles.captureChipText}>Scan Bill</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.captureChip, pendingInboxCount > 0 && styles.captureChipAlert]}
-          onPress={() => {
-            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            setIsInboxModalOpen(true);
-          }}
-        >
-          <MaterialCommunityIcons
-            name="inbox-arrow-down"
-            size={15}
-            color={pendingInboxCount > 0 ? '#F59E0B' : '#94A3B8'}
-          />
-          <Text style={styles.captureChipText}>
-            Inbox{pendingInboxCount > 0 ? ` (${pendingInboxCount})` : ''}
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.captureChip}
-          onPress={() => {
-            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            setIsCsvModalOpen(true);
-          }}
-        >
-          <MaterialCommunityIcons name="file-delimited-outline" size={15} color="#A855F7" />
-          <Text style={styles.captureChipText}>CSV</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.captureChip}
-          onPress={() => {
-            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            setIsSourcesModalOpen(true);
-          }}
-        >
-          <MaterialCommunityIcons name="radar" size={15} color="#A78BFA" />
-          <Text style={styles.captureChipText}>Sources</Text>
-        </TouchableOpacity>
-      </View>
-
       {/* Tab Switcher Horizontal Bar */}
       <View style={styles.tabBarWrapper}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabScroll}>
@@ -576,15 +511,78 @@ export default function NeuroFinanceMasterScreen() {
 
       {/* Tab View Body */}
       <View style={styles.body}>
-        <View style={{ paddingHorizontal: 16, paddingTop: 6 }}>
-          <KageMicroCoachCard domain="finance" />
-          <FillTheJarCard title="Savings & Dare Jar" currentAmount={350} targetAmount={500} stepAmount={50} />
-        </View>
         {activeTab === 'overview' && (
-          <>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 100 }}>
+            {/* Auto-Capture Quick Action Bar */}
+            <View style={styles.captureBar}>
+              <TouchableOpacity
+                style={styles.captureChip}
+                onPress={() => {
+                  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  setIsVoiceModalOpen(true);
+                }}
+              >
+                <MaterialCommunityIcons name="microphone" size={15} color={theme.info}/>
+                <Text style={styles.captureChipText}>Voice</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.captureChip}
+                onPress={() => {
+                  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  setIsScannerModalOpen(true);
+                }}
+              >
+                <MaterialCommunityIcons name="camera-iris" size={15} color={theme.primary}/>
+                <Text style={styles.captureChipText}>Scan Bill</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.captureChip, pendingInboxCount > 0 && styles.captureChipAlert]}
+                onPress={() => {
+                  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  setIsInboxModalOpen(true);
+                }}
+              >
+                <MaterialCommunityIcons
+                  name="inbox-arrow-down"
+                  size={15}
+                  color={pendingInboxCount > 0 ? '#F59E0B' : '#94A3B8'}
+                />
+                <Text style={styles.captureChipText}>
+                  Inbox{pendingInboxCount > 0 ? ` (${pendingInboxCount})` : ''}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.captureChip}
+                onPress={() => {
+                  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  setIsCsvModalOpen(true);
+                }}
+              >
+                <MaterialCommunityIcons name="file-delimited-outline" size={15} color="#A855F7" />
+                <Text style={styles.captureChipText}>CSV</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.captureChip}
+                onPress={() => {
+                  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  setIsSourcesModalOpen(true);
+                }}
+              >
+                <MaterialCommunityIcons name="radar" size={15} color="#A78BFA" />
+                <Text style={styles.captureChipText}>Sources</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={{ paddingHorizontal: 16, paddingTop: 6 }}>
+              <FillTheJarCard title="Savings & Dare Jar" currentAmount={350} targetAmount={500} stepAmount={50} />
+            </View>
             <CozyExpenseReceiptCard latest={transactions[0]} currencySymbol={currencySymbol} />
             <MoneyHomeView currencySymbol={currencySymbol} onNavigateTab={setActiveTab} />
-          </>
+          </ScrollView>
         )}
 
         {activeTab === 'calendar' && (
@@ -593,7 +591,7 @@ export default function NeuroFinanceMasterScreen() {
 
         {activeTab === 'travel' && <TravelPlannerView currencySymbol={currencySymbol} />}
 
-        {activeTab === 'ai_buddy' && <FinanceAiBuddyView currencySymbol={currencySymbol} />}
+        {activeTab === 'smart_buy' && <FinanceAiBuddyView currencySymbol={currencySymbol} />}
 
         {activeTab === 'vault' && <FinanceVaultView currencySymbol={currencySymbol} />}
 
@@ -880,7 +878,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   dailyLimitCardOver: {
     backgroundColor: 'rgba(244, 63, 94, 0.14)',
-    borderColor: '#F43F5E',
+    borderColor: theme.danger,
   },
   dailyLimitTop: {
     flexDirection: 'row',

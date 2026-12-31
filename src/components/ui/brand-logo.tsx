@@ -35,7 +35,7 @@ export function BrandLogo({
       ]}
     >
       <Image
-        source={require('@/assets/images/logo.png')}
+        source={require('../../../assets/images/logo.png')}
         style={{ width: innerSize, height: innerSize }}
         resizeMode="contain"
       />

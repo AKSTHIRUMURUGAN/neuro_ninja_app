@@ -44,6 +44,23 @@ const { NinjaMascotOverlayModule } = NativeModules as {
       soundMode?: string
     ) => Promise<boolean>;
     consumePendingOverlayActions?: () => Promise<OverlayActionEvent[]>;
+    setAlwaysOnMascotEnabled?: (enabled: boolean) => Promise<boolean>;
+    isAlwaysOnMascotEnabled?: () => Promise<boolean>;
+    setAlwaysOnPeekEnabled?: (enabled: boolean) => Promise<boolean>;
+    setAlwaysOnCuriosityPeekEnabled?: (enabled: boolean) => Promise<boolean>;
+    setAlwaysOnQuietSleepEnabled?: (enabled: boolean) => Promise<boolean>;
+    setAlwaysOnScale?: (scale: 'small' | 'medium' | 'large') => Promise<boolean>;
+    getAlwaysOnKagePrefs?: () => Promise<{
+      enabled: boolean;
+      peekEnabled: boolean;
+      curiosityPeekEnabled: boolean;
+      quietSleepEnabled: boolean;
+      scale: 'small' | 'medium' | 'large';
+      dockEdge: string;
+      xPct: number;
+      yPct: number;
+    }>;
+    recenterAlwaysOnMascot?: () => Promise<boolean>;
   };
 };
 
@@ -59,6 +76,100 @@ export async function canDrawMascotOverlay(): Promise<boolean> {
 export async function requestMascotOverlayPermission(): Promise<void> {
   if (Platform.OS !== 'android' || !NinjaMascotOverlayModule?.requestOverlayPermission) return;
   await NinjaMascotOverlayModule.requestOverlayPermission();
+}
+
+export async function setAlwaysOnMascotEnabled(enabled: boolean): Promise<boolean> {
+  if (Platform.OS !== 'android' || !NinjaMascotOverlayModule?.setAlwaysOnMascotEnabled) {
+    return false;
+  }
+  try {
+    return await NinjaMascotOverlayModule.setAlwaysOnMascotEnabled(enabled);
+  } catch {
+    return false;
+  }
+}
+
+export async function isAlwaysOnMascotEnabled(): Promise<boolean> {
+  if (Platform.OS !== 'android' || !NinjaMascotOverlayModule?.isAlwaysOnMascotEnabled) {
+    return false;
+  }
+  try {
+    return await NinjaMascotOverlayModule.isAlwaysOnMascotEnabled();
+  } catch {
+    return false;
+  }
+}
+
+export async function setAlwaysOnPeekEnabled(enabled: boolean): Promise<boolean> {
+  if (Platform.OS !== 'android' || !NinjaMascotOverlayModule?.setAlwaysOnPeekEnabled) {
+    return false;
+  }
+  try {
+    return await NinjaMascotOverlayModule.setAlwaysOnPeekEnabled(enabled);
+  } catch {
+    return false;
+  }
+}
+
+export async function setAlwaysOnCuriosityPeekEnabled(enabled: boolean): Promise<boolean> {
+  if (Platform.OS !== 'android' || !NinjaMascotOverlayModule?.setAlwaysOnCuriosityPeekEnabled) {
+    return false;
+  }
+  try {
+    return await NinjaMascotOverlayModule.setAlwaysOnCuriosityPeekEnabled(enabled);
+  } catch {
+    return false;
+  }
+}
+
+export async function setAlwaysOnQuietSleepEnabled(enabled: boolean): Promise<boolean> {
+  if (Platform.OS !== 'android' || !NinjaMascotOverlayModule?.setAlwaysOnQuietSleepEnabled) {
+    return false;
+  }
+  try {
+    return await NinjaMascotOverlayModule.setAlwaysOnQuietSleepEnabled(enabled);
+  } catch {
+    return false;
+  }
+}
+
+export async function setAlwaysOnScale(scale: 'small' | 'medium' | 'large'): Promise<boolean> {
+  if (Platform.OS !== 'android' || !NinjaMascotOverlayModule?.setAlwaysOnScale) {
+    return false;
+  }
+  try {
+    return await NinjaMascotOverlayModule.setAlwaysOnScale(scale);
+  } catch {
+    return false;
+  }
+}
+
+export async function getAlwaysOnKagePrefs(): Promise<{
+  enabled: boolean;
+  peekEnabled: boolean;
+  curiosityPeekEnabled: boolean;
+  quietSleepEnabled: boolean;
+  scale: 'small' | 'medium' | 'large';
+} | null> {
+  if (Platform.OS !== 'android' || !NinjaMascotOverlayModule?.getAlwaysOnKagePrefs) {
+    return null;
+  }
+  try {
+    return await NinjaMascotOverlayModule.getAlwaysOnKagePrefs();
+  } catch {
+    return null;
+  }
+}
+
+export async function recenterAlwaysOnMascot(): Promise<boolean> {
+  if (Platform.OS !== 'android' || !NinjaMascotOverlayModule?.recenterAlwaysOnMascot) {
+    return false;
+  }
+  try {
+    return await NinjaMascotOverlayModule.recenterAlwaysOnMascot();
+  } catch {
+    return false;
+  }
 }
 
 export async function scheduleMascotPopup(params: {

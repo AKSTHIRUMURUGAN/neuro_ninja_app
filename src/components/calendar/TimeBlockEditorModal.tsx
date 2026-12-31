@@ -281,7 +281,7 @@ export function TimeBlockEditorModal({
                   <Ionicons
                     name="warning-outline"
                     size={16}
-                    color={theme.isDark ? '#FCA5A5' : '#B91C1C'}
+                    color={theme.danger}
                   />
                   <Text style={styles.conflictText}>
                     Overlaps with: {conflicts.map((c) => c.title).join(', ')}
@@ -460,17 +460,17 @@ const createStyles = (theme: NinjaThemeTokens) =>
     durText: { fontSize: 12, fontWeight: '700', color: theme.textSecondary },
     durTextActive: { color: theme.primaryText, fontWeight: '800' },
     conflictBox: {
-      backgroundColor: hexToRgba('#EF4444', theme.isDark ? 0.16 : 0.08),
+      backgroundColor: hexToRgba(theme.danger, theme.isDark ? 0.16 : 0.08),
       borderRadius: 16,
       padding: 12,
       borderWidth: 1,
-      borderColor: hexToRgba('#EF4444', theme.isDark ? 0.4 : 0.25),
+      borderColor: hexToRgba(theme.danger, theme.isDark ? 0.4 : 0.25),
       gap: 8,
     },
     conflictTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     conflictText: {
       flex: 1,
-      color: theme.isDark ? '#FCA5A5' : '#B91C1C',
+      color: theme.danger,
       fontSize: 11.5,
       fontWeight: '700',
     },

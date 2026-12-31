@@ -3,6 +3,8 @@ import type { LlamaContext } from 'llama.rn';
 import { voicePackManager } from '../voice/voice-pack-manager';
 import { normalizeVoiceTranscript } from '../voice/voice-normalizer';
 import { hasIndicScript, normalizeForIntent } from './indic-translator';
+import { translationService, TranslateError } from '../translate/translation-service';
+import { getTranslateLanguage, type TranslateLangCode } from '../translate/translate-types';
 import {
   getVoiceAgentContextSnapshot,
   type NinjaIntentType,
@@ -11,7 +13,7 @@ import {
 
 export type { NinjaIntentType, NinjaVoiceIntent };
 
-export type AiLanguageMode = 'auto' | 'en-IN' | 'ta-IN' | 'hi-IN';
+export type AiLanguageMode = 'auto' | 'en-IN' | 'ta-IN' | 'hi-IN' | 'te-IN' | 'ml-IN' | 'kn-IN';
 
 export interface StreamCommandOptions {
   onToken?: (accumulatedText: string) => void;
@@ -75,10 +77,21 @@ class LocalLlmService {
 
     this.loadingPromise = (async () => {
       await this.unload();
-      const { initLlama } = await import('llama.rn');
+      // Avoid async dynamic import('llama.rn') which can throw "Could not load bundle"
+      // in Hermes / standalone APK/AAB builds when Metro splits the module.
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const llamaMod = require('llama.rn') as {
+        initLlama?: (params: Record<string, unknown>) => Promise<LlamaContext>;
+      };
+      if (typeof llamaMod?.initLlama !== 'function') {
+        throw new Error('llama.rn native engine is not available in this build.');
+      }
+      const modelPath = found.path.startsWith('file://')
+        ? found.path.slice(7)
+        : found.path;
       // NOTE: use_mlock MUST be false on Android; RLIMIT_MEMLOCK is tiny on non-rooted devices.
-      const ctx = await initLlama({
-        model: found.path,
+      const ctx = await llamaMod.initLlama({
+        model: modelPath,
         use_mlock: false,
         use_mmap: true,
         n_ctx: 1024,
@@ -176,45 +189,93 @@ class LocalLlmService {
 
     try {
       const mode = opts.languageMode || this.aiLanguageMode;
-      const langHint =
-        mode === 'ta-IN'
-          ? 'User prefers Tamil / Tanglish. Understand Tamil & English.'
-          : mode === 'hi-IN'
-            ? 'User prefers Hindi / Hinglish. Understand Hindi & English.'
-            : 'User speaks English or code-mixed Indian English (Tamil/Hindi). Reply in clear English.';
+      const inputHasIndic = hasIndicScript(clean);
+      let userPrompt = clean;
+      let replyLang: TranslateLangCode | null = null;
+
+      if (inputHasIndic) {
+        const detected = await translationService.identifyLanguage(clean);
+        if (detected.code === 'ml') {
+          return {
+            intent: 'CHAT',
+            reply:
+              'Malayalam offline translation is not supported by ML Kit yet. Please switch to English or another supported language, or try again when the optional Malayalam pack is available.',
+            modelId: 'ML Kit Guard',
+          };
+        }
+        if (detected.code !== 'und' && detected.code !== 'en') {
+          try {
+            const enTranslated = await translationService.translate(clean, detected.code, 'en', {
+              saveHistory: false,
+            });
+            if (enTranslated.trim()) {
+              userPrompt = enTranslated.trim();
+              replyLang = detected.code;
+            }
+          } catch (trErr) {
+            const langLabel = getTranslateLanguage(detected.code).label;
+            if (trErr instanceof TranslateError && trErr.code === 'MODEL_NOT_DOWNLOADED') {
+              return {
+                intent: 'CHAT',
+                reply: `Download the offline ${langLabel} translation pack (~30 MB, Wi-Fi) so I can understand you accurately offline.`,
+                modelId: 'ML Kit Pack Required',
+              };
+            }
+            if (trErr instanceof TranslateError && trErr.code === 'NATIVE_UNAVAILABLE') {
+              return {
+                intent: 'CHAT',
+                reply: `Offline ${langLabel} translation requires rebuilding the Android app once so the ML Kit module is installed.`,
+                modelId: 'ML Kit Rebuild Required',
+              };
+            }
+            return {
+              intent: 'CHAT',
+              reply: `Download the offline ${langLabel} translation pack (~30 MB, Wi-Fi) so I can understand you accurately offline.`,
+              modelId: 'ML Kit Pack Required',
+            };
+          }
+        }
+      } else if (mode !== 'auto' && mode !== 'en-IN') {
+        const modeBase = mode.split('-')[0] as TranslateLangCode;
+        if (translationService.isLanguageSupported(modeBase)) {
+          replyLang = modeBase;
+        }
+      }
+
+      const langHint = 'Respond naturally and concisely in clear English.';
+      const needsSnapshot =
+        /\b(?:task|habit|finance|money|spend|expense|budget|health|vital|water|step|alarm|reminder|schedule|calendar|focus|pomodoro|note|brief|today|summary|progress|goal|shopping)\b/i.test(
+          userPrompt
+        );
       const appContext =
-        opts.appNames && opts.appNames.length > 0
-          ? `Installed apps: ${opts.appNames.slice(0, 18).join(', ')}. `
+        needsSnapshot && opts.appNames && opts.appNames.length > 0
+          ? `Installed apps: ${opts.appNames.slice(0, 12).join(', ')}. `
           : '';
-      const liveSnapshot = await getVoiceAgentContextSnapshot();
-      const userPrompt = hasIndicScript(clean)
-        ? `${clean}\n(Phonetic/Intent hint: ${normalized})`
-        : clean;
+      const liveSnapshot = needsSnapshot ? await getVoiceAgentContextSnapshot() : '';
 
-      const systemMsg =
-        `You are NeuroNinja, a fast local LifeOS AI assistant. ${langHint} ${appContext}${liveSnapshot} ` +
-        'If the user asks to perform any local app action (apps, tasks, habits, finance, health, water, focus timer, reminders, alarms, calendar, notes, shopping, goals, daily briefing, or undo), reply ONLY with JSON: ' +
-        '{"intent":"OPEN_APP|NAVIGATE|DAILY_BRIEFING|ADD_HABIT|LIST_HABITS|COMPLETE_HABIT|UPDATE_HABIT|DELETE_HABIT|ADD_TASK|LIST_TASKS|UPDATE_TASK|COMPLETE_TASK|DELETE_TASK|LOG_EXPENSE|LOG_INCOME|QUERY_FINANCE|DELETE_EXPENSE|LOG_WATER|LOG_MEAL|LOG_HEALTH|LOG_BODY_METRIC|START_FAST|END_FAST|QUERY_HEALTH|START_FOCUS|QUERY_FOCUS|CREATE_REMINDER|LIST_REMINDERS|DELETE_REMINDER|CREATE_ALARM|TOGGLE_ALARM|DELETE_ALARM|CREATE_CALENDAR_BLOCK|LIST_SCHEDULE|QUICK_NOTE|LIST_NOTES|LOG_JOURNAL|ADD_SHOPPING|LIST_SHOPPING|CREATE_GOAL|QUERY_GOALS|UNDO_LAST","title":"","priority":"urgent|high|normal|low","timeText":"","filter":"","amount":0,"minutes":25,"appName":"","route":"","reply":"short friendly confirmation"}. ' +
-        'Otherwise, answer directly and conversationally in 1-3 clear sentences.';
+      const systemMsg = needsSnapshot
+        ? `You are NeuroNinja, a fast local LifeOS AI assistant. ${langHint} ${appContext}${liveSnapshot} ` +
+          'If the user asks to perform any local app action (apps, tasks, habits, finance, health, water, focus timer, reminders, alarms, calendar, notes, shopping, goals, daily briefing, or undo), reply ONLY with JSON: ' +
+          '{"intent":"OPEN_APP|NAVIGATE|DAILY_BRIEFING|ADD_HABIT|LIST_HABITS|COMPLETE_HABIT|UPDATE_HABIT|DELETE_HABIT|ADD_TASK|LIST_TASKS|UPDATE_TASK|COMPLETE_TASK|DELETE_TASK|LOG_EXPENSE|LOG_INCOME|QUERY_FINANCE|DELETE_EXPENSE|LOG_WATER|LOG_MEAL|LOG_HEALTH|LOG_BODY_METRIC|START_FAST|END_FAST|QUERY_HEALTH|START_FOCUS|QUERY_FOCUS|CREATE_REMINDER|LIST_REMINDERS|DELETE_REMINDER|CREATE_ALARM|TOGGLE_ALARM|DELETE_ALARM|CREATE_CALENDAR_BLOCK|LIST_SCHEDULE|QUICK_NOTE|LIST_NOTES|LOG_JOURNAL|ADD_SHOPPING|LIST_SHOPPING|CREATE_GOAL|QUERY_GOALS|UNDO_LAST","title":"","priority":"urgent|high|normal|low","timeText":"","filter":"","amount":0,"minutes":25,"appName":"","route":"","reply":"short friendly confirmation"}. ' +
+          'Otherwise, answer directly and conversationally in 1-2 clear sentences.'
+        : `You are NeuroNinja Kage, a warm and concise personal assistant. ${langHint} Reply naturally in 1-2 short sentences.`;
 
-      let res;
-      try {
-        res = await loaded.ctx.completion(
-          {
-            messages: [
-              { role: 'system', content: systemMsg },
-              ...this.history.slice(-MAX_HISTORY_MESSAGES),
-              { role: 'user', content: userPrompt },
-            ],
-            n_predict: 160,
-            temperature: 0.4,
-            stop: ['<|im_end|>', '<|endoftext|>', '</s>'],
-          },
-          (data) => {
-            if (!data?.token) return;
-            streamed += data.token;
+      const res = await loaded.ctx.completion(
+        {
+          messages: [
+            { role: 'system', content: systemMsg },
+            ...this.history.slice(-MAX_HISTORY_MESSAGES),
+            { role: 'user', content: userPrompt },
+          ],
+          n_predict: 96,
+          temperature: 0.4,
+          stop: ['<|im_end|>', '<|endoftext|>', '</s>'],
+        },
+        (data) => {
+          if (!data?.token) return;
+          streamed += data.token;
+          if (!replyLang) {
             opts.onToken?.(streamed);
-
             if (opts.onSentence && !streamed.trimStart().startsWith('{')) {
               const pending = streamed.slice(spokenCursor);
               const match = pending.match(/^([\s\S]*?[.!?])(?:\s|$)/);
@@ -224,24 +285,8 @@ class LocalLlmService {
               }
             }
           }
-        );
-      } catch (primaryErr) {
-        console.warn('[LocalLlmService] Primary completion failed, retrying ChatML prompt:', primaryErr);
-        const historyText = this.history
-          .slice(-MAX_HISTORY_MESSAGES)
-          .map((m) => `<|im_start|>${m.role}\n${m.content}<|im_end|>`)
-          .join('\n');
-        const fallbackPrompt =
-          `<|im_start|>system\n${systemMsg}<|im_end|>\n` +
-          (historyText ? `${historyText}\n` : '') +
-          `<|im_start|>user\n${userPrompt}<|im_end|>\n<|im_start|>assistant\n`;
-        res = await loaded.ctx.completion({
-          prompt: fallbackPrompt,
-          n_predict: 160,
-          temperature: 0.4,
-          stop: ['<|im_end|>', '<|endoftext|>', '</s>'],
-        });
-      }
+        }
+      );
 
       this.scheduleUnload();
       const raw = (res.text || streamed || '').trim();
@@ -281,14 +326,27 @@ class LocalLlmService {
       }
 
       // Plain conversational response (stories, Q&A, greetings, etc.)
-      const tail = raw.slice(spokenCursor).trim();
-      if (opts.onSentence && tail) {
-        opts.onSentence(tail);
+      let replyText = raw || 'I am here! How can I help?';
+      if (replyLang) {
+        try {
+          const localized = await translationService.translate(replyText, 'en', replyLang, {
+            saveHistory: false,
+          });
+          if (localized.trim()) {
+            replyText = localized.trim();
+          }
+        } catch {}
+        opts.onToken?.(replyText);
+        opts.onSentence?.(replyText);
+      } else {
+        const tail = raw.slice(spokenCursor).trim();
+        if (opts.onSentence && tail) {
+          opts.onSentence(tail);
+        }
       }
-      const replyText = raw || 'I am here! How can I help?';
       this.history.push(
-        { role: 'user', content: clean },
-        { role: 'assistant', content: replyText }
+        { role: 'user', content: userPrompt },
+        { role: 'assistant', content: raw || replyText }
       );
       if (this.history.length > MAX_HISTORY_MESSAGES) {
         this.history = this.history.slice(-MAX_HISTORY_MESSAGES);
@@ -357,7 +415,11 @@ class LocalLlmService {
     const semanticOpen = norm.match(
       /\b(?:open|launch|start|switch to|go into|open up)\s+(?:the\s+)?(?:app\s+)?([a-z0-9][a-z0-9\s._-]{1,30}?)(?:\s+app)?$/i
     );
-    if (semanticOpen && !/\b(?:focus|story|timer|pomodoro|session)\b/i.test(lower)) {
+    if (
+      semanticOpen &&
+      !/\b(?:focus|story|timer|pomodoro|session)\b/i.test(lower) &&
+      !/\b(?:and\s+(?:say|send|search|type|message|tell|text|call)|saying)\b/i.test(lower)
+    ) {
       const appName = semanticOpen[1].trim();
       if (appName) {
         return { intent: 'OPEN_APP', appName, reply: `Opening ${appName}.` };
@@ -600,8 +662,26 @@ class LocalLlmService {
     if (taskCompleteMatch) {
       return { intent: 'COMPLETE_TASK', title: taskCompleteMatch[1].trim(), reply: 'Completing task.' };
     }
-    const taskDelMatch = norm.match(/^(?:delete|remove)\s+task\s+(.+)$/i);
-    if (taskDelMatch) {
+    const taskRenameMatch = norm.match(/^(?:edit|rename|update|change)\s+task\s+(.+?)\s+(?:to|as)\s+(.+)$/i);
+    if (taskRenameMatch) {
+      return {
+        intent: 'UPDATE_TASK',
+        title: taskRenameMatch[1].trim(),
+        newTitle: taskRenameMatch[2].trim(),
+        reply: 'Updating task title.',
+      };
+    }
+    const expUpdateMatch = norm.match(/^(?:edit|update|change)\s+(?:expense|spent|spend)\s+(.+?)\s+(?:to)\s+(?:rs\.?|inr|₹)?\s*(\d+(?:\.\d+)?)$/i);
+    if (expUpdateMatch) {
+      return {
+        intent: 'UPDATE_EXPENSE',
+        title: expUpdateMatch[1].trim(),
+        amount: Number(expUpdateMatch[2]),
+        reply: 'Checking expense to update.',
+      };
+    }
+    const taskDelMatch = norm.match(/^(?:delete|remove)\s+(?:task\s+)?(.+)$/i);
+    if (taskDelMatch && /\btask\b/i.test(norm)) {
       return { intent: 'DELETE_TASK', title: taskDelMatch[1].trim(), reply: 'Checking task to delete.' };
     }
     const taskMatch = norm.match(/^(?:add|create)\s+(?:(urgent|high|low)\s+(?:priority\s+)?)?task\s+(.+)$/i)

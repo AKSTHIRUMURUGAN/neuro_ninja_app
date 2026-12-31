@@ -1,4 +1,4 @@
-import '@/global.css';
+import '../global.css';
 
 import { Platform } from 'react-native';
 
@@ -1003,7 +1003,7 @@ export const THEME_PRESETS: Record<ThemePresetId, NinjaThemeTokens> = {
   },
 };
 
-export const DEFAULT_THEME_ID: ThemePresetId = 'shinobi_emerald';
+export const DEFAULT_THEME_ID: ThemePresetId = 'cozy_clay_ninja';
 
 export const NinjaTypography = {
   hero: { fontSize: 44, fontWeight: '900' as const, letterSpacing: -1, fontFamily: Fonts?.sans },
@@ -1104,7 +1104,7 @@ export function buildThemeTokens(
   presetId: ThemePresetId = DEFAULT_THEME_ID,
   customPrimary?: string | null
 ): NinjaThemeTokens {
-  const base = THEME_PRESETS[presetId] ?? THEME_PRESETS.shinobi_emerald;
+  const base = THEME_PRESETS[presetId] ?? THEME_PRESETS.cozy_clay_ninja;
   const hasCustom = Boolean(customPrimary && /^#[0-9A-Fa-f]{6}$/.test(customPrimary));
   const primary = hasCustom && customPrimary ? customPrimary : base.primary;
   const isDark = base.statusBarStyle === 'light';

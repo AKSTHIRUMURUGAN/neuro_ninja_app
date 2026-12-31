@@ -8,6 +8,8 @@ import { Lora_400Regular } from '@expo-google-fonts/lora';
 import { Caveat_400Regular } from '@expo-google-fonts/caveat';
 import { CourierPrime_400Regular } from '@expo-google-fonts/courier-prime';
 import { preloadInitialGridIcons } from '../constants/cozy-icons';
+import { bootstrapCoreVoicePacks } from '../services/voice/core-voice-bootstrap';
+import { LivingKageCompanion } from '../components/ai/LivingKageCompanion';
 import * as Notifications from 'expo-notifications';
 import { useEffect } from 'react';
 import { Platform, AppState } from 'react-native';
@@ -30,6 +32,8 @@ import { syncAllActiveReminders } from '../services/reminders/reminder-service';
 
 import { NinjaProvider } from '../context/ninja-context';
 import { NinjaAlertProvider } from '../context/ninja-alert-context';
+import { NetworkProvider } from '../context/network-context';
+import { ScreenAgentProvider } from '../context/screen-agent-context';
 import { NinjaThemeProvider, useNinjaTheme } from '../context/theme-context';
 import { PersonalityLanguageProvider } from '../context/language-context';
 import { QuickAddProvider } from '../context/quickadd-context';
@@ -194,6 +198,10 @@ function RootLayout() {
 
   useEffect(() => {
     void preloadInitialGridIcons();
+    const timer = setTimeout(() => {
+      void bootstrapCoreVoicePacks();
+    }, 3000);
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -210,7 +218,12 @@ function RootLayout() {
             <QuickAddProvider>
               <NinjaProvider>
                 <NinjaAlertProvider>
-                  <RootNavigator />
+                  <NetworkProvider>
+                    <ScreenAgentProvider>
+                      <RootNavigator />
+                      {Platform.OS === 'ios' ? <LivingKageCompanion /> : null}
+                    </ScreenAgentProvider>
+                  </NetworkProvider>
                 </NinjaAlertProvider>
               </NinjaProvider>
             </QuickAddProvider>

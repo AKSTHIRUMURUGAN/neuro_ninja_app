@@ -15,6 +15,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
+import { useNetwork } from '../../context/network-context';
 import {
   createStudyRoom,
   fetchStudyRooms,
@@ -48,6 +49,7 @@ export default function StudyRoomsScreen() {
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { showToast } = useNinjaAlert();
+  const { requireOnline, showOfflinePrompt } = useNetwork();
   const [myGroups, setMyGroups] = useState<FocusGroupItem[]>([]);
   const [suggested, setSuggested] = useState<FocusGroupItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -65,6 +67,8 @@ export default function StudyRoomsScreen() {
   const [groupName, setGroupName] = useState('');
   const [groupCategory, setGroupCategory] = useState('');
   const [groupPrivacy, setGroupPrivacy] = useState<'Public' | 'Private' | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState<{ message: string; isAuthError?: boolean } | null>(null);
 
   const loadRooms = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -116,10 +120,20 @@ export default function StudyRoomsScreen() {
   };
 
   const handleJoinSuggested = async (group: FocusGroupItem) => {
+    const okNet = await requireOnline('Joining a Study Room', () => {
+      void handleJoinSuggested(group);
+    });
+    if (!okNet) return;
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     if (!group.joined) {
       const res = await joinStudyRoomById(group.id);
       if (!res.ok) {
+        if (res.isOffline) {
+          showOfflinePrompt('Joining a Study Room', () => {
+            void handleJoinSuggested(group);
+          });
+          return;
+        }
         showToast({ title: 'Could not join', message: res.error || 'Try again', type: 'warning' });
         return;
       }
@@ -132,10 +146,20 @@ export default function StudyRoomsScreen() {
   const handleJoinByCode = async () => {
     const code = joinCodeInput.trim().toUpperCase();
     if (!code || joiningByCode) return;
+    const okNet = await requireOnline('Joining a Study Room', () => {
+      void handleJoinByCode();
+    });
+    if (!okNet) return;
     setJoiningByCode(true);
     const res = await joinStudyRoomByCode(code);
     setJoiningByCode(false);
     if (!res.ok || !res.data?.room) {
+      if (res.isOffline) {
+        showOfflinePrompt('Joining a Study Room', () => {
+          void handleJoinByCode();
+        });
+        return;
+      }
       showToast({
         title: 'Invalid Invite Code',
         message: res.error || 'No study group matches that code.',
@@ -149,25 +173,52 @@ export default function StudyRoomsScreen() {
   };
 
   const handleCreateGroup = async () => {
-    if (!groupName.trim() || !groupCategory || !groupPrivacy) return;
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    if (creating) return;
+    const okNet = await requireOnline('Creating a Study Room', () => {
+      void handleCreateGroup();
+    });
+    if (!okNet) return;
+    const trimmedName = groupName.trim();
+    if (trimmedName.length < 2) {
+      setCreateError({ message: 'Please enter a group name with at least 2 characters.' });
+      setCreateStep(1);
+      return;
+    }
+    if (!groupCategory) {
+      setCreateError({ message: 'Please select a category for your group.' });
+      setCreateStep(2);
+      return;
+    }
+    if (!groupPrivacy) {
+      setCreateError({ message: 'Please choose Public or Private access.' });
+      return;
+    }
+
+    setCreating(true);
+    setCreateError(null);
     const res = await createStudyRoom({
-      title: groupName.trim(),
+      title: trimmedName,
       category: groupCategory,
       privacy: groupPrivacy,
       iconName: groupPrivacy === 'Private' ? 'lock' : 'chair-school',
       iconColor: groupPrivacy === 'Private' ? '#F59E0B' : '#00E699',
     });
+    setCreating(false);
 
     if (!res.ok || !res.data?.room) {
-      showToast({
-        title: 'Create Group Failed',
-        message: res.error || 'Sign in via Cloud Sync to create online study rooms.',
-        type: 'warning',
-      });
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      const isAuthError = res.status === 401;
+      const errMsg =
+        typeof res.error === 'string' && res.error.trim()
+          ? res.error.trim()
+          : isAuthError
+            ? 'Please sign in via Cloud Sync to create online study rooms.'
+            : 'Could not create your study room. Check your connection and try again.';
+      setCreateError({ message: errMsg, isAuthError });
       return;
     }
 
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     const created = res.data.room;
     setMyGroups((prev) => [created, ...prev]);
     setCreateOpen(false);
@@ -175,6 +226,12 @@ export default function StudyRoomsScreen() {
     setGroupName('');
     setGroupCategory('');
     setGroupPrivacy(null);
+    setCreateError(null);
+    showToast({
+      title: 'Study Room Created',
+      message: `${created.title} is ready. Invite your friends!`,
+      type: 'success',
+    });
     openChamber(created, true);
   };
 
@@ -422,7 +479,15 @@ export default function StudyRoomsScreen() {
       </Modal>
 
       {/* 3-Step Create Group Modal */}
-      <Modal visible={createOpen} transparent animationType="slide" onRequestClose={() => setCreateOpen(false)}>
+      <Modal
+        visible={createOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => {
+          setCreateOpen(false);
+          setCreateError(null);
+        }}
+      >
         <View style={styles.modalBackdrop}>
           <View style={styles.wizardSheet}>
             {/* 3-Segment Progress Bar */}
@@ -438,16 +503,27 @@ export default function StudyRoomsScreen() {
             <View style={styles.wizardHeader}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 {createStep > 1 && (
-                  <TouchableOpacity onPress={() => setCreateStep((s) => (s === 3 ? 2 : 1))}>
-                    <Ionicons name="chevron-back" size={22} color="#F8FAFC" />
+                  <TouchableOpacity
+                    disabled={creating}
+                    onPress={() => {
+                      setCreateError(null);
+                      setCreateStep((s) => (s === 3 ? 2 : 1));
+                    }}
+                  >
+                    <Ionicons name="chevron-back" size={22} color={theme.textPrimary} />
                   </TouchableOpacity>
                 )}
                 <Text style={styles.wizardTitle}>
                   {createStep === 1 ? 'Create Group' : groupName.trim() || 'New Group'}
                 </Text>
               </View>
-              <TouchableOpacity onPress={() => setCreateOpen(false)}>
-                <Ionicons name="close" size={22} color="#94A3B8" />
+              <TouchableOpacity
+                onPress={() => {
+                  setCreateOpen(false);
+                  setCreateError(null);
+                }}
+              >
+                <Ionicons name="close" size={22} color={theme.textMuted} />
               </TouchableOpacity>
             </View>
 
@@ -457,11 +533,17 @@ export default function StudyRoomsScreen() {
                 <TextInput
                   style={styles.wizardInput}
                   value={groupName}
-                  onChangeText={setGroupName}
+                  onChangeText={(txt) => {
+                    setGroupName(txt);
+                    if (createError) setCreateError(null);
+                  }}
                   placeholder="Group name (e.g. TECHBUDDY)"
-                  placeholderTextColor="#64748B"
+                  placeholderTextColor={theme.textMuted}
                   autoFocus
                 />
+                {groupName.trim().length === 1 && (
+                  <Text style={styles.inlineHint}>Enter at least 2 characters.</Text>
+                )}
               </View>
             )}
 
@@ -519,28 +601,68 @@ export default function StudyRoomsScreen() {
               </View>
             )}
 
+            {createError && (
+              <View style={styles.createErrorBanner} accessibilityRole="alert">
+                <Ionicons name="alert-circle" size={20} color="#EF4444" />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={styles.createErrorTitle}>Couldn&apos;t create room</Text>
+                  <Text style={styles.createErrorText}>{createError.message}</Text>
+                </View>
+                {createError.isAuthError ? (
+                  <TouchableOpacity
+                    style={styles.createErrorActionBtn}
+                    onPress={() => {
+                      setCreateOpen(false);
+                      setCreateError(null);
+                      router.push('/auth' as any);
+                    }}
+                  >
+                    <Text style={styles.createErrorActionText}>Sign In</Text>
+                  </TouchableOpacity>
+                ) : (
+                  <TouchableOpacity
+                    style={styles.createErrorActionBtn}
+                    disabled={creating}
+                    onPress={() => void handleCreateGroup()}
+                  >
+                    <Text style={styles.createErrorActionText}>Retry</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            )}
+
             <TouchableOpacity
               style={[
                 styles.wizardNextBtn,
-                ((createStep === 1 && !groupName.trim()) ||
+                ((createStep === 1 && groupName.trim().length < 2) ||
                   (createStep === 2 && !groupCategory) ||
-                  (createStep === 3 && !groupPrivacy)) &&
+                  (createStep === 3 && !groupPrivacy) ||
+                  creating) &&
                   styles.wizardNextDisabled,
               ]}
               disabled={
-                (createStep === 1 && !groupName.trim()) ||
+                (createStep === 1 && groupName.trim().length < 2) ||
                 (createStep === 2 && !groupCategory) ||
-                (createStep === 3 && !groupPrivacy)
+                (createStep === 3 && !groupPrivacy) ||
+                creating
               }
               onPress={() => {
+                setCreateError(null);
                 if (createStep === 1) setCreateStep(2);
                 else if (createStep === 2) setCreateStep(3);
                 else void handleCreateGroup();
               }}
             >
-              <Text style={styles.wizardNextText}>
-                {createStep === 3 ? 'Create Group' : 'Next'}
-              </Text>
+              {creating ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <ActivityIndicator size="small" color={theme.bg} />
+                  <Text style={styles.wizardNextText}>Creating...</Text>
+                </View>
+              ) : (
+                <Text style={styles.wizardNextText}>
+                  {createStep === 3 ? 'Create Group' : 'Next'}
+                </Text>
+              )}
             </TouchableOpacity>
           </View>
         </View>
@@ -721,4 +843,25 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   wizardNextDisabled: { backgroundColor: theme.cardBorder },
   wizardNextText: { color: theme.bg, fontSize: 15, fontWeight: '900' },
+  inlineHint: { color: theme.textMuted, fontSize: 12, marginTop: -4 },
+  createErrorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: 'rgba(239, 68, 68, 0.14)',
+    borderColor: 'rgba(239, 68, 68, 0.45)',
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+  },
+  createErrorTitle: { color: '#EF4444', fontSize: 13, fontWeight: '800' },
+  createErrorText: { color: theme.textPrimary, fontSize: 12, lineHeight: 16 },
+  createErrorActionBtn: {
+    backgroundColor: '#EF4444',
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  createErrorActionText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
 });

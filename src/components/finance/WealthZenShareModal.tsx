@@ -11,7 +11,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { NetWorthSummary, EMISafetyInfo } from '../../services/finance/finance-types';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export interface WealthZenShareModalProps {
   visible: boolean;
@@ -28,6 +28,7 @@ export function WealthZenShareModal({
   emiSafety,
   currencySymbol,
 }: WealthZenShareModalProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const handleShare = async () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -48,7 +49,7 @@ export function WealthZenShareModal({
           <View style={styles.card}>
             <View style={styles.cardHeader}>
               <View style={styles.brandRow}>
-                <MaterialCommunityIcons name="shield-sword" size={20} color="#00E699" />
+                <MaterialCommunityIcons name="shield-sword" size={20} color={theme.primary}/>
                 <Text style={styles.brandText}>NEURO NINJA WEALTH ZEN</Text>
               </View>
               <View style={styles.rankPill}>
@@ -94,7 +95,7 @@ export function WealthZenShareModal({
               <Text style={styles.closeBtnText}>Close</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.shareBtn} onPress={handleShare}>
-              <MaterialCommunityIcons name="share-variant" size={18} color="#070A11" />
+              <MaterialCommunityIcons name="share-variant" size={18} color={theme.primaryText}/>
               <Text style={styles.shareBtnText}>Share Snapshot</Text>
             </TouchableOpacity>
           </View>

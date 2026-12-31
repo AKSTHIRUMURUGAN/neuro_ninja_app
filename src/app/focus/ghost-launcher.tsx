@@ -24,8 +24,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BrandLogo } from '../../components/ui/brand-logo';
 import { SkyHeaderScene } from '../../components/cozy-widgets/SkyHeaderScene';
 import { TodayCozyWidget } from '../../components/launcher/TodayCozyWidget';
+import { GhostLauncherDock } from '../../components/launcher/GhostLauncherDock';
 import { CozyGlassCard } from '../../components/ui/CozyGlassKit';
 import { CozyIcon } from '../../components/ui/CozyIcon';
+import { CuteIcon } from '../../components/ui/CuteIcon';
 import { searchNinjaModules } from '../../services/lifeos/module-registry';
 import { hexToRgba } from '../../constants/theme';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
@@ -49,9 +51,35 @@ import {
   promptSetDefaultLauncher,
   subscribeToPackageChanges,
 } from '../../services/launcher/launcher-service';
+import {
+  DEFAULT_LAUNCHER_WALLPAPER,
+  LAUNCHER_WALLPAPER_PRESETS,
+  loadLauncherWallpaper,
+  pickCustomLauncherWallpaper,
+  resetLauncherWallpaper,
+  resolveWallpaperDimOpacity,
+  resolveWallpaperSource,
+  saveLauncherWallpaper,
+  WALLPAPER_DIM_LEVELS,
+  type LauncherWallpaperConfig,
+} from '../../services/launcher/launcher-wallpaper-service';
 import { assistantController } from '../../services/voice/assistant-controller';
+import {
+  voiceService,
+  type SttLanguageMode,
+} from '../../services/voice/voice-service';
 import type { NinjaThemeTokens } from '../../constants/theme';
 import { useThemedStyles } from '../../context/theme-context';
+
+const STT_LANG_OPTIONS: { id: SttLanguageMode; label: string; sub: string }[] = [
+  { id: 'auto', label: 'Auto Detect', sub: 'Hear Tamil, Hindi, English & more' },
+  { id: 'en', label: 'English', sub: 'EN' },
+  { id: 'ta', label: 'தமிழ்', sub: 'Tamil' },
+  { id: 'hi', label: 'हिन्दी', sub: 'Hindi' },
+  { id: 'te', label: 'తెలుగు', sub: 'Telugu' },
+  { id: 'ml', label: 'മലയാളം', sub: 'Malayalam' },
+  { id: 'kn', label: 'ಕನ್ನಡ', sub: 'Kannada' },
+];
 
 export interface GhostApp {
   id: string;
@@ -218,6 +246,10 @@ export default function GhostLauncherScreen() {
     count: number;
   }>({ granted: true, connected: true, count: 0 });
   const [showSettingsModal, setShowSettingsModal] = useState<boolean>(false);
+  const [wallpaper, setWallpaper] = useState<LauncherWallpaperConfig>(DEFAULT_LAUNCHER_WALLPAPER);
+  const [pickingWallpaper, setPickingWallpaper] = useState<boolean>(false);
+  const [showVoiceLangModal, setShowVoiceLangModal] = useState<boolean>(false);
+  const [sttLangMode, setSttLangMode] = useState<SttLanguageMode>('auto');
   const [showGuidedModal, setShowGuidedModal] = useState<boolean>(false);
   const [bannerDismissed, setBannerDismissed] = useState<boolean>(false);
 
@@ -798,11 +830,83 @@ export default function GhostLauncherScreen() {
     setRenamingApp(null);
   };
 
+  useEffect(() => {
+    void loadLauncherWallpaper().then(setWallpaper);
+    void voiceService.getSttLanguageMode().then(setSttLangMode);
+  }, []);
+
+  const handleSelectPresetWallpaper = useCallback(
+    (presetId: string) => {
+      void Haptics.selectionAsync();
+      setWallpaper((prev) => {
+        const next: LauncherWallpaperConfig = {
+          ...prev,
+          mode: 'preset',
+          presetId,
+        };
+        void saveLauncherWallpaper(next);
+        return next;
+      });
+    },
+    []
+  );
+
+  const handleResetWallpaper = useCallback(() => {
+    void Haptics.selectionAsync();
+    void resetLauncherWallpaper(wallpaper).then(setWallpaper);
+  }, [wallpaper]);
+
+  const handlePickCustomWallpaper = useCallback(async () => {
+    if (pickingWallpaper) return;
+    setPickingWallpaper(true);
+    try {
+      const result = await pickCustomLauncherWallpaper(wallpaper);
+      if (result.status === 'picked') {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        setWallpaper(result.config);
+      } else if (result.status === 'denied' || result.status === 'unavailable') {
+        showAlert({ title: 'Wallpaper', message: result.message });
+      }
+    } finally {
+      setPickingWallpaper(false);
+    }
+  }, [pickingWallpaper, showAlert, wallpaper]);
+
+  const wallpaperSource = useMemo(() => resolveWallpaperSource(wallpaper), [wallpaper]);
+  const wallpaperDimOpacity = useMemo(
+    () => resolveWallpaperDimOpacity(wallpaper.dimLevel),
+    [wallpaper.dimLevel]
+  );
+
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: globalTheme.bg }]}>
+      {wallpaperSource ? (
+        <>
+          <Image
+            source={wallpaperSource}
+            style={StyleSheet.absoluteFill}
+            resizeMode="cover"
+            blurRadius={wallpaper.blurEnabled ? 6 : 0}
+            onError={() => {
+              void resetLauncherWallpaper(wallpaper).then(setWallpaper);
+            }}
+          />
+          <View
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFill,
+              {
+                backgroundColor: globalTheme.isDark
+                  ? `rgba(7, 10, 17, ${wallpaperDimOpacity})`
+                  : `rgba(255, 248, 238, ${wallpaperDimOpacity})`,
+              },
+            ]}
+          />
+        </>
+      ) : null}
       <View style={styles.container}>
         <ScrollView
-          contentContainerStyle={{ paddingBottom: 88, paddingTop: 4 }}
+          contentContainerStyle={{ paddingBottom: 98, paddingTop: 4 }}
           showsVerticalScrollIndicator={false}
         >
           {/* 1. COMPACT SKY HEADER CARD (No app name text anywhere) */}
@@ -1037,12 +1141,21 @@ export default function GhostLauncherScreen() {
             <Ionicons name="search" size={16} color={globalTheme.textMuted} />
             <TextInput
               style={[styles.searchInput, { color: globalTheme.textPrimary }]}
-              placeholder="Search apps, LifeOS & contacts..."
+              placeholder="Search apps, ask Kage, or contacts..."
               placeholderTextColor={globalTheme.textMuted}
               value={searchQuery}
               onChangeText={setSearchQuery}
               autoCapitalize="none"
               autoCorrect={false}
+              returnKeyType="send"
+              onSubmitEditing={() => {
+                const q = searchQuery.trim();
+                if (!q) return;
+                if (filteredApps.length === 0 && matchedContacts.length === 0 && matchedLifeOsModules.length === 0) {
+                  setSearchQuery('');
+                  assistantController.triggerWithPrompt(q, 'Ghost Launcher');
+                }
+              }}
             />
             {searchQuery.length > 0 && (
               <TouchableOpacity onPress={() => setSearchQuery('')}>
@@ -1051,6 +1164,11 @@ export default function GhostLauncherScreen() {
             )}
             <TouchableOpacity
               onPress={() => assistantController.trigger('Ghost Launcher')}
+              onLongPress={() => {
+                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                setShowVoiceLangModal(true);
+              }}
+              delayLongPress={350}
               style={{
                 marginLeft: 8,
                 paddingHorizontal: wakeWordActive ? 8 : 4,
@@ -1061,7 +1179,8 @@ export default function GhostLauncherScreen() {
                 gap: 4,
                 backgroundColor: wakeWordActive ? globalTheme.primarySoft : 'transparent',
               }}
-              accessibilityLabel="Voice Assistant"
+              accessibilityLabel="Voice Assistant (hold for language)"
+              accessibilityHint="Tap to speak, hold to choose voice language"
             >
               <Ionicons
                 name="mic"
@@ -1075,6 +1194,45 @@ export default function GhostLauncherScreen() {
               ) : null}
             </TouchableOpacity>
           </View>
+
+          {/* Ask Kage directly with typed command */}
+          {searchQuery.trim().length > 0 && (
+            <TouchableOpacity
+              activeOpacity={0.82}
+              onPress={() => {
+                const q = searchQuery.trim();
+                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                setSearchQuery('');
+                assistantController.triggerWithPrompt(q, 'Ghost Launcher');
+              }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 10,
+                marginBottom: 8,
+                paddingHorizontal: 13,
+                paddingVertical: 10,
+                borderRadius: 14,
+                borderWidth: 1,
+                borderColor: globalTheme.cardBorder,
+                backgroundColor: globalTheme.primarySoft,
+              }}
+            >
+              <CuteIcon name="sparkle" size={17} color={globalTheme.primary} accentColor={globalTheme.warning} animated />
+              <Text
+                style={{
+                  flex: 1,
+                  fontSize: 13.5,
+                  fontWeight: '700',
+                  color: globalTheme.primary,
+                }}
+                numberOfLines={1}
+              >
+                Ask Kage: &ldquo;{searchQuery.trim()}&rdquo;
+              </Text>
+              <Ionicons name="arrow-forward" size={15} color={globalTheme.primary} />
+            </TouchableOpacity>
+          )}
 
           {/* 5. MINIMAL APPS LIST (Tight spacing, icons, NO tabs or category pills) */}
           {isLoadingApps ? (
@@ -1488,43 +1646,12 @@ export default function GhostLauncherScreen() {
           )}
         </ScrollView>
 
-        {/* 7. BOTTOM PILL BAR (Dojo + App Blocker) */}
-        <View
-          style={{
-            position: 'absolute',
-            left: 20,
-            right: 20,
-            bottom: 12,
-            height: 50,
-            borderRadius: 999,
-            borderWidth: 1,
-            borderColor: globalTheme.cardBorder,
-            backgroundColor: globalTheme.glassSurface ?? globalTheme.card,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-evenly',
-          }}
-        >
-          <TouchableOpacity
-            style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, height: '100%' }}
-            onPress={() => router.push('/(tabs)' as any)}
-          >
-            <MaterialCommunityIcons name="shield-half-full" size={17} color={globalTheme.primary} />
-            <Text style={{ color: globalTheme.textPrimary, fontSize: 13, fontWeight: '800' }}>
-              Dojo
-            </Text>
-          </TouchableOpacity>
-          <View style={{ width: 1, height: 22, backgroundColor: globalTheme.cardBorder }} />
-          <TouchableOpacity
-            style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, height: '100%' }}
-            onPress={() => router.push('/(tabs)/blocklist' as any)}
-          >
-            <Ionicons name="lock-closed-outline" size={16} color={globalTheme.primary} />
-            <Text style={{ color: globalTheme.textPrimary, fontSize: 13, fontWeight: '800' }}>
-              App Blocker
-            </Text>
-          </TouchableOpacity>
-        </View>
+        {/* 7. PRO BOTTOM DOCK (Camera · Photos · Dojo · Phone · Contacts) */}
+        <GhostLauncherDock
+          onOpenDojo={() => router.push('/(tabs)' as any)}
+          onOpenBlocker={() => router.push('/(tabs)/blocklist' as any)}
+          onOpenLifeLog={() => router.push('/lifeos/life-log' as any)}
+        />
       </View>
 
       {/* Guided Walkthrough Modal for Setting Default Launcher */}
@@ -1669,129 +1796,127 @@ export default function GhostLauncherScreen() {
             </View>
 
             <ScrollView style={{ maxHeight: 420 }} showsVerticalScrollIndicator={false}>
-              {/* Eye Protection (moved from top header) */}
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  paddingVertical: 12,
-                  borderBottomWidth: StyleSheet.hairlineWidth,
-                  borderBottomColor: themeStyles.border,
-                  marginBottom: 10,
-                }}
-              >
-                <View style={{ flex: 1, paddingRight: 12 }}>
-                  <Text style={{ fontSize: 14, fontWeight: '700', color: themeStyles.text }}>
-                    Eye Protection Shield
-                  </Text>
-                  <Text style={{ fontSize: 12, color: themeStyles.subtext, marginTop: 2 }}>
-                    Warm low-dopamine screen tint
-                  </Text>
-                </View>
-                <Switch
-                  value={eyeShieldActive}
-                  onValueChange={handleToggleEyeShield}
-                />
-              </View>
-              {/* Default Launcher Status */}
+              {/* Default Home App (Minimalist launcher row — Niagara / Olauncher style) */}
               <View style={[styles.settingSection, { borderColor: themeStyles.border }]}>
                 <Text style={[styles.settingSectionTitle, { color: themeStyles.accent }]}>
-                  DEFAULT SCREEN LAUNCHER
-                </Text>
-                <Text style={[styles.settingDesc, { color: themeStyles.subtext }]}>
-                  {isDefaultLauncher
-                    ? 'NeuroNinja is currently your default Android screen launcher. Swiping up or pressing the Home button opens this minimalist interface.'
-                    : 'NeuroNinja is not currently your default launcher. Enable it to replace your standard addictive app grid.'}
+                  HOME APP
                 </Text>
 
-                {!isDefaultLauncher && (
-                  <TouchableOpacity
-                    style={[styles.modalActionBtn, { backgroundColor: themeStyles.accent }]}
-                    onPress={handleStartSetDefault}
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 12,
+                    paddingVertical: 10,
+                    paddingHorizontal: 12,
+                    borderRadius: 16,
+                    backgroundColor: globalTheme.bgAlt,
+                    borderWidth: 1,
+                    borderColor: themeStyles.border,
+                  }}
+                >
+                  <View
+                    style={{
+                      width: 38,
+                      height: 38,
+                      borderRadius: 12,
+                      backgroundColor: isDefaultLauncher
+                        ? globalTheme.primarySoft
+                        : globalTheme.surface,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
                   >
                     <Ionicons
-                      name="phone-portrait-outline"
-                      size={16}
-                      color={theme === 'paper' ? '#FFF' : '#070A11'}
+                      name={isDefaultLauncher ? 'checkmark-circle' : 'home-outline'}
+                      size={20}
+                      color={isDefaultLauncher ? globalTheme.primary : themeStyles.subtext}
                     />
+                  </View>
+
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 14, fontWeight: '700', color: themeStyles.text }}>
+                      Default home app
+                    </Text>
                     <Text
-                      style={[
-                        styles.modalActionBtnText,
-                        { color: theme === 'paper' ? '#FFF' : '#070A11' },
-                      ]}
+                      style={{
+                        fontSize: 12,
+                        fontWeight: '600',
+                        color: isDefaultLauncher ? globalTheme.primary : themeStyles.subtext,
+                        marginTop: 1,
+                      }}
                     >
-                      Set NeuroNinja as Default Launcher
+                      {isDefaultLauncher ? 'NeuroNinja active' : 'Using system launcher'}
+                    </Text>
+                  </View>
+
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    onPress={
+                      isDefaultLauncher
+                        ? () => {
+                            void handleSwitchToNormalLauncher();
+                          }
+                        : handleStartSetDefault
+                    }
+                    style={{
+                      paddingHorizontal: 13,
+                      paddingVertical: 7,
+                      borderRadius: 999,
+                      backgroundColor: isDefaultLauncher
+                        ? globalTheme.surface
+                        : globalTheme.primary,
+                      borderWidth: isDefaultLauncher ? 1 : 0,
+                      borderColor: themeStyles.border,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: 12,
+                        fontWeight: '800',
+                        color: isDefaultLauncher
+                          ? themeStyles.text
+                          : globalTheme.primaryText,
+                      }}
+                    >
+                      {isDefaultLauncher ? 'Switch' : 'Set'}
                     </Text>
                   </TouchableOpacity>
-                )}
-
-                {/* Switch to Normal Launcher (Minimalist Phone core feature) */}
-                <TouchableOpacity
-                  style={[styles.modalSecondaryBtn, { borderColor: themeStyles.border }]}
-                  onPress={() => {
-                    void handleSwitchToNormalLauncher();
-                  }}
-                >
-                  <Ionicons name="swap-horizontal" size={18} color="#38BDF8" />
-                  <View style={{ flex: 1, marginLeft: 10 }}>
-                    <Text style={[styles.secondaryBtnTitle, { color: themeStyles.text }]}>
-                      Switch to Normal / Standard Launcher
-                    </Text>
-                    <Text style={[styles.secondaryBtnSub, { color: themeStyles.subtext }]}>
-                      Change default home app back to your system launcher (Pixel Launcher, Samsung One UI, Moto Home, Nova, etc.)
-                    </Text>
-                  </View>
-                </TouchableOpacity>
-              </View>
-
-              {/* Launcher Home Preference */}
-              <View style={[styles.settingSection, { borderColor: themeStyles.border }]}>
-                <Text style={[styles.settingSectionTitle, { color: themeStyles.accent }]}>
-                  HOME BEHAVIOR
-                </Text>
-                <View style={styles.toggleRow}>
-                  <View style={{ flex: 1, paddingRight: 10 }}>
-                    <Text style={[styles.toggleTitle, { color: themeStyles.text }]}>
-                      Default to Ghost Launcher
-                    </Text>
-                    <Text style={[styles.toggleSub, { color: themeStyles.subtext }]}>
-                      Always boot directly into this text-only minimalist launcher when opening NeuroNinja.
-                    </Text>
-                  </View>
-                  <Switch
-                    value={settings.ghostLauncherAsHome}
-                    onValueChange={(val) => {
-                      void setGhostLauncherAsHome(val);
-                      if (val && Platform.OS === 'android') {
-                        promptSetDefaultLauncher();
-                      }
-                    }}
-                    trackColor={{ false: globalTheme.glassChipBg, true: globalTheme.primary }}
-                    thumbColor="#FFFFFF"
-                  />
                 </View>
 
-                <TouchableOpacity
-                  style={[styles.modalSecondaryBtn, { borderColor: themeStyles.border, marginTop: 12 }]}
-                  onPress={() => {
-                    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    openNormalLauncherSettings();
-                  }}
-                >
-                  <MaterialCommunityIcons name="cog-outline" size={20} color="#00E699" />
-                  <View style={{ flex: 1, marginLeft: 10 }}>
-                    <Text style={[styles.secondaryBtnTitle, { color: themeStyles.text }]}>
-                      Switch Default Home App
-                    </Text>
-                    <Text style={[styles.secondaryBtnSub, { color: themeStyles.subtext }]}>
-                      Open system settings to select or switch your phone launcher anytime.
-                    </Text>
-                  </View>
-                </TouchableOpacity>
+                {!isDefaultLauncher ? (
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={() => {
+                      void handleSwitchToNormalLauncher();
+                    }}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      paddingVertical: 10,
+                      paddingHorizontal: 4,
+                      marginTop: 6,
+                    }}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                      <Ionicons name="swap-horizontal" size={17} color={themeStyles.subtext} />
+                      <Text
+                        style={{
+                          fontSize: 13,
+                          fontWeight: '600',
+                          color: themeStyles.subtext,
+                        }}
+                      >
+                        Change home app in Settings
+                      </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={16} color={themeStyles.subtext} />
+                  </TouchableOpacity>
+                ) : null}
               </View>
 
-              {/* Full App Dojo Escape */}
+              {/* Wallpaper & Background */}
               <View
                 style={[
                   styles.settingSection,
@@ -1799,25 +1924,247 @@ export default function GhostLauncherScreen() {
                 ]}
               >
                 <Text style={[styles.settingSectionTitle, { color: themeStyles.accent }]}>
-                  NINJA DOJO ESCAPE
+                  WALLPAPER &amp; BACKGROUND
                 </Text>
-                <TouchableOpacity
-                  style={[styles.modalSecondaryBtn, { borderColor: themeStyles.border }]}
-                  onPress={() => {
-                    setShowSettingsModal(false);
-                    router.push('/(tabs)' as any);
-                  }}
+                <Text style={[styles.settingDesc, { color: themeStyles.subtext }]}>
+                  Choose a calm built-in template or pick your own photo from the gallery.
+                </Text>
+
+                <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
+                  <TouchableOpacity
+                    style={[
+                      styles.modalActionBtn,
+                      {
+                        flex: 1,
+                        marginBottom: 0,
+                        backgroundColor: globalTheme.primary,
+                      },
+                    ]}
+                    disabled={pickingWallpaper}
+                    onPress={() => {
+                      void handlePickCustomWallpaper();
+                    }}
+                  >
+                    {pickingWallpaper ? (
+                      <ActivityIndicator size="small" color={globalTheme.primaryText} />
+                    ) : (
+                      <Ionicons name="images-outline" size={16} color={globalTheme.primaryText} />
+                    )}
+                    <Text
+                      style={[styles.modalActionBtnText, { color: globalTheme.primaryText }]}
+                    >
+                      {pickingWallpaper ? 'Saving…' : 'Pick from Gallery'}
+                    </Text>
+                  </TouchableOpacity>
+
+                  {wallpaper.mode !== 'theme' ? (
+                    <TouchableOpacity
+                      style={[
+                        styles.modalSecondaryBtn,
+                        {
+                          marginTop: 0,
+                          paddingHorizontal: 14,
+                          borderColor: themeStyles.border,
+                        },
+                      ]}
+                      onPress={handleResetWallpaper}
+                    >
+                      <Text style={[styles.secondaryBtnTitle, { color: themeStyles.text }]}>
+                        Reset
+                      </Text>
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 8, paddingVertical: 4 }}
                 >
-                  <MaterialCommunityIcons name="sword-cross" size={20} color="#10B981" />
-                  <View style={{ flex: 1, marginLeft: 10 }}>
-                    <Text style={[styles.secondaryBtnTitle, { color: themeStyles.text }]}>
-                      Open Full NeuroNinja App (The Dojo)
+                  {/* Theme Default Tile */}
+                  <TouchableOpacity
+                    onPress={handleResetWallpaper}
+                    style={{
+                      width: 68,
+                      alignItems: 'center',
+                      gap: 4,
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: 68,
+                        height: 92,
+                        borderRadius: 12,
+                        backgroundColor: globalTheme.bg,
+                        borderWidth: wallpaper.mode === 'theme' ? 2.5 : 1,
+                        borderColor:
+                          wallpaper.mode === 'theme' ? globalTheme.primary : themeStyles.border,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Ionicons
+                        name={wallpaper.mode === 'theme' ? 'checkmark-circle' : 'color-palette-outline'}
+                        size={22}
+                        color={wallpaper.mode === 'theme' ? globalTheme.primary : themeStyles.subtext}
+                      />
+                    </View>
+                    <Text
+                      numberOfLines={1}
+                      style={{ fontSize: 10, fontWeight: '600', color: themeStyles.subtext }}
+                    >
+                      Theme
                     </Text>
-                    <Text style={[styles.secondaryBtnSub, { color: themeStyles.subtext }]}>
-                      Access Ninja Arsenal, Pomodoro, Forest Grove, Blocklist, and Stats.
-                    </Text>
+                  </TouchableOpacity>
+
+                  {/* Bundled Wallpaper Presets */}
+                  {LAUNCHER_WALLPAPER_PRESETS.map((preset) => {
+                    const selected =
+                      wallpaper.mode === 'preset' && wallpaper.presetId === preset.id;
+                    return (
+                      <TouchableOpacity
+                        key={preset.id}
+                        onPress={() => handleSelectPresetWallpaper(preset.id)}
+                        style={{
+                          width: 68,
+                          alignItems: 'center',
+                          gap: 4,
+                        }}
+                      >
+                        <View
+                          style={{
+                            width: 68,
+                            height: 92,
+                            borderRadius: 12,
+                            overflow: 'hidden',
+                            borderWidth: selected ? 2.5 : 1,
+                            borderColor: selected ? globalTheme.primary : themeStyles.border,
+                          }}
+                        >
+                          <Image
+                            source={preset.source}
+                            style={{ width: '100%', height: '100%' }}
+                            resizeMode="cover"
+                          />
+                          {selected ? (
+                            <View
+                              style={{
+                                position: 'absolute',
+                                top: 4,
+                                right: 4,
+                                backgroundColor: globalTheme.primary,
+                                borderRadius: 999,
+                                width: 18,
+                                height: 18,
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                              }}
+                            >
+                              <Ionicons name="checkmark" size={12} color={globalTheme.primaryText} />
+                            </View>
+                          ) : null}
+                        </View>
+                        <Text
+                          numberOfLines={1}
+                          style={{
+                            fontSize: 10,
+                            fontWeight: selected ? '700' : '600',
+                            color: selected ? globalTheme.primary : themeStyles.subtext,
+                          }}
+                        >
+                          {preset.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+
+                {wallpaper.mode !== 'theme' ? (
+                  <View style={{ marginTop: 12, gap: 10 }}>
+                    <View>
+                      <Text
+                        style={{
+                          fontSize: 11,
+                          fontWeight: '700',
+                          color: themeStyles.subtext,
+                          marginBottom: 6,
+                        }}
+                      >
+                        READABILITY DIM OVERLAY
+                      </Text>
+                      <View style={{ flexDirection: 'row', gap: 6 }}>
+                        {WALLPAPER_DIM_LEVELS.map((lvl) => {
+                          const active = wallpaper.dimLevel === lvl.id;
+                          return (
+                            <TouchableOpacity
+                              key={lvl.id}
+                              onPress={() => {
+                                void Haptics.selectionAsync();
+                                setWallpaper((prev) => {
+                                  const next: LauncherWallpaperConfig = {
+                                    ...prev,
+                                    dimLevel: lvl.id,
+                                  };
+                                  void saveLauncherWallpaper(next);
+                                  return next;
+                                });
+                              }}
+                              style={{
+                                flex: 1,
+                                paddingVertical: 7,
+                                borderRadius: 10,
+                                borderWidth: 1,
+                                alignItems: 'center',
+                                backgroundColor: active
+                                  ? globalTheme.primarySoft
+                                  : 'transparent',
+                                borderColor: active
+                                  ? globalTheme.primary
+                                  : themeStyles.border,
+                              }}
+                            >
+                              <Text
+                                style={{
+                                  fontSize: 11.5,
+                                  fontWeight: active ? '700' : '600',
+                                  color: active ? globalTheme.primary : themeStyles.subtext,
+                                }}
+                              >
+                                {lvl.label}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    </View>
+
+                    <View style={styles.toggleRow}>
+                      <View style={{ flex: 1, paddingRight: 10 }}>
+                        <Text style={[styles.toggleTitle, { color: themeStyles.text }]}>
+                          Soft Blur
+                        </Text>
+                        <Text style={[styles.toggleSub, { color: themeStyles.subtext }]}>
+                          Gently soften busy photos for calmer focus
+                        </Text>
+                      </View>
+                      <Switch
+                        value={wallpaper.blurEnabled}
+                        onValueChange={(val) => {
+                          setWallpaper((prev) => {
+                            const next: LauncherWallpaperConfig = {
+                              ...prev,
+                              blurEnabled: val,
+                            };
+                            void saveLauncherWallpaper(next);
+                            return next;
+                          });
+                        }}
+                        trackColor={{ false: globalTheme.glassChipBg, true: globalTheme.primary }}
+                        thumbColor="#FFFFFF"
+                      />
+                    </View>
                   </View>
-                </TouchableOpacity>
+                ) : null}
               </View>
             </ScrollView>
 
@@ -1830,6 +2177,95 @@ export default function GhostLauncherScreen() {
             >
               <Text style={{ color: themeStyles.text, fontWeight: '600' }}>Done</Text>
             </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Voice Language Quick Picker (Long-press Hi Ninja mic) */}
+      <Modal
+        visible={showVoiceLangModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowVoiceLangModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View
+            style={[
+              styles.modalBox,
+              { backgroundColor: themeStyles.cardBg, borderColor: themeStyles.border },
+            ]}
+          >
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                marginBottom: 12,
+              }}
+            >
+              <Text style={[styles.modalTitle, { color: themeStyles.text, marginBottom: 0 }]}>
+                Voice Language
+              </Text>
+              <TouchableOpacity onPress={() => setShowVoiceLangModal(false)}>
+                <Ionicons name="close" size={20} color={themeStyles.subtext} />
+              </TouchableOpacity>
+            </View>
+
+            <View style={{ gap: 6 }}>
+              {STT_LANG_OPTIONS.map((opt) => {
+                const selected = sttLangMode === opt.id;
+                return (
+                  <TouchableOpacity
+                    key={opt.id}
+                    activeOpacity={0.8}
+                    onPress={() => {
+                      void Haptics.selectionAsync();
+                      setSttLangMode(opt.id);
+                      void voiceService.setSttLanguageMode(opt.id);
+                      setShowVoiceLangModal(false);
+                      assistantController.triggerWithLanguage(opt.id, 'Ghost Launcher');
+                    }}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      paddingVertical: 11,
+                      paddingHorizontal: 14,
+                      borderRadius: 14,
+                      borderWidth: 1,
+                      backgroundColor: selected
+                        ? globalTheme.primarySoft
+                        : globalTheme.bgAlt,
+                      borderColor: selected ? globalTheme.primary : themeStyles.border,
+                    }}
+                  >
+                    <View>
+                      <Text
+                        style={{
+                          fontSize: 14,
+                          fontWeight: '700',
+                          color: selected ? globalTheme.primary : themeStyles.text,
+                        }}
+                      >
+                        {opt.label}
+                      </Text>
+                      <Text
+                        style={{
+                          fontSize: 11.5,
+                          color: themeStyles.subtext,
+                          marginTop: 1,
+                        }}
+                      >
+                        {opt.sub}
+                      </Text>
+                    </View>
+                    {selected ? (
+                      <Ionicons name="checkmark-circle" size={20} color={globalTheme.primary} />
+                    ) : null}
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
           </View>
         </View>
       </Modal>

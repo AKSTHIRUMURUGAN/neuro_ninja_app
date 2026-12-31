@@ -11,7 +11,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import type { FinanceTransaction } from '../../services/finance/finance-types';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 const QUICK_PRESETS = [
   { label: '☕ ₹20', amount: 20, category: 'Food & Dining', desc: 'Tea / Coffee' },
@@ -34,6 +34,7 @@ export interface QuickSpendBarProps {
 }
 
 export function QuickSpendBar({ currencySymbol, onQuickLog }: QuickSpendBarProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('Food & Dining');
@@ -66,7 +67,7 @@ export function QuickSpendBar({ currencySymbol, onQuickLog }: QuickSpendBarProps
   return (
     <View style={styles.card}>
       <View style={styles.topRow}>
-        <MaterialCommunityIcons name="lightning-bolt" size={14} color="#10B981" />
+        <MaterialCommunityIcons name="lightning-bolt" size={14} color={theme.success}/>
         <Text style={styles.heading}>2-SECOND QUICK LOG</Text>
       </View>
 
@@ -88,8 +89,7 @@ export function QuickSpendBar({ currencySymbol, onQuickLog }: QuickSpendBarProps
           style={styles.amtInput}
           keyboardType="numeric"
           placeholder={`${currencySymbol} Amount`}
-          placeholderTextColor="#475569"
-          value={amount}
+          placeholderTextColor={theme.textMuted}value={amount}
           onChangeText={setAmount}
         />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }}>
@@ -99,7 +99,7 @@ export function QuickSpendBar({ currencySymbol, onQuickLog }: QuickSpendBarProps
               onPress={() => setCategory(c)}
               style={[styles.catChip, category === c && styles.catChipActive]}
             >
-              <Text style={[styles.catText, category === c && { color: '#38BDF8' }]}>
+              <Text style={[styles.catText, category === c && { color: theme.info }]}>
                 {c.split(' ')[0]}
               </Text>
             </TouchableOpacity>

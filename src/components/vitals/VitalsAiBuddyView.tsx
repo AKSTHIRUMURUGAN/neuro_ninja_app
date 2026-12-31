@@ -14,6 +14,7 @@ import { runNeuroAiCommand } from '../../services/ai/neuro-ai-router';
 import { getHealthPatternInsights } from '../../services/health/vitals-service';
 import type { NinjaThemeTokens } from '../../constants/theme';
 import { useThemedStyles } from '../../context/theme-context';
+import { AiMicButton } from '../ai/AiMicButton';
 
 const HEALTH_PROMPTS = [
   'I feel tired today. What gentle wellness steps can I take?',
@@ -135,6 +136,13 @@ export function VitalsAiBuddyView() {
           value={question}
           onChangeText={setQuestion}
           onSubmitEditing={() => void ask()}
+        />
+        <AiMicButton
+          size={42}
+          onTranscript={(text) => {
+            setQuestion(text);
+            void ask(text);
+          }}
         />
         <TouchableOpacity style={styles.askBtn} onPress={() => void ask()}>
           <Text style={styles.askBtnText}>Ask</Text>

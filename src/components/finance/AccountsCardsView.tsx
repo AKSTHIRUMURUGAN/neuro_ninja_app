@@ -20,7 +20,7 @@ import {
 } from '../../services/finance/finance-service';
 import type { CreditScoreEntry, FinanceAccount, FinanceAccountType } from '../../services/finance/finance-types';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 const ACCOUNT_TYPES: { id: FinanceAccountType; label: string; icon: string }[] = [
   { id: 'bank', label: 'Bank Account', icon: 'bank-outline' },
@@ -35,6 +35,7 @@ export interface AccountsCardsViewProps {
 }
 
 export function AccountsCardsView({ currencySymbol, onDataChanged }: AccountsCardsViewProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [accounts, setAccounts] = useState<FinanceAccount[]>([]);
   const [showAdd, setShowAdd] = useState(false);
@@ -167,12 +168,12 @@ export function AccountsCardsView({ currencySymbol, onDataChanged }: AccountsCar
       {/* Action Buttons */}
       <View style={styles.actionRow}>
         <TouchableOpacity style={styles.primaryBtn} onPress={() => setShowAdd(true)}>
-          <Ionicons name="add-circle" size={18} color="#070A11" />
+          <Ionicons name="add-circle" size={18} color={theme.primaryText}/>
           <Text style={styles.primaryBtnText}>Add Bank / Card</Text>
         </TouchableOpacity>
         {accounts.length >= 2 && (
           <TouchableOpacity style={styles.secondaryBtn} onPress={() => setShowTransfer(true)}>
-            <MaterialCommunityIcons name="bank-transfer" size={18} color="#38BDF8" />
+            <MaterialCommunityIcons name="bank-transfer" size={18} color={theme.info}/>
             <Text style={styles.secondaryBtnText}>Self-Transfer / Pay CC</Text>
           </TouchableOpacity>
         )}
@@ -181,7 +182,7 @@ export function AccountsCardsView({ currencySymbol, onDataChanged }: AccountsCar
       {/* Accounts List */}
       {accounts.length === 0 ? (
         <View style={styles.emptyCard}>
-          <MaterialCommunityIcons name="credit-card-plus-outline" size={34} color="#475569" />
+          <MaterialCommunityIcons name="credit-card-plus-outline" size={34} color={theme.textMuted}/>
           <Text style={styles.emptyTitle}>No Accounts or Cards Added</Text>
           <Text style={styles.emptySub}>
             Track bank balances, credit card utilization, due dates, and self-transfers without inflating your monthly expense analytics.
@@ -255,7 +256,7 @@ export function AccountsCardsView({ currencySymbol, onDataChanged }: AccountsCar
                       ]}
                     />
                   </View>
-                  <Text style={{ color: '#94A3B8', fontSize: 10.5, marginTop: 4 }}>
+                  <Text style={{ color: theme.textSecondary, fontSize: 10.5, marginTop: 4 }}>
                     Avail: {currencySymbol}{Math.max(0, (acc.creditLimit || 0) - acc.currentBalance).toLocaleString()}
                     {acc.minDue ? ` • Min Due: ${currencySymbol}${acc.minDue.toLocaleString()}` : ''}
                     {acc.apr ? ` • APR ${acc.apr}%` : ''}
@@ -275,14 +276,13 @@ export function AccountsCardsView({ currencySymbol, onDataChanged }: AccountsCar
           <TextInput
             style={[styles.input, { flex: 1, marginTop: 0 }]}
             placeholder="Enter score (300–900)"
-            placeholderTextColor="#475569"
-            keyboardType="numeric"
+            placeholderTextColor={theme.textMuted}keyboardType="numeric"
             value={scoreInput}
             onChangeText={setScoreInput}
           />
           <TouchableOpacity
             style={{
-              backgroundColor: '#10B981',
+              backgroundColor: theme.success,
               borderRadius: 12,
               paddingHorizontal: 14,
               justifyContent: 'center',
@@ -296,12 +296,12 @@ export function AccountsCardsView({ currencySymbol, onDataChanged }: AccountsCar
               });
             }}
           >
-            <Text style={{ color: '#070A11', fontWeight: '800', fontSize: 12 }}>Log</Text>
+            <Text style={{ color: theme.primaryText, fontWeight: '800', fontSize: 12 }}>Log</Text>
           </TouchableOpacity>
         </View>
         {scores.slice(0, 3).map((s) => (
-          <Text key={s.id} style={{ color: '#CBD5E1', fontSize: 12, marginTop: 6 }}>
-            • {s.provider}: <Text style={{ color: '#10B981', fontWeight: '800' }}>{s.score}</Text> ({s.recordedDate})
+          <Text key={s.id} style={{ color: theme.textPrimary, fontSize: 12, marginTop: 6 }}>
+            • {s.provider}: <Text style={{ color: theme.success, fontWeight: '800' }}>{s.score}</Text> ({s.recordedDate})
           </Text>
         ))}
       </View>
@@ -318,7 +318,7 @@ export function AccountsCardsView({ currencySymbol, onDataChanged }: AccountsCar
                   onPress={() => setType(t.id)}
                   style={[styles.typeChip, type === t.id && styles.typeChipActive]}
                 >
-                  <Text style={[styles.typeChipText, type === t.id && { color: '#10B981' }]}>
+                  <Text style={[styles.typeChipText, type === t.id && { color: theme.success }]}>
                     {t.label}
                   </Text>
                 </TouchableOpacity>
@@ -327,22 +327,19 @@ export function AccountsCardsView({ currencySymbol, onDataChanged }: AccountsCar
             <TextInput
               style={styles.input}
               placeholder="Account Name (e.g. HDFC Savings / Millennia Card)"
-              placeholderTextColor="#475569"
-              value={name}
+              placeholderTextColor={theme.textMuted}value={name}
               onChangeText={setName}
             />
             <TextInput
               style={styles.input}
               placeholder="Bank / Institution (optional)"
-              placeholderTextColor="#475569"
-              value={institution}
+              placeholderTextColor={theme.textMuted}value={institution}
               onChangeText={setInstitution}
             />
             <TextInput
               style={styles.input}
               placeholder="Last 4 digits (e.g. 4821)"
-              placeholderTextColor="#475569"
-              keyboardType="numeric"
+              placeholderTextColor={theme.textMuted}keyboardType="numeric"
               maxLength={4}
               value={last4}
               onChangeText={setLast4}
@@ -350,8 +347,7 @@ export function AccountsCardsView({ currencySymbol, onDataChanged }: AccountsCar
             <TextInput
               style={styles.input}
               placeholder={type === 'credit_card' ? 'Current Statement Due / Spent' : 'Current Balance'}
-              placeholderTextColor="#475569"
-              keyboardType="numeric"
+              placeholderTextColor={theme.textMuted}keyboardType="numeric"
               value={balance}
               onChangeText={setBalance}
             />
@@ -361,16 +357,14 @@ export function AccountsCardsView({ currencySymbol, onDataChanged }: AccountsCar
                   <TextInput
                     style={[styles.input, { flex: 1 }]}
                     placeholder="Credit Limit"
-                    placeholderTextColor="#475569"
-                    keyboardType="numeric"
+                    placeholderTextColor={theme.textMuted}keyboardType="numeric"
                     value={creditLimit}
                     onChangeText={setCreditLimit}
                   />
                   <TextInput
                     style={[styles.input, { flex: 1 }]}
                     placeholder="Due Day (1-28)"
-                    placeholderTextColor="#475569"
-                    keyboardType="numeric"
+                    placeholderTextColor={theme.textMuted}keyboardType="numeric"
                     value={dueDay}
                     onChangeText={setDueDay}
                   />
@@ -379,32 +373,28 @@ export function AccountsCardsView({ currencySymbol, onDataChanged }: AccountsCar
                   <TextInput
                     style={[styles.input, { flex: 1 }]}
                     placeholder="Stmt Day (1-28)"
-                    placeholderTextColor="#475569"
-                    keyboardType="numeric"
+                    placeholderTextColor={theme.textMuted}keyboardType="numeric"
                     value={billingDay}
                     onChangeText={setBillingDay}
                   />
                   <TextInput
                     style={[styles.input, { flex: 1 }]}
                     placeholder="Min Due"
-                    placeholderTextColor="#475569"
-                    keyboardType="numeric"
+                    placeholderTextColor={theme.textMuted}keyboardType="numeric"
                     value={minDue}
                     onChangeText={setMinDue}
                   />
                   <TextInput
                     style={[styles.input, { flex: 1 }]}
                     placeholder="APR %"
-                    placeholderTextColor="#475569"
-                    keyboardType="numeric"
+                    placeholderTextColor={theme.textMuted}keyboardType="numeric"
                     value={apr}
                     onChangeText={setApr}
                   />
                   <TextInput
                     style={[styles.input, { flex: 1 }]}
                     placeholder="Late Fee"
-                    placeholderTextColor="#475569"
-                    keyboardType="numeric"
+                    placeholderTextColor={theme.textMuted}keyboardType="numeric"
                     value={lateFee}
                     onChangeText={setLateFee}
                   />
@@ -415,7 +405,7 @@ export function AccountsCardsView({ currencySymbol, onDataChanged }: AccountsCar
               style={[styles.typeChip, isPrivateAcc && styles.typeChipActive, { marginTop: 8, alignSelf: 'flex-start' }]}
               onPress={() => setIsPrivateAcc(!isPrivateAcc)}
             >
-              <Text style={[styles.typeChipText, isPrivateAcc && { color: '#10B981' }]}>
+              <Text style={[styles.typeChipText, isPrivateAcc && { color: theme.success }]}>
                 {isPrivateAcc ? 'Private Account (Personal Only)' : 'Shared Household Visibility'}
               </Text>
             </TouchableOpacity>
@@ -466,16 +456,14 @@ export function AccountsCardsView({ currencySymbol, onDataChanged }: AccountsCar
             <TextInput
               style={styles.input}
               placeholder="Amount"
-              placeholderTextColor="#475569"
-              keyboardType="numeric"
+              placeholderTextColor={theme.textMuted}keyboardType="numeric"
               value={transferAmount}
               onChangeText={setTransferAmount}
             />
             <TextInput
               style={styles.input}
               placeholder="Note (e.g. HDFC Card Bill)"
-              placeholderTextColor="#475569"
-              value={transferDesc}
+              placeholderTextColor={theme.textMuted}value={transferDesc}
               onChangeText={setTransferDesc}
             />
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
@@ -569,7 +557,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   accName: { color: theme.textPrimary, fontWeight: '800', fontSize: 14 },
   accMeta: { color: theme.textMuted, fontSize: 11, marginTop: 2 },
   accBal: { fontWeight: '900', fontSize: 16 },
-  delText: { color: '#F43F5E', fontSize: 11, fontWeight: '700', marginTop: 4 },
+  delText: { color: theme.danger, fontSize: 11, fontWeight: '700', marginTop: 4 },
   utilRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 },
   utilLabel: { color: theme.textSecondary, fontSize: 11, fontWeight: '600' },
   utilPct: { fontSize: 11, fontWeight: '800' },

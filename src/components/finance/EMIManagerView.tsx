@@ -21,7 +21,7 @@ import {
 import { syncBillReminderNotifications } from '../../services/finance/bill-reminder-service';
 import { EMIRecord, EMISafetyInfo, LoanType, ObligationType } from '../../services/finance/finance-types';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export interface EMIManagerViewProps {
   currencySymbol: string;
@@ -40,6 +40,7 @@ const LOAN_TYPES: { id: LoanType; label: string; icon: string }[] = [
 ];
 
 export function EMIManagerView({ currencySymbol }: EMIManagerViewProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [emis, setEmis] = useState<EMIRecord[]>([]);
   const [safety, setSafety] = useState<EMISafetyInfo>({
@@ -216,7 +217,7 @@ export function EMIManagerView({ currencySymbol }: EMIManagerViewProps) {
             setIsAddModalOpen(true);
           }}
         >
-          <MaterialCommunityIcons name="credit-card-plus" size={18} color="#070A11" />
+          <MaterialCommunityIcons name="credit-card-plus" size={18} color={theme.primaryText}/>
           <Text style={styles.addLoanBtnText}>+ Add Loan / EMI</Text>
         </TouchableOpacity>
 
@@ -227,7 +228,7 @@ export function EMIManagerView({ currencySymbol }: EMIManagerViewProps) {
             setIsCalcOpen(true);
           }}
         >
-          <MaterialCommunityIcons name="calculator" size={18} color="#38BDF8" />
+          <MaterialCommunityIcons name="calculator" size={18} color={theme.info}/>
           <Text style={styles.calcBtnText}>Affordability Simulator</Text>
         </TouchableOpacity>
       </View>
@@ -250,7 +251,7 @@ export function EMIManagerView({ currencySymbol }: EMIManagerViewProps) {
 
       {emis.length === 0 ? (
         <View style={styles.emptyCard}>
-          <MaterialCommunityIcons name="shield-check" size={42} color="#00E699" />
+          <MaterialCommunityIcons name="shield-check" size={42} color={theme.primary}/>
           <Text style={styles.emptyTitle}>Zero Debt Detected</Text>
           <Text style={styles.emptySub}>You have 100% borrowing headroom with no active monthly EMI burdens.</Text>
         </View>
@@ -296,7 +297,7 @@ export function EMIManagerView({ currencySymbol }: EMIManagerViewProps) {
                 </View>
                 {e.isActive && e.outstandingPrincipal > 0 && (
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
-                    <Text style={{ color: '#94A3B8', fontSize: 11 }}>
+                    <Text style={{ color: theme.textSecondary, fontSize: 11 }}>
                       Est. Monthly Int: {currencySymbol}{Math.round((e.outstandingPrincipal * e.interestRate) / 12 / 100).toLocaleString()}
                     </Text>
                     <TouchableOpacity
@@ -313,17 +314,17 @@ export function EMIManagerView({ currencySymbol }: EMIManagerViewProps) {
                         void recordEmiPayment(e.id).then(() => loadData());
                       }}
                     >
-                      <Text style={{ color: '#00E699', fontSize: 11, fontWeight: '800' }}>Log EMI Paid</Text>
+                      <Text style={{ color: theme.primary, fontSize: 11, fontWeight: '800' }}>Log EMI Paid</Text>
                     </TouchableOpacity>
                   </View>
                 )}
                 {(e.repaymentHistory || []).length > 0 && (
-                  <View style={{ marginTop: 8, paddingTop: 6, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.06)' }}>
-                    <Text style={{ color: '#64748B', fontSize: 10, fontWeight: '800', marginBottom: 2 }}>
+                  <View style={{ marginTop: 8, paddingTop: 6, borderTopWidth: 1, borderTopColor: theme.cardBorder }}>
+                    <Text style={{ color: theme.textMuted, fontSize: 10, fontWeight: '800', marginBottom: 2 }}>
                       RECENT PAYMENTS
                     </Text>
                     {(e.repaymentHistory || []).slice(0, 3).map((hp) => (
-                      <Text key={hp.id} style={{ color: '#94A3B8', fontSize: 10.5 }}>
+                      <Text key={hp.id} style={{ color: theme.textSecondary, fontSize: 10.5 }}>
                         {hp.date}: {currencySymbol}{hp.amount.toLocaleString()} (Prin {currencySymbol}{hp.principalPortion.toLocaleString()} / Int {currencySymbol}{hp.interestPortion.toLocaleString()})
                       </Text>
                     ))}
@@ -332,7 +333,7 @@ export function EMIManagerView({ currencySymbol }: EMIManagerViewProps) {
               </View>
 
               <TouchableOpacity style={styles.delBtn} onPress={() => handleDelete(e.id)}>
-                <Ionicons name="trash-outline" size={16} color="#64748B" />
+                <Ionicons name="trash-outline" size={16} color={theme.textMuted}/>
               </TouchableOpacity>
             </View>
           );
@@ -346,7 +347,7 @@ export function EMIManagerView({ currencySymbol }: EMIManagerViewProps) {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Add Loan / Consumer EMI</Text>
               <TouchableOpacity onPress={() => setIsAddModalOpen(false)}>
-                <Ionicons name="close" size={22} color="#94A3B8" />
+                <Ionicons name="close" size={22} color={theme.textSecondary}/>
               </TouchableOpacity>
             </View>
 
@@ -355,8 +356,7 @@ export function EMIManagerView({ currencySymbol }: EMIManagerViewProps) {
               <TextInput
                 style={styles.input}
                 placeholder="e.g. iPhone 16 Pro No-Cost EMI, HDFC Home Loan"
-                placeholderTextColor="#64748B"
-                value={loanName}
+                placeholderTextColor={theme.textMuted}value={loanName}
                 onChangeText={setLoanName}
               />
 
@@ -390,8 +390,7 @@ export function EMIManagerView({ currencySymbol }: EMIManagerViewProps) {
               <TextInput
                 style={styles.input}
                 placeholder="₹ 120000"
-                placeholderTextColor="#64748B"
-                keyboardType="numeric"
+                placeholderTextColor={theme.textMuted}keyboardType="numeric"
                 value={principal}
                 onChangeText={setPrincipal}
               />
@@ -402,8 +401,7 @@ export function EMIManagerView({ currencySymbol }: EMIManagerViewProps) {
                   <TextInput
                     style={styles.input}
                     placeholder="10.5"
-                    placeholderTextColor="#64748B"
-                    keyboardType="numeric"
+                    placeholderTextColor={theme.textMuted}keyboardType="numeric"
                     value={interestRate}
                     onChangeText={setInterestRate}
                   />
@@ -413,8 +411,7 @@ export function EMIManagerView({ currencySymbol }: EMIManagerViewProps) {
                   <TextInput
                     style={styles.input}
                     placeholder="12"
-                    placeholderTextColor="#64748B"
-                    keyboardType="numeric"
+                    placeholderTextColor={theme.textMuted}keyboardType="numeric"
                     value={tenureMonths}
                     onChangeText={setTenureMonths}
                   />
@@ -427,8 +424,7 @@ export function EMIManagerView({ currencySymbol }: EMIManagerViewProps) {
                   <TextInput
                     style={styles.input}
                     placeholder="e.g. HDFC Bank, Bajaj Finserv"
-                    placeholderTextColor="#64748B"
-                    value={lender}
+                    placeholderTextColor={theme.textMuted}value={lender}
                     onChangeText={setLender}
                   />
                 </View>
@@ -437,8 +433,7 @@ export function EMIManagerView({ currencySymbol }: EMIManagerViewProps) {
                   <TextInput
                     style={styles.input}
                     placeholder="5"
-                    placeholderTextColor="#64748B"
-                    keyboardType="numeric"
+                    placeholderTextColor={theme.textMuted}keyboardType="numeric"
                     value={dueDay}
                     onChangeText={setDueDay}
                   />
@@ -477,7 +472,7 @@ export function EMIManagerView({ currencySymbol }: EMIManagerViewProps) {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>EMI Affordability Simulator</Text>
               <TouchableOpacity onPress={() => setIsCalcOpen(false)}>
-                <Ionicons name="close" size={22} color="#94A3B8" />
+                <Ionicons name="close" size={22} color={theme.textSecondary}/>
               </TouchableOpacity>
             </View>
 
@@ -517,8 +512,7 @@ export function EMIManagerView({ currencySymbol }: EMIManagerViewProps) {
                   style={styles.input}
                   keyboardType="numeric"
                   placeholder="0"
-                  placeholderTextColor="#475569"
-                  value={calcExtraPrepay}
+                  placeholderTextColor={theme.textMuted}value={calcExtraPrepay}
                   onChangeText={setCalcExtraPrepay}
                 />
               </View>
@@ -533,7 +527,7 @@ export function EMIManagerView({ currencySymbol }: EMIManagerViewProps) {
 
                 <View style={styles.simRow}>
                   <Text style={styles.simMeta}>Total Interest Payable</Text>
-                  <Text style={[styles.simMetaVal, { color: '#F43F5E' }]}>
+                  <Text style={[styles.simMetaVal, { color: theme.danger }]}>
                     {currencySymbol}
                     {calcResult.totalInterest.toLocaleString()}
                   </Text>
@@ -549,10 +543,10 @@ export function EMIManagerView({ currencySymbol }: EMIManagerViewProps) {
 
                 {extraPay > 0 && (
                   <View style={styles.simRow}>
-                    <Text style={[styles.simMeta, { color: '#38BDF8' }]}>
+                    <Text style={[styles.simMeta, { color: theme.info }]}>
                       Prepay Impact ({prepayMonthsSaved} mos faster)
                     </Text>
-                    <Text style={[styles.simMetaVal, { color: '#10B981' }]}>
+                    <Text style={[styles.simMetaVal, { color: theme.success }]}>
                       Save {currencySymbol}
                       {prepayInterestSaved.toLocaleString()}
                     </Text>
@@ -772,7 +766,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   loanEMI: {
     fontSize: 16,
     fontWeight: '900',
-    color: '#F43F5E',
+    color: theme.danger,
   },
   loanEMISub: {
     fontSize: 10,

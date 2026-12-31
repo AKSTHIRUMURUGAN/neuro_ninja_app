@@ -19,10 +19,13 @@ export interface ScreenSnapshot {
 export type ScreenAgentActionKind =
   | 'OPEN_APP'
   | 'CLICK_NODE'
+  | 'CLICK_TEXT'
   | 'TYPE_TEXT'
   | 'TAP_XY'
+  | 'LONG_PRESS_XY'
   | 'SCROLL'
   | 'WAIT'
+  | 'WAIT_FOR'
   | 'BACK'
   | 'HOME'
   | 'DONE'
@@ -34,10 +37,15 @@ export interface ScreenAgentAction {
   packageName?: string;
   nodeId?: number;
   text?: string;
+  matchText?: string;
+  matchPackage?: string;
+  submit?: boolean;
   x?: number;
   y?: number;
   direction?: 'up' | 'down';
   waitMs?: number;
+  timeoutMs?: number;
+  durationMs?: number;
   needsConfirm?: boolean;
   confirmLabel?: string;
 }
@@ -45,9 +53,12 @@ export interface ScreenAgentAction {
 export type ScreenAgentStatus =
   | 'idle'
   | 'running'
+  | 'asking_user'
   | 'paused_confirm'
   | 'paused_captcha'
   | 'blocked_safety'
+  | 'needs_permission'
+  | 'cannot_do'
   | 'done'
   | 'aborted'
   | 'error';
@@ -58,6 +69,7 @@ export interface ScreenAgentState {
   step: number;
   maxSteps: number;
   currentThought: string;
+  question?: string;
   pendingAction?: ScreenAgentAction;
   errorMessage?: string;
 }

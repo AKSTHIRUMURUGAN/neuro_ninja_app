@@ -23,6 +23,7 @@ import * as Linking from 'expo-linking';
 import { resolveMascotSource, type MascotPose } from '../../constants/mascots';
 import { hexToRgba, type NinjaThemeTokens } from '../../constants/theme';
 import { useNinjaAlert } from '../../context/ninja-alert-context';
+import { requireNetworkBeforeAction } from '../../services/network/network-guard';
 import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 import { authService } from '../../services/auth/auth-service';
 import {
@@ -99,6 +100,10 @@ export default function CozyAuthScreen() {
   };
 
   const handleGoogleSignIn = async () => {
+    const online = await requireNetworkBeforeAction('Google Sign In', () => {
+      void handleGoogleSignIn();
+    });
+    if (!online) return;
     if (loading) return;
     setInlineError(null);
     setLoading(true);
@@ -163,6 +168,10 @@ export default function CozyAuthScreen() {
   };
 
   const handleEmailSubmit = async () => {
+    const online = await requireNetworkBeforeAction('Sign In', () => {
+      void handleEmailSubmit();
+    });
+    if (!online) return;
     if (loading) return;
     setInlineError(null);
 

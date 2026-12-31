@@ -14,7 +14,7 @@ import { CustomCategory, MajorCategoryGroup, CATEGORY_GROUPS } from '../../servi
 import { CategoryIcon } from './CategoryIcon';
 import { CozyColorWheelPicker } from '../ui/custom-inputs';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export interface CategoryManagerModalProps {
   visible: boolean;
@@ -34,6 +34,7 @@ export function CategoryManagerModal({
   onSaveCategory,
   onDeleteCategory,
 }: CategoryManagerModalProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [isAdding, setIsAdding] = useState(false);
   const [name, setName] = useState('');
@@ -76,7 +77,7 @@ export function CategoryManagerModal({
               <Text style={styles.title}>Category Manager</Text>
             </View>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-              <Ionicons name="close" size={22} color="#94A3B8" />
+              <Ionicons name="close" size={22} color={theme.textSecondary}/>
             </TouchableOpacity>
           </View>
 
@@ -90,7 +91,7 @@ export function CategoryManagerModal({
                   setIsAdding(true);
                 }}
               >
-                <MaterialCommunityIcons name="plus-circle" size={20} color="#00E699" />
+                <MaterialCommunityIcons name="plus-circle" size={20} color={theme.primary}/>
                 <Text style={styles.addTriggerText}>+ Create New Custom Category</Text>
               </TouchableOpacity>
             ) : (
@@ -102,8 +103,7 @@ export function CategoryManagerModal({
                 <TextInput
                   style={styles.input}
                   placeholder="e.g. Pet Care, EV Charging, Books"
-                  placeholderTextColor="#64748B"
-                  value={name}
+                  placeholderTextColor={theme.textMuted}value={name}
                   onChangeText={setName}
                 />
 
@@ -158,8 +158,7 @@ export function CategoryManagerModal({
                   <TextInput
                     style={styles.input}
                     placeholder="https://example.com/icon.png"
-                    placeholderTextColor="#64748B"
-                    value={imageUrl}
+                    placeholderTextColor={theme.textMuted}value={imageUrl}
                     onChangeText={setImageUrl}
                     autoCapitalize="none"
                   />
@@ -178,8 +177,7 @@ export function CategoryManagerModal({
                 <TextInput
                   style={styles.input}
                   placeholder="₹ 5000"
-                  placeholderTextColor="#64748B"
-                  keyboardType="numeric"
+                  placeholderTextColor={theme.textMuted}keyboardType="numeric"
                   value={budgetLimit}
                   onChangeText={setBudgetLimit}
                 />
@@ -215,7 +213,7 @@ export function CategoryManagerModal({
                   }}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
-                  <Ionicons name="trash-outline" size={18} color="#F43F5E" />
+                  <Ionicons name="trash-outline" size={18} color={theme.danger}/>
                 </TouchableOpacity>
               </View>
             ))}
@@ -278,7 +276,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#121D33',
+    backgroundColor: theme.surface,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: '#00E69940',
@@ -292,7 +290,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     color: theme.primary,
   },
   formCard: {
-    backgroundColor: '#121D33',
+    backgroundColor: theme.surface,
     borderRadius: 24,
     padding: 16,
     marginTop: 14,
@@ -452,7 +450,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   catRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#121D33',
+    backgroundColor: theme.surface,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: theme.cardBorder,

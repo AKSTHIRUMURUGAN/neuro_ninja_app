@@ -16,6 +16,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
 import { verificationEngine } from '../../../services/verification/verification-engine';
 import { useNinjaAlert } from '../../../context/ninja-alert-context';
+import { requireNetworkBeforeAction } from '../../../services/network/network-guard';
 import type { NinjaThemeTokens } from '../../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
@@ -52,6 +53,8 @@ export default function SubmitProofScreen() {
   };
 
   const handleSubmit = async () => {
+    const online = await requireNetworkBeforeAction('Submitting Proof');
+    if (!online) return;
     if (!title.trim()) {
       showToast({
         title: 'Title Required',

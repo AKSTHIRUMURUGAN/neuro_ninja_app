@@ -14,7 +14,7 @@ import { CustomCategory, FinanceTransaction } from '../../services/finance/finan
 import { getBudgetIntelligence, getProfileV2, saveProfileV2 } from '../../services/finance/finance-service';
 import { CategoryIcon } from './CategoryIcon';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export interface CategoryBudgetsViewProps {
   categories: CustomCategory[];
@@ -29,6 +29,7 @@ export function CategoryBudgetsView({
   currencySymbol,
   onUpdateCategoryBudget,
 }: CategoryBudgetsViewProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [selectedCat, setSelectedCat] = useState<CustomCategory | null>(null);
   const [budgetInput, setBudgetInput] = useState('');
@@ -163,31 +164,30 @@ export function CategoryBudgetsView({
           <TextInput
             style={{
               flex: 1,
-              backgroundColor: '#070A11',
+              backgroundColor: theme.bg,
               borderRadius: 8,
               borderWidth: 1,
-              borderColor: '#1E293B',
-              color: '#F8FAFC',
+              borderColor: theme.surface,
+              color: theme.textPrimary,
               paddingHorizontal: 10,
               paddingVertical: 6,
               fontSize: 12,
             }}
             placeholder={`Shared Household Cap (${currencySymbol})`}
-            placeholderTextColor="#475569"
-            keyboardType="numeric"
+            placeholderTextColor={theme.textMuted}keyboardType="numeric"
             value={householdBudget}
             onChangeText={setHouseholdBudget}
           />
           <TouchableOpacity
-            style={{ backgroundColor: '#38BDF8', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7 }}
+            style={{ backgroundColor: theme.info, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7 }}
             onPress={() => void saveProfileV2({ householdBudget: Number(householdBudget) || 0 })}
           >
-            <Text style={{ color: '#070A11', fontSize: 11, fontWeight: '800' }}>Save</Text>
+            <Text style={{ color: theme.primaryText, fontSize: 11, fontWeight: '800' }}>Save</Text>
           </TouchableOpacity>
         </View>
         {intel && (
-          <View style={{ marginTop: 10, backgroundColor: '#070A11', borderRadius: 10, padding: 10, gap: 4 }}>
-            <Text style={{ color: '#CBD5E1', fontSize: 11.5, fontWeight: '700' }}>
+          <View style={{ marginTop: 10, backgroundColor: theme.bg, borderRadius: 10, padding: 10, gap: 4 }}>
+            <Text style={{ color: theme.textPrimary, fontSize: 11.5, fontWeight: '700' }}>
               vs Last Month: {currencySymbol}{intel.totalSpent.toLocaleString()} vs {currencySymbol}{intel.prevTotalSpent.toLocaleString()}
               {intel.rolloverAmount > 0 ? ` • Rollover: +${currencySymbol}${intel.rolloverAmount.toLocaleString()}` : ''}
             </Text>
@@ -231,7 +231,7 @@ export function CategoryBudgetsView({
                   const delta = intel?.categoryDeltas.find((d) => d.category === c.name);
                   if (!delta) return null;
                   return (
-                    <Text style={{ color: '#64748B', fontSize: 10.5, marginTop: 2 }}>
+                    <Text style={{ color: theme.textMuted, fontSize: 10.5, marginTop: 2 }}>
                       Prev: {currencySymbol}{delta.prev.toLocaleString()} • AI Cap: {currencySymbol}{delta.suggested.toLocaleString()}
                     </Text>
                   );
@@ -284,20 +284,19 @@ export function CategoryBudgetsView({
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Set Monthly Cap</Text>
               <TouchableOpacity onPress={() => setSelectedCat(null)}>
-                <Ionicons name="close" size={22} color="#94A3B8" />
+                <Ionicons name="close" size={22} color={theme.textSecondary}/>
               </TouchableOpacity>
             </View>
 
             <View style={styles.modalBody}>
               <Text style={styles.editPrompt}>
-                Set spending ceiling for <Text style={{ color: '#00E699', fontWeight: '800' }}>{selectedCat?.name}</Text>:
+                Set spending ceiling for <Text style={{ color: theme.primary, fontWeight: '800' }}>{selectedCat?.name}</Text>:
               </Text>
 
               <TextInput
                 style={styles.modalInput}
                 placeholder="₹ 5000"
-                placeholderTextColor="#64748B"
-                keyboardType="numeric"
+                placeholderTextColor={theme.textMuted}keyboardType="numeric"
                 value={budgetInput}
                 onChangeText={setBudgetInput}
                 autoFocus

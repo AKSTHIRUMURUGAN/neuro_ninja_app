@@ -15,7 +15,7 @@ import * as Haptics from 'expo-haptics';
 import { deleteAllLocalFinanceData } from '../../services/finance/finance-service';
 import type { FinancialProfile } from '../../services/finance/finance-types';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 const CURRENCIES = ['₹', '$', '€', '£', '¥'];
 
@@ -32,6 +32,7 @@ export function FinancialProfileModal({
   profile,
   onSave,
 }: FinancialProfileModalProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [currency, setCurrency] = useState(profile.currency || '₹');
   const [monthlyBudget, setMonthlyBudget] = useState(String(profile.monthlyBudget || 25000));
@@ -77,11 +78,11 @@ export function FinancialProfileModal({
         <View style={styles.sheet}>
           <View style={styles.header}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <MaterialCommunityIcons name="tune-variant" size={22} color="#10B981" />
+              <MaterialCommunityIcons name="tune-variant" size={22} color={theme.success}/>
               <Text style={styles.title}>Finance Profile &amp; Budget Cycle</Text>
             </View>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <Ionicons name="close" size={20} color="#94A3B8" />
+              <Ionicons name="close" size={20} color={theme.textSecondary}/>
             </TouchableOpacity>
           </View>
 
@@ -108,8 +109,7 @@ export function FinancialProfileModal({
               value={monthlyBudget}
               onChangeText={setMonthlyBudget}
               placeholder="25000"
-              placeholderTextColor="#475569"
-            />
+              placeholderTextColor={theme.textMuted}/>
 
             <Text style={styles.label}>Daily Spend Limit ({currency}/day — turns RED if over)</Text>
             <TextInput
@@ -118,8 +118,7 @@ export function FinancialProfileModal({
               value={dailyLimit}
               onChangeText={setDailyLimit}
               placeholder="330"
-              placeholderTextColor="#475569"
-            />
+              placeholderTextColor={theme.textMuted}/>
 
             <Text style={styles.label}>Monthly Savings Goal ({currency})</Text>
             <TextInput
@@ -128,8 +127,7 @@ export function FinancialProfileModal({
               value={savingsGoal}
               onChangeText={setSavingsGoal}
               placeholder="10000"
-              placeholderTextColor="#475569"
-            />
+              placeholderTextColor={theme.textMuted}/>
 
             <Text style={styles.label}>Emergency Fund Target ({currency})</Text>
             <TextInput
@@ -138,8 +136,7 @@ export function FinancialProfileModal({
               value={emergencyTarget}
               onChangeText={setEmergencyTarget}
               placeholder="150000"
-              placeholderTextColor="#475569"
-            />
+              placeholderTextColor={theme.textMuted}/>
 
             <Text style={styles.label}>Annual Expense for FIRE ({currency})</Text>
             <TextInput
@@ -148,8 +145,7 @@ export function FinancialProfileModal({
               value={fireAnnual}
               onChangeText={setFireAnnual}
               placeholder="600000"
-              placeholderTextColor="#475569"
-            />
+              placeholderTextColor={theme.textMuted}/>
 
             <Text style={styles.label}>Budget Cycle Start Day (1–28, e.g. Salary Day)</Text>
             <TextInput
@@ -158,8 +154,7 @@ export function FinancialProfileModal({
               value={cycleStartDay}
               onChangeText={setCycleStartDay}
               placeholder="1"
-              placeholderTextColor="#475569"
-            />
+              placeholderTextColor={theme.textMuted}/>
 
             <View style={styles.switchRow}>
               <View style={{ flex: 1 }}>
@@ -203,7 +198,7 @@ export function FinancialProfileModal({
                 );
               }}
             >
-              <Text style={{ color: '#F43F5E', fontWeight: '800', fontSize: 13 }}>
+              <Text style={{ color: theme.danger, fontWeight: '800', fontSize: 13 }}>
                 Delete All Local Finance Data
               </Text>
             </TouchableOpacity>

@@ -254,7 +254,7 @@ export default function CalendarScreen() {
       taskId: prop.taskId,
       startDate: new Date(prop.startAtUtc),
       endDate: new Date(prop.endAtUtc),
-      color: '#818CF8',
+      color: theme.accent,
       icon: 'sparkles-outline',
       mascotAlertMinutes: 5,
       source: 'ai_approved',
@@ -431,7 +431,7 @@ export default function CalendarScreen() {
                           backgroundColor: isSel
                             ? theme.primaryText
                             : dotCount >= 3
-                              ? '#E09F3E'
+                              ? theme.warning
                               : theme.primary,
                         },
                       ]}
@@ -581,7 +581,7 @@ export default function CalendarScreen() {
                 >
                   <Text style={styles.gapTime}>{formatHHMM(gs)}</Text>
                   <View style={styles.gapPill}>
-                    <Ionicons name="add-circle-outline" size={15} color="#10B981" />
+                    <Ionicons name="add-circle-outline" size={15} color={theme.success} />
                     <Text style={styles.gapText}>
                       {formatDurationBadge(slot.gap.durationMinutes)} open ({formatHHMM(gs)}–{formatHHMM(ge)}) · Tap to block
                     </Text>
@@ -609,9 +609,9 @@ export default function CalendarScreen() {
                 <TouchableOpacity
                   style={[
                     styles.blockCard,
-                    { borderLeftColor: b.color || '#10B981', minHeight },
+                    { borderLeftColor: b.color || theme.success, minHeight },
                     isDone && { opacity: 0.55 },
-                    isPast && { borderColor: 'rgba(245, 158, 11, 0.35)' },
+                    isPast && { borderColor: hexToRgba(theme.warning, 0.35) },
                   ]}
                   onPress={() => openEditor(b)}
                   activeOpacity={0.85}
@@ -621,11 +621,11 @@ export default function CalendarScreen() {
                       <TouchableOpacity
                         style={[
                           styles.checkCircle,
-                          isDone && { backgroundColor: b.color || '#10B981', borderColor: b.color || '#10B981' },
+                          isDone && { backgroundColor: b.color || theme.success, borderColor: b.color || theme.success },
                         ]}
                         onPress={() => void handleToggleComplete(b)}
                       >
-                        {isDone && <Ionicons name="checkmark" size={13} color="#070A11" />}
+                        {isDone && <Ionicons name="checkmark" size={13} color={theme.primaryText} />}
                       </TouchableOpacity>
                     )}
 
@@ -634,12 +634,12 @@ export default function CalendarScreen() {
                         <Ionicons
                           name={(b.icon || 'flash-outline') as any}
                           size={14}
-                          color={b.color || '#10B981'}
+                          color={b.color || theme.success}
                         />
                         <Text
                           style={[
                             styles.blockTitle,
-                            isDone && { textDecorationLine: 'line-through', color: '#94A3B8' },
+                            isDone && { textDecorationLine: 'line-through', color: theme.textMuted },
                           ]}
                           numberOfLines={1}
                         >
@@ -664,7 +664,7 @@ export default function CalendarScreen() {
                           )
                         }
                       >
-                        <Ionicons name="timer-outline" size={13} color="#10B981" />
+                        <Ionicons name="timer-outline" size={13} color={theme.success} />
                       </TouchableOpacity>
                       <TouchableOpacity
                         style={styles.shiftBtn}
@@ -680,7 +680,7 @@ export default function CalendarScreen() {
                         style={styles.shiftBtn}
                         onPress={() => void handleDuplicateTomorrow(b)}
                       >
-                        <Ionicons name="copy-outline" size={13} color="#38BDF8" />
+                        <Ionicons name="copy-outline" size={13} color={theme.info} />
                       </TouchableOpacity>
                       <TouchableOpacity
                         style={styles.shiftBtn}
@@ -701,7 +701,7 @@ export default function CalendarScreen() {
                           );
                         }}
                       >
-                        <Ionicons name="share-outline" size={13} color="#60A5FA" />
+                        <Ionicons name="share-outline" size={13} color={theme.primary} />
                       </TouchableOpacity>
                       <TouchableOpacity
                         style={styles.shiftBtn}
@@ -712,7 +712,7 @@ export default function CalendarScreen() {
                           })
                         }
                       >
-                        <Ionicons name="trash-outline" size={13} color="#EF4444" />
+                        <Ionicons name="trash-outline" size={13} color={theme.danger} />
                       </TouchableOpacity>
                     </View>
                   )}
@@ -734,7 +734,7 @@ export default function CalendarScreen() {
             return (
               <TouchableOpacity
                 key={dStr}
-                style={[styles.weekCard, isSelected && { borderColor: '#10B981' }]}
+                style={[styles.weekCard, isSelected && { borderColor: theme.success }]}
                 onPress={() => {
                   setSelectedDate(d);
                   setView('day');
@@ -785,7 +785,7 @@ export default function CalendarScreen() {
                     setView('day');
                   }}
                 >
-                  <Text style={[styles.monthNum, isSelected && { color: '#070A11' }]}>{dayNum}</Text>
+                  <Text style={[styles.monthNum, isSelected && { color: theme.primaryText }]}>{dayNum}</Text>
                   {count > 0 && <View style={styles.monthDot} />}
                 </TouchableOpacity>
               );
@@ -944,7 +944,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  kicker: { fontSize: 10, fontWeight: '800', color: '#60A5FA', letterSpacing: 1.4 },
+  kicker: { fontSize: 10, fontWeight: '800', color: theme.primary, letterSpacing: 1.4 },
   headerTitle: { fontSize: 19, fontWeight: '900', color: theme.textPrimary },
   weekStrip: {
     flexDirection: 'row',
@@ -966,7 +966,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   weekStripDayActive: { backgroundColor: theme.primary, borderColor: theme.primary },
   weekStripDow: { fontSize: 10, fontWeight: '700', color: theme.textSecondary },
   weekStripNum: { fontSize: 13.5, fontWeight: '900', color: theme.textPrimary },
-  weekStripDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#60A5FA' },
+  weekStripDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: theme.primary },
   actionStrip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1026,7 +1026,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     backgroundColor: theme.surface,
     alignItems: 'center',
   },
-  viewTabActive: { backgroundColor: '#60A5FA' },
+  viewTabActive: { backgroundColor: theme.primary },
   viewTabText: { color: theme.textSecondary, fontSize: 11, fontWeight: '800' },
   viewTabTextActive: { color: theme.bg },
   timelineScroll: { paddingHorizontal: 14, paddingBottom: 40, gap: 8 },
@@ -1038,7 +1038,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   nowDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.danger },
   nowText: { fontSize: 10.5, fontWeight: '900', color: theme.danger, letterSpacing: 0.8 },
-  nowLine: { flex: 1, height: 1, backgroundColor: 'rgba(239, 68, 68, 0.45)' },
+  nowLine: { flex: 1, height: 1, backgroundColor: hexToRgba(theme.danger, 0.45) },
   gapRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   gapTime: { width: 46, fontSize: 10.5, fontWeight: '700', color: theme.textMuted },
   gapPill: {
@@ -1049,7 +1049,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderWidth: 1,
     borderStyle: 'dashed',
     borderColor: theme.cardBorder,
-    backgroundColor: 'rgba(16, 185, 129, 0.05)',
+    backgroundColor: hexToRgba(theme.success, 0.08),
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 8,
@@ -1096,7 +1096,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     backgroundColor: theme.cardBorder,
     borderRadius: 7,
   },
-  shiftText: { color: '#60A5FA', fontSize: 10, fontWeight: '800' },
+  shiftText: { color: theme.primary, fontSize: 10, fontWeight: '800' },
   weekCard: {
     backgroundColor: theme.glassSurface ?? theme.card,
     borderRadius: 24,
@@ -1114,7 +1114,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   weekHeader: { flexDirection: 'row', justifyContent: 'space-between' },
   weekDayText: { color: theme.textPrimary, fontSize: 14, fontWeight: '800' },
-  weekCount: { color: '#60A5FA', fontSize: 12, fontWeight: '700' },
+  weekCount: { color: theme.primary, fontSize: 12, fontWeight: '700' },
   weekBlockLine: { color: theme.textSecondary, fontSize: 12 },
   monthGrid: { flexDirection: 'row', flexWrap: 'wrap' },
   monthDow: {
@@ -1134,7 +1134,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   },
   monthCellActive: { backgroundColor: theme.primary },
   monthNum: { color: theme.textPrimary, fontSize: 13, fontWeight: '700' },
-  monthDot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: '#60A5FA', marginTop: 2 },
+  monthDot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: theme.primary, marginTop: 2 },
   agendaRow: {
     flexDirection: 'row',
     alignItems: 'center',

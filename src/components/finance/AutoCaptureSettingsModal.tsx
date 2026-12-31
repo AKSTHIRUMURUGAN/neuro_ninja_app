@@ -21,7 +21,7 @@ import {
   scanRecentSmsToEngine,
 } from '../../services/finance/native-finance-bridge';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export interface AutoCaptureSettingsModalProps {
   visible: boolean;
@@ -34,6 +34,7 @@ export function AutoCaptureSettingsModal({
   onClose,
   onSynced,
 }: AutoCaptureSettingsModalProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [notifEnabled, setNotifEnabled] = useState(false);
   const [gmailConnected, setGmailConnected] = useState(false);
@@ -160,18 +161,18 @@ export function AutoCaptureSettingsModal({
         <View style={styles.sheet}>
           <View style={styles.header}>
             <View style={styles.headerTitleRow}>
-              <MaterialCommunityIcons name="radar" size={22} color="#38BDF8" />
+              <MaterialCommunityIcons name="radar" size={22} color={theme.info}/>
               <Text style={styles.title}>Auto-Finance Capture Sources</Text>
             </View>
             <TouchableOpacity onPress={handleClose} style={styles.closeBtn}>
-              <Ionicons name="close" size={20} color="#94A3B8" />
+              <Ionicons name="close" size={20} color={theme.textSecondary}/>
             </TouchableOpacity>
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
             {statusMessage ? (
               <View style={styles.statusBanner}>
-                <Ionicons name="information-circle" size={16} color="#38BDF8" />
+                <Ionicons name="information-circle" size={16} color={theme.info}/>
                 <Text style={styles.statusText}>{statusMessage}</Text>
               </View>
             ) : null}
@@ -179,7 +180,7 @@ export function AutoCaptureSettingsModal({
             {/* 1. Notification Listener */}
             <View style={styles.sourceCard}>
               <View style={styles.cardHeader}>
-                <MaterialCommunityIcons name="bell-ring-outline" size={20} color="#00E699" />
+                <MaterialCommunityIcons name="bell-ring-outline" size={20} color={theme.primary}/>
                 <View style={{ flex: 1, marginLeft: 10 }}>
                   <Text style={styles.cardTitle}>Live Bank & UPI Notifications</Text>
                   <Text style={styles.cardSub}>
@@ -200,7 +201,7 @@ export function AutoCaptureSettingsModal({
                   onPress={handleDrainNotifications}
                 >
                   {busyAction === 'notif' ? (
-                    <ActivityIndicator size="small" color="#070A11" />
+                    <ActivityIndicator size="small" color={theme.primaryText}/>
                   ) : (
                     <Text style={styles.primaryBtnText}>Sync Buffered</Text>
                   )}
@@ -211,7 +212,7 @@ export function AutoCaptureSettingsModal({
             {/* 2. SMS Backfill */}
             <View style={styles.sourceCard}>
               <View style={styles.cardHeader}>
-                <MaterialCommunityIcons name="message-text-lock-outline" size={20} color="#F59E0B" />
+                <MaterialCommunityIcons name="message-text-lock-outline" size={20} color={theme.warning}/>
                 <View style={{ flex: 1, marginLeft: 10 }}>
                   <Text style={styles.cardTitle}>SMS Inbox Backfill (Last 30 Days)</Text>
                   <Text style={styles.cardSub}>
@@ -225,7 +226,7 @@ export function AutoCaptureSettingsModal({
                 onPress={handleScanSms}
               >
                 {busyAction === 'sms' ? (
-                  <ActivityIndicator size="small" color="#070A11" />
+                  <ActivityIndicator size="small" color={theme.primaryText}/>
                 ) : (
                   <Text style={styles.primaryBtnText}>Scan Last 30 Days SMS</Text>
                 )}
@@ -235,7 +236,7 @@ export function AutoCaptureSettingsModal({
             {/* 3. Gmail Receipts */}
             <View style={styles.sourceCard}>
               <View style={styles.cardHeader}>
-                <MaterialCommunityIcons name="email-check-outline" size={20} color="#38BDF8" />
+                <MaterialCommunityIcons name="email-check-outline" size={20} color={theme.info}/>
                 <View style={{ flex: 1, marginLeft: 10 }}>
                   <Text style={styles.cardTitle}>Gmail Order & Utility Receipts</Text>
                   <Text style={styles.cardSub}>
@@ -254,8 +255,7 @@ export function AutoCaptureSettingsModal({
                     value={googleClientId}
                     onChangeText={setGoogleClientId}
                     placeholder="Google OAuth Client ID (apps.googleusercontent.com)"
-                    placeholderTextColor="#64748B"
-                    autoCapitalize="none"
+                    placeholderTextColor={theme.textMuted}autoCapitalize="none"
                   />
                   <TouchableOpacity
                     style={styles.primaryBtn}
@@ -276,7 +276,7 @@ export function AutoCaptureSettingsModal({
                     onPress={handleSyncGmail}
                   >
                     {busyAction === 'gmail_sync' ? (
-                      <ActivityIndicator size="small" color="#070A11" />
+                      <ActivityIndicator size="small" color={theme.primaryText}/>
                     ) : (
                       <Text style={styles.primaryBtnText}>Sync Gmail Receipts</Text>
                     )}
@@ -327,7 +327,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#131F35',
+    backgroundColor: theme.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -349,7 +349,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     flex: 1,
   },
   sourceCard: {
-    backgroundColor: '#111C30',
+    backgroundColor: theme.surface,
     borderRadius: 24,
     padding: 14,
     marginBottom: 12,

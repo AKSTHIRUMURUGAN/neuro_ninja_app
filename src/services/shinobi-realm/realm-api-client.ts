@@ -1,10 +1,12 @@
 import { syncEngine } from '../sync/sync-engine';
+import { isDeviceOnline } from '../network/network-guard';
 
 export interface ApiResult<T> {
   ok: boolean;
   status: number;
   data?: T;
   error?: string;
+  isOffline?: boolean;
 }
 
 class RealmApiClient {
@@ -28,6 +30,16 @@ class RealmApiClient {
     path: string,
     body?: unknown
   ): Promise<ApiResult<T>> {
+    const online = await isDeviceOnline(false);
+    if (!online) {
+      return {
+        ok: false,
+        status: 0,
+        isOffline: true,
+        error: 'No internet connection. Turn on Wi-Fi or mobile data and try again.',
+      };
+    }
+
     const auth = await this.getAuth();
     if (!auth) {
       return { ok: false, status: 401, error: 'Sign in via Cloud Sync to access online Realm' };
@@ -42,15 +54,25 @@ class RealmApiClient {
 
       const json = (await res.json().catch(() => ({}))) as {
         success?: boolean;
+        ok?: boolean;
         data?: T;
-        error?: string;
+        error?: string | { code?: string; message?: string };
+        message?: string;
       };
 
-      if (!res.ok) {
+      if (!res.ok || json.ok === false || json.success === false) {
+        const extractedError =
+          typeof json.error === 'string' && json.error.trim()
+            ? json.error.trim()
+            : typeof json.error === 'object' && json.error !== null && typeof json.error.message === 'string' && json.error.message.trim()
+              ? json.error.message.trim()
+              : typeof json.message === 'string' && json.message.trim()
+                ? json.message.trim()
+                : `Request failed (${res.status})`;
         return {
           ok: false,
           status: res.status,
-          error: json.error || `Request failed (${res.status})`,
+          error: extractedError,
         };
       }
 
@@ -59,7 +81,8 @@ class RealmApiClient {
       return {
         ok: false,
         status: 0,
-        error: err instanceof Error ? err.message : 'Network error',
+        isOffline: true,
+        error: err instanceof Error ? err.message : 'No internet connection. Check Wi-Fi or mobile data.',
       };
     }
   }

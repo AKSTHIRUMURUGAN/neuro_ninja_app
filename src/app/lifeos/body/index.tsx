@@ -884,6 +884,7 @@ export default function NeuroBodyScreen() {
                     daysUntilNext={womensHealth.daysUntilNextPeriod}
                     isLate={womensHealth.isLate}
                     daysLate={womensHealth.daysLate}
+                    hasConfirmedHistory={womensHealth.hasConfirmedHistory}
                     activeReaction={activeReaction}
                     onOpenMode={() => setCycleSettingsOpen(true)}
                   />
@@ -1090,6 +1091,12 @@ export default function NeuroBodyScreen() {
                   currentCycleDay={womensHealth.currentCycleDay}
                   totalCycleDays={womensHealth.totalCycleDays}
                   daysUntilNextPeriod={womensHealth.daysUntilNextPeriod}
+                  averagePeriodLength={womensHealth.averagePeriodLength}
+                  lastPeriodStartDate={womensHealth.lastConfirmedPeriodStart}
+                  hasConfirmedHistory={womensHealth.hasConfirmedHistory}
+                  isLate={womensHealth.isLate}
+                  daysLate={womensHealth.daysLate}
+                  onCycleUpdated={() => void loadData()}
                 />
               )}
 
@@ -1111,6 +1118,7 @@ export default function NeuroBodyScreen() {
                 onClose={() => setCycleSettingsOpen(false)}
                 onEndPeriodToday={() => {
                   void womensHealthEngine.markPeriodEnded().then(() => {
+                    void loadData();
                     Alert.alert('Period Ended', 'Logged today as the end of your period.');
                   });
                 }}

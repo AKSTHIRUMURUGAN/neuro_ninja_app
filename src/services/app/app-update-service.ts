@@ -3,6 +3,7 @@ import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { Linking, Platform } from 'react-native';
 import { syncEngine } from '../sync/sync-engine';
+import { isDeviceOnline } from '../network/network-guard';
 
 export type UpdateMode = 'none' | 'optional' | 'mandatory';
 
@@ -102,6 +103,9 @@ export async function checkForAppUpdate(options?: { force?: boolean }): Promise<
   }
 
   if (!force && Date.now() - lastAutoCheckAt < AUTO_CHECK_COOLDOWN_MS) {
+    return { mode: 'none', installedBuild, installedVersion, remote: null };
+  }
+  if (!(await isDeviceOnline(false))) {
     return { mode: 'none', installedBuild, installedVersion, remote: null };
   }
   lastAutoCheckAt = Date.now();

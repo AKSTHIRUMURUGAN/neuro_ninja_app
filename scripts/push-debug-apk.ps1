@@ -17,16 +17,22 @@ $resolvedApk = (Resolve-Path $apkPath).Path
 $sizeMb = [math]::Round((Get-Item $resolvedApk).Length / 1MB, 2)
 Write-Host "Installing Debug APK $resolvedApk ($sizeMb MB)..." -ForegroundColor Cyan
 
-$installOutput = adb install -r "$resolvedApk" 2>&1 | Out-String
+$ErrorActionPreference = "Continue"
+$installOutput = (adb install -r "$resolvedApk" 2>&1 | Out-String)
+$installExit = $LASTEXITCODE
+$ErrorActionPreference = "Stop"
 Write-Host $installOutput.Trim()
 
-if ($LASTEXITCODE -ne 0 -or $installOutput -match "INSTALL_FAILED_UPDATE_INCOMPATIBLE") {
+if ($installExit -ne 0 -or $installOutput -match "INSTALL_FAILED_UPDATE_INCOMPATIBLE") {
   if ($installOutput -match "INSTALL_FAILED_UPDATE_INCOMPATIBLE") {
     Write-Host "Signature mismatch detected (release APK currently installed). Uninstalling com.neuroninja.app and retrying..." -ForegroundColor Yellow
-    adb uninstall com.neuroninja.app | Out-Null
-    $retryOutput = adb install -r "$resolvedApk" 2>&1 | Out-String
+    $ErrorActionPreference = "Continue"
+    adb uninstall com.neuroninja.app 2>&1 | Out-Null
+    $retryOutput = (adb install -r "$resolvedApk" 2>&1 | Out-String)
+    $retryExit = $LASTEXITCODE
+    $ErrorActionPreference = "Stop"
     Write-Host $retryOutput.Trim()
-    if ($LASTEXITCODE -ne 0 -or $retryOutput -notmatch "Success") {
+    if ($retryExit -ne 0 -or $retryOutput -notmatch "Success") {
       Write-Host "Debug APK install failed." -ForegroundColor Red
       exit 1
     }

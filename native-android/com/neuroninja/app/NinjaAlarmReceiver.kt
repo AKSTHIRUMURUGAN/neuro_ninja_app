@@ -60,8 +60,22 @@ class NinjaAlarmReceiver : BroadcastReceiver() {
           description = "Urgent wake-up alarms with mission challenges"
           setSound(null, null) // Audio handled by NinjaAlarmAudioService on STREAM_ALARM
           enableVibration(true)
+          lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+          setBypassDnd(true)
         }
         notifManager.createNotificationChannel(channel)
+      }
+
+      val canPostNotif =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+          context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        } else {
+          true
+        }
+
+      if (!canPostNotif || !notifManager.areNotificationsEnabled()) {
+        Log.w(TAG, "POST_NOTIFICATIONS denied or disabled for app — alarm notification will be suppressed by Android!")
       }
 
       val largeIcon = android.graphics.BitmapFactory.decodeResource(context.resources, R.drawable.ic_notification_logo_color)
@@ -73,13 +87,16 @@ class NinjaAlarmReceiver : BroadcastReceiver() {
         .setContentText("Tap to complete your $mission wake-up mission")
         .setPriority(NotificationCompat.PRIORITY_MAX)
         .setCategory(NotificationCompat.CATEGORY_ALARM)
+        .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
         .setAutoCancel(true)
         .setOngoing(true)
         .setFullScreenIntent(fullScreenPendingIntent, true)
         .setContentIntent(fullScreenPendingIntent)
         .build()
 
-      notifManager.notify(alarmId.hashCode(), notification)
+      if (canPostNotif) {
+        notifManager.notify(alarmId.hashCode(), notification)
+      }
 
       try {
         context.startActivity(launchIntent)

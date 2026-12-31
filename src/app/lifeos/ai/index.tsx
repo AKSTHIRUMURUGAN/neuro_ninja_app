@@ -319,7 +319,7 @@ export default function NeuroAiCommandCenterScreen() {
         >
           <Ionicons name="add" size={20} color={theme.primary} />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.iconBtn} onPress={() => setShowSettings(true)}>
+        <TouchableOpacity style={styles.iconBtn} onPress={() => router.push('/lifeos/ai/settings' as any)}>
           <Ionicons name="settings-outline" size={20} color={theme.primary} />
         </TouchableOpacity>
       </View>
@@ -602,6 +602,36 @@ export default function NeuroAiCommandCenterScreen() {
               </TouchableOpacity>
             </View>
             <ScrollView showsVerticalScrollIndicator={false}>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => {
+                  setShowSettings(false);
+                  router.push('/lifeos/ai/settings' as any);
+                }}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  paddingVertical: 12,
+                  paddingHorizontal: 14,
+                  borderRadius: 14,
+                  borderWidth: 1,
+                  borderColor: theme.cardBorder,
+                  backgroundColor: theme.primarySoft,
+                  marginBottom: 14,
+                }}
+              >
+                <View style={{ flex: 1, paddingRight: 10 }}>
+                  <Text style={{ fontSize: 13.5, fontWeight: '800', color: theme.primary }}>
+                    Floating Kage, Personality &amp; Privacy
+                  </Text>
+                  <Text style={{ fontSize: 11.5, color: theme.textSecondary, marginTop: 1 }}>
+                    Always-on bubble · edge peek · module permissions
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={theme.primary} />
+              </TouchableOpacity>
+
               <Text style={styles.sectionLabel}>AI PROVIDER ROUTING</Text>
               <View style={styles.chipRow}>
                 {(['auto', 'gemini', 'openrouter', 'local'] as AiProviderMode[]).map((m) => (
@@ -924,11 +954,10 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     paddingHorizontal: 12,
-    paddingTop: 12,
+    paddingTop: 10,
     paddingBottom: 16,
-    borderTopWidth: 1,
-    borderTopColor: theme.cardBorder,
-    backgroundColor: '#0B1120',
+    borderTopWidth: 0,
+    backgroundColor: 'transparent',
   },
   textInput: {
     flex: 1,

@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Device from 'expo-device';
 import { generateSecureUuid } from '../security/secure-store';
 import { syncEngine } from '../sync/sync-engine';
+import { isDeviceOnline, promptTurnOnInternet } from '../network/network-guard';
 import { randomSeed } from './seeded-rng';
 import { resolveMobileSlug, toWebSlug } from './arena-engine';
 
@@ -155,6 +156,9 @@ class ArenaMultiplayerService {
   }
 
   async createRoom(gameSlug: string, level = 15): Promise<ArenaRoomState> {
+    if (!(await isDeviceOnline(true))) {
+      promptTurnOnInternet('Creating an Online Game Room');
+    }
     const seed = randomSeed();
     const fallbackCode = `ARENA-${Math.floor(1000 + Math.random() * 9000)}`;
     const { guestId, guestName } = await this.getGuestIdentity();

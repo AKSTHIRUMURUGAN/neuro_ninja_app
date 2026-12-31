@@ -1,1037 +1,1062 @@
-# Graph Report - src  (2026-12-29)
+# Graph Report - src  (2026-12-31)
 
 ## Corpus Check
-- 681 files · ~741,140 words
+- 714 files · ~776,314 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 7276 nodes · 21806 edges · 222 communities (187 shown, 35 thin omitted)
-- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 370 edges (avg confidence: 0.85)
+- 7599 nodes · 22801 edges · 223 communities (193 shown, 30 thin omitted)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 374 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `b0b162b8`
+- Built from commit: `5a6cff5f`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - game-asset-registry.ts
 - chess-anims.ts
-- SeededArenaGames.tsx
-- audio-vault-modal.tsx
+- local-llm-service.ts
+- SocialService
 - cozy-icons.ts
 - BuildingRenderer.tsx
-- useThemedStyles
-- app-detail.tsx
+- arcade-generators.ts
+- body/index.tsx
 - cozy-boss-registry.ts
-- finance-ingestion-engine.ts
+- body/index.tsx
 - BlockerEngine
 - openrouter-gateway.ts
 - mascots.ts
-- VitalsOverviewView.tsx
-- ExpenseAnalyticsView.tsx
-- finance-service.ts
-- ghost-launcher.tsx
-- SkyHeaderScene.tsx
-- PostAlarmMorningCard.tsx
-- shopping-types.ts
-- alarms/index.tsx
-- ref_react_native
-- GoalService
-- alarm-wallpapers.ts
-- FinancialPlanningView.tsx
-- routines/index.tsx
-- (tabs)/index.tsx
-- chess-engine-match.tsx
-- generateUuid
-- task-engine.ts
 - GameResultsModal
-- CozyScreenBackdrop
-- parental-control-service.ts
-- game-audio-engine.ts
-- ref_react
-- vitals-service.ts
-- AiSetupJourney
-- cozy-weapon-catalog.ts
-- ref_react_native_reanimated
-- alarms/create.tsx
-- InteractivePuzzleGames.tsx
+- review-service.ts
+- arena-icons.ts
+- EMIManagerView.tsx
+- QuickAddSheet.tsx
+- ref_react_native
+- shopping/index.tsx
+- hexToRgba
+- LocalLlmService
 - body/index.tsx
-- ProfileHeroCard.tsx
-- telemetry-service.ts
+- FocusForestModal.tsx
+- AiSetupJourney
+- ai/settings.tsx
+- ghost-launcher.tsx
+- chess-engine-match.tsx
+- availability-service.ts
+- task-engine.ts
+- finance-types.ts
+- finance-ingestion-engine.ts
+- CreateAlarmScreen
+- ChestOpeningModal.tsx
+- streak-calculator.ts
+- vitals-service.ts
+- notes-service.ts
+- cozy-weapon-catalog.ts
+- AlarmySetupWizard.tsx
+- CozyScreenBackdrop
+- medicine-service.ts
+- motion.ts
+- reminders/index.tsx
+- FastingHeroRing.tsx
 - ConnectedDevicesSheet.tsx
 - UnifiedVoiceService
-- ring.tsx
-- MonthColorCalendar.tsx
-- pomodoro.tsx
-- AiKnowledgePanel.tsx
-- VisionItemNode.tsx
+- SyncEngine
+- birthday-service.ts
+- UnifiedArenaLobbySheet.tsx
+- TaskKageChatFab.tsx
+- ExpenseAnalyticsView.tsx
 - app/_layout.tsx
-- medicine.tsx
-- EMIManagerView.tsx
-- challenge-engine.ts
+- realm/index.tsx
+- voice-agent-tools.ts
+- TaskKageChatFab.tsx
 - life-log/index.tsx
-- native-finance-bridge.ts
-- body/index.tsx
-- medicine-notifications.ts
-- local-llm-service.ts
-- arena-icons.ts
-- ArenaMultiplayerService
-- BattleArenaView.tsx
-- usage-timeline.tsx
-- VoicePacksScreen
-- realm-event-engine.ts
-- reminders/index.tsx
+- GameHUD
+- floating-kage-types.ts
+- VitalsOverviewView.tsx
+- SkyHeaderScene.tsx
+- useThemedStyles
+- useNinjaAlert
+- review/index.tsx
+- storage.ts
+- PinpointGame.tsx
+- AiKnowledgePanel.tsx
+- MonthColorCalendar.tsx
+- deep-work-engine.ts
 - useNinjaTheme
-- NinjaJourneyFlow.tsx
-- calendar-engine.ts
-- unified-gamification-engine.ts
-- notifications/index.tsx
-- ref_react_native_async_storage_async_storage
-- BattleArenaSection.tsx
-- jarvis-actions.ts
-- ai/index.tsx
-- study-rooms.tsx
-- land.tsx
-- CloudSyncSettingsScreen
-- FocusPreviewModal.tsx
-- family-remote-service.ts
-- medicine-service.ts
-- AvailabilitySlotsSheet.tsx
-- HabitEditView
-- LevelPickerSheet.tsx
-- MoodWeatherBar.tsx
+- birthday-notifications.ts
 - getDatabase
-- FocusMusicScreen
-- screen-agent-loop.ts
+- medicine-notifications.ts
+- [slug].tsx
+- roast-mode-service.ts
+- unified-gamification-engine.ts
+- ai/index.tsx
+- study-chamber.tsx
+- land.tsx
+- stroop-test.tsx
+- ArenaMultiplayerService
+- family-remote-service.ts
+- villain-engine.ts
+- vision-board/index.tsx
+- usage-timeline.tsx
+- LevelPickerSheet.tsx
+- finance-gamification-engine.ts
+- TelemetryService
+- reminders/index.tsx
+- screen-agent-types.ts
 - manifest/index.tsx
 - chess-pieces.ts
-- neuro-ai-router.ts
-- SocialService
-- CitadelDomainCanvas
+- ai/settings.tsx
+- enqueueSyncItem
+- notifications/index.tsx
 - collapsible.tsx
-- finance-gamification-engine.ts
-- WomensHealthEngine
-- habits/index.tsx
+- BattleArenaView.tsx
+- CycleCalendarView.tsx
+- telemetry-service.ts
 - bucket-list/index.tsx
-- AiSetupJourney.tsx
-- memory-mission.tsx
-- SyncEngine
+- routines/index.tsx
+- VoicePackManager
+- sleep/index.tsx
 - home-care/index.tsx
-- ArenaIndexScreen
+- FocusAudioEngine
 - GameAudioEngine
 - RealmEngine
+- eye-care.tsx
+- SkyHeaderScene.tsx
+- habit-types.ts
+- GoalEditorModal.tsx
+- review/index.tsx
+- ninja-context.tsx
+- ref_react_native_reanimated
 - VisionBoardScreen
-- safe-search.tsx
-- IsometricVillageCanvas.tsx
-- goals/index.tsx
-- finance-types.ts
-- QuickAddSheet.tsx
-- notes-service.ts
-- NinjaMascotStage.tsx
 - CozyBookshelf.tsx
 - MagicTabBar.tsx
-- journal-service.ts
-- review-service.ts
+- enqueueSyncItem
+- alarm-engine.ts
 - FocusGardenPot.tsx
-- FocusConfigSheet.tsx
+- network-guard.ts
 - FocusJarCanvas.tsx
-- [slug].tsx
-- TaskDetailScreen
-- semantic-memory-engine.ts
-- roast-mode-service.ts
-- vision-board/index.tsx
-- RealMoneyDareSection
+- calendar-engine.ts
+- QuickFoodSearchSheet.tsx
+- getDatabase
+- VitalsRecoveryView.tsx
+- screen-agent-context.tsx
+- game-audio-engine.ts
 - CrystalWaterGlass.tsx
-- reminder-service.ts
-- VisionBoardService
-- verification-service.ts
-- privacy-shield.tsx
-- Tile1024Game.tsx
-- VoiceAssistantController
-- IsometricBattleOverlay.tsx
-- reminders/index.tsx
-- sync-engine.ts
-- chess-tactics.tsx
+- SkyHeaderScene
+- MobileFutureLettersCard.tsx
+- note-export-service.ts
+- AccountsCardsView.tsx
+- finance-service.ts
+- habit-service.ts
+- GameResultsModal
 - minimax-ai.ts
-- TelemetryService
-- WordleGame.tsx
-- VoicePackManager
-- TaskKageChatFab.tsx
-- FriendCastleDuelModal.tsx
-- CreateReminderModal.tsx
+- chess-tactics.tsx
+- referral-service.ts
+- WheelTimePicker
+- ai-decision-router.ts
+- memory-mission.tsx
+- VisionBoard
+- HabitDetailScreen
+- store-service.ts
 - notifications.tsx
-- VitalsNutritionView.tsx
-- AddBirthdaySheet.tsx
-- QueensGame.tsx
-- ParentalControlsScreen
-- realm-engine.ts
+- personality-strings.ts
+- AlarmRingScreen
+- eye-care.tsx
+- AlarmySetupWizard.tsx
 - ChessEngineMatch
 - OnlineArenaService
 - DoomscrollEngine
-- (tabs)/settings.tsx
-- app-update-service.ts
-- AccountsCardsView.tsx
-- birthday-service.ts
-- TravelPlannerView.tsx
-- LanMultiplayerService
-- FocusAudioEngine
-- NinjaProfileScreen
-- YearTreeScene.tsx
-- TimeBlockEditorModal.tsx
-- MobileFutureLettersCard.tsx
-- ScrollShareCard.tsx
-- FlipTripPostcard
-- ai-decision-router.ts
-- sounds.tsx
-- buildThemeTokens
-- VitalsRecoveryView.tsx
-- parental-control-service.ts
-- FocusForestModal.tsx
-- referral-service.ts
-- auto-tile.ts
-- motion.ts
-- database.ts
-- CircularDayDial.tsx
-- CrossMath
+- journal-service.ts
 - finance/index.tsx
-- ChestOpeningModal.tsx
-- villain-engine.ts
-- CalmStudioScreen
-- verification-engine.ts
-- store-service.ts
-- ReferralsScreen
-- FocusBonsaiCard.tsx
-- blocked.tsx
-- PatternMatrix
+- FriendCastleDuelModal.tsx
+- CreateReminderModal.tsx
+- action-registry.ts
+- TravelPlannerView.tsx
+- ref_react_native_async_storage_async_storage
+- ParentalControlsScreen
+- InteractivePuzzleGames.tsx
+- useNinjaBack
+- music.tsx
+- CozyAnthropometricLabCard.tsx
+- FlipTripPostcard
+- realm-engine.ts
+- ProfileHeroCard.tsx
+- IsometricBattleOverlay.tsx
+- network-guard.ts
+- TangoGame.tsx
+- network-context.tsx
+- VoiceAssistantController
+- FocusSchedulesModal.tsx
+- VitalsLiveBiometricsView.tsx
+- finance-types.ts
+- CrossMath
+- IsometricVillageCanvas.tsx
+- CozyColorWheelPicker.tsx
+- safe-search-service.ts
+- SyncAuthModal.tsx
+- walletService
+- ghost-launcher.tsx
+- LifeOSMascotChatFab
+- NinjaProfileScreen
+- screen-agent-loop.ts
+- RoutineEditorInner
 - study-lounge-service.ts
-- arena-engine.ts
-- BucketListScreen
-- Connect4Game.tsx
-- stroop-clash.tsx
-- RoutinesScreen
-- stroop-test.tsx
+- habits/index.tsx
+- safeEvalArithmetic
+- medicine-service.ts
+- realm-event-engine.ts
+- BattleArenaSection.tsx
+- ReferralsScreen
 - tanglish-glossary.ts
-- EyeProtectionScreen
-- RoutineEditorModal.tsx
-- NotificationIntelligenceScreen
-- family/index.tsx
-- ChallengesScreen
-- ref_react_native_async_storage_async_storage
-- ref_expo_image
-- VitalsLiveBiometricsView
-- database.ts
-- FriendsClanScreen
-- CbtReflectScreen
-- schedules.tsx
-- VerificationPortalScreen
+- HabitPeriodBarChart.tsx
+- SafeInternetGuardianScreen
+- LanMultiplayerService
+- MinesweeperGame.tsx
+- CuteIcon.tsx
+- buildThemeTokens
+- PatternMatrix
+- FocusProgressPanel.tsx
+- QueensGame.tsx
+- CycleSettingsSheet.tsx
+- DotsAndBoxesGame
+- FocusSchedulesModal.tsx
+- GmailSyncService
+- CycleCalendarView.tsx
+- VitalsHistoryView
+- LetterUnlockPickerModal.tsx
+- TimeBlockEditorModal.tsx
+- UiLocatorCache
+- CalmStudioScreen
+- CitadelDomainCanvas
 - HealthRecordsVaultScreen
-- ref_react_native_async_storage_async_storage
-- SubmitProofScreen
-- ExpenseLedgerView.tsx
-- handlePickPhoto
-- HabitPlantSprite.tsx
-- GuardianScreen
-- StoreScreen
-- HabitCycleToggle
-- handleSend
-- PomodoroFocusScreen
-- goal-pace.ts
+- ParentalControlService
+- BucketListScreen
+- RoutinesScreen
+- semantic-memory-engine.ts
+- MatiksSprint
+- ChallengesScreen
+- CbtReflectScreen
+- VerificationPortalScreen
 
 ## God Nodes (most connected - your core abstractions)
-1. `useThemedStyles()` - 672 edges
-2. `useNinjaTheme()` - 462 edges
-3. `getDatabase()` - 425 edges
-4. `NinjaThemeTokens` - 354 edges
-5. `hexToRgba()` - 200 edges
-6. `useNinjaAlert()` - 134 edges
+1. `useThemedStyles()` - 685 edges
+2. `useNinjaTheme()` - 546 edges
+3. `getDatabase()` - 430 edges
+4. `NinjaThemeTokens` - 357 edges
+5. `hexToRgba()` - 211 edges
+6. `useNinjaAlert()` - 140 edges
 7. `BlockerEngine` - 128 edges
-8. `LifeOSMascotChatFab()` - 91 edges
+8. `LifeOSMascotChatFab()` - 96 edges
 9. `generateUuid()` - 90 edges
 10. `CozyScreenBackdrop` - 84 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `CategoryManagerModalProps` --references--> `CustomCategory`  [EXTRACTED]
-  src/components/finance/CategoryManagerModal.tsx → src/services/finance/finance-types.ts
-- `ScrollShareCardProps` --references--> `ScrollRangeStats`  [EXTRACTED]
-  src/components/scroll-guard/ScrollShareCard.tsx → src/services/doomscroll/scroll-analytics-service.ts
-- `CozyAnthropometricLabCardProps` --references--> `BodyMetric`  [EXTRACTED]
-  src/components/vitals/CozyAnthropometricLabCard.tsx → src/services/body/body-types.ts
-- `handleInspect()` --calls--> `getTaskById()`  [EXTRACTED]
-  src/app/lifeos/vision-board/index.tsx → src/services/tasks/task-engine.ts
-- `markTransactionAsRefund()` --calls--> `getDatabase()`  [EXTRACTED]
-  src/services/finance/finance-service.ts → src/services/database/database.ts
+- `GoalDetailSheetProps` --references--> `GoalItem`  [EXTRACTED]
+  src/components/goals/GoalDetailSheet.tsx → src/services/goals/goal-types.ts
+- `AiProvidersPanelProps` --references--> `AiProviderConfig`  [EXTRACTED]
+  src/components/ai/AiProvidersPanel.tsx → src/services/ai/neuro-ai-router.ts
+- `CozyLoggedFuelCardProps` --references--> `MealItem`  [EXTRACTED]
+  src/components/nutrition/CozyLoggedFuelCard.tsx → src/services/body/body-types.ts
+- `FastingHistoryStatsCardProps` --references--> `FastingSession`  [EXTRACTED]
+  src/components/fasting/FastingHistoryStatsCard.tsx → src/services/body/body-types.ts
+- `HabitPeriodBarChartProps` --references--> `HabitStatus`  [EXTRACTED]
+  src/components/habits/HabitPeriodBarChart.tsx → src/services/habits/habit-types.ts
 
 ## Import Cycles
-- 2-file cycle: `src/services/reminders/reminder-service.ts -> src/services/reminders/smart-reminder-engine.ts -> src/services/reminders/reminder-service.ts`
+- None detected.
 
-## Communities (222 total, 35 thin omitted)
+## Communities (223 total, 30 thin omitted)
 
 ### Community 0 - "game-asset-registry.ts"
 Cohesion: 0.00
-Nodes (13): BOSS_MASTER_SPRITES, CHEST_ASSETS, CHEST_COLLECTION_V2, CORE_WEAPON_PACK, DEMON_KING_ANIMATIONS, GEAR_ICONS, LEGENDARY_WEAPON_PACK, NINJA_EMOJIS (+5 more)
+Nodes (11): BOSS_MASTER_SPRITES, CHEST_ASSETS, CORE_WEAPON_PACK, DEMON_KING_ANIMATIONS, GEAR_ICONS, LEGENDARY_WEAPON_PACK, SCROLL_HYDRA_ANIMATIONS, SCROLL_HYDRA_GIFS (+3 more)
 
 ### Community 1 - "chess-anims.ts"
 Cohesion: 0.01
 Nodes (3): CHESS_ANIM_FRAME_SIZE, CHESS_ANIM_FRAMES, CHESS_ANIMS
 
-### Community 2 - "SeededArenaGames.tsx"
-Cohesion: 0.05
-Nodes (59): createStyles(), CrossMathArenaGame(), SchulteArenaGame(), SharedGameProps, UniversalArenaDrill(), useGameFinish(), WendArenaGame(), ZipArenaGame() (+51 more)
-
-### Community 3 - "audio-vault-modal.tsx"
-Cohesion: 0.07
-Nodes (18): SOUND_CATEGORIES, VOLUMES, createStyles(), FocusAudioPlayer(), Props, AudioVaultModal(), createStyles(), Props (+10 more)
+### Community 2 - "local-llm-service.ts"
+Cohesion: 0.06
+Nodes (30): styles, TranslateScreen(), handleDeleteModel(), handleDownloadModel(), BILINGUAL_ACTION_REPLACEMENTS, DEVANAGARI_CONSONANTS, DEVANAGARI_MATRAS, DEVANAGARI_VOWELS (+22 more)
 
 ### Community 4 - "cozy-icons.ts"
 Cohesion: 0.02
 Nodes (3): COZY_GRID_ICONS, COZY_ICONS, PRELOAD_FIRST_9_KEYS
 
 ### Community 5 - "BuildingRenderer.tsx"
-Cohesion: 0.13
-Nodes (29): CASTLE_ASSETS, CITADEL_SHEETS, NinjaAndEffectsRenderer(), BuildingRenderer(), BuildingRendererProps, makeFootprintPath(), createStyles(), findBuildingAtWorldPoint() (+21 more)
+Cohesion: 0.10
+Nodes (37): handleRotate(), CITADEL_SHEETS, NinjaAndEffectsRenderer(), BuildingRenderer(), BuildingRendererProps, makeFootprintPath(), createStyles(), findBuildingAtWorldPoint() (+29 more)
 
-### Community 6 - "useThemedStyles"
-Cohesion: 0.03
-Nodes (63): AlarmHistoryScreen(), createStyles(), BillingCallbackScreen(), createStyles(), BillingScreen(), createStyles(), createStyles(), SafeBlockedScreen() (+55 more)
+### Community 6 - "arcade-generators.ts"
+Cohesion: 0.09
+Nodes (29): Connect4Game(), handleDrop(), Connect4GameProps, createStyles(), findWinning4(), createStyles(), PauseOverlayProps, KEY_ROWS (+21 more)
 
-### Community 7 - "app-detail.tsx"
-Cohesion: 0.04
-Nodes (56): AppActivityDetailsScreen(), createStyles(), METRIC_LABELS, MetricType, AppDetailScreen(), createStyles(), GranularityType, METRIC_LABELS (+48 more)
+### Community 7 - "body/index.tsx"
+Cohesion: 0.06
+Nodes (42): BodyTab, HydrationStatsCard(), HydrationStatsCardProps, styles, HydrationTimelineCard(), HydrationTimelineCardProps, styles, CozyLoggedFuelCard() (+34 more)
 
 ### Community 8 - "cozy-boss-registry.ts"
 Cohesion: 0.02
 Nodes (3): BY_ID, COZY_BOSS_LIST, CozyBossAsset
 
-### Community 9 - "finance-ingestion-engine.ts"
-Cohesion: 0.12
-Nodes (22): FinanceIngestionEngine, IngestionQueueItem, simpleHash(), SyncSourceState, CaptureSource, MajorCategoryGroup, PaymentMethod, TransactionType (+14 more)
+### Community 9 - "body/index.tsx"
+Cohesion: 0.09
+Nodes (27): BBTAnimatedChart(), BBTAnimatedChartProps, styles, COZY_CYCLE_PHASES, CozyCyclePhase, getCyclePalette(), PhaseVisualMeta, resolveCozyPhase() (+19 more)
 
 ### Community 11 - "openrouter-gateway.ts"
+Cohesion: 0.15
+Nodes (24): callOpenRouterDecisionJson(), callOpenRouterEmbeddings(), callOpenRouterRerank(), COOLDOWN_STEPS_MS, extractJsonObject(), fetchWithTimeout(), getActiveOpenRouterKey(), getOrInitStats() (+16 more)
+
+### Community 13 - "GameResultsModal"
+Cohesion: 0.07
+Nodes (49): ChessTacticsGame(), PauseOverlay(), createStyles(), CrossMathArenaGame(), SchulteArenaGame(), SharedGameProps, UniversalArenaDrill(), useGameFinish() (+41 more)
+
+### Community 14 - "review-service.ts"
 Cohesion: 0.14
-Nodes (21): callOpenRouterDecisionJson(), COOLDOWN_STEPS_MS, extractJsonObject(), getActiveOpenRouterKey(), getOrInitStats(), healthMap, ModelHealthStats, OpenRouterJsonCallResult (+13 more)
+Nodes (14): countWords(), dominantMood(), extractDateKey(), MONTH_FULL, MONTH_SHORT, ReviewService, reviewService, buildDay() (+6 more)
 
-### Community 13 - "VitalsOverviewView.tsx"
-Cohesion: 0.16
-Nodes (28): createStyles(), VitalsActivityView(), handleSaveMeasurements(), handleSaveWorkout(), refresh(), toggleLiveWalk(), WORKOUT_TYPES, createStyles() (+20 more)
+### Community 16 - "EMIManagerView.tsx"
+Cohesion: 0.08
+Nodes (44): createStyles(), EMIManagerView(), handleDelete(), handleSaveLoan(), loadData(), EMIManagerViewProps, LOAN_TYPES, CalendarEvent (+36 more)
 
-### Community 14 - "ExpenseAnalyticsView.tsx"
-Cohesion: 0.23
-Nodes (17): createStyles(), ExpenseAnalyticsView(), ExpenseAnalyticsViewProps, generatePrintableFinanceReport(), getAnnualSummary(), getBudgetIntelligence(), getBurnRateSummary(), getCashFlowForecast() (+9 more)
+### Community 17 - "QuickAddSheet.tsx"
+Cohesion: 0.10
+Nodes (26): createStyles(), EXAMPLE_CHIPS, QuickAddMascotState, QuickAddSheet(), handleCycleType(), handleSave(), ROTATING_PLACEHOLDERS, DojoRefreshListener (+18 more)
 
-### Community 15 - "finance-service.ts"
-Cohesion: 0.09
-Nodes (41): SalaryManagerViewProps, createStyles(), SplitsManagerView(), handleSaveSplit(), load(), deleteFreelanceInvoice(), deleteP2PLoan(), deleteSalary() (+33 more)
+### Community 18 - "ref_react_native"
+Cohesion: 0.03
+Nodes (124): DAY_NAMES, UnlockTab, ChamberMember, FocusGroupItem, GROUP_CATEGORIES, TabType, BillingPlanDef, PLANS (+116 more)
 
-### Community 16 - "ghost-launcher.tsx"
-Cohesion: 0.12
-Nodes (20): createStyles(), GhostLauncherScreen(), handleConfirmSetDefault(), handleLaunchApp(), handleSaveRename(), handleSetDelay(), handleSwitchToNormalLauncher(), savePreferences() (+12 more)
-
-### Community 17 - "SkyHeaderScene.tsx"
-Cohesion: 0.06
-Nodes (32): PREVIEW_CYCLE, RAIN_FRAMES, resolveCozyWeatherAsset(), SKY_BANNERS, SkyHeaderScene(), handleAutoDetect(), handleCitySearch(), handleClearCity() (+24 more)
-
-### Community 18 - "PostAlarmMorningCard.tsx"
-Cohesion: 0.17
-Nodes (12): createStyles(), FEELINGS, PostAlarmMorningCard(), PostAlarmMorningCardProps, BreathingPatternConfig, MentalHealthLog, MentalWellnessScores, MOOD_RATING_META (+4 more)
-
-### Community 19 - "shopping-types.ts"
+### Community 19 - "shopping/index.tsx"
 Cohesion: 0.06
 Nodes (34): createStyles(), FILTER_KEYS, ShoppingScreen(), handleDeleteItem(), handleStepQuantity(), handleToggleCheck(), queueUndo(), renderItemCard() (+26 more)
 
-### Community 20 - "alarms/index.tsx"
-Cohesion: 0.10
-Nodes (33): handleSave(), AlarmsScreen(), handleDelete(), handleDuplicate(), handleQuickNap(), handleSkipOnce(), handleToggle(), computeQuickNapTime() (+25 more)
-
-### Community 21 - "ref_react_native"
+### Community 20 - "hexToRgba"
 Cohesion: 0.03
-Nodes (138): WEEKDAYS, AuthMode, ChamberMember, FocusGroupItem, GROUP_CATEGORIES, CATEGORIES, CATEGORIES, DUAL_SUPPORTED_SLUGS (+130 more)
+Nodes (81): createStyles(), AuthMode, CozyAuthScreen(), createStyles(), StatusTab, CATEGORIES, createStyles(), GoalsScreen() (+73 more)
 
-### Community 22 - "GoalService"
-Cohesion: 0.24
-Nodes (6): GoalDetailSheetProps, GoalService, mapGoalRow(), safeParseJson(), GoalItem, enqueueSyncItem()
-
-### Community 23 - "alarm-wallpapers.ts"
-Cohesion: 0.11
-Nodes (8): AlarmWallpaperItem, AlarmySetupWizard(), createStyles(), MISSIONS_LIST, Props, SOUND_CATEGORIES, MissionAlarm, openExactAlarmSettings()
-
-### Community 24 - "FinancialPlanningView.tsx"
-Cohesion: 0.12
-Nodes (32): createStyles(), FinancialPlanningView(), handleDeleteGoal(), handleSaveGoal(), loadData(), FinancialPlanningViewProps, GOAL_CATEGORIES, ASSET_TYPES (+24 more)
-
-### Community 25 - "routines/index.tsx"
+### Community 22 - "body/index.tsx"
 Cohesion: 0.10
-Nodes (31): createStyles(), formatMMSS(), RoutinePlayerScreen(), handlePauseToggle(), handleStop(), advanceRoutineRun(), CATEGORY_DEFAULTS, createRoutine() (+23 more)
+Nodes (8): createInstantDefaultSummary(), createStyles(), NeuroBodyScreen(), CozyPressScale(), WeightTrendHistoryCard(), cancelFastingNotifications(), NOTIF_IDS, scheduleFastingMilestones()
 
-### Community 26 - "(tabs)/index.tsx"
+### Community 23 - "FocusForestModal.tsx"
+Cohesion: 0.06
+Nodes (47): createStyles(), PomodoroFocusScreen(), handleDebriefComplete(), handleResetOrAbandon(), SESSION_TAGS, AppBlockPickerModal(), createStyles(), ClockFace (+39 more)
+
+### Community 24 - "AiSetupJourney"
+Cohesion: 0.16
+Nodes (13): AiProvidersPanel(), handleSaveAndTest(), handleSelectMode(), AiProvidersPanelProps, createStyles(), OPENAI_PRESETS, AiSetupJourney(), handleRunDemo() (+5 more)
+
+### Community 25 - "ai/settings.tsx"
 Cohesion: 0.05
-Nodes (66): GhostApp, LauncherProfile, ThemeMode, createStyles(), IndexRoute(), OnboardingScreen(), createStyles(), DojoScreen() (+58 more)
+Nodes (78): ChatMessage, createStyles(), NeuroAiCommandCenterScreen(), handleApproveItem(), handleApprovePlan(), handleSaveSettings(), QUICK_PROMPTS, createStyles() (+70 more)
+
+### Community 26 - "ghost-launcher.tsx"
+Cohesion: 0.05
+Nodes (65): createStyles(), GhostApp, GhostLauncherScreen(), handleConfirmSetDefault(), handleLaunchApp(), handleSaveRename(), handleSetDelay(), handleSwitchToNormalLauncher() (+57 more)
 
 ### Community 27 - "chess-engine-match.tsx"
 Cohesion: 0.06
 Nodes (40): ChessActionVFX(), ChessActionVFXProps, SPARK_ANGLES, SparkParticle(), SparkParticleProps, styles, ChessReplayModalProps, ACTION_FPS (+32 more)
 
-### Community 28 - "generateUuid"
-Cohesion: 0.07
-Nodes (54): handleVoiceHabitSubmit(), handleToggleComplete(), KageMicroCoachCardProps, GlassMedalModalProps, handleCompleteTask(), handleCompleteGoalStep(), handleToggleTask(), getMicroCoachSuggestion() (+46 more)
+### Community 28 - "availability-service.ts"
+Cohesion: 0.13
+Nodes (27): AvailabilitySlotsSheet(), adjustBuffer(), adjustCap(), handleBookSlot(), handleShareSlots(), toggleDay(), toggleProtected(), AvailabilitySlotsSheetProps (+19 more)
 
 ### Community 29 - "task-engine.ts"
+Cohesion: 0.07
+Nodes (39): createStyles(), TaskDetailScreen(), createStyles(), ListFilter, PRIORITY_COLORS, TasksScreen(), handleCreateList(), handleDelete() (+31 more)
+
+### Community 30 - "finance-types.ts"
 Cohesion: 0.08
-Nodes (50): deferPendingToTomorrow(), handleOpenEodReview(), createStyles(), ListFilter, PRIORITY_COLORS, TasksScreen(), handleCreateList(), handleDelete() (+42 more)
+Nodes (31): CategoryIcon(), CategoryIconProps, styles, CategoryManagerModal(), CategoryManagerModalProps, createStyles(), PRESET_COLORS, PRESET_EMOJIS (+23 more)
 
-### Community 30 - "GameResultsModal"
+### Community 31 - "finance-ingestion-engine.ts"
 Cohesion: 0.05
-Nodes (51): CodebreakerGame(), CodebreakerGameProps, createStyles(), GuessRow, createStyles(), DualNBackGame(), DualNBackGameProps, createStyles() (+43 more)
+Nodes (47): AutoCaptureSettingsModal(), handleDrainNotifications(), handleOpenNotifSettings(), handleScanSms(), AutoCaptureSettingsModalProps, createStyles(), FinanceIngestionEngine, financeIngestionEngine (+39 more)
 
-### Community 31 - "CozyScreenBackdrop"
-Cohesion: 0.06
-Nodes (30): CozyLibraryScreen(), createStyles(), createStyles(), VillainsScreen(), createStyles(), UnifiedArmoryForgeScreen(), createStyles(), RealmBattleScreen() (+22 more)
+### Community 32 - "CreateAlarmScreen"
+Cohesion: 0.11
+Nodes (35): CreateAlarmScreen(), createStyles(), DAY_LABELS, MISSION_CATALOG, AlarmSoundsScreen(), handleSave(), handleSelectSound(), createStyles() (+27 more)
 
-### Community 32 - "parental-control-service.ts"
-Cohesion: 0.18
-Nodes (5): ParentalControlService, AppQuota, EmergencyPassResult, ParentalAuditLog, ParentalConfig
-
-### Community 34 - "ref_react"
+### Community 33 - "ChestOpeningModal.tsx"
 Cohesion: 0.10
-Nodes (22): createStyles(), SocialFriendsScreen(), createStyles(), SocialRealmHomeScreen(), createStyles(), SocialLeaguesScreen(), CreateSocialRoomScreen(), createStyles() (+14 more)
+Nodes (24): createStyles(), VillainsScreen(), COZY_CHEST_TIERS_6, getBossMasterSprite(), getChestFramesForTier(), getStoryChapterForLevel(), CHEST_OPENED_SPRITES, CHEST_SPRITES (+16 more)
+
+### Community 34 - "streak-calculator.ts"
+Cohesion: 0.16
+Nodes (17): createStyles(), HabitCalendarMatrix(), HabitCalendarMatrixProps, createStyles(), HabitCalendarView(), HabitCalendarViewProps, HabitScheduleConfig, HabitStatus (+9 more)
 
 ### Community 35 - "vitals-service.ts"
 Cohesion: 0.14
-Nodes (32): RECORD_KINDS, VaultTab, createStyles(), RECORD_KINDS, VitalsCareVaultView(), handleSaveMed(), handleSaveRec(), refresh() (+24 more)
+Nodes (33): RECORD_KINDS, VaultTab, createStyles(), RECORD_KINDS, VitalsCareVaultView(), handleSaveMed(), handleSaveRec(), refresh() (+25 more)
 
-### Community 36 - "AiSetupJourney"
-Cohesion: 0.15
-Nodes (12): handleVerifyLlm(), AiProvidersPanel(), handleSaveAndTest(), handleSelectMode(), createStyles(), AiSetupJourney(), handleRunDemo(), handleSaveProvider() (+4 more)
+### Community 36 - "notes-service.ts"
+Cohesion: 0.16
+Nodes (13): createStyles(), NeuroNotesScreen(), handleDelete(), handleTogglePin(), distillMobileNote(), MobileDistilledNote, getNoteById(), getNotes() (+5 more)
 
 ### Community 37 - "cozy-weapon-catalog.ts"
 Cohesion: 0.04
-Nodes (4): COZY_WEAPON_COLLECTION, CozyWeaponMeta, WEAPON_CATEGORY_TABS, WeaponCategoryKey
+Nodes (13): ArmoryTab, CHEST_META, CRAFTABLE, createStyles(), PASSIVE_BADGE, TIER_COLORS, UnifiedArmoryForgeScreen(), CHEST_COLLECTION_V2 (+5 more)
 
-### Community 38 - "ref_react_native_reanimated"
+### Community 38 - "AlarmySetupWizard.tsx"
+Cohesion: 0.14
+Nodes (25): handleSave(), AlarmsScreen(), handleDelete(), handleDuplicate(), handleQuickNap(), handleSkipOnce(), handleToggle(), computeQuickNapTime() (+17 more)
+
+### Community 39 - "CozyScreenBackdrop"
+Cohesion: 0.04
+Nodes (63): createStyles(), MoodCheckInScreen(), AmaidhiSanctuaryScreen(), createStyles(), MIND_TOOLS, MindToolTile, createStyles(), MindInsightsScreen() (+55 more)
+
+### Community 40 - "medicine-service.ts"
+Cohesion: 0.09
+Nodes (37): TabMode, AddMedicineSheet(), AddMedicineSheetInner(), handleSubmit(), AddMedicineSheetProps, COLOR_KEYS, createStyles(), DAY_SHORT (+29 more)
+
+### Community 41 - "motion.ts"
+Cohesion: 0.07
+Nodes (27): MOOD_EXPRESSIONS, MoodExpressionOption, styles, AnchorRect, CozyAnchoredPopover(), CozyAnchoredPopoverProps, styles, CozyGoldXpPopProps (+19 more)
+
+### Community 42 - "reminders/index.tsx"
+Cohesion: 0.16
+Nodes (27): createStyles(), FilterTab, RemindersScreen(), handleCompleteNow(), handleDelete(), handleQuickAdd(), handleQuickAddWater(), handleSaveModal() (+19 more)
+
+### Community 43 - "FastingHeroRing.tsx"
 Cohesion: 0.12
-Nodes (11): AnimatedIcon(), AnimatedSplashOverlay(), glowKeyframe, keyframe, logoKeyframe, styles, AnimatedIcon(), glowKeyframe (+3 more)
-
-### Community 39 - "alarms/create.tsx"
-Cohesion: 0.10
-Nodes (22): CreateAlarmScreen(), createStyles(), DAY_LABELS, MISSION_CATALOG, AlarmStudioSelection, currentSelection, Listener, listeners (+14 more)
-
-### Community 40 - "InteractivePuzzleGames.tsx"
-Cohesion: 0.05
-Nodes (44): ChessTacticsGame(), ChessTacticsGameProps, PIECE_GLYPHS, styles, TACTIC_PUZZLES, createStyles(), DotsAndBoxesGame(), applyLocalMove() (+36 more)
-
-### Community 41 - "body/index.tsx"
-Cohesion: 0.03
-Nodes (93): CozyAuthScreen(), createStyles(), BodyTab, createInstantDefaultSummary(), createStyles(), NeuroBodyScreen(), BBTAnimatedChart(), BBTAnimatedChartProps (+85 more)
-
-### Community 42 - "ProfileHeroCard.tsx"
-Cohesion: 0.23
-Nodes (8): NINJA_ANIMATIONS, createStyles(), ProfileEditInner(), ProfileEditSheet(), ProfileEditSheetProps, createStyles(), PROFILE_AVATAR_OPTIONS, ProfileHeroCard()
-
-### Community 43 - "telemetry-service.ts"
-Cohesion: 0.06
-Nodes (20): createStyles(), SafeInternetGuardianScreen(), activateVpnAfterConsent(), handleToggleVpn(), DnsPreset, TOP_10_DNS_PRESETS, fcmService, DEFAULTS (+12 more)
+Nodes (23): AutophagyStageTimeline(), AutophagyStageTimelineProps, styles, BreakFastSummarySheet(), BreakFastSummarySheetProps, MOODS, styles, AUTOPHAGY_STAGES (+15 more)
 
 ### Community 44 - "ConnectedDevicesSheet.tsx"
 Cohesion: 0.08
-Nodes (30): ConnectedDevicesSheet(), handleClearCache(), handleConnectHealthConnect(), handleManualSync(), ConnectedDevicesSheetProps, createStyles(), getSignalLabel(), VitalsLiveBiometricsViewProps (+22 more)
+Nodes (29): ConnectedDevicesSheet(), handleClearCache(), handleConnectHealthConnect(), handleManualSync(), ConnectedDevicesSheetProps, createStyles(), getSignalLabel(), BLE_GATT_CHARS (+21 more)
 
 ### Community 45 - "UnifiedVoiceService"
-Cohesion: 0.06
-Nodes (12): APP_ALIASES, findBestMatchingApp(), InstalledAppCandidate, levenshtein(), normalizeSpokenNumbers(), normalizeVoiceTranscript(), PHRASE_CORRECTIONS, SMALL_NUMBERS (+4 more)
+Cohesion: 0.04
+Nodes (27): createStyles(), VoiceExpenseModal(), handleClose(), handleMicPress(), handleSave(), parseSpokenAmount(), parseVoiceExpense(), APP_ALIASES (+19 more)
 
-### Community 46 - "ring.tsx"
-Cohesion: 0.13
-Nodes (22): AlarmRingScreen(), finishDismiss(), handleSnooze(), stopAlarmVibrationAndAudio(), createStyles(), EmergencyDismiss(), startHold(), stopHold() (+14 more)
+### Community 47 - "birthday-service.ts"
+Cohesion: 0.16
+Nodes (17): AddBirthdaySheetInner(), AddBirthdaySheetProps, COLOR_KEYS, createStyles(), RELATIONSHIPS, BirthdayCardProps, resolveBirthdayColor(), BirthdayColorKey (+9 more)
 
-### Community 47 - "MonthColorCalendar.tsx"
-Cohesion: 0.12
-Nodes (24): DailyReviewCard(), DailyReviewCardProps, styles, delta(), HEATMAP_MODES, MonthColorCalendar(), MonthColorCalendarProps, styles (+16 more)
+### Community 48 - "UnifiedArenaLobbySheet.tsx"
+Cohesion: 0.05
+Nodes (47): ArenaWaitingLobbyProps, createStyles(), MatchModeSheet(), handleHostLan(), MatchModeSheetProps, SPLIT_REFLEX_SLUGS, RoomChatDrawerProps, createStyles() (+39 more)
 
-### Community 48 - "pomodoro.tsx"
-Cohesion: 0.15
-Nodes (19): SESSION_TAGS, ClockFace, createStyles(), fmtMins(), FocusStatsHistorySheet(), FocusStatsHistorySheetProps, StatsSummary, addWitheredPlantToGrove() (+11 more)
+### Community 49 - "TaskKageChatFab.tsx"
+Cohesion: 0.11
+Nodes (21): handleQuickAdd(), AiMicButton(), createStyles(), capitalizeFirst(), ChatMessage, cleanAddTaskPhrase(), createStyles(), nowTimeLabel() (+13 more)
 
-### Community 49 - "AiKnowledgePanel.tsx"
-Cohesion: 0.24
-Nodes (16): AiKnowledgePanel(), handleAddEntry(), handleSaveCalling(), CATEGORIES, createStyles(), addKnowledgeEntry(), DEFAULT_CALLING_PREF, deleteKnowledgeEntry() (+8 more)
-
-### Community 50 - "VisionItemNode.tsx"
-Cohesion: 0.17
-Nodes (15): IllustratedPlaceSvg(), VisionStickerSvg(), styles, VisionCanvas(), VisionCanvasProps, renderNodeBody(), SERIF_FONT, styles (+7 more)
+### Community 50 - "ExpenseAnalyticsView.tsx"
+Cohesion: 0.14
+Nodes (27): createStyles(), ExpenseAnalyticsView(), ExpenseAnalyticsViewProps, createStyles(), MoneyHomeView(), MoneyHomeViewProps, answerFinanceQuestion(), BuddyLanguage (+19 more)
 
 ### Community 51 - "app/_layout.tsx"
 Cohesion: 0.07
-Nodes (15): RootLayout(), RootNavigator(), Props, RootErrorBoundary, State, styles, preloadInitialGridIcons(), QuickAddContext (+7 more)
+Nodes (20): RootLayout(), RootNavigator(), LivingKageCompanion(), handlePress(), scheduleIdlePeek(), Props, RootErrorBoundary, State (+12 more)
 
-### Community 52 - "medicine.tsx"
-Cohesion: 0.09
-Nodes (33): AddMedicineSheetInner(), handleSubmit(), AddMedicineSheetProps, COLOR_KEYS, createStyles(), DAY_SHORT, FOOD_OPTIONS, FORMS (+25 more)
+### Community 52 - "realm/index.tsx"
+Cohesion: 0.15
+Nodes (15): createStyles(), PORTALS, RealmSnapshot, NINJA_EMOJIS, createStyles(), NinjaHudBarProps, unifiedGamificationEngine, villainEngine (+7 more)
 
-### Community 53 - "EMIManagerView.tsx"
-Cohesion: 0.06
-Nodes (62): createStyles(), EMIManagerView(), handleDelete(), handleSaveLoan(), loadData(), EMIManagerViewProps, LOAN_TYPES, createStyles() (+54 more)
+### Community 53 - "voice-agent-tools.ts"
+Cohesion: 0.14
+Nodes (31): handleVoiceHabitSubmit(), buildOmnipotentContextSnapshot(), buildScopedAiContext(), getTodayDateKey(), OmnipotentContextSnapshot, cancelPendingVoiceAction(), executeVoiceAgentTool(), getVoiceAgentContextSnapshot() (+23 more)
 
-### Community 54 - "challenge-engine.ts"
-Cohesion: 0.22
-Nodes (7): ChallengeEngine, challengeEngine, Challenge, ChallengeCategory, ChallengeTargetMetric, UserChallenge, UserChallengeStatus
+### Community 54 - "TaskKageChatFab.tsx"
+Cohesion: 0.11
+Nodes (28): KageMicroCoachCardProps, handleSelect(), GlassMedalModalProps, handleCompleteTask(), handleCompleteGoalStep(), handleToggleTask(), getMicroCoachSuggestion(), MicroCoachDomain (+20 more)
 
 ### Community 55 - "life-log/index.tsx"
-Cohesion: 0.09
-Nodes (33): addDays(), DayGroup, getMonthCells(), getWeekDays(), LifeLogScreen(), styles, ViewMode, AddMemorySheet() (+25 more)
-
-### Community 56 - "native-finance-bridge.ts"
-Cohesion: 0.11
-Nodes (19): AutoCaptureSettingsModal(), handleDrainNotifications(), handleOpenNotifSettings(), handleScanSms(), AutoCaptureSettingsModalProps, createStyles(), CaptureModule, drainNotificationsToEngine() (+11 more)
-
-### Community 57 - "body/index.tsx"
-Cohesion: 0.05
-Nodes (41): FastingHistoryStatsCardProps, HydrationTimelineCard(), HydrationTimelineCardProps, styles, CozyLoggedFuelCardProps, WeightTrendHistoryCardProps, ActivityLevel, BodyDaySummary (+33 more)
-
-### Community 58 - "medicine-notifications.ts"
-Cohesion: 0.13
-Nodes (40): createStyles(), MedicineScreen(), handleDeleteMed(), handleEnableReminders(), handleLogPrn(), handleSaveMed(), handleShareReport(), handleSkip() (+32 more)
-
-### Community 59 - "local-llm-service.ts"
 Cohesion: 0.10
-Nodes (17): BILINGUAL_ACTION_REPLACEMENTS, DEVANAGARI_CONSONANTS, DEVANAGARI_MATRAS, DEVANAGARI_VOWELS, hasIndicScript(), normalizeForIntent(), PHONETIC_APP_ALIASES, TAMIL_CONSONANTS (+9 more)
+Nodes (31): addDays(), DayGroup, getMonthCells(), getWeekDays(), LifeLogScreen(), styles, ViewMode, AddMemorySheet() (+23 more)
 
-### Community 61 - "ArenaMultiplayerService"
+### Community 56 - "GameHUD"
+Cohesion: 0.10
+Nodes (27): createStyles(), MemoryMatrixGame(), createStyles(), makeQuestion(), Question, SplitMathDuelGame(), SplitMathDuelGameProps, createStyles() (+19 more)
+
+### Community 57 - "floating-kage-types.ts"
+Cohesion: 0.09
+Nodes (8): LivingKageCompanionProps, SCALE_PX, styles, FloatingKagePrefs, KAGE_LIVING_FRAMES, KageAnimState, KageDockEdge, KageMascotScale
+
+### Community 58 - "VitalsOverviewView.tsx"
+Cohesion: 0.15
+Nodes (32): createStyles(), VitalsActivityView(), handleSaveMeasurements(), handleSaveWorkout(), refresh(), toggleLiveWalk(), WORKOUT_TYPES, load() (+24 more)
+
+### Community 59 - "SkyHeaderScene.tsx"
+Cohesion: 0.08
+Nodes (7): PREVIEW_CYCLE, RAIN_FRAMES, SKY_BANNERS, SkyHeaderSceneProps, STARS, styles, WEATHER_ASSETS
+
+### Community 60 - "useThemedStyles"
+Cohesion: 0.02
+Nodes (116): BlockedScreen(), createStyles(), createStyles(), SocialActivityFeedScreen(), createStyles(), createStyles(), FriendProfileScreen(), SocialFriendsScreen() (+108 more)
+
+### Community 61 - "useNinjaAlert"
+Cohesion: 0.04
+Nodes (35): BillingCallbackScreen(), createStyles(), createStyles(), RealmClanCapitalScreen(), createStyles(), RealmRaidsScreen(), createStyles(), SafeBlockedScreen() (+27 more)
+
+### Community 62 - "review/index.tsx"
+Cohesion: 0.14
+Nodes (16): MODES, ReviewScreen(), shiftPeriod(), styles, DailyReviewCard(), LifeBalanceRings(), delta(), MonthColorCalendar() (+8 more)
+
+### Community 63 - "storage.ts"
+Cohesion: 0.08
+Nodes (31): createStyles(), ReelsShortsGuard(), handleBrainGameRedirect(), handleStudyModeRedirect(), NinjaContextType, NinjaProvider(), DoomscrollDayReport, doomscrollEngine (+23 more)
+
+### Community 64 - "PinpointGame.tsx"
+Cohesion: 0.40
+Nodes (5): createStyles(), PinpointGame(), finishGame(), handleSubmit(), isPinpointMatch()
+
+### Community 65 - "AiKnowledgePanel.tsx"
+Cohesion: 0.24
+Nodes (16): AiKnowledgePanel(), handleAddEntry(), handleSaveCalling(), CATEGORIES, createStyles(), addKnowledgeEntry(), DEFAULT_CALLING_PREF, deleteKnowledgeEntry() (+8 more)
+
+### Community 66 - "MonthColorCalendar.tsx"
+Cohesion: 0.17
+Nodes (21): DailyReviewCardProps, styles, HEATMAP_MODES, MonthColorCalendarProps, styles, WEEKDAYS, deltaText(), STEPS (+13 more)
+
+### Community 67 - "deep-work-engine.ts"
+Cohesion: 0.10
+Nodes (19): createStyles(), fmtMins(), FocusStatsHistorySheet(), FocusStatsHistorySheetProps, StatsSummary, addPlantToGrove(), addWitheredPlantToGrove(), Props (+11 more)
+
+### Community 68 - "useNinjaTheme"
+Cohesion: 0.02
+Nodes (173): createStyles(), LANGUAGE_OPTIONS, LanguageSettingsScreen(), createStyles(), KagePersonalityScreen(), MODE_OPTIONS, ThemeStudioScreen(), createStyles() (+165 more)
+
+### Community 69 - "birthday-notifications.ts"
+Cohesion: 0.15
+Nodes (26): handleDeleteBirthday(), handleMarkWished(), handleSaveBirthday(), handleToggleMidnight(), ACTION_BDAY_MARK_WISHED, ACTION_BDAY_SET_MIDNIGHT, cancelBirthdayNotifications(), CATEGORY_BIRTHDAY (+18 more)
+
+### Community 70 - "getDatabase"
+Cohesion: 0.13
+Nodes (7): BodyDaySummary, BodyProfile, FastingProtocol, FastingSession, MealItem, WaterLog, NeuroBodyEngine
+
+### Community 71 - "medicine-notifications.ts"
+Cohesion: 0.12
+Nodes (34): createStyles(), MedicineScreen(), handleDeleteMed(), handleEnableReminders(), handleLogPrn(), handleRefill(), handleSaveMed(), handleShareReport() (+26 more)
+
+### Community 72 - "[slug].tsx"
+Cohesion: 0.13
+Nodes (17): createStyles(), GamePlayerScreen(), ArenaVersusBar(), createStyles(), createStyles(), EmojiReactionBar(), EmojiReactionBarProps, EMOJIS (+9 more)
+
+### Community 73 - "roast-mode-service.ts"
+Cohesion: 0.13
+Nodes (21): handleSelect(), handleLongPressReport(), RoastReplyCardProps, canFireRoastNow(), DEESCALATION_PATTERNS, ensureInstallDateRecorded(), getConfiguredPersonalityMode(), getEffectivePersonalityMode() (+13 more)
+
+### Community 74 - "unified-gamification-engine.ts"
+Cohesion: 0.08
+Nodes (21): createStyles(), FriendsClanScreen(), OnlinePlayerModalProps, BreachPenaltyResult, CastleBuilding, CitadelBuffs, ClanRaidContribution, DomainKey (+13 more)
+
+### Community 75 - "ai/index.tsx"
+Cohesion: 0.10
+Nodes (39): handleSend(), KagePackInstallCard(), installAll(), installOne(), KagePackInstallCardProps, styles, AI_LANG_OPTIONS, AssistantStage (+31 more)
+
+### Community 76 - "study-chamber.tsx"
+Cohesion: 0.09
+Nodes (24): createStyles(), formatMins(), StudyChamberScreen(), handleCheer(), createStyles(), StudyRoomsScreen(), handleCreateGroup(), handleJoinByCode() (+16 more)
+
+### Community 77 - "land.tsx"
+Cohesion: 0.11
+Nodes (33): createStyles(), PersonalLandScreen(), handleCollect(), handleUpgrade(), CASTLE_ASSETS, COZY_FORGE_ICONS, UI_GAME_ICONS, IsometricVillageCanvasProps (+25 more)
+
+### Community 78 - "stroop-test.tsx"
+Cohesion: 0.36
+Nodes (7): COLOR_MAP, createStyles(), generateTrial(), StroopTest(), handleChoice(), StroopTestProps, StroopTrial
+
+### Community 79 - "ArenaMultiplayerService"
 Cohesion: 0.21
 Nodes (3): resolveMobileSlug(), toWebSlug(), ArenaMultiplayerService
 
-### Community 62 - "BattleArenaView.tsx"
-Cohesion: 0.16
-Nodes (9): getWeaponSpriteForId(), WEAPON_ATTACK_ANIMATIONS, BattleArenaView(), BattleArenaViewProps, createStyles(), DamagePopup, FloatingDamageText(), getBossSprite() (+1 more)
+### Community 80 - "family-remote-service.ts"
+Cohesion: 0.15
+Nodes (10): ChildTelemetrySnapshot, DEFAULT_POLICY, FamilyLinkState, FamilyRemoteService, familyRemoteService, generatePairCode(), generateRoomId(), RemoteAppLimit (+2 more)
 
-### Community 63 - "usage-timeline.tsx"
+### Community 81 - "villain-engine.ts"
+Cohesion: 0.15
+Nodes (12): DAILY_BOSS_ROSTER, getWeeklyTitanPhase(), VillainEngine, ActionSource, BestiaryEntry, CombatLog, DailyVillain, DamageResult (+4 more)
+
+### Community 82 - "vision-board/index.tsx"
+Cohesion: 0.09
+Nodes (38): SERIF_FONT, styles, AddKind, AddVisionItemSheetProps, styles, EditVisionItemModalProps, styles, IllustratedPlaceSvg() (+30 more)
+
+### Community 83 - "usage-timeline.tsx"
 Cohesion: 0.11
 Nodes (24): AppConfigModalProps, createStyles(), UsageTimeline(), UsageTimelineProps, AppQuotaModal(), AppQuotaModalProps, createStyles(), DAYS_SHORT (+16 more)
-
-### Community 64 - "VoicePacksScreen"
-Cohesion: 0.13
-Nodes (3): createStyles(), formatMb(), VoicePacksScreen()
-
-### Community 65 - "realm-event-engine.ts"
-Cohesion: 0.14
-Nodes (15): CombatEventResult, saveCbtReflection(), EmitGameActionInput, EmitGameActionResult, generateEventId(), mapToEngineActionSource(), RealmEventEngine, realmEventEngine (+7 more)
-
-### Community 66 - "reminders/index.tsx"
-Cohesion: 0.17
-Nodes (21): createStyles(), FilterTab, RemindersScreen(), handleCompleteNow(), handleDelete(), handleQuickAddWater(), handleTestAlert(), handleToggle() (+13 more)
-
-### Community 67 - "useNinjaTheme"
-Cohesion: 0.02
-Nodes (167): createStyles(), GuardTab, ScrollGuardScreen(), createStyles(), CalmMode, PATTERN_KEYS, createStyles(), MoodCheckInScreen() (+159 more)
-
-### Community 68 - "NinjaJourneyFlow.tsx"
-Cohesion: 0.06
-Nodes (38): createStyles(), LanguageSettingsScreen(), createStyles(), DayPhase, getDayPhase(), getTimeSceneColors(), IDLE_BUBBLE_PROMPTS, LivingDojoScene() (+30 more)
-
-### Community 69 - "calendar-engine.ts"
-Cohesion: 0.08
-Nodes (49): CalendarScreen(), handleApproveProposal(), handleConnectExternal(), handleDuplicateTomorrow(), handleOpenPlanMyDay(), handleSaveBlock(), handleToggleComplete(), CalendarView (+41 more)
-
-### Community 70 - "unified-gamification-engine.ts"
-Cohesion: 0.08
-Nodes (32): OnlinePlayerModalProps, ArenaEmojiEvent, ArenaPlayerProfile, COZY_EMOJI_SET, ONLINE_ROOM_GAME_OPTIONS, QUICK_CHAT_PHRASES, BreachPenaltyResult, CastleBuilding (+24 more)
-
-### Community 71 - "notifications/index.tsx"
-Cohesion: 0.10
-Nodes (17): createStyles(), NotificationIntelligenceScreen(), AppNotificationGroupCard, sanitizeDopamineAlert(), AppNotificationCategory, AppNotificationGroup, buildTodayNotificationAnalysis(), classifyVaultNotification() (+9 more)
-
-### Community 72 - "ref_react_native_async_storage_async_storage"
-Cohesion: 0.10
-Nodes (30): handleSaveSettings(), handlePickPersona(), AiPlaygroundPanel(), handleAddRule(), handleCharacterMode(), createStyles(), LANGS, handlePickPersona() (+22 more)
-
-### Community 73 - "BattleArenaSection.tsx"
-Cohesion: 0.19
-Nodes (19): ArenaSubTab, BattleArenaSection(), handleCreateSubmit(), handleJoinLobbyArena(), refreshArenas(), createStyles(), completeArenaHabit(), completeArenaTask() (+11 more)
-
-### Community 74 - "jarvis-actions.ts"
-Cohesion: 0.12
-Nodes (28): handleConfirm(), JarvisDraftCardProps, ActionChainExecutionResult, executeActionChain(), isSensitiveStep(), NativeAssistant, wait(), ChainedStepPlan (+20 more)
-
-### Community 75 - "ai/index.tsx"
-Cohesion: 0.14
-Nodes (32): ChatMessage, createStyles(), NeuroAiCommandCenterScreen(), handleApproveItem(), handleApprovePlan(), handleSend(), QUICK_PROMPTS, AI_LANG_OPTIONS (+24 more)
-
-### Community 76 - "study-rooms.tsx"
-Cohesion: 0.10
-Nodes (23): createStyles(), formatMins(), StudyChamberScreen(), handleCheer(), createStyles(), StudyRoomsScreen(), handleCreateGroup(), handleJoinByCode() (+15 more)
-
-### Community 77 - "land.tsx"
-Cohesion: 0.12
-Nodes (30): createStyles(), PersonalLandScreen(), handleCollect(), handleRotate(), handleUpgrade(), COZY_FORGE_ICONS, UI_GAME_ICONS, getBuildingStatsAtLevel() (+22 more)
-
-### Community 79 - "FocusPreviewModal.tsx"
-Cohesion: 0.13
-Nodes (8): FocusPreviewModal(), FocusPreviewModalProps, styles, FOCUS_VISUAL_THEMES, FocusThemeCategory, FocusVisualTheme, resolveFocusTheme(), MASCOT_LG
-
-### Community 80 - "family-remote-service.ts"
-Cohesion: 0.24
-Nodes (3): FamilyRemoteService, generatePairCode(), generateRoomId()
-
-### Community 81 - "medicine-service.ts"
-Cohesion: 0.17
-Nodes (25): handleRefill(), handleUndo(), archiveMedication(), deleteMedication(), emitMedicineChange(), ensureMedicineSchema(), getAdherenceStats(), getDateKey() (+17 more)
-
-### Community 82 - "AvailabilitySlotsSheet.tsx"
-Cohesion: 0.13
-Nodes (24): AvailabilitySlotsSheet(), adjustBuffer(), adjustCap(), handleBookSlot(), handleShareSlots(), toggleDay(), toggleProtected(), AvailabilityRules (+16 more)
 
 ### Community 84 - "LevelPickerSheet.tsx"
 Cohesion: 0.19
 Nodes (16): createStyles(), LevelPickerSheet(), LevelPickerSheetProps, LEVELS, EloTier, FairScoreBreakdown, GameProgressionState, getDailySeed() (+8 more)
 
-### Community 85 - "MoodWeatherBar.tsx"
-Cohesion: 0.21
-Nodes (17): createStyles(), MOOD_OPTIONS, MoodWeatherBar(), handleSelect(), useQuickAdd(), activateRoughDayMode(), getTodayDateStr(), getTodayMoodWeather() (+9 more)
-
-### Community 86 - "getDatabase"
-Cohesion: 0.10
-Nodes (8): addPlantToGrove(), ChestOpeningModalProps, LevelUpCelebrationModalProps, getDatabase(), DeepWorkEngine, PlayerChest, UnifiedGamificationEngine, GuardianService
-
-### Community 87 - "FocusMusicScreen"
-Cohesion: 0.19
-Nodes (10): createStyles(), FocusMusicScreen(), handleBack(), handleSave(), stopAuditionIfNeeded(), mapSoundCategoryToPref(), FocusThemesScreen(), handleConfirm() (+2 more)
-
-### Community 88 - "screen-agent-loop.ts"
+### Community 85 - "finance-gamification-engine.ts"
 Cohesion: 0.14
-Nodes (23): ScreenAgentStatusBarProps, delay(), executeNativeAction(), isScreenAgentEnabled(), NativeBridge, NextStepPlanner, observeScreen(), runScreenAgent() (+15 more)
+Nodes (25): createStyles(), FinanceQuestsView(), handleAnswerQuiz(), handleClaim(), refresh(), createStyles(), FinanceVaultView(), handleSave() (+17 more)
+
+### Community 87 - "reminders/index.tsx"
+Cohesion: 0.10
+Nodes (31): handleTestAlert(), DEFAULT_QUIET_HOURS, getQuietHoursConfig(), NagInterval, QuietHoursConfig, ReminderCategory, ReminderDelivery, saveQuietHoursConfig() (+23 more)
+
+### Community 88 - "screen-agent-types.ts"
+Cohesion: 0.17
+Nodes (17): StepVerificationResult, BLOCKED_PACKAGE_SUBSTRINGS, BLOCKED_SETTINGS_KEYWORDS, detectCaptchaOnScreen(), formatSnapshotForLlm(), sanitizeScreenTextForPrompt(), SafetyCheckResult, ScreenAgentAction (+9 more)
 
 ### Community 89 - "manifest/index.tsx"
 Cohesion: 0.14
 Nodes (19): createStyles(), ManifestScreen(), todayKey(), createStyles(), HORIZONS, ManifestEditorInner(), ManifestEditorModal(), ManifestEditorModalProps (+11 more)
 
-### Community 91 - "neuro-ai-router.ts"
-Cohesion: 0.08
-Nodes (46): createStyles(), NeuroAiSettingsScreen(), AiActivityEntry, clearAiActivityLog(), getAiActivityLog(), markAiActivityUndone(), recordAiActivity(), AI_MODULE_LABELS (+38 more)
+### Community 91 - "ai/settings.tsx"
+Cohesion: 0.07
+Nodes (52): handleAccessChange(), AiActivityEntry, recordAiActivity(), AiDataDomain, aiDataEvents, Listener, listeners, formatMemoryForPrompt() (+44 more)
 
-### Community 93 - "CitadelDomainCanvas"
-Cohesion: 0.22
-Nodes (4): CitadelDomainCanvas(), CitadelDomainCanvasProps, createStyles(), gameAudio
+### Community 92 - "enqueueSyncItem"
+Cohesion: 0.17
+Nodes (7): GuardianService, guardianService, GuardianLink, GuardianRole, SubscriptionInfo, SubscriptionTier, enqueueSyncItem()
+
+### Community 93 - "notifications/index.tsx"
+Cohesion: 0.10
+Nodes (20): createStyles(), NotificationIntelligenceScreen(), handleLaunchApp(), AppNotificationGroupCard, AppNotificationGroupCardProps, createStyles(), sanitizeDopamineAlert(), AppNotificationCategory (+12 more)
 
 ### Community 94 - "collapsible.tsx"
 Cohesion: 0.15
 Nodes (16): HintRow(), HintRowProps, styles, styles, ThemedText(), ThemedTextProps, ThemedView(), ThemedViewProps (+8 more)
 
-### Community 95 - "finance-gamification-engine.ts"
-Cohesion: 0.13
-Nodes (26): createStyles(), FinanceQuestsView(), handleAnswerQuiz(), handleClaim(), refresh(), createStyles(), FinanceVaultView(), handleSave() (+18 more)
+### Community 95 - "BattleArenaView.tsx"
+Cohesion: 0.10
+Nodes (14): resolveCozyBoss(), getWeaponSpriteForId(), NINJA_ANIMATIONS, WEAPON_ATTACK_ANIMATIONS, BattleArenaView(), BattleArenaViewProps, createStyles(), DamagePopup (+6 more)
 
-### Community 96 - "WomensHealthEngine"
-Cohesion: 0.32
-Nodes (3): WomensHealthLog, WomensHealthProfile, WomensHealthEngine
+### Community 96 - "CycleCalendarView.tsx"
+Cohesion: 0.12
+Nodes (19): CycleCalendarViewProps, DayKind, FLOW_OPTIONS, MONTH_NAMES, styles, WEEK_DAYS, ConfirmedPeriodEpisode, CYCLE_PHASE_META (+11 more)
 
-### Community 97 - "habits/index.tsx"
-Cohesion: 0.05
-Nodes (63): createStyles(), HabitDetailScreen(), handleCycleDateStatus(), handleDelete(), handleUpdateHabit(), TabType, createStyles(), HabitsScreen() (+55 more)
+### Community 97 - "telemetry-service.ts"
+Cohesion: 0.11
+Nodes (12): DEFAULTS, RemoteConfigService, remoteConfigService, TelemetryRemoteConfig, ActivePerfTrace, FirebaseAnalyticsLike, FirebaseCrashlyticsLike, FirebasePerfLike (+4 more)
 
 ### Community 98 - "bucket-list/index.tsx"
 Cohesion: 0.13
 Nodes (18): BucketEditorInner(), addMilestone(), BucketEditorModal(), BucketEditorModalProps, createStyles(), nextMsId(), PRIORITIES, STATUSES (+10 more)
 
-### Community 99 - "AiSetupJourney.tsx"
+### Community 99 - "routines/index.tsx"
 Cohesion: 0.10
-Nodes (24): AiPlaygroundPanelProps, AiProvidersPanelProps, AiSetupJourneyProps, JOURNEY_LANGS, STEP_META, AiProviderConfig, assistantController, StatusListener (+16 more)
+Nodes (31): handleStop(), DraftStep, RoutineEditorModalProps, advanceRoutineRun(), CATEGORY_DEFAULTS, createRoutine(), createRoutineFromTemplate(), deleteRoutine() (+23 more)
 
-### Community 100 - "memory-mission.tsx"
-Cohesion: 0.18
-Nodes (16): createStyles(), generateProblem(), MathMission(), handleCheck(), MathMissionProps, MathProblem, createNumberOrderGrid(), createSequence() (+8 more)
+### Community 100 - "VoicePackManager"
+Cohesion: 0.09
+Nodes (10): assistantController, AssistantTriggerOptions, StatusListener, TriggerListener, bootstrapCoreVoicePacks(), CORE_PACK_IDS, CoreVoiceProgressListener, emitProgress() (+2 more)
 
-### Community 101 - "SyncEngine"
-Cohesion: 0.18
-Nodes (5): handleSelectTier(), SyncEngine, DepositResult, openRazorpaySubscriptionCheckout(), SubscriptionCheckoutResult
+### Community 101 - "sleep/index.tsx"
+Cohesion: 0.11
+Nodes (22): createStyles(), SleepScreen(), getLifeOSState(), seedAndMigrateLegacyData(), serializeTransactions(), setLifeOSState(), txQueue, CURRENT_DB_VERSION (+14 more)
 
 ### Community 102 - "home-care/index.tsx"
 Cohesion: 0.22
 Nodes (18): createStyles(), HomeCareScreen(), addChore(), persist(), toggleChore(), CozyHomeCareHouse(), CozyHomeCareHouseProps, createStyles() (+10 more)
 
-### Community 106 - "VisionBoardScreen"
-Cohesion: 0.36
-Nodes (8): VisionBoardScreen(), handleAutoArrange(), handleCommitTransform(), handleInspect(), handleRedo(), handleUndo(), mutateSelected(), updateBoard()
-
-### Community 107 - "safe-search.tsx"
+### Community 106 - "eye-care.tsx"
 Cohesion: 0.17
-Nodes (15): createStyles(), SafeSearchScreen(), getAiProviderConfig(), INJECTION_PATTERNS, PROMPT_INJECTION_GUARDRAIL, wrapUntrustedData(), fetchDuckDuckGoInstant(), getSafeSearchHistory() (+7 more)
+Nodes (5): cancelDareExpiryWarning(), scheduleDareExpiryWarning(), DareService, EntityStakeInfo, RealMoneyDare
 
-### Community 108 - "IsometricVillageCanvas.tsx"
-Cohesion: 0.21
-Nodes (12): BattleTroopSprite, checkPlacementValid(), createStyles(), effectiveDims(), IsometricVillageCanvas(), updateDragPreview(), IsometricVillageCanvasProps, isoToScreen() (+4 more)
+### Community 107 - "SkyHeaderScene.tsx"
+Cohesion: 0.17
+Nodes (15): handleCitySearch(), CALM_QUOTES_EN, CALM_QUOTES_TANGLISH, CitySearchResult, fetchApproxCoords(), fetchJsonWithTimeout(), fetchLiveWeather(), getCachedWeather() (+7 more)
 
-### Community 109 - "goals/index.tsx"
+### Community 108 - "habit-types.ts"
+Cohesion: 0.12
+Nodes (24): createStyles(), VerificationInboxModal(), handleAction(), loadRequests(), VerificationInboxModalProps, createStyles(), VerifierSelectModal(), handleAddNew() (+16 more)
+
+### Community 109 - "GoalEditorModal.tsx"
 Cohesion: 0.16
-Nodes (20): calcInitialDays(), createStyles(), GoalEditorInner(), addMilestone(), GoalEditorModal(), GoalEditorModalProps, HORIZON_PRESETS, LIFE_AREAS (+12 more)
+Nodes (21): calcInitialDays(), createStyles(), GoalEditorInner(), addMilestone(), GoalEditorModal(), GoalEditorModalProps, HORIZON_PRESETS, LIFE_AREAS (+13 more)
 
-### Community 110 - "finance-types.ts"
-Cohesion: 0.09
-Nodes (33): ASSET_CATEGORIES, createStyles(), LIABILITY_CATEGORIES, NetWorthView(), handleDeleteItem(), handleSaveItem(), loadData(), NetWorthViewProps (+25 more)
+### Community 110 - "review/index.tsx"
+Cohesion: 0.15
+Nodes (17): LifeBalanceRingsProps, styles, styles, YearEditorialViewProps, BLOSSOMS, FOLIAGE, styles, YearTreeScene() (+9 more)
 
-### Community 111 - "QuickAddSheet.tsx"
-Cohesion: 0.13
-Nodes (19): createStyles(), EXAMPLE_CHIPS, QuickAddMascotState, QuickAddSheet(), handleCycleType(), handleSave(), ROTATING_PLACEHOLDERS, cycleQuickAddItemType() (+11 more)
+### Community 111 - "ninja-context.tsx"
+Cohesion: 0.04
+Nodes (71): AppActivityDetailsScreen(), createStyles(), METRIC_LABELS, MetricType, AppDetailScreen(), createStyles(), GranularityType, METRIC_LABELS (+63 more)
 
-### Community 112 - "notes-service.ts"
-Cohesion: 0.17
-Nodes (18): createStyles(), NeuroNotesScreen(), handleDelete(), handleRefresh(), handleSave(), handleTogglePin(), loadNotesData(), distillMobileNote() (+10 more)
+### Community 112 - "ref_react_native_reanimated"
+Cohesion: 0.12
+Nodes (11): AnimatedIcon(), AnimatedSplashOverlay(), glowKeyframe, keyframe, logoKeyframe, styles, AnimatedIcon(), glowKeyframe (+3 more)
 
-### Community 113 - "NinjaMascotStage.tsx"
-Cohesion: 0.06
-Nodes (33): createStyles(), RoastReplyCard(), CLOCK_FACES, createStyles(), FluidRadialTimer(), Props, AmaidhiHeroCardProps, createStyles() (+25 more)
+### Community 113 - "VisionBoardScreen"
+Cohesion: 0.22
+Nodes (10): VisionBoardScreen(), handleAutoArrange(), handleCommitTransform(), handleInspect(), handleRedo(), handleUndo(), mutateSelected(), updateBoard() (+2 more)
 
 ### Community 114 - "CozyBookshelf.tsx"
 Cohesion: 0.08
 Nodes (32): BookCoverPatternSvg(), BookCoverPatternSvgProps, styles, BookOpenModal(), handleManualPageSubmit(), triggerPageTurn(), triggerSetPage(), BookOpenModalProps (+24 more)
 
 ### Community 115 - "MagicTabBar.tsx"
-Cohesion: 0.15
-Nodes (17): TabLayout(), AnimatedPath, BubbleIconLayer, BubbleIconLayerProps, getTabBarBottomOffset(), getTabBarClearance(), MagicSlot, MagicTabBar() (+9 more)
+Cohesion: 0.17
+Nodes (14): AnimatedPath, BubbleIconLayer, BubbleIconLayerProps, getTabBarBottomOffset(), getTabBarClearance(), MagicSlot, MagicTabBar(), MagicTabBarProps (+6 more)
 
-### Community 116 - "journal-service.ts"
-Cohesion: 0.12
-Nodes (20): createStyles(), NeuroJournalScreen(), handleBurnVent(), handleDelete(), handleSaveEvening(), handleSaveMorning(), burnRantEntry(), CognitiveDistortionItem (+12 more)
+### Community 116 - "enqueueSyncItem"
+Cohesion: 0.32
+Nodes (3): GoalService, mapGoalRow(), GoalItem
 
-### Community 117 - "review-service.ts"
+### Community 117 - "alarm-engine.ts"
 Cohesion: 0.08
-Nodes (40): MODES, ReviewScreen(), shiftPeriod(), styles, LifeBalanceRings(), LifeBalanceRingsProps, styles, styles (+32 more)
+Nodes (13): playAlarmSoundPreview(), addAlarm, AlarmHistoryStats, AlarmSoundCategory, AlarmSoundId, AlarmSoundIntensity, AlarmSoundOption, DuplicateAlarmTimeError (+5 more)
 
 ### Community 118 - "FocusGardenPot.tsx"
 Cohesion: 0.15
-Nodes (28): createStyles(), DAY_LABELS, FocusFlowerGarden(), FocusFlowerGardenProps, FocusGardenPot(), FocusGardenPotProps, styles, DUST_SEEDS (+20 more)
+Nodes (26): createStyles(), FocusFlowerGarden(), FocusGardenPot(), FocusGardenPotProps, styles, DUST_SEEDS, DustSeed, easeInQuad() (+18 more)
 
-### Community 119 - "FocusConfigSheet.tsx"
-Cohesion: 0.13
-Nodes (16): createStyles(), FocusConfigInner(), FocusConfigSheet(), FocusForestModal(), FocusThemeId, getActiveSeed(), configListeners, CustomPomodoroConfig (+8 more)
+### Community 119 - "network-guard.ts"
+Cohesion: 0.05
+Nodes (27): handleApplyCoupon(), handleSelectTier(), createStyles(), formatMb(), VoicePacksScreen(), handleDownloadModule(), AiOfflinePacksPanel(), handleDownload() (+19 more)
 
 ### Community 120 - "FocusJarCanvas.tsx"
-Cohesion: 0.21
-Nodes (17): easeInQuad(), easeOutCubic(), FOCUS_JAR_VARIANTS, FocusJarVariant, JAR_BUBBLES, JAR_CONDENSATION, JAR_CONFETTI, JAR_FIREFLIES (+9 more)
+Cohesion: 0.16
+Nodes (20): createStyles(), FillTheJarCard(), easeInQuad(), easeOutCubic(), FOCUS_JAR_VARIANTS, FocusJarVariant, getTimeOfDayJarVariant(), JAR_BUBBLES (+12 more)
 
-### Community 121 - "[slug].tsx"
-Cohesion: 0.06
-Nodes (39): createStyles(), GamePlayerScreen(), ArenaVersusBar(), createStyles(), FloatingEmojiItem, createStyles(), MatchModeSheet(), handleHostLan() (+31 more)
+### Community 121 - "calendar-engine.ts"
+Cohesion: 0.07
+Nodes (53): CalendarScreen(), deferPendingToTomorrow(), handleApproveProposal(), handleConnectExternal(), handleDuplicateTomorrow(), handleOpenEodReview(), handleOpenPlanMyDay(), handleSaveBlock() (+45 more)
 
-### Community 123 - "semantic-memory-engine.ts"
-Cohesion: 0.29
-Nodes (12): callOpenRouterEmbeddings(), callOpenRouterRerank(), fetchWithTimeout(), isOpenRouterReady(), cosineSimilarity(), indexSemanticDocument(), keywordScore(), loadCache() (+4 more)
+### Community 122 - "QuickFoodSearchSheet.tsx"
+Cohesion: 0.22
+Nodes (12): createStyles(), VitalsNutritionView(), logFood(), refresh(), neuroBodyEngine, EXERCISE_LIBRARY, ExerciseLibraryItem, INDIAN_FOODS_DB (+4 more)
 
-### Community 124 - "roast-mode-service.ts"
-Cohesion: 0.11
-Nodes (25): createStyles(), KagePersonalityScreen(), handleSelect(), handleLongPressReport(), RoastReplyCardProps, buildRoastSystemPromptBlock(), canFireRoastNow(), clearSoftOverride() (+17 more)
+### Community 123 - "getDatabase"
+Cohesion: 0.05
+Nodes (50): handleSave(), handleReset(), SalaryManagerViewProps, AudioVaultEngine, generateUuid(), getDatabase(), deleteFreelanceInvoice(), deleteSalary() (+42 more)
 
-### Community 125 - "vision-board/index.tsx"
-Cohesion: 0.10
-Nodes (25): SERIF_FONT, styles, AddKind, AddVisionItemSheet(), AddVisionItemSheetProps, styles, EditVisionItemModal(), EditVisionItemModalProps (+17 more)
+### Community 124 - "VitalsRecoveryView.tsx"
+Cohesion: 0.12
+Nodes (18): createStyles(), FEELINGS, PostAlarmMorningCard(), PostAlarmMorningCardProps, createStyles(), VitalsRecoveryView(), BREATHING_PATTERNS, BreathingPattern (+10 more)
 
-### Community 126 - "RealMoneyDareSection"
-Cohesion: 0.25
-Nodes (5): createStyles(), RealMoneyDareSection(), handleCreateDare(), handleDeposit(), openRazorpayDeposit()
+### Community 125 - "screen-agent-context.tsx"
+Cohesion: 0.12
+Nodes (21): ScreenAgentOverlay(), ScreenAgentOverlayProps, ScreenAgentStatusBarProps, IDLE_STATE, ScreenAgentContext, ScreenAgentContextValue, ScreenAgentNative, ScreenAgentProvider() (+13 more)
 
 ### Community 127 - "CrystalWaterGlass.tsx"
-Cohesion: 0.16
-Nodes (17): CrystalWaterGlass(), CrystalWaterGlassProps, styles, HydrationShowcaseModalProps, BUBBLE_SEEDS, BubbleSeed, CONDENSATION_SEEDS, CondensationSeed (+9 more)
-
-### Community 128 - "reminder-service.ts"
-Cohesion: 0.29
-Nodes (18): handleQuickAdd(), handleSaveModal(), completeReminderNow(), createCustomReminder(), DEFAULT_REMINDERS, deleteCustomReminder(), getQuietHoursConfig(), getReminders() (+10 more)
-
-### Community 130 - "verification-service.ts"
-Cohesion: 0.18
-Nodes (16): createStyles(), VerificationInboxModal(), handleAction(), loadRequests(), VerificationInboxModalProps, createStyles(), VerifierSelectModal(), handleAddNew() (+8 more)
-
-### Community 131 - "privacy-shield.tsx"
-Cohesion: 0.23
-Nodes (9): createStyles(), FilterKey, PrivacyShieldScreen(), RISK_META, AuditedApp, NativeAudit, privacyAuditService, PrivacyAuditSummary (+1 more)
-
-### Community 132 - "Tile1024Game.tsx"
-Cohesion: 0.29
-Nodes (11): buildInitialGrid(), createStyles(), Direction, hasAnyMove(), moveGrid(), rotateCW(), slideRowLeft(), spawnTile() (+3 more)
-
-### Community 134 - "IsometricBattleOverlay.tsx"
-Cohesion: 0.26
-Nodes (12): NinjaAndEffectsProps, createStyles(), IsometricBattleOverlay(), quickDeploy(), spawnTroopAt(), IsometricBattleOverlayProps, MCIIconName, TROOPS (+4 more)
-
-### Community 135 - "reminders/index.tsx"
 Cohesion: 0.12
-Nodes (18): QuietHoursConfig, ACTION_DRANK_WATER, ACTION_RESTED_EYES, ACTION_SNOOZE_15, ACTION_STRETCH_DONE, ACTION_WIND_DOWN, CATEGORY_CURFEW, CATEGORY_HYDRATION (+10 more)
+Nodes (20): createStyles(), TapToLogBottle(), CrystalWaterGlass(), CrystalWaterGlassProps, styles, HydrationShowcaseModalProps, BUBBLE_SEEDS, BubbleSeed (+12 more)
 
-### Community 136 - "sync-engine.ts"
-Cohesion: 0.13
-Nodes (17): CognitivePillar, createStyles(), getNinjaRank(), StatsScreen(), createStyles(), DoomscrollCard(), createStyles(), DaySummaryItem (+9 more)
+### Community 128 - "SkyHeaderScene"
+Cohesion: 0.20
+Nodes (10): resolveCozyWeatherAsset(), SkyHeaderScene(), handleAutoDetect(), handleClearCity(), handleSelectCity(), clearSavedWeatherLocation(), detectAndSaveIpLocation(), getSkyPhaseForHour() (+2 more)
+
+### Community 129 - "MobileFutureLettersCard.tsx"
+Cohesion: 0.10
+Nodes (45): createStyles(), EnvelopeCard(), EnvelopeCardProps, SERIF_FONT, EASE_OUT, EnvelopeSealStage(), EnvelopeSealStageProps, SERIF_FONT (+37 more)
+
+### Community 131 - "note-export-service.ts"
+Cohesion: 0.11
+Nodes (27): handlePickPhoto(), FORMAT_OPTIONS, NoteExportSheet(), handleCopy(), handleExport(), NoteExportSheetProps, styles, handlePickPhoto() (+19 more)
+
+### Community 132 - "AccountsCardsView.tsx"
+Cohesion: 0.19
+Nodes (14): ACCOUNT_TYPES, AccountsCardsView(), handleSaveAccount(), handleTransfer(), AccountsCardsViewProps, createStyles(), deleteAccount(), getCreditScores() (+6 more)
+
+### Community 133 - "finance-service.ts"
+Cohesion: 0.08
+Nodes (56): createStyles(), FinancialPlanningView(), handleDeleteGoal(), handleSaveGoal(), loadData(), FinancialPlanningViewProps, GOAL_CATEGORIES, ASSET_TYPES (+48 more)
+
+### Community 134 - "habit-service.ts"
+Cohesion: 0.16
+Nodes (14): handleRecoverYesterday(), HabitEditViewProps, HabitStreakCardProps, ensureSeededHabits(), getDateKeyOffset(), getHabitCompletionsMap(), getHabitStats(), getTodayCompletedHabitCount() (+6 more)
+
+### Community 135 - "GameResultsModal"
+Cohesion: 0.06
+Nodes (51): ChessTacticsGameProps, PIECE_GLYPHS, styles, TACTIC_PUZZLES, CodebreakerGame(), CodebreakerGameProps, createStyles(), GuessRow (+43 more)
+
+### Community 136 - "minimax-ai.ts"
+Cohesion: 0.16
+Nodes (16): handleHint(), BISHOP_PST, ChessBotDifficulty, evaluateBoard(), getBestAIMove(), getHintMove(), KING_MID_PST, KNIGHT_PST (+8 more)
 
 ### Community 137 - "chess-tactics.tsx"
 Cohesion: 0.09
 Nodes (10): ChessTactics(), handleSquarePress(), loadPuzzle(), resetCurrentPuzzle(), triggerShake(), createStyles(), ChessPuzzle, ChessService (+2 more)
 
-### Community 138 - "minimax-ai.ts"
-Cohesion: 0.16
-Nodes (16): handleHint(), BISHOP_PST, ChessBotDifficulty, evaluateBoard(), getBestAIMove(), getHintMove(), KING_MID_PST, KNIGHT_PST (+8 more)
+### Community 138 - "referral-service.ts"
+Cohesion: 0.27
+Nodes (6): ReferralService, referralService, ClaimReferralResult, ReferralBuddy, ReferralMilestone, ReferralProfile
 
-### Community 140 - "WordleGame.tsx"
-Cohesion: 0.24
-Nodes (10): KEY_ROWS, styles, WordleGame(), handleKey(), showTempNotice(), WordleGameProps, buildWordleShareGrid(), evaluateWordleGuess() (+2 more)
+### Community 139 - "WheelTimePicker"
+Cohesion: 0.23
+Nodes (10): createStyles(), HOURS_12, MINUTES_60, PERIODS, WheelTimePicker(), applyTypedTime(), handleHourSnap(), handlePeriodSnap() (+2 more)
 
-### Community 141 - "VoicePackManager"
-Cohesion: 0.13
-Nodes (4): AiOfflinePacksPanel(), createStyles(), formatMb(), VoicePackManager
+### Community 140 - "ai-decision-router.ts"
+Cohesion: 0.22
+Nodes (5): ActionChainExecutionResult, ChainedStepPlan, NotifTriageDecision, NotifTriageLabel, VALID_BUDDIES
 
-### Community 142 - "TaskKageChatFab.tsx"
-Cohesion: 0.24
-Nodes (10): capitalizeFirst(), ChatMessage, cleanAddTaskPhrase(), createStyles(), nowTimeLabel(), TaskKageChatFab(), handleSend(), TaskKageChatFabProps (+2 more)
+### Community 141 - "memory-mission.tsx"
+Cohesion: 0.18
+Nodes (16): createStyles(), generateProblem(), MathMission(), handleCheck(), MathMissionProps, MathProblem, createNumberOrderGrid(), createSequence() (+8 more)
 
-### Community 143 - "FriendCastleDuelModal.tsx"
-Cohesion: 0.21
-Nodes (12): createStyles(), FriendCastleDuelModal(), clearTimers(), handleLaunchDuel(), playReplayEvents(), FriendCastleDuelModalProps, { width }, BattleReplayEvent (+4 more)
+### Community 143 - "HabitDetailScreen"
+Cohesion: 0.15
+Nodes (9): createStyles(), HabitDetailScreen(), handleCycleDateStatus(), handleDelete(), handleUpdateHabit(), createStyles(), HabitEditView(), getAllHabitCompletionsMap() (+1 more)
 
-### Community 144 - "CreateReminderModal.tsx"
-Cohesion: 0.20
-Nodes (10): CATEGORIES, CreateReminderModal(), CreateReminderModalProps, createStyles(), INTERVALS, NAG_OPTIONS, NagInterval, ReminderCategory (+2 more)
+### Community 144 - "store-service.ts"
+Cohesion: 0.17
+Nodes (13): createStyles(), StoreScreen(), TABS, TabType, StoreService, storeService, INITIAL_STORE_ITEMS, OrderStatus (+5 more)
 
 ### Community 145 - "notifications.tsx"
-Cohesion: 0.26
-Nodes (12): buildNotificationDailySummary(), ClassifiedNotification, classifyNotificationText(), DEFAULT_NI_SETTINGS, getClassifiedNotifications(), getNotificationIntelSettings(), ingestNotificationForIntelligence(), NotificationCategory (+4 more)
+Cohesion: 0.21
+Nodes (16): createStyles(), NotificationIntelligenceScreen(), handleRestore(), loadAll(), buildNotificationDailySummary(), ClassifiedNotification, classifyNotificationText(), DEFAULT_NI_SETTINGS (+8 more)
 
-### Community 146 - "VitalsNutritionView.tsx"
-Cohesion: 0.13
-Nodes (17): MEAL_TYPES, QuickFoodSearchSheet(), QuickFoodSearchSheetProps, SERVINGS, styles, createStyles(), VitalsNutritionView(), logFood() (+9 more)
+### Community 146 - "personality-strings.ts"
+Cohesion: 0.18
+Nodes (11): LanguageContext, LanguageContextValue, PersonalityLanguageProvider(), AppPersonalityLanguage, detectDefaultOnboardingLanguage(), getPersonalityLine(), interpolatePersonality(), lastVariantIndex (+3 more)
 
-### Community 147 - "AddBirthdaySheet.tsx"
-Cohesion: 0.16
-Nodes (17): AddBirthdaySheet(), AddBirthdaySheetInner(), AddBirthdaySheetProps, COLOR_KEYS, createStyles(), RELATIONSHIPS, BirthdayCardProps, BirthdayColorKey (+9 more)
+### Community 148 - "AlarmRingScreen"
+Cohesion: 0.12
+Nodes (25): AlarmRingScreen(), finishDismiss(), handleSnooze(), stopAlarmVibrationAndAudio(), createStyles(), EmergencyDismiss(), startHold(), stopHold() (+17 more)
 
-### Community 148 - "QueensGame.tsx"
-Cohesion: 0.27
-Nodes (8): CellState, createStyles(), QueensGame(), restart(), QueensGameProps, REGION_COLORS, generateQueensPuzzle(), solveQueens()
+### Community 149 - "eye-care.tsx"
+Cohesion: 0.29
+Nodes (8): createStyles(), EyeProtectionScreen(), DEFAULT_EYE_PROTECTION_CONFIG, EYE_TINT_PRESETS, EyeProtectionConfig, getEyeProtectionConfig(), logEyeBreakCompleted(), saveEyeProtectionConfig()
 
-### Community 149 - "ParentalControlsScreen"
+### Community 150 - "AlarmySetupWizard.tsx"
 Cohesion: 0.14
-Nodes (3): createStyles(), ParentalControlsScreen(), handleAdjustCurfewTime()
-
-### Community 150 - "realm-engine.ts"
-Cohesion: 0.17
-Nodes (12): AttributeMeta, attributeXpRequired(), computeAttributeLevel(), FIGHTING_STYLES, REALM_ATTRIBUTE_META, BattleMatchData, InventoryResponse, LandResponse (+4 more)
+Nodes (14): ALARM_WALLPAPERS, AlarmWallpaperItem, AlarmySetupWizard(), finalizeCreate(), handleNext(), createStyles(), MISSIONS_LIST, Props (+6 more)
 
 ### Community 151 - "ChessEngineMatch"
 Cohesion: 0.26
 Nodes (13): ChessEngineMatch(), evaluateEnd(), executePlayerMove(), handleSquarePress(), handleUndo(), persistFinished(), startNewGame(), triggerAiMove() (+5 more)
 
-### Community 154 - "(tabs)/settings.tsx"
-Cohesion: 0.08
-Nodes (20): createStyles(), SettingsScreen(), handleClearIntruders(), NinjaThemePickerCard(), createStyles(), OemBackgroundGuideModal(), createStyles(), ProminentDisclosureModal() (+12 more)
+### Community 154 - "journal-service.ts"
+Cohesion: 0.14
+Nodes (19): createStyles(), NeuroJournalScreen(), handleBurnVent(), handleDelete(), handleSaveEvening(), handleSaveMorning(), burnRantEntry(), CognitiveDistortionItem (+11 more)
 
-### Community 155 - "app-update-service.ts"
+### Community 155 - "finance/index.tsx"
+Cohesion: 0.05
+Nodes (54): createStyles(), FinanceTab, NeuroFinanceMasterScreen(), handleAddTransaction(), handleDeleteCategory(), handleDeleteMember(), handleDeleteTransaction(), handleSaveCategory() (+46 more)
+
+### Community 156 - "FriendCastleDuelModal.tsx"
 Cohesion: 0.21
-Nodes (12): CozyUpdateModal(), handleMaybeLater(), handleUpdateNow(), createStyles(), checkForAppUpdate(), getInstalledAppVersion(), isSnoozedForBuild(), openPlayStoreListing() (+4 more)
+Nodes (12): createStyles(), FriendCastleDuelModal(), clearTimers(), handleLaunchDuel(), playReplayEvents(), FriendCastleDuelModalProps, { width }, BattleReplayEvent (+4 more)
 
-### Community 156 - "AccountsCardsView.tsx"
-Cohesion: 0.19
-Nodes (14): ACCOUNT_TYPES, AccountsCardsView(), handleSaveAccount(), handleTransfer(), AccountsCardsViewProps, createStyles(), deleteAccount(), getCreditScores() (+6 more)
+### Community 157 - "CreateReminderModal.tsx"
+Cohesion: 0.18
+Nodes (10): CATEGORIES, CreateReminderModal(), CreateReminderModalProps, createStyles(), INTERVALS, NAG_OPTIONS, ChipOption, CozyDurationPicker() (+2 more)
 
-### Community 157 - "birthday-service.ts"
-Cohesion: 0.17
-Nodes (24): handleDeleteBirthday(), handleMarkWished(), handleSaveBirthday(), handleToggleMidnight(), cancelBirthdayNotifications(), CATEGORY_BIRTHDAY, handleBirthdayNotificationAction(), initBirthdayNotificationChannel() (+16 more)
+### Community 158 - "action-registry.ts"
+Cohesion: 0.20
+Nodes (11): Bridge, CONFIRM_REQUIRED, MOBILE_ACTION_CATALOG, sleep(), ActionRisk, ActionSupport, MobileActionCategory, MobileActionDescriptor (+3 more)
 
-### Community 158 - "TravelPlannerView.tsx"
+### Community 159 - "TravelPlannerView.tsx"
 Cohesion: 0.29
 Nodes (11): createStyles(), TravelPlannerView(), handleAddExpense(), handleSaveTrip(), refresh(), TravelPlannerViewProps, addTripExpense(), deleteTrip() (+3 more)
 
-### Community 162 - "YearTreeScene.tsx"
-Cohesion: 0.40
-Nodes (4): BLOSSOMS, FOLIAGE, styles, YearTreeSceneProps
+### Community 160 - "ref_react_native_async_storage_async_storage"
+Cohesion: 0.50
+Nodes (4): DEFAULT_STATS, DojoStats, loadDojoStats(), recordDojoResult()
 
-### Community 163 - "TimeBlockEditorModal.tsx"
+### Community 161 - "ParentalControlsScreen"
+Cohesion: 0.14
+Nodes (3): createStyles(), ParentalControlsScreen(), handleAdjustCurfewTime()
+
+### Community 162 - "InteractivePuzzleGames.tsx"
+Cohesion: 0.14
+Nodes (12): buildSeededKenKen(), createStyles(), InteractiveGameProps, KenKenArenaGame(), KenKenCage, LogicGridArenaGame(), cycleCell(), renderMatrix() (+4 more)
+
+### Community 163 - "useNinjaBack"
+Cohesion: 0.04
+Nodes (45): AlarmHistoryScreen(), createStyles(), WEEKDAYS, createStyles(), FamilySafetyScreen(), ParentTab, STUDY_PRESETS, ArenaIndexScreen() (+37 more)
+
+### Community 164 - "music.tsx"
 Cohesion: 0.07
-Nodes (32): buildDateWithTime(), COLORS, createStyles(), DURATIONS, formatHHMM(), MASCOT_ALERTS, PRESETS, TimeBlockEditorModal() (+24 more)
+Nodes (36): createStyles(), FocusMusicScreen(), handleBack(), handleSave(), stopAuditionIfNeeded(), mapSoundCategoryToPref(), SOUND_CATEGORIES, VOLUMES (+28 more)
 
-### Community 164 - "MobileFutureLettersCard.tsx"
-Cohesion: 0.08
-Nodes (51): createStyles(), EnvelopeCard(), EnvelopeCardProps, SERIF_FONT, EASE_OUT, EnvelopeSealStage(), EnvelopeSealStageProps, SERIF_FONT (+43 more)
-
-### Community 165 - "ScrollShareCard.tsx"
-Cohesion: 0.31
-Nodes (8): CARD_THEMES, CardThemeId, createStyles(), ScrollShareCard(), handleCopy(), handleShare(), ScrollShareCardProps, buildScrollShareCaption()
+### Community 165 - "CozyAnthropometricLabCard.tsx"
+Cohesion: 0.27
+Nodes (8): CozyAnthropometricLabCard(), CozyAnthropometricLabCardProps, getBmiZone(), getWhtrZone(), PartKey, styles, WeightTrendHistoryCardProps, BodyMetric
 
 ### Community 166 - "FlipTripPostcard"
 Cohesion: 0.11
 Nodes (20): ChecklistItem, CozyPostcard, createId(), createStyles(), DEFAULT_ITEMS, FlipTripPostcard(), addItem(), confirmDeleteCard() (+12 more)
 
-### Community 167 - "ai-decision-router.ts"
+### Community 167 - "realm-engine.ts"
+Cohesion: 0.19
+Nodes (11): AttributeMeta, attributeXpRequired(), computeAttributeLevel(), FIGHTING_STYLES, REALM_ATTRIBUTE_META, BattleMatchData, LandResponse, RaidData (+3 more)
+
+### Community 168 - "ProfileHeroCard.tsx"
+Cohesion: 0.23
+Nodes (4): AccountSyncCardProps, ProfileHeroCardProps, AuthService, CloudUserProfile
+
+### Community 170 - "IsometricBattleOverlay.tsx"
 Cohesion: 0.25
-Nodes (5): MascotBuddy, NotifTriageDecision, NotifTriageLabel, SmartDecisionResult, VALID_BUDDIES
+Nodes (13): NinjaAndEffectsProps, createStyles(), IsometricBattleOverlay(), quickDeploy(), spawnTroopAt(), IsometricBattleOverlayProps, MCIIconName, TROOPS (+5 more)
 
-### Community 168 - "sounds.tsx"
-Cohesion: 0.14
-Nodes (27): AlarmSoundsScreen(), handleSave(), handleSelectSound(), createStyles(), GENTLE_OPTIONS, SOUND_CATEGORIES, VOLUMES, AlarmWallpapersScreen() (+19 more)
+### Community 171 - "network-guard.ts"
+Cohesion: 0.11
+Nodes (20): CozyUpdateModal(), handleMaybeLater(), handleUpdateNow(), createStyles(), checkForAppUpdate(), getInstalledAppVersion(), isSnoozedForBuild(), openPlayStoreListing() (+12 more)
 
-### Community 169 - "buildThemeTokens"
-Cohesion: 0.39
-Nodes (8): buildThemeTokens(), ensureReadableText(), getContrastRatio(), getReadableButtonTextColor(), getRelativeLuminance(), getVisibleGlowColor(), mixColors(), parseHexRgb()
+### Community 172 - "TangoGame.tsx"
+Cohesion: 0.29
+Nodes (9): createStyles(), mapCell(), TangoCell, TangoGame(), restart(), TangoGameProps, generateTangoPuzzle(), canPlace() (+1 more)
 
-### Community 170 - "VitalsRecoveryView.tsx"
-Cohesion: 0.21
-Nodes (15): createStyles(), VitalsAiBuddyView(), ask(), createStyles(), VitalsHistoryView(), load(), createStyles(), VitalsRecoveryView() (+7 more)
-
-### Community 171 - "parental-control-service.ts"
-Cohesion: 0.08
-Nodes (33): AuthCallbackScreen(), createStyles(), completeNavigation(), handleEmailSubmit(), handleGoogleSignIn(), handleSelectDisguise(), handleGoogleSignIn(), constantTimeEquals() (+25 more)
-
-### Community 172 - "FocusForestModal.tsx"
-Cohesion: 0.14
-Nodes (24): createStyles(), FocusForestModalInner(), handleChooseSeed(), FocusForestModalProps, createStyles(), FocusGrove(), handlePurchaseSeed(), refreshGrove() (+16 more)
-
-### Community 173 - "referral-service.ts"
+### Community 173 - "network-context.tsx"
 Cohesion: 0.27
-Nodes (6): ReferralService, referralService, ClaimReferralResult, ReferralBuddy, ReferralMilestone, ReferralProfile
+Nodes (9): OfflineActionModal(), OfflineBanner(), OfflineBannerProps, styles, NetworkContext, NetworkContextValue, NetworkProvider(), stateToOnline() (+1 more)
 
-### Community 174 - "auto-tile.ts"
-Cohesion: 0.28
-Nodes (8): BIT_E, BIT_N, BIT_S, BIT_W, canConnectTo(), computeWallBitmask(), CONNECTABLE_WALL_IDS, isWallConnectable()
-
-### Community 175 - "motion.ts"
-Cohesion: 0.07
-Nodes (28): MOOD_EXPRESSIONS, MoodExpressionOption, styles, AnchorRect, CozyAnchoredPopover(), CozyAnchoredPopoverProps, styles, CozyGoldXpPopProps (+20 more)
-
-### Community 176 - "database.ts"
-Cohesion: 0.07
-Nodes (25): AccountSyncCardProps, ProfileHeroCardProps, AuthService, authService, seedAndMigrateLegacyData(), serializeTransactions(), txQueue, CURRENT_DB_VERSION (+17 more)
-
-### Community 177 - "CircularDayDial.tsx"
+### Community 175 - "FocusSchedulesModal.tsx"
 Cohesion: 0.31
-Nodes (7): CircularDayDial(), CircularDayDialProps, createStyles(), DEFAULT_BLOCKS, describeArc(), DialBlock, polarToCartesian()
+Nodes (7): createStyles(), DAY_LABELS, fmtTime(), FocusSchedulesModal(), FocusSchedulesModalProps, format12h(), parseTime()
+
+### Community 176 - "VitalsLiveBiometricsView.tsx"
+Cohesion: 0.27
+Nodes (7): createStyles(), LOG_KINDS, VitalsLiveBiometricsView(), handleSaveLog(), loadReadings(), VitalsLiveBiometricsViewProps, computeStressEstimate()
+
+### Community 177 - "finance-types.ts"
+Cohesion: 0.10
+Nodes (31): ASSET_CATEGORIES, createStyles(), LIABILITY_CATEGORIES, NetWorthView(), handleDeleteItem(), handleSaveItem(), loadData(), NetWorthViewProps (+23 more)
 
 ### Community 178 - "CrossMath"
 Cohesion: 0.36
 Nodes (6): createStyles(), CrossMath(), checkSolution(), handleCellPress(), handleNextPuzzle(), resetGrid()
 
-### Community 179 - "finance/index.tsx"
-Cohesion: 0.05
-Nodes (45): createStyles(), FinanceTab, NeuroFinanceMasterScreen(), handleAddTransaction(), handleDeleteCategory(), handleDeleteMember(), handleDeleteTransaction(), handleSaveCategory() (+37 more)
+### Community 179 - "IsometricVillageCanvas.tsx"
+Cohesion: 0.29
+Nodes (8): BattleTroopSprite, checkPlacementValid(), createStyles(), effectiveDims(), IsometricVillageCanvas(), updateDragPreview(), isoToScreen(), screenToIsoDelta()
 
-### Community 180 - "ChestOpeningModal.tsx"
+### Community 180 - "CozyColorWheelPicker.tsx"
+Cohesion: 0.24
+Nodes (11): CozyColorWheelPicker(), handleHexChange(), handleHueTouch(), handleLightTouch(), CozyColorWheelPickerProps, createStyles(), DEFAULT_PRESETS, hslToHex() (+3 more)
+
+### Community 181 - "safe-search-service.ts"
+Cohesion: 0.17
+Nodes (15): createStyles(), SafeSearchScreen(), getAiProviderConfig(), INJECTION_PATTERNS, PROMPT_INJECTION_GUARDRAIL, wrapUntrustedData(), fetchDuckDuckGoInstant(), getSafeSearchHistory() (+7 more)
+
+### Community 182 - "SyncAuthModal.tsx"
+Cohesion: 0.12
+Nodes (21): AuthCallbackScreen(), createStyles(), completeNavigation(), handleEmailSubmit(), handleGoogleSignIn(), handleSelectDisguise(), handleGoogleSignIn(), constantTimeEquals() (+13 more)
+
+### Community 183 - "walletService"
 Cohesion: 0.22
-Nodes (8): COZY_CHEST_TIERS_6, getChestFramesForTier(), CHEST_OPENED_SPRITES, CHEST_SPRITES, CHEST_THEMES, ChestOpeningModal(), createStyles(), { width }
+Nodes (7): ChallengeEngine, challengeEngine, Challenge, ChallengeCategory, ChallengeTargetMetric, UserChallenge, UserChallengeStatus
 
-### Community 181 - "villain-engine.ts"
-Cohesion: 0.14
-Nodes (13): DAILY_BOSS_ROSTER, getWeeklyTitanPhase(), VillainEngine, villainEngine, ActionSource, BestiaryEntry, CombatLog, DailyVillain (+5 more)
+### Community 184 - "ghost-launcher.tsx"
+Cohesion: 0.12
+Nodes (10): AlarmWallpaperCategory, DEFAULT_LAUNCHER_WALLPAPER, LAUNCHER_WALLPAPER_PRESETS, LAUNCHER_WALLPAPER_STORAGE_KEY, LauncherWallpaperConfig, LauncherWallpaperMode, LauncherWallpaperPreset, PickWallpaperResult (+2 more)
 
-### Community 183 - "verification-engine.ts"
-Cohesion: 0.27
-Nodes (6): VerificationEngine, verificationEngine, SubmitProofInput, VerificationEntityType, VerificationProof, VerificationProofStatus
+### Community 185 - "LifeOSMascotChatFab"
+Cohesion: 0.03
+Nodes (66): BillingScreen(), createStyles(), createStyles(), GuardianScreen(), createStyles(), FilterKey, PrivacyShieldScreen(), RISK_META (+58 more)
 
-### Community 184 - "store-service.ts"
+### Community 187 - "screen-agent-loop.ts"
+Cohesion: 0.22
+Nodes (17): executeMobileAction(), verifyScreenAction(), delay(), executeNativeAction(), findBestMatchingNode(), isAccessibilityServiceActive(), isScreenAgentEnabled(), NativeBridge (+9 more)
+
+### Community 188 - "RoutineEditorInner"
 Cohesion: 0.25
-Nodes (9): StoreService, storeService, INITIAL_STORE_ITEMS, OrderStatus, StoreCategory, StoreItem, StoreOrder, StoreShippingAddress (+1 more)
-
-### Community 186 - "FocusBonsaiCard.tsx"
-Cohesion: 0.33
-Nodes (6): FocusBonsaiCard(), FocusBonsaiCardProps, styles, FocusConfigSheetProps, TREE_SPECIES_CATALOG, TreeSpecies
-
-### Community 187 - "blocked.tsx"
-Cohesion: 0.04
-Nodes (52): BlockedScreen(), createStyles(), UnlockTab, CamouflageDecoy(), CamouflageDecoyProps, createStyles(), BreathPhase, BreathworkGate() (+44 more)
-
-### Community 188 - "PatternMatrix"
-Cohesion: 0.60
-Nodes (6): createStyles(), generateSequence(), PatternMatrix(), handleCellPress(), playSequence(), startNextLevel()
+Nodes (5): nextStepKey(), RoutineEditorInner(), addStep(), CozyCustomChipPicker(), createStyles()
 
 ### Community 189 - "study-lounge-service.ts"
 Cohesion: 0.33
 Nodes (4): LoungeBreachLog, LoungeParticipant, LoungeReaction, StudyLoungeCycleState
 
-### Community 190 - "arena-engine.ts"
-Cohesion: 0.13
-Nodes (16): createStyles(), PinpointGame(), finishGame(), handleSubmit(), PinpointGameProps, ArenaEngine, CANONICAL_WEB_SLUGS, GAME_REGISTRY (+8 more)
+### Community 190 - "habits/index.tsx"
+Cohesion: 0.10
+Nodes (16): createStyles(), HabitsScreen(), handleCreate(), handleCycleStatus(), handleStepperDelta(), createStyles(), HabitCycleToggle(), HabitPlantSprite() (+8 more)
 
-### Community 192 - "Connect4Game.tsx"
-Cohesion: 0.26
-Nodes (11): Connect4Game(), handleDrop(), Connect4GameProps, createStyles(), findWinning4(), checkConnect4Win(), connect4AiMove(), dropRow() (+3 more)
+### Community 191 - "safeEvalArithmetic"
+Cohesion: 1.00
+Nodes (4): safeEvalArithmetic(), parseExpr(), parseFactor(), parseTerm()
 
-### Community 193 - "stroop-clash.tsx"
-Cohesion: 0.36
-Nodes (7): COLORS, createStyles(), generateStroopTrial(), StroopClash(), handleChoice(), StroopClashProps, StroopTrial
+### Community 192 - "medicine-service.ts"
+Cohesion: 0.19
+Nodes (25): archiveMedication(), buildDoctorReportText(), deleteMedication(), emitMedicineChange(), ensureMedicineSchema(), getAdherenceStats(), getDateKey(), getLogsForDate() (+17 more)
 
-### Community 195 - "stroop-test.tsx"
-Cohesion: 0.36
-Nodes (7): COLOR_MAP, createStyles(), generateTrial(), StroopTest(), handleChoice(), StroopTestProps, StroopTrial
+### Community 193 - "realm-event-engine.ts"
+Cohesion: 0.14
+Nodes (15): CombatEventResult, EmitGameActionInput, EmitGameActionResult, generateEventId(), mapToEngineActionSource(), RealmEventEngine, realmEventEngine, RealmBootstrapResponse (+7 more)
 
-### Community 198 - "RoutineEditorModal.tsx"
+### Community 194 - "BattleArenaSection.tsx"
+Cohesion: 0.19
+Nodes (19): ArenaSubTab, BattleArenaSection(), handleCreateSubmit(), handleJoinLobbyArena(), refreshArenas(), createStyles(), completeArenaHabit(), completeArenaTask() (+11 more)
+
+### Community 197 - "HabitPeriodBarChart.tsx"
 Cohesion: 0.25
-Nodes (10): ACTION_OPTIONS, CATEGORY_OPTIONS, createStyles(), DAY_LABELS, DraftStep, RoutineEditorModal(), RoutineEditorModalProps, LinkedStepAction (+2 more)
+Nodes (7): createStyles(), HabitPeriodBarChart(), HabitPeriodBarChartProps, ChartDataItem, getHabitMonthlyCompletions(), getHabitWeeklyCompletions(), getHabitYearlyCompletions()
 
-### Community 199 - "NotificationIntelligenceScreen"
-Cohesion: 0.50
-Nodes (4): createStyles(), NotificationIntelligenceScreen(), handleRestore(), loadAll()
+### Community 198 - "SafeInternetGuardianScreen"
+Cohesion: 0.20
+Nodes (4): createStyles(), SafeInternetGuardianScreen(), activateVpnAfterConsent(), handleToggleVpn()
 
-### Community 200 - "family/index.tsx"
-Cohesion: 0.10
-Nodes (19): createStyles(), FamilySafetyScreen(), ParentTab, STUDY_PRESETS, ArenaWaitingLobby(), ArenaWaitingLobbyProps, createStyles(), createStyles() (+11 more)
+### Community 200 - "MinesweeperGame.tsx"
+Cohesion: 0.40
+Nodes (4): createStyles(), MinesweeperGame(), floodReveal(), handleTap()
 
-### Community 202 - "ref_react_native_async_storage_async_storage"
-Cohesion: 0.10
-Nodes (17): DEFAULT_STATS, DojoStats, loadDojoStats(), recordDojoResult(), ChildTelemetrySnapshot, DEFAULT_POLICY, FamilyLinkState, familyRemoteService (+9 more)
+### Community 201 - "CuteIcon.tsx"
+Cohesion: 0.24
+Nodes (4): formatReadableDate(), LifeLogDayDetailModal(), CuteIconName, CuteIconProps
 
-### Community 203 - "ref_expo_image"
-Cohesion: 0.10
-Nodes (18): CATEGORIES, createStyles(), GoalsScreen(), HorizonTab, createStyles(), MountainGoalCard(), MountainGoalCardProps, createStyles() (+10 more)
+### Community 202 - "buildThemeTokens"
+Cohesion: 0.39
+Nodes (8): buildThemeTokens(), ensureReadableText(), getContrastRatio(), getReadableButtonTextColor(), getRelativeLuminance(), getVisibleGlowColor(), mixColors(), parseHexRgb()
 
-### Community 204 - "VitalsLiveBiometricsView"
+### Community 203 - "PatternMatrix"
+Cohesion: 0.60
+Nodes (6): createStyles(), generateSequence(), PatternMatrix(), handleCellPress(), playSequence(), startNextLevel()
+
+### Community 204 - "FocusProgressPanel.tsx"
+Cohesion: 0.36
+Nodes (7): FocusForestModal(), createStyles(), DaySummaryItem, fmtHoursMins(), FocusProgressPanel(), Props, WEEK_DAY_LABELS
+
+### Community 205 - "QueensGame.tsx"
+Cohesion: 0.27
+Nodes (8): CellState, createStyles(), QueensGame(), restart(), QueensGameProps, REGION_COLORS, generateQueensPuzzle(), solveQueens()
+
+### Community 206 - "CycleSettingsSheet.tsx"
+Cohesion: 0.22
+Nodes (8): CyclePrefs, CycleSettingsSheet(), savePrefs(), toggleBiometric(), toggleDailyReminder(), CycleSettingsSheetProps, styles, womensHealthEngine
+
+### Community 207 - "DotsAndBoxesGame"
 Cohesion: 0.33
-Nodes (5): createStyles(), VitalsLiveBiometricsView(), handleSaveLog(), loadReadings(), computeStressEstimate()
+Nodes (5): createStyles(), DotsAndBoxesGame(), applyLocalMove(), handleEdgeTap(), dotsBoxesAiMove()
 
-### Community 205 - "database.ts"
+### Community 208 - "FocusSchedulesModal.tsx"
+Cohesion: 0.14
+Nodes (27): ALARM_TEMPLATES, AlarmTemplate, createStyles(), DAY_PILLS, fmt12(), fmt24(), fmtDaysSummary(), FocusSchedulesScreen() (+19 more)
+
+### Community 212 - "VitalsHistoryView"
+Cohesion: 0.67
+Nodes (3): createStyles(), VitalsHistoryView(), deleteVitalReading()
+
+### Community 213 - "LetterUnlockPickerModal.tsx"
+Cohesion: 0.25
+Nodes (6): LetterUnlockPickerInner(), LetterUnlockPickerModal(), LetterUnlockPickerModalProps, MINUTE_STEPS, styles, WEEKDAYS
+
+### Community 215 - "TimeBlockEditorModal.tsx"
 Cohesion: 0.17
-Nodes (17): createStyles(), SleepScreen(), getLifeOSState(), setLifeOSState(), deleteAllSleepData(), deleteSleepDiaryEntry(), getSleepSchedule(), getSleepSoundResearchState() (+9 more)
+Nodes (10): buildDateWithTime(), COLORS, createStyles(), DURATIONS, formatHHMM(), MASCOT_ALERTS, PRESETS, TimeBlockEditorModal() (+2 more)
 
-### Community 208 - "schedules.tsx"
-Cohesion: 0.05
-Nodes (50): ALARM_TEMPLATES, AlarmTemplate, createStyles(), DAY_PILLS, fmt12(), fmt24(), fmtDaysSummary(), FocusSchedulesScreen() (+42 more)
-
-### Community 210 - "HealthRecordsVaultScreen"
+### Community 222 - "HealthRecordsVaultScreen"
 Cohesion: 0.40
 Nodes (4): createStyles(), HealthRecordsVaultScreen(), handleSaveRecord(), refresh()
 
-### Community 211 - "ref_react_native_async_storage_async_storage"
-Cohesion: 0.07
-Nodes (41): createStyles(), IntentLaunchModal(), QUICK_INTENTS, STAKE_OPTIONS, NinjaContext, NinjaContextType, NinjaProvider(), ProductivityModeProfile (+33 more)
+### Community 223 - "ParentalControlService"
+Cohesion: 0.13
+Nodes (10): ParentalControlService, parentalControlService, AppQuota, EmergencyPassResult, ParentalAuditLog, ParentalConfig, generateRandomHex(), generateSecureUuid() (+2 more)
 
-### Community 213 - "ExpenseLedgerView.tsx"
-Cohesion: 0.07
-Nodes (43): AutoCaptureInboxModalProps, CategoryBudgetsViewProps, CsvImportModalProps, createStyles(), ExpenseLedgerView(), handleSave(), ExpenseLedgerViewProps, MemberAvatar() (+35 more)
+### Community 228 - "semantic-memory-engine.ts"
+Cohesion: 0.36
+Nodes (9): isOpenRouterReady(), cosineSimilarity(), indexSemanticDocument(), keywordScore(), loadCache(), saveCache(), searchSemanticMemories(), SemanticDoc (+1 more)
 
-### Community 214 - "handlePickPhoto"
-Cohesion: 0.60
-Nodes (3): handlePickPhoto(), handlePickPhoto(), handlePickCoverPhoto()
-
-### Community 215 - "HabitPlantSprite.tsx"
-Cohesion: 0.40
-Nodes (5): HabitPlantSprite(), HabitPlantSpriteProps, hashId(), PETAL_COLORS, POT_COLORS
-
-### Community 219 - "handleSend"
-Cohesion: 0.67
-Nodes (4): handleOpen(), handleSend(), nextMsgId(), nowTimeLabel()
-
-### Community 220 - "PomodoroFocusScreen"
-Cohesion: 0.08
-Nodes (14): createStyles(), PomodoroFocusScreen(), handleDebriefComplete(), handleResetOrAbandon(), AppBlockPickerModal(), createStyles(), createStyles(), ImpulseLoggerModal() (+6 more)
+### Community 232 - "MatiksSprint"
+Cohesion: 0.36
+Nodes (7): createStyles(), MatiksSprint(), handleSelectOption(), triggerShake(), generateDistractors(), generateMatiksProblem(), MatiksProblem
 
 ## Knowledge Gaps
-- **35 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **30 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `useThemedStyles()` connect `useThemedStyles` to `SeededArenaGames.tsx`, `audio-vault-modal.tsx`, `BuildingRenderer.tsx`, `app-detail.tsx`, `VitalsOverviewView.tsx`, `ExpenseAnalyticsView.tsx`, `finance-service.ts`, `ghost-launcher.tsx`, `PostAlarmMorningCard.tsx`, `shopping-types.ts`, `alarms/index.tsx`, `ref_react_native`, `alarm-wallpapers.ts`, `FinancialPlanningView.tsx`, `routines/index.tsx`, `(tabs)/index.tsx`, `chess-engine-match.tsx`, `task-engine.ts`, `GameResultsModal`, `CozyScreenBackdrop`, `ref_react`, `vitals-service.ts`, `AiSetupJourney`, `alarms/create.tsx`, `InteractivePuzzleGames.tsx`, `body/index.tsx`, `ProfileHeroCard.tsx`, `telemetry-service.ts`, `ConnectedDevicesSheet.tsx`, `ring.tsx`, `pomodoro.tsx`, `AiKnowledgePanel.tsx`, `medicine.tsx`, `EMIManagerView.tsx`, `native-finance-bridge.ts`, `medicine-notifications.ts`, `BattleArenaView.tsx`, `usage-timeline.tsx`, `reminders/index.tsx`, `useNinjaTheme`, `NinjaJourneyFlow.tsx`, `calendar-engine.ts`, `notifications/index.tsx`, `ref_react_native_async_storage_async_storage`, `BattleArenaSection.tsx`, `ai/index.tsx`, `study-rooms.tsx`, `land.tsx`, `CloudSyncSettingsScreen`, `AvailabilitySlotsSheet.tsx`, `HabitEditView`, `LevelPickerSheet.tsx`, `MoodWeatherBar.tsx`, `FocusMusicScreen`, `manifest/index.tsx`, `neuro-ai-router.ts`, `CitadelDomainCanvas`, `finance-gamification-engine.ts`, `habits/index.tsx`, `bucket-list/index.tsx`, `AiSetupJourney.tsx`, `memory-mission.tsx`, `home-care/index.tsx`, `safe-search.tsx`, `IsometricVillageCanvas.tsx`, `goals/index.tsx`, `finance-types.ts`, `QuickAddSheet.tsx`, `notes-service.ts`, `NinjaMascotStage.tsx`, `CozyBookshelf.tsx`, `MagicTabBar.tsx`, `journal-service.ts`, `FocusGardenPot.tsx`, `FocusConfigSheet.tsx`, `[slug].tsx`, `roast-mode-service.ts`, `RealMoneyDareSection`, `verification-service.ts`, `privacy-shield.tsx`, `Tile1024Game.tsx`, `IsometricBattleOverlay.tsx`, `sync-engine.ts`, `chess-tactics.tsx`, `VoicePackManager`, `TaskKageChatFab.tsx`, `FriendCastleDuelModal.tsx`, `CreateReminderModal.tsx`, `VitalsNutritionView.tsx`, `AddBirthdaySheet.tsx`, `QueensGame.tsx`, `ChessEngineMatch`, `(tabs)/settings.tsx`, `app-update-service.ts`, `AccountsCardsView.tsx`, `TravelPlannerView.tsx`, `TimeBlockEditorModal.tsx`, `MobileFutureLettersCard.tsx`, `ScrollShareCard.tsx`, `FlipTripPostcard`, `sounds.tsx`, `VitalsRecoveryView.tsx`, `parental-control-service.ts`, `FocusForestModal.tsx`, `CircularDayDial.tsx`, `CrossMath`, `finance/index.tsx`, `ChestOpeningModal.tsx`, `blocked.tsx`, `PatternMatrix`, `arena-engine.ts`, `Connect4Game.tsx`, `stroop-clash.tsx`, `stroop-test.tsx`, `RoutineEditorModal.tsx`, `family/index.tsx`, `ref_expo_image`, `VitalsLiveBiometricsView`, `database.ts`, `schedules.tsx`, `ref_react_native_async_storage_async_storage`, `ExpenseLedgerView.tsx`, `HabitCycleToggle`, `PomodoroFocusScreen`?**
-  _High betweenness centrality (0.218) - this node is a cross-community bridge._
+- **Why does `useThemedStyles()` connect `useThemedStyles` to `BuildingRenderer.tsx`, `arcade-generators.ts`, `body/index.tsx`, `GameResultsModal`, `EMIManagerView.tsx`, `QuickAddSheet.tsx`, `ref_react_native`, `shopping/index.tsx`, `hexToRgba`, `body/index.tsx`, `FocusForestModal.tsx`, `AiSetupJourney`, `ai/settings.tsx`, `ghost-launcher.tsx`, `chess-engine-match.tsx`, `availability-service.ts`, `task-engine.ts`, `finance-types.ts`, `finance-ingestion-engine.ts`, `CreateAlarmScreen`, `ChestOpeningModal.tsx`, `streak-calculator.ts`, `vitals-service.ts`, `notes-service.ts`, `cozy-weapon-catalog.ts`, `AlarmySetupWizard.tsx`, `CozyScreenBackdrop`, `medicine-service.ts`, `reminders/index.tsx`, `ConnectedDevicesSheet.tsx`, `UnifiedVoiceService`, `birthday-service.ts`, `UnifiedArenaLobbySheet.tsx`, `TaskKageChatFab.tsx`, `ExpenseAnalyticsView.tsx`, `realm/index.tsx`, `GameHUD`, `VitalsOverviewView.tsx`, `useNinjaAlert`, `storage.ts`, `PinpointGame.tsx`, `AiKnowledgePanel.tsx`, `deep-work-engine.ts`, `useNinjaTheme`, `medicine-notifications.ts`, `[slug].tsx`, `unified-gamification-engine.ts`, `ai/index.tsx`, `study-chamber.tsx`, `land.tsx`, `stroop-test.tsx`, `usage-timeline.tsx`, `LevelPickerSheet.tsx`, `finance-gamification-engine.ts`, `manifest/index.tsx`, `notifications/index.tsx`, `BattleArenaView.tsx`, `bucket-list/index.tsx`, `sleep/index.tsx`, `home-care/index.tsx`, `habit-types.ts`, `GoalEditorModal.tsx`, `ninja-context.tsx`, `CozyBookshelf.tsx`, `FocusGardenPot.tsx`, `network-guard.ts`, `FocusJarCanvas.tsx`, `calendar-engine.ts`, `QuickFoodSearchSheet.tsx`, `getDatabase`, `VitalsRecoveryView.tsx`, `CrystalWaterGlass.tsx`, `MobileFutureLettersCard.tsx`, `AccountsCardsView.tsx`, `finance-service.ts`, `GameResultsModal`, `chess-tactics.tsx`, `WheelTimePicker`, `memory-mission.tsx`, `HabitDetailScreen`, `store-service.ts`, `notifications.tsx`, `AlarmRingScreen`, `eye-care.tsx`, `AlarmySetupWizard.tsx`, `ChessEngineMatch`, `journal-service.ts`, `finance/index.tsx`, `FriendCastleDuelModal.tsx`, `CreateReminderModal.tsx`, `TravelPlannerView.tsx`, `InteractivePuzzleGames.tsx`, `useNinjaBack`, `music.tsx`, `FlipTripPostcard`, `IsometricBattleOverlay.tsx`, `network-guard.ts`, `TangoGame.tsx`, `FocusSchedulesModal.tsx`, `VitalsLiveBiometricsView.tsx`, `finance-types.ts`, `CrossMath`, `IsometricVillageCanvas.tsx`, `CozyColorWheelPicker.tsx`, `safe-search-service.ts`, `SyncAuthModal.tsx`, `LifeOSMascotChatFab`, `RoutineEditorInner`, `habits/index.tsx`, `BattleArenaSection.tsx`, `HabitPeriodBarChart.tsx`, `SafeInternetGuardianScreen`, `MinesweeperGame.tsx`, `PatternMatrix`, `FocusProgressPanel.tsx`, `QueensGame.tsx`, `DotsAndBoxesGame`, `FocusSchedulesModal.tsx`, `VitalsHistoryView`, `TimeBlockEditorModal.tsx`, `CitadelDomainCanvas`, `MatiksSprint`?**
+  _High betweenness centrality (0.163) - this node is a cross-community bridge._
 - **Should `game-asset-registry.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.004761904761904762 - nodes in this community are weakly interconnected._
-- **Why does `useNinjaTheme()` connect `useNinjaTheme` to `audio-vault-modal.tsx`, `useThemedStyles`, `app-detail.tsx`, `ghost-launcher.tsx`, `SkyHeaderScene.tsx`, `shopping-types.ts`, `alarms/index.tsx`, `ref_react_native`, `alarm-wallpapers.ts`, `routines/index.tsx`, `(tabs)/index.tsx`, `chess-engine-match.tsx`, `task-engine.ts`, `GameResultsModal`, `CozyScreenBackdrop`, `ref_react`, `vitals-service.ts`, `AiSetupJourney`, `alarms/create.tsx`, `InteractivePuzzleGames.tsx`, `body/index.tsx`, `ProfileHeroCard.tsx`, `telemetry-service.ts`, `ConnectedDevicesSheet.tsx`, `MonthColorCalendar.tsx`, `pomodoro.tsx`, `app/_layout.tsx`, `medicine.tsx`, `life-log/index.tsx`, `body/index.tsx`, `medicine-notifications.ts`, `reminders/index.tsx`, `NinjaJourneyFlow.tsx`, `calendar-engine.ts`, `notifications/index.tsx`, `ai/index.tsx`, `study-rooms.tsx`, `land.tsx`, `CloudSyncSettingsScreen`, `AvailabilitySlotsSheet.tsx`, `LevelPickerSheet.tsx`, `MoodWeatherBar.tsx`, `FocusMusicScreen`, `manifest/index.tsx`, `neuro-ai-router.ts`, `collapsible.tsx`, `habits/index.tsx`, `bucket-list/index.tsx`, `AiSetupJourney.tsx`, `home-care/index.tsx`, `safe-search.tsx`, `goals/index.tsx`, `QuickAddSheet.tsx`, `notes-service.ts`, `NinjaMascotStage.tsx`, `MagicTabBar.tsx`, `journal-service.ts`, `review-service.ts`, `FocusGardenPot.tsx`, `FocusConfigSheet.tsx`, `[slug].tsx`, `roast-mode-service.ts`, `privacy-shield.tsx`, `Tile1024Game.tsx`, `sync-engine.ts`, `TaskKageChatFab.tsx`, `VitalsNutritionView.tsx`, `AddBirthdaySheet.tsx`, `ChessEngineMatch`, `(tabs)/settings.tsx`, `app-update-service.ts`, `YearTreeScene.tsx`, `TimeBlockEditorModal.tsx`, `MobileFutureLettersCard.tsx`, `FlipTripPostcard`, `sounds.tsx`, `VitalsRecoveryView.tsx`, `FocusForestModal.tsx`, `CircularDayDial.tsx`, `finance/index.tsx`, `RoutineEditorModal.tsx`, `family/index.tsx`, `ref_expo_image`, `VitalsLiveBiometricsView`, `database.ts`, `schedules.tsx`, `PomodoroFocusScreen`?**
-  _High betweenness centrality (0.075) - this node is a cross-community bridge._
+  _Cohesion score 0.004807692307692308 - nodes in this community are weakly interconnected._
+- **Why does `useNinjaTheme()` connect `useNinjaTheme` to `local-llm-service.ts`, `body/index.tsx`, `body/index.tsx`, `EMIManagerView.tsx`, `QuickAddSheet.tsx`, `ref_react_native`, `shopping/index.tsx`, `hexToRgba`, `body/index.tsx`, `FocusForestModal.tsx`, `AiSetupJourney`, `ai/settings.tsx`, `ghost-launcher.tsx`, `chess-engine-match.tsx`, `availability-service.ts`, `task-engine.ts`, `finance-types.ts`, `finance-ingestion-engine.ts`, `CreateAlarmScreen`, `ChestOpeningModal.tsx`, `vitals-service.ts`, `notes-service.ts`, `cozy-weapon-catalog.ts`, `AlarmySetupWizard.tsx`, `CozyScreenBackdrop`, `medicine-service.ts`, `reminders/index.tsx`, `FastingHeroRing.tsx`, `ConnectedDevicesSheet.tsx`, `UnifiedVoiceService`, `birthday-service.ts`, `UnifiedArenaLobbySheet.tsx`, `TaskKageChatFab.tsx`, `ExpenseAnalyticsView.tsx`, `app/_layout.tsx`, `realm/index.tsx`, `life-log/index.tsx`, `GameHUD`, `SkyHeaderScene.tsx`, `useThemedStyles`, `useNinjaAlert`, `review/index.tsx`, `MonthColorCalendar.tsx`, `deep-work-engine.ts`, `medicine-notifications.ts`, `[slug].tsx`, `unified-gamification-engine.ts`, `ai/index.tsx`, `study-chamber.tsx`, `land.tsx`, `LevelPickerSheet.tsx`, `finance-gamification-engine.ts`, `manifest/index.tsx`, `notifications/index.tsx`, `collapsible.tsx`, `BattleArenaView.tsx`, `CycleCalendarView.tsx`, `bucket-list/index.tsx`, `sleep/index.tsx`, `home-care/index.tsx`, `GoalEditorModal.tsx`, `review/index.tsx`, `ninja-context.tsx`, `MagicTabBar.tsx`, `FocusGardenPot.tsx`, `network-guard.ts`, `FocusJarCanvas.tsx`, `calendar-engine.ts`, `getDatabase`, `screen-agent-context.tsx`, `CrystalWaterGlass.tsx`, `SkyHeaderScene`, `MobileFutureLettersCard.tsx`, `note-export-service.ts`, `AccountsCardsView.tsx`, `finance-service.ts`, `GameResultsModal`, `HabitDetailScreen`, `store-service.ts`, `notifications.tsx`, `eye-care.tsx`, `AlarmySetupWizard.tsx`, `ChessEngineMatch`, `journal-service.ts`, `finance/index.tsx`, `CreateReminderModal.tsx`, `TravelPlannerView.tsx`, `useNinjaBack`, `music.tsx`, `CozyAnthropometricLabCard.tsx`, `FlipTripPostcard`, `network-guard.ts`, `TangoGame.tsx`, `network-context.tsx`, `VitalsLiveBiometricsView.tsx`, `finance-types.ts`, `CozyColorWheelPicker.tsx`, `safe-search-service.ts`, `LifeOSMascotChatFab`, `RoutineEditorInner`, `habits/index.tsx`, `SafeInternetGuardianScreen`, `CuteIcon.tsx`, `CycleSettingsSheet.tsx`, `FocusSchedulesModal.tsx`, `CycleCalendarView.tsx`, `VitalsHistoryView`, `LetterUnlockPickerModal.tsx`, `TimeBlockEditorModal.tsx`?**
+  _High betweenness centrality (0.111) - this node is a cross-community bridge._
 - **Should `chess-anims.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.00819672131147541 - nodes in this community are weakly interconnected._
-- **Why does `getDatabase()` connect `getDatabase` to `audio-vault-modal.tsx`, `finance-ingestion-engine.ts`, `VitalsOverviewView.tsx`, `ExpenseAnalyticsView.tsx`, `finance-service.ts`, `PostAlarmMorningCard.tsx`, `shopping-types.ts`, `alarms/index.tsx`, `GoalService`, `FinancialPlanningView.tsx`, `routines/index.tsx`, `(tabs)/index.tsx`, `generateUuid`, `task-engine.ts`, `parental-control-service.ts`, `ref_react`, `vitals-service.ts`, `ring.tsx`, `pomodoro.tsx`, `EMIManagerView.tsx`, `challenge-engine.ts`, `body/index.tsx`, `medicine-notifications.ts`, `realm-event-engine.ts`, `useNinjaTheme`, `calendar-engine.ts`, `unified-gamification-engine.ts`, `medicine-service.ts`, `SocialService`, `finance-gamification-engine.ts`, `WomensHealthEngine`, `habits/index.tsx`, `AiSetupJourney.tsx`, `SyncEngine`, `RealmEngine`, `goals/index.tsx`, `finance-types.ts`, `notes-service.ts`, `journal-service.ts`, `verification-service.ts`, `VoicePackManager`, `FriendCastleDuelModal.tsx`, `AddBirthdaySheet.tsx`, `realm-engine.ts`, `AccountsCardsView.tsx`, `birthday-service.ts`, `TravelPlannerView.tsx`, `VitalsRecoveryView.tsx`, `parental-control-service.ts`, `referral-service.ts`, `database.ts`, `finance/index.tsx`, `villain-engine.ts`, `verification-engine.ts`, `store-service.ts`, `arena-engine.ts`, `database.ts`, `ref_react_native_async_storage_async_storage`, `ExpenseLedgerView.tsx`?**
-  _High betweenness centrality (0.043) - this node is a cross-community bridge._
-- **Should `SeededArenaGames.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.054746835443037975 - nodes in this community are weakly interconnected._
-- **Should `audio-vault-modal.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.07198228128460686 - nodes in this community are weakly interconnected._
+- **Why does `getDatabase()` connect `getDatabase` to `local-llm-service.ts`, `SocialService`, `body/index.tsx`, `EMIManagerView.tsx`, `ref_react_native`, `shopping/index.tsx`, `hexToRgba`, `task-engine.ts`, `finance-types.ts`, `finance-ingestion-engine.ts`, `ChestOpeningModal.tsx`, `vitals-service.ts`, `notes-service.ts`, `AlarmySetupWizard.tsx`, `SyncEngine`, `birthday-service.ts`, `UnifiedArenaLobbySheet.tsx`, `ExpenseAnalyticsView.tsx`, `realm/index.tsx`, `voice-agent-tools.ts`, `TaskKageChatFab.tsx`, `VitalsOverviewView.tsx`, `deep-work-engine.ts`, `useNinjaTheme`, `birthday-notifications.ts`, `getDatabase`, `unified-gamification-engine.ts`, `ai/index.tsx`, `villain-engine.ts`, `finance-gamification-engine.ts`, `enqueueSyncItem`, `CycleCalendarView.tsx`, `routines/index.tsx`, `VoicePackManager`, `sleep/index.tsx`, `RealmEngine`, `habit-types.ts`, `GoalEditorModal.tsx`, `ninja-context.tsx`, `enqueueSyncItem`, `alarm-engine.ts`, `network-guard.ts`, `calendar-engine.ts`, `VitalsRecoveryView.tsx`, `AccountsCardsView.tsx`, `finance-service.ts`, `habit-service.ts`, `GameResultsModal`, `referral-service.ts`, `HabitDetailScreen`, `store-service.ts`, `AlarmRingScreen`, `journal-service.ts`, `finance/index.tsx`, `FriendCastleDuelModal.tsx`, `TravelPlannerView.tsx`, `music.tsx`, `CozyAnthropometricLabCard.tsx`, `realm-engine.ts`, `network-guard.ts`, `finance-types.ts`, `walletService`, `habits/index.tsx`, `medicine-service.ts`, `realm-event-engine.ts`, `GmailSyncService`, `VitalsHistoryView`, `ParentalControlService`?**
+  _High betweenness centrality (0.050) - this node is a cross-community bridge._
+- **Should `local-llm-service.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.05660377358490566 - nodes in this community are weakly interconnected._
+- **Should `SocialService` be split into smaller, more focused modules?**
+  _Cohesion score 0.07407407407407407 - nodes in this community are weakly interconnected._

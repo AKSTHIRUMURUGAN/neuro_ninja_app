@@ -1,6 +1,7 @@
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
 import { syncEngine } from '../sync/sync-engine';
+import { requireNetworkBeforeAction } from '../network/network-guard';
 
 export interface DepositResult {
   success: boolean;
@@ -16,6 +17,14 @@ export interface DepositResult {
  */
 export async function openRazorpayDeposit(amountRupees: number): Promise<DepositResult> {
   try {
+    const online = await requireNetworkBeforeAction('Payments & Checkout');
+    if (!online) {
+      return {
+        success: false,
+        error: 'No internet connection. Turn on Wi-Fi or mobile data to complete payment.',
+      };
+    }
+
     const baseUrl = await syncEngine.getApiUrl();
     const token = await syncEngine.getAuthToken();
 

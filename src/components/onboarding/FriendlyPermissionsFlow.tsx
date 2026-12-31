@@ -207,7 +207,7 @@ export function FriendlyPermissionsFlow({
               <NinjaMascotStage mode="listening" size={62} />
               <View style={styles.coachBubble}>
                 <Text style={styles.coachText}>
-                  To <Text style={{ color: '#00E699' }}>shield distracting apps</Text>, we use Apple Screen Time.
+                  To <Text style={{ color: theme.primary }}>shield distracting apps</Text>, we use Apple Screen Time.
                 </Text>
               </View>
             </View>
@@ -233,7 +233,7 @@ export function FriendlyPermissionsFlow({
               <NinjaMascotStage mode="listening" size={62} />
               <View style={styles.coachBubble}>
                 <Text style={styles.coachText}>
-                  To <Text style={{ color: '#00E699' }}>find your distracting apps</Text>, we need usage access.
+                  To <Text style={{ color: theme.primary }}>find your distracting apps</Text>, we need usage access.
                 </Text>
               </View>
             </View>
@@ -262,7 +262,7 @@ export function FriendlyPermissionsFlow({
 
             {!usageStatsGranted && (
               <View style={styles.arrowHintRow}>
-                <MaterialCommunityIcons name="arrow-up-left" size={28} color="#00E699" />
+                <MaterialCommunityIcons name="arrow-up-left" size={28} color={theme.primary} />
               </View>
             )}
 
@@ -277,7 +277,7 @@ export function FriendlyPermissionsFlow({
               <NinjaMascotStage mode="thinking" size={62} />
               <View style={styles.coachBubble}>
                 <Text style={styles.coachText}>
-                  To keep the <Text style={{ color: '#00E699' }}>focus timer running</Text>, we need background permission.
+                  To keep the <Text style={{ color: theme.primary }}>focus timer running</Text>, we need background permission.
                 </Text>
               </View>
             </View>
@@ -307,7 +307,7 @@ export function FriendlyPermissionsFlow({
               <NinjaMascotStage mode="speaking" size={62} />
               <View style={styles.coachBubble}>
                 <Text style={styles.coachText}>
-                  <Text style={{ color: '#00E699' }}>Blocking distracting apps</Text> requires display over other apps permission.
+                  <Text style={{ color: theme.primary }}>Blocking distracting apps</Text> requires display over other apps permission.
                 </Text>
               </View>
             </View>
@@ -337,7 +337,7 @@ export function FriendlyPermissionsFlow({
               <NinjaMascotStage mode="celebrate" size={62} />
               <View style={styles.coachBubble}>
                 <Text style={styles.coachText}>
-                  Optional: Enable <Text style={{ color: '#00E699' }}>Reels Blocker &amp; Notification Shield</Text> anytime!
+                  Optional: Enable <Text style={{ color: theme.primary }}>Reels Blocker &amp; Notification Shield</Text> anytime!
                 </Text>
               </View>
             </View>
@@ -435,9 +435,9 @@ export function FriendlyPermissionsFlow({
               </Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.whyBtn} onPress={() => setWhyOpen(true)}>
-              <Ionicons name="help-circle" size={18} color="#64748B" />
+              <Ionicons name="help-circle" size={18} color={theme.textMuted} />
               <Text style={styles.whyText}>Why these permissions?</Text>
-              <Ionicons name="chevron-forward" size={16} color="#64748B" style={{ marginLeft: 'auto' }} />
+              <Ionicons name="chevron-forward" size={16} color={theme.textMuted} style={{ marginLeft: 'auto' }} />
             </TouchableOpacity>
           </>
         )}
@@ -458,7 +458,7 @@ export function FriendlyPermissionsFlow({
               • <Text style={{ color: theme.textPrimary, fontWeight: '800' }}>Display Over Apps:</Text> Shows the Ninja shield screen when you open a blocked app.
             </Text>
             <Text style={styles.modalItem}>
-              • <Text style={{ color: '#00E699', fontWeight: '800' }}>100% On-Device:</Text> No keystrokes, personal chats, or banking data are ever collected or uploaded.
+              • <Text style={{ color: theme.primary, fontWeight: '800' }}>100% On-Device:</Text> No keystrokes, personal chats, or banking data are ever collected or uploaded.
             </Text>
             <TouchableOpacity style={styles.modalCloseBtn} onPress={() => setWhyOpen(false)}>
               <Text style={styles.modalCloseText}>Got it</Text>
@@ -579,7 +579,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  primaryPillText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  primaryPillText: { color: theme.primaryText, fontSize: 16, fontWeight: '800' },
   whyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -594,7 +594,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   whyText: { color: theme.textSecondary, fontSize: 13.5, fontWeight: '700' },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(2, 6, 23, 0.85)',
+    backgroundColor: 'rgba(15, 23, 42, 0.58)',
     justifyContent: 'center',
     padding: 22,
   },

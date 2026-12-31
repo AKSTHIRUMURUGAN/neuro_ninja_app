@@ -11,6 +11,7 @@ import {
   Easing,
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { CuteIcon } from '../ui/CuteIcon';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import {
@@ -225,7 +226,7 @@ export function VitalsLiveBiometricsView({
         <View style={styles.heroRow}>
           <View style={[styles.pulseCircle, { backgroundColor: hexToRgba(hrColor, theme.isDark ? 0.16 : 0.12) }]}>
             <Animated.View style={{ transform: [{ scale: heartPulse }] }}>
-              <Ionicons name="heart" size={28} color={hrColor} />
+              <CuteIcon name="heart_pulse" size={28} color={hrColor} animated />
             </Animated.View>
           </View>
           <View style={{ flex: 1 }}>
@@ -275,7 +276,7 @@ export function VitalsLiveBiometricsView({
           onPress={() => router.push('/lifeos/sleep' as any)}
         >
           <View style={styles.halfTopRow}>
-            <Ionicons name="moon" size={18} color="#818CF8" />
+            <CuteIcon name="moon" size={18} color="#818CF8" accentColor="#FDE047" />
             <Text style={styles.halfLabel}>Sleep Score</Text>
           </View>
           <View style={styles.midValueRow}>

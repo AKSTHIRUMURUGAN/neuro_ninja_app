@@ -6,10 +6,11 @@ import {
   Animated,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { CuteIcon } from '../ui/CuteIcon';
 import * as Haptics from 'expo-haptics';
 import { HabitStatus } from '../../services/habits/habit-types';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 interface HabitCycleToggleProps {
   status: HabitStatus;
@@ -24,6 +25,7 @@ export default function HabitCycleToggle({
   size = 36,
   disabled = false,
 }: HabitCycleToggleProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [scaleAnim] = useState(() => new Animated.Value(1));
 
@@ -71,7 +73,7 @@ export default function HabitCycleToggle({
               { width: size, height: size, borderRadius: size / 2 },
             ]}
           >
-            <Ionicons name="checkmark" size={iconSize} color="#070A11" />
+            <CuteIcon name="check" size={iconSize} color={theme.primaryText} />
           </View>
         );
       case 'not_completed':
@@ -82,7 +84,7 @@ export default function HabitCycleToggle({
               { width: size, height: size, borderRadius: size / 2 },
             ]}
           >
-            <Ionicons name="close" size={iconSize} color="#FFFFFF" />
+            <CuteIcon name="close" size={iconSize} color="#FFFFFF" />
           </View>
         );
       case 'recovered':
@@ -93,7 +95,7 @@ export default function HabitCycleToggle({
               { width: size, height: size, borderRadius: size / 2 },
             ]}
           >
-            <Ionicons name="refresh" size={iconSize} color="#070A11" />
+            <Ionicons name="refresh" size={iconSize} color={theme.primaryText} />
           </View>
         );
       case 'not_attempted':
@@ -134,8 +136,8 @@ export default function HabitCycleToggle({
 const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   unattemptedCircle: {
     borderWidth: 2,
-    borderColor: '#334155',
-    backgroundColor: 'rgba(30, 41, 59, 0.4)',
+    borderColor: theme.cardBorder,
+    backgroundColor: theme.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },

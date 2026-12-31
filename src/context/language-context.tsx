@@ -6,6 +6,7 @@ import {
   type PersonalityKey,
 } from '../services/i18n/personality-strings';
 import { syncEngine } from '../services/sync/sync-engine';
+import { saveMascotPersonaConfig } from '../services/ai/neuro-ai-persona';
 
 const STORAGE_LANG_KEY = '@nn_personality_lang_v1';
 const STORAGE_USER_NAME_KEY = '@nn_user_display_name_v1';
@@ -50,6 +51,8 @@ export function PersonalityLanguageProvider({ children }: { children: React.Reac
   const setLanguage = useCallback(async (lang: AppPersonalityLanguage) => {
     setLanguageState(lang);
     await AsyncStorage.setItem(STORAGE_LANG_KEY, lang).catch(() => {});
+    // Keep Kage mascot/bot persona language in sync automatically
+    await saveMascotPersonaConfig({ language: lang === 'ta' ? 'ta' : 'en' }).catch(() => {});
     try {
       const status = await syncEngine.getStatus();
       if (status.isAuthenticated) {

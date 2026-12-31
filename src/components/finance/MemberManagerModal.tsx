@@ -13,7 +13,7 @@ import * as Haptics from 'expo-haptics';
 import { FamilyMember, FamilyRelationship } from '../../services/finance/finance-types';
 import { MemberAvatar } from './MemberAvatar';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export interface MemberManagerModalProps {
   visible: boolean;
@@ -46,6 +46,7 @@ export function MemberManagerModal({
   onSaveMember,
   onDeleteMember,
 }: MemberManagerModalProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [isAdding, setIsAdding] = useState(false);
   const [name, setName] = useState('');
@@ -84,7 +85,7 @@ export function MemberManagerModal({
               <Text style={styles.title}>Family Members & Personas</Text>
             </View>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-              <Ionicons name="close" size={22} color="#94A3B8" />
+              <Ionicons name="close" size={22} color={theme.textSecondary}/>
             </TouchableOpacity>
           </View>
 
@@ -98,7 +99,7 @@ export function MemberManagerModal({
                   setIsAdding(true);
                 }}
               >
-                <MaterialCommunityIcons name="account-plus" size={20} color="#00E699" />
+                <MaterialCommunityIcons name="account-plus" size={20} color={theme.primary}/>
                 <Text style={styles.addTriggerText}>+ Add Family Member / Persona</Text>
               </TouchableOpacity>
             ) : (
@@ -110,8 +111,7 @@ export function MemberManagerModal({
                 <TextInput
                   style={styles.input}
                   placeholder="e.g. Ananya, Mom, Startup Corp, Flatmates"
-                  placeholderTextColor="#64748B"
-                  value={name}
+                  placeholderTextColor={theme.textMuted}value={name}
                   onChangeText={setName}
                 />
 
@@ -152,8 +152,7 @@ export function MemberManagerModal({
                 <TextInput
                   style={styles.input}
                   placeholder="https://example.com/avatar.jpg"
-                  placeholderTextColor="#64748B"
-                  value={avatarUrl}
+                  placeholderTextColor={theme.textMuted}value={avatarUrl}
                   onChangeText={setAvatarUrl}
                   autoCapitalize="none"
                 />
@@ -200,7 +199,7 @@ export function MemberManagerModal({
                     }}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   >
-                    <Ionicons name="trash-outline" size={18} color="#F43F5E" />
+                    <Ionicons name="trash-outline" size={18} color={theme.danger}/>
                   </TouchableOpacity>
                 )}
               </View>
@@ -264,7 +263,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#121D33',
+    backgroundColor: theme.surface,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: '#38BDF840',
@@ -278,7 +277,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     color: theme.info,
   },
   formCard: {
-    backgroundColor: '#121D33',
+    backgroundColor: theme.surface,
     borderRadius: 24,
     padding: 16,
     marginTop: 14,
@@ -421,7 +420,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   memberRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#121D33',
+    backgroundColor: theme.surface,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: theme.cardBorder,

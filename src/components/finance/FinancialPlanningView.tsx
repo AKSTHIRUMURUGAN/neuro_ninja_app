@@ -23,7 +23,7 @@ import {
 } from '../../services/finance/finance-service';
 import { FinancialGoal, FinancialGoalCategory } from '../../services/finance/finance-types';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export interface FinancialPlanningViewProps {
   currencySymbol: string;
@@ -43,6 +43,7 @@ const GOAL_CATEGORIES: { id: FinancialGoalCategory; label: string; icon: string 
 ];
 
 export function FinancialPlanningView({ currencySymbol }: FinancialPlanningViewProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [rule5020, setRule5020] = useState<{
     needs: number;
@@ -191,7 +192,7 @@ export function FinancialPlanningView({ currencySymbol }: FinancialPlanningViewP
       {/* 50 / 30 / 20 Budget Radar Card */}
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
-          <MaterialCommunityIcons name="radar" size={20} color="#00E699" />
+          <MaterialCommunityIcons name="radar" size={20} color={theme.primary}/>
           <Text style={styles.sectionTitle}>50-30-20 BUDGET RULE COMPLIANCE</Text>
         </View>
         <Text style={styles.sectionSub}>Gold standard personal finance rule (Needs vs Wants vs Savings)</Text>
@@ -242,7 +243,7 @@ export function FinancialPlanningView({ currencySymbol }: FinancialPlanningViewP
       {/* Emergency Fund Fortress */}
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
-          <MaterialCommunityIcons name="shield-check" size={20} color="#38BDF8" />
+          <MaterialCommunityIcons name="shield-check" size={20} color={theme.info}/>
           <Text style={styles.sectionTitle}>RISK-BASED EMERGENCY PLANNER</Text>
         </View>
         <Text style={styles.sectionSub}>
@@ -286,7 +287,7 @@ export function FinancialPlanningView({ currencySymbol }: FinancialPlanningViewP
 
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
-          <MaterialCommunityIcons name="shield-lock" size={20} color="#38BDF8" />
+          <MaterialCommunityIcons name="shield-lock" size={20} color={theme.info}/>
           <Text style={styles.sectionTitle}>EMERGENCY FUND RUNWAY BUILDER</Text>
         </View>
         <Text style={styles.sectionSub}>Capital cushion insulating you against sudden job loss or medical events</Text>
@@ -349,7 +350,7 @@ export function FinancialPlanningView({ currencySymbol }: FinancialPlanningViewP
           setIsModalOpen(true);
         }}
       >
-        <MaterialCommunityIcons name="flag-checkered" size={20} color="#070A11" />
+        <MaterialCommunityIcons name="flag-checkered" size={20} color={theme.primaryText}/>
         <Text style={styles.addGoalBtnText}>+ Add New Financial Goal</Text>
       </TouchableOpacity>
 
@@ -358,7 +359,7 @@ export function FinancialPlanningView({ currencySymbol }: FinancialPlanningViewP
 
       {goals.length === 0 ? (
         <View style={styles.emptyCard}>
-          <MaterialCommunityIcons name="flag-outline" size={42} color="#334155" />
+          <MaterialCommunityIcons name="flag-outline" size={42} color={theme.textMuted}/>
           <Text style={styles.emptyTitle}>No Goals Configured</Text>
           <Text style={styles.emptySub}>Set milestone goals (buying a home, wedding, trip, car) to track progress.</Text>
         </View>
@@ -428,7 +429,7 @@ export function FinancialPlanningView({ currencySymbol }: FinancialPlanningViewP
                         });
                       }}
                     >
-                      <Text style={{ color: '#10B981', fontSize: 11, fontWeight: '800' }}>
+                      <Text style={{ color: theme.success, fontSize: 11, fontWeight: '800' }}>
                         +{currencySymbol}
                         {amt.toLocaleString()}
                       </Text>
@@ -455,7 +456,7 @@ export function FinancialPlanningView({ currencySymbol }: FinancialPlanningViewP
               })()}
 
               <TouchableOpacity style={styles.delBtn} onPress={() => handleDeleteGoal(g.id)}>
-                <Ionicons name="trash-outline" size={16} color="#64748B" />
+                <Ionicons name="trash-outline" size={16} color={theme.textMuted}/>
               </TouchableOpacity>
             </View>
           );
@@ -468,10 +469,10 @@ export function FinancialPlanningView({ currencySymbol }: FinancialPlanningViewP
           <View style={{ gap: 6, marginTop: 8 }}>
             {allocPlan.map((a) => (
               <View key={a.goalId} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={{ color: '#CBD5E1', fontSize: 12 }}>
+                <Text style={{ color: theme.textPrimary, fontSize: 12 }}>
                   {a.name} ({a.priority.toUpperCase()})
                 </Text>
-                <Text style={{ color: '#10B981', fontSize: 12.5, fontWeight: '800' }}>
+                <Text style={{ color: theme.success, fontSize: 12.5, fontWeight: '800' }}>
                   {currencySymbol}{a.recommendedMonthly.toLocaleString()}/mo
                 </Text>
               </View>
@@ -481,15 +482,15 @@ export function FinancialPlanningView({ currencySymbol }: FinancialPlanningViewP
       )}
 
       {celebrateGoalName && (
-        <View style={[styles.sectionCard, { borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.12)' }]}>
-          <Text style={{ color: '#10B981', fontSize: 15, fontWeight: '900' }}>
+        <View style={[styles.sectionCard, { borderColor: theme.success, backgroundColor: 'rgba(16,185,129,0.12)' }]}>
+          <Text style={{ color: theme.success, fontSize: 15, fontWeight: '900' }}>
             Goal Achieved: {celebrateGoalName}!
           </Text>
-          <Text style={{ color: '#CBD5E1', fontSize: 12, marginTop: 4 }}>
+          <Text style={{ color: theme.textPrimary, fontSize: 12, marginTop: 4 }}>
             Milestone unlocked — your savings discipline just powered up your Neuro Realm.
           </Text>
           <TouchableOpacity onPress={() => setCelebrateGoalName(null)} style={{ marginTop: 8 }}>
-            <Text style={{ color: '#38BDF8', fontSize: 12, fontWeight: '800' }}>Dismiss</Text>
+            <Text style={{ color: theme.info, fontSize: 12, fontWeight: '800' }}>Dismiss</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -501,7 +502,7 @@ export function FinancialPlanningView({ currencySymbol }: FinancialPlanningViewP
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Set Financial Milestone Goal</Text>
               <TouchableOpacity onPress={() => setIsModalOpen(false)}>
-                <Ionicons name="close" size={22} color="#94A3B8" />
+                <Ionicons name="close" size={22} color={theme.textSecondary}/>
               </TouchableOpacity>
             </View>
 
@@ -510,8 +511,7 @@ export function FinancialPlanningView({ currencySymbol }: FinancialPlanningViewP
               <TextInput
                 style={styles.input}
                 placeholder="e.g. Dream House Downpayment, EV Car, Masters Fund"
-                placeholderTextColor="#64748B"
-                value={goalName}
+                placeholderTextColor={theme.textMuted}value={goalName}
                 onChangeText={setGoalName}
               />
 
@@ -521,8 +521,7 @@ export function FinancialPlanningView({ currencySymbol }: FinancialPlanningViewP
                   <TextInput
                     style={styles.input}
                     placeholder="₹ 1500000"
-                    placeholderTextColor="#64748B"
-                    keyboardType="numeric"
+                    placeholderTextColor={theme.textMuted}keyboardType="numeric"
                     value={targetAmount}
                     onChangeText={setTargetAmount}
                   />
@@ -532,8 +531,7 @@ export function FinancialPlanningView({ currencySymbol }: FinancialPlanningViewP
                   <TextInput
                     style={styles.input}
                     placeholder="5000"
-                    placeholderTextColor="#64748B"
-                    keyboardType="numeric"
+                    placeholderTextColor={theme.textMuted}keyboardType="numeric"
                     value={monthlyAlloc}
                     onChangeText={setMonthlyAlloc}
                   />
@@ -566,8 +564,7 @@ export function FinancialPlanningView({ currencySymbol }: FinancialPlanningViewP
                   <TextInput
                     style={styles.input}
                     placeholder="₹ 250000"
-                    placeholderTextColor="#64748B"
-                    keyboardType="numeric"
+                    placeholderTextColor={theme.textMuted}keyboardType="numeric"
                     value={currentSaved}
                     onChangeText={setCurrentSaved}
                   />
@@ -578,8 +575,7 @@ export function FinancialPlanningView({ currencySymbol }: FinancialPlanningViewP
               <TextInput
                 style={styles.input}
                 placeholder="2027-12"
-                placeholderTextColor="#64748B"
-                value={targetYearMonth}
+                placeholderTextColor={theme.textMuted}value={targetYearMonth}
                 onChangeText={setTargetYearMonth}
               />
 

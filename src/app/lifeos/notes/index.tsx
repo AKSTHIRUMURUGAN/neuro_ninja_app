@@ -1,6 +1,8 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChatFab';
 import {
+  ActivityIndicator,
+  AppState,
   View,
   Text,
   StyleSheet,
@@ -26,6 +28,7 @@ import {
 } from '../../../services/notes/notes-service';
 import { distillMobileNote, type MobileDistilledNote } from '../../../services/notes/note-distiller';
 import { createTask } from '../../../services/tasks/task-engine';
+import { NoteExportSheet } from '../../../components/notes/NoteExportSheet';
 import type { NinjaThemeTokens } from '../../../constants/theme';
 import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 
@@ -53,8 +56,21 @@ export default function NeuroNotesScreen() {
   });
   const [tagsInput, setTagsInput] = useState<string>('');
   const [distilled, setDistilled] = useState<MobileDistilledNote | null>(null);
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+  const [isExportOpen, setIsExportOpen] = useState<boolean>(false);
 
-  const loadNotesData = async () => {
+  // Autosave refs (prevent stale closures, duplicate inserts & delete resurrection)
+  const draftRef = useRef<{ note: Partial<NoteItem>; tagsInput: string }>({
+    note: { title: '', content: '', category: 'Ideas', tags: [], isPinned: false },
+    tagsInput: '',
+  });
+  const isDirtyRef = useRef(false);
+  const deletedRef = useRef(false);
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inFlightSaveRef = useRef<Promise<NoteItem | null> | null>(null);
+
+  const loadNotesData = useCallback(async () => {
     try {
       const items = await getNotes({
         category: selectedCategory === 'All' ? undefined : selectedCategory,
@@ -65,7 +81,137 @@ export default function NeuroNotesScreen() {
     } catch (e) {
       console.warn('[NeuroNotes] Error loading notes:', e);
     }
-  };
+  }, [selectedCategory, searchQuery]);
+
+  const flushSave = useCallback(async (): Promise<NoteItem | null> => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+
+    // If a write is already running, wait for it to finish, then re-flush if still dirty
+    if (inFlightSaveRef.current) {
+      await inFlightSaveRef.current;
+      if (!isDirtyRef.current || deletedRef.current) return null;
+    }
+
+    if (deletedRef.current || !isDirtyRef.current) return null;
+
+    const { note, tagsInput: rawTags } = draftRef.current;
+    const trimmedTitle = note.title?.trim() || '';
+    const trimmedContent = note.content?.trim() || '';
+    const parsedTags = rawTags
+      .split(',')
+      .map((t) => t.trim().toLowerCase())
+      .filter((t) => t.length > 0);
+
+    // Empty new-note guard: never clutter DB with untouched "Untitled Note"
+    if (!note.id && !trimmedTitle && !trimmedContent && parsedTags.length === 0) {
+      isDirtyRef.current = false;
+      setSaveStatus('idle');
+      return null;
+    }
+
+    isDirtyRef.current = false;
+    setSaveStatus('saving');
+
+    const writePromise = (async () => {
+      try {
+        const saved = await saveNote({
+          ...note,
+          tags: parsedTags,
+        });
+        if (!deletedRef.current) {
+          draftRef.current = {
+            ...draftRef.current,
+            note: {
+              ...draftRef.current.note,
+              id: saved.id,
+              createdAt: saved.createdAt,
+              updatedAt: saved.updatedAt,
+            },
+          };
+          setEditingNote((prev) => ({
+            ...prev,
+            id: prev.id || saved.id,
+            createdAt: prev.createdAt || saved.createdAt,
+            updatedAt: saved.updatedAt,
+          }));
+          setLastSavedAt(saved.updatedAt);
+          setSaveStatus(isDirtyRef.current ? 'saving' : 'saved');
+        }
+        return saved;
+      } catch (e) {
+        console.warn('[NeuroNotes] Autosave failed:', e);
+        isDirtyRef.current = true;
+        if (!deletedRef.current) setSaveStatus('error');
+        return null;
+      } finally {
+        inFlightSaveRef.current = null;
+      }
+    })();
+
+    inFlightSaveRef.current = writePromise;
+    return writePromise;
+  }, []);
+
+  const scheduleAutosave = useCallback(() => {
+    if (deletedRef.current) return;
+    isDirtyRef.current = true;
+    setSaveStatus('saving');
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+    debounceTimerRef.current = setTimeout(() => {
+      debounceTimerRef.current = null;
+      void flushSave();
+    }, 800);
+  }, [flushSave]);
+
+  const updateDraftNote = useCallback(
+    (updater: (prev: Partial<NoteItem>) => Partial<NoteItem>) => {
+      const next = updater(draftRef.current.note);
+      draftRef.current = { ...draftRef.current, note: next };
+      setEditingNote(next);
+      scheduleAutosave();
+    },
+    [scheduleAutosave]
+  );
+
+  const updateDraftTags = useCallback(
+    (val: string) => {
+      draftRef.current = { ...draftRef.current, tagsInput: val };
+      setTagsInput(val);
+      scheduleAutosave();
+    },
+    [scheduleAutosave]
+  );
+
+  // Flush immediately when app goes to background/inactive while editor is open
+  useEffect(() => {
+    if (!isEditorOpen) return;
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState !== 'active' && isDirtyRef.current && !deletedRef.current) {
+        void flushSave();
+      }
+    });
+    return () => {
+      sub.remove();
+    };
+  }, [isEditorOpen, flushSave]);
+
+  // Final flush on unmount
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+      if (isDirtyRef.current && !deletedRef.current) {
+        void flushSave();
+      }
+    };
+  }, [flushSave]);
 
   useEffect(() => {
     let ignore = false;
@@ -91,61 +237,70 @@ export default function NeuroNotesScreen() {
 
   const handleOpenEditor = (note?: NoteItem) => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+    deletedRef.current = false;
+    isDirtyRef.current = false;
+    setDistilled(null);
+
     if (note) {
+      const tagsStr = note.tags.join(', ');
+      draftRef.current = { note, tagsInput: tagsStr };
       setEditingNote(note);
-      setTagsInput(note.tags.join(', '));
+      setTagsInput(tagsStr);
+      setLastSavedAt(note.updatedAt);
+      setSaveStatus('saved');
     } else {
-      setEditingNote({
+      const initialNote: Partial<NoteItem> = {
         title: '',
         content: '',
         category: selectedCategory === 'All' ? 'Ideas' : selectedCategory,
         tags: [],
         isPinned: false,
-      });
+      };
+      draftRef.current = { note: initialNote, tagsInput: '' };
+      setEditingNote(initialNote);
       setTagsInput('');
+      setLastSavedAt(null);
+      setSaveStatus('idle');
     }
     setIsEditorOpen(true);
   };
 
+  const handleCloseEditor = async () => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+    if (isDirtyRef.current && !deletedRef.current) {
+      await flushSave();
+    } else if (inFlightSaveRef.current) {
+      await inFlightSaveRef.current;
+    }
+    setIsEditorOpen(false);
+    await loadNotesData();
+  };
+
   const handleSave = async () => {
-    if (!editingNote.title?.trim() && !editingNote.content?.trim()) {
-      showToast({
-        title: 'Empty Note',
-        message: 'Please provide a title or content for your note.',
-        type: 'warning',
-        icon: 'alert-circle',
-      });
-      return;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (isDirtyRef.current && !deletedRef.current) {
+      const saved = await flushSave();
+      if (!saved && saveStatus === 'error') {
+        showToast({
+          title: 'Error Saving',
+          message: 'Could not save your note. Please retry.',
+          type: 'error',
+          icon: 'close-circle',
+        });
+        return;
+      }
+    } else if (inFlightSaveRef.current) {
+      await inFlightSaveRef.current;
     }
-
-    try {
-      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      const parsedTags = tagsInput
-        .split(',')
-        .map((t) => t.trim().toLowerCase())
-        .filter((t) => t.length > 0);
-
-      await saveNote({
-        ...editingNote,
-        tags: parsedTags,
-      });
-
-      setIsEditorOpen(false);
-      await loadNotesData();
-      showToast({
-        title: 'Note Saved',
-        message: 'Saved to local database (ready for cloud sync).',
-        type: 'success',
-        icon: 'check-circle',
-      });
-    } catch (e) {
-      showToast({
-        title: 'Error Saving',
-        message: String(e),
-        type: 'error',
-        icon: 'close-circle',
-      });
-    }
+    setIsEditorOpen(false);
+    await loadNotesData();
   };
 
   const handleDelete = (id?: string) => {
@@ -160,6 +315,15 @@ export default function NeuroNotesScreen() {
           text: 'Delete',
           style: 'destructive',
           onPress: async () => {
+            deletedRef.current = true;
+            isDirtyRef.current = false;
+            if (debounceTimerRef.current) {
+              clearTimeout(debounceTimerRef.current);
+              debounceTimerRef.current = null;
+            }
+            if (inFlightSaveRef.current) {
+              await inFlightSaveRef.current;
+            }
             await deleteNote(id);
             setIsEditorOpen(false);
             await loadNotesData();
@@ -355,7 +519,7 @@ export default function NeuroNotesScreen() {
         visible={isEditorOpen}
         animationType="slide"
         presentationStyle="pageSheet"
-        onRequestClose={() => setIsEditorOpen(false)}
+        onRequestClose={() => void handleCloseEditor()}
       >
         <SafeAreaView style={styles.modalSafe}>
           <KeyboardAvoidingView
@@ -364,15 +528,41 @@ export default function NeuroNotesScreen() {
           >
             {/* Modal Header */}
             <View style={styles.modalHeader}>
-              <TouchableOpacity onPress={() => setIsEditorOpen(false)} style={styles.modalCloseBtn}>
+              <TouchableOpacity onPress={() => void handleCloseEditor()} style={styles.modalCloseBtn}>
                 <Ionicons name="close" size={24} color="#94A3B8" />
               </TouchableOpacity>
-              <Text style={styles.modalHeading}>
-                {editingNote.id ? 'Edit Note' : 'New Note'}
-              </Text>
+              <View style={styles.modalTitleGroup}>
+                <Text style={styles.modalHeading}>
+                  {editingNote.id ? 'Edit Note' : 'New Note'}
+                </Text>
+                {saveStatus === 'saving' && (
+                  <View style={styles.saveStatusPill}>
+                    <ActivityIndicator size={10} color={theme.textMuted} />
+                    <Text style={[styles.saveStatusText, { color: theme.textMuted }]}>Saving…</Text>
+                  </View>
+                )}
+                {saveStatus === 'saved' && (
+                  <View style={styles.saveStatusPill}>
+                    <Ionicons name="checkmark-circle" size={12} color="#10B981" />
+                    <Text style={[styles.saveStatusText, { color: '#10B981' }]}>
+                      {lastSavedAt
+                        ? `Saved ${new Date(lastSavedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                        : 'Saved'}
+                    </Text>
+                  </View>
+                )}
+                {saveStatus === 'error' && (
+                  <TouchableOpacity style={styles.saveStatusPill} onPress={() => void flushSave()}>
+                    <Ionicons name="alert-circle" size={12} color="#EF4444" />
+                    <Text style={[styles.saveStatusText, { color: '#EF4444' }]}>Error · Retry</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <TouchableOpacity
-                  onPress={() => router.push('/lifeos/library' as any)}
+                  onPress={() => {
+                    void handleCloseEditor().then(() => router.push('/lifeos/library' as any));
+                  }}
                   style={{
                     paddingHorizontal: 10,
                     paddingVertical: 6,
@@ -406,8 +596,38 @@ export default function NeuroNotesScreen() {
                   <Ionicons name="sparkles-outline" size={14} color={theme.primary} />
                   <Text style={{ fontSize: 12, fontWeight: '800', color: theme.primary }}>Distill</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.modalSaveBtn} onPress={handleSave}>
-                  <Text style={styles.modalSaveText}>Save</Text>
+                <TouchableOpacity
+                  accessibilityLabel="Export note"
+                  style={{
+                    paddingHorizontal: 9,
+                    paddingVertical: 6,
+                    borderRadius: 10,
+                    backgroundColor: `${theme.primary}18`,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                  }}
+                  onPress={async () => {
+                    const hasContent =
+                      Boolean(editingNote.title?.trim()) || Boolean(editingNote.content?.trim());
+                    if (!hasContent) {
+                      showToast({
+                        title: 'Nothing to Export',
+                        message: 'Write a title or content first.',
+                        type: 'warning',
+                        icon: 'alert-circle',
+                      });
+                      return;
+                    }
+                    if (isDirtyRef.current && !deletedRef.current) {
+                      await flushSave();
+                    }
+                    setIsExportOpen(true);
+                  }}
+                >
+                  <Ionicons name="share-outline" size={16} color={theme.primary} />
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.modalSaveBtn} onPress={() => void handleSave()}>
+                  <Text style={styles.modalSaveText}>Done</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -480,7 +700,7 @@ export default function NeuroNotesScreen() {
                         styles.modalCatChip,
                         editingNote.category === cat && styles.modalCatChipActive,
                       ]}
-                      onPress={() => setEditingNote((prev) => ({ ...prev, category: cat }))}
+                      onPress={() => updateDraftNote((prev) => ({ ...prev, category: cat }))}
                     >
                       <Text
                         style={[
@@ -501,7 +721,10 @@ export default function NeuroNotesScreen() {
                 placeholder="Note Title..."
                 placeholderTextColor="#64748B"
                 value={editingNote.title}
-                onChangeText={(t) => setEditingNote((prev) => ({ ...prev, title: t }))}
+                onChangeText={(t) => updateDraftNote((prev) => ({ ...prev, title: t }))}
+                onBlur={() => {
+                  if (isDirtyRef.current && !deletedRef.current) void flushSave();
+                }}
               />
 
               {/* Tags Input */}
@@ -510,7 +733,10 @@ export default function NeuroNotesScreen() {
                 placeholder="Tags (e.g. neuro, ai, plan)..."
                 placeholderTextColor="#475569"
                 value={tagsInput}
-                onChangeText={setTagsInput}
+                onChangeText={updateDraftTags}
+                onBlur={() => {
+                  if (isDirtyRef.current && !deletedRef.current) void flushSave();
+                }}
               />
 
               {/* Content Body */}
@@ -521,7 +747,10 @@ export default function NeuroNotesScreen() {
                 multiline
                 textAlignVertical="top"
                 value={editingNote.content}
-                onChangeText={(t) => setEditingNote((prev) => ({ ...prev, content: t }))}
+                onChangeText={(t) => updateDraftNote((prev) => ({ ...prev, content: t }))}
+                onBlur={() => {
+                  if (isDirtyRef.current && !deletedRef.current) void flushSave();
+                }}
               />
 
               {/* Actions Footer inside Modal */}
@@ -530,7 +759,7 @@ export default function NeuroNotesScreen() {
                   <TouchableOpacity
                     style={styles.modalPinBtn}
                     onPress={() =>
-                      setEditingNote((prev) => ({ ...prev, isPinned: !prev.isPinned }))
+                      updateDraftNote((prev) => ({ ...prev, isPinned: !prev.isPinned }))
                     }
                   >
                     <MaterialCommunityIcons
@@ -556,6 +785,21 @@ export default function NeuroNotesScreen() {
           </KeyboardAvoidingView>
         </SafeAreaView>
       </Modal>
+      <NoteExportSheet
+        visible={isExportOpen}
+        note={editingNote}
+        tags={tagsInput
+          .split(',')
+          .map((t) => t.trim().toLowerCase())
+          .filter((t) => t.length > 0)}
+        onClose={() => setIsExportOpen(false)}
+        onSuccess={(message) =>
+          showToast({ title: 'Exported', message, type: 'success', icon: 'check-circle' })
+        }
+        onError={(message) =>
+          showToast({ title: 'Export Failed', message, type: 'error', icon: 'close-circle' })
+        }
+      />
       <LifeOSMascotChatFab buddy="kage" domain="Notes & Ideas" />
     </SafeAreaView>
   );
@@ -792,10 +1036,24 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
   modalCloseBtn: {
     padding: 4,
   },
+  modalTitleGroup: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+  },
   modalHeading: {
     fontSize: 16,
     fontWeight: '700',
     color: theme.textPrimary,
+  },
+  saveStatusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  saveStatusText: {
+    fontSize: 10.5,
+    fontWeight: '700',
   },
   modalSaveBtn: {
     backgroundColor: theme.primary,

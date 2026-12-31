@@ -23,6 +23,7 @@ interface CyclePhaseHeroRingProps {
   daysUntilNext: number;
   isLate?: boolean;
   daysLate?: number;
+  hasConfirmedHistory?: boolean;
   activeReaction?: string | null;
   onOpenMode: () => void;
 }
@@ -38,13 +39,16 @@ export function CyclePhaseHeroRing({
   daysUntilNext,
   isLate = false,
   daysLate = 0,
+  hasConfirmedHistory = true,
   activeReaction,
   onOpenMode,
 }: CyclePhaseHeroRingProps) {
   const { theme } = useNinjaTheme();
   const c = getCyclePalette(theme);
   const meta = COZY_CYCLE_PHASES[phase];
-  const targetPct = Math.max(0.02, Math.min(1, currentDay / Math.max(1, totalDays)));
+  const targetPct = hasConfirmedHistory
+    ? Math.max(0.02, Math.min(1, currentDay / Math.max(1, totalDays)))
+    : 0.02;
 
   const [progress, setProgress] = useState(0);
   const [pulse, setPulse] = useState(0);
@@ -107,7 +111,11 @@ export function CyclePhaseHeroRing({
         <View style={[styles.countdownPill, { backgroundColor: c.card, borderColor: c.border }]}>
           <Ionicons name="sparkles" size={12} color={meta.accent} />
           <Text style={[styles.countdownText, { color: c.ink }]}>
-            {isLate ? `Period ${daysLate}d late` : `Next Period in ${daysUntilNext}d`}
+            {!hasConfirmedHistory
+              ? 'Log Period Start'
+              : isLate
+                ? `Period ${daysLate}d late`
+                : `Next Period in ${daysUntilNext}d`}
           </Text>
         </View>
         <TouchableOpacity
@@ -153,9 +161,11 @@ export function CyclePhaseHeroRing({
             style={styles.kageImg}
             contentFit="contain"
           />
-          <Text style={[styles.phaseName, { color: c.ink }]}>{meta.label}</Text>
+          <Text style={[styles.phaseName, { color: c.ink }]}>
+            {hasConfirmedHistory ? meta.label : 'Ready to Track'}
+          </Text>
           <Text style={[styles.daySub, { color: meta.accent }]}>
-            Day {currentDay} / {totalDays}
+            {hasConfirmedHistory ? `Day ${currentDay} / ${totalDays}` : 'Tap Calendar'}
           </Text>
         </View>
       </View>

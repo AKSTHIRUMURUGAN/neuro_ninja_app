@@ -64,6 +64,8 @@ export type NinjaIntentType =
   | 'LOG_EXPENSE'
   | 'LOG_INCOME'
   | 'QUERY_FINANCE'
+  | 'UPDATE_EXPENSE'
+  | 'UPDATE_INCOME'
   | 'DELETE_EXPENSE'
   // Health & Body
   | 'LOG_WATER'
@@ -133,6 +135,8 @@ export interface NinjaVoiceIntent {
   merchant?: string;
   minutes?: number;
   title?: string;
+  newTitle?: string;
+  notes?: string;
   route?: string;
   priority?: TaskPriority;
   timeText?: string;
@@ -237,7 +241,7 @@ function inferHabitCategory(title: string): HabitCategory {
 
 function matchByTitle<T extends { title: string }>(items: T[], query: string): T | undefined {
   const q = query.trim().toLowerCase();
-  if (!q) return undefined;
+  if (!q || /^(it|that|this|the|one|them|last|previous)$/.test(q)) return undefined;
   return (
     items.find((item) => item.title.toLowerCase() === q) ||
     items.find((item) => item.title.toLowerCase().includes(q)) ||
@@ -584,12 +588,19 @@ export async function executeVoiceAgentTool(intent: NinjaVoiceIntent): Promise<V
     }
 
     case 'UPDATE_TASK': {
-      const tasks = (await getAllTasks()).filter((t) => t.status !== 'completed');
+      const tasks = await getAllTasks();
       const target = matchByTitle(tasks, intent.title || '');
       if (!target) {
-        return { ok: false, spokenReply: `I could not find task ${intent.title || ''}.` };
+        return {
+          ok: false,
+          spokenReply: intent.title?.trim()
+            ? `I could not find task "${intent.title.trim()}".`
+            : 'Which task would you like me to update?',
+        };
       }
       const patch: Parameters<typeof updateTask>[1] = {};
+      if (intent.newTitle?.trim()) patch.title = intent.newTitle.trim();
+      if (intent.notes !== undefined) patch.description = intent.notes;
       if (intent.priority) patch.priority = intent.priority;
       if (intent.timeText) {
         const parsedTime = parseNaturalTime(intent.timeText);
@@ -598,10 +609,35 @@ export async function executeVoiceAgentTool(intent: NinjaVoiceIntent): Promise<V
           patch.dueLocal = `${todayKey()} ${parsedTime.hhmm}`;
         }
       }
+      if (Object.keys(patch).length === 0) {
+        return {
+          ok: false,
+          spokenReply: `Tell me what to change on "${target.title}" (title, priority, due time, or notes).`,
+        };
+      }
+      const prevSnapshot = {
+        title: target.title,
+        description: target.description ?? undefined,
+        priority: target.priority,
+        dueAtUtc: target.dueAtUtc,
+        dueLocal: target.dueLocal,
+      };
       await updateTask(target.taskId, patch);
+      lastUndo = {
+        label: `updated "${target.title}"`,
+        expiresAt: Date.now() + 60_000,
+        undo: async () => {
+          await updateTask(target.taskId, prevSnapshot);
+          return `Reverted changes to ${prevSnapshot.title}.`;
+        },
+      };
+      const label = patch.title || target.title;
       return {
         ok: true,
-        spokenReply: `Updated ${target.title}${intent.priority ? ` to ${intent.priority} priority` : ''}${intent.timeText ? ` for ${intent.timeText}` : ''}.`,
+        displayTitle: 'Task Updated',
+        spokenReply: `Updated "${target.title}"${patch.title ? ` to "${patch.title}"` : ''}${intent.priority ? ` (${intent.priority} priority)` : ''}${intent.timeText ? ` for ${intent.timeText}` : ''}.`,
+        undoAvailable: true,
+        items: [{ id: target.taskId, title: label, kind: 'task', completed: target.status === 'completed' }],
       };
     }
 
@@ -700,6 +736,39 @@ export async function executeVoiceAgentTool(intent: NinjaVoiceIntent): Promise<V
         displayTitle: 'Finance Summary',
         spokenReply: `You spent ${Math.round(todaySpend)} rupees today. Projected monthly expenses are ${Math.round(burn.projectedMonthlyExpense)} rupees.`,
         items,
+      };
+    }
+
+    case 'UPDATE_EXPENSE':
+    case 'UPDATE_INCOME': {
+      const isIncome = intent.intent === 'UPDATE_INCOME';
+      const txns = await getTransactionsV2({ type: isIncome ? 'income' : 'expense', limit: 30 });
+      const query = (intent.title || intent.merchant || intent.category || '').trim().toLowerCase();
+      const target = query
+        ? txns.find(
+            (t) =>
+              (t.merchantName || '').toLowerCase().includes(query) ||
+              (t.description || '').toLowerCase().includes(query) ||
+              (t.category || '').toLowerCase().includes(query)
+          )
+        : txns[0];
+      if (!target) {
+        return {
+          ok: false,
+          spokenReply: `No matching ${isIncome ? 'income' : 'expense'} found to update.`,
+        };
+      }
+      const updated = await saveTransactionV2({
+        ...target,
+        amount: intent.amount && intent.amount > 0 ? intent.amount : target.amount,
+        category: intent.category || target.category,
+        merchantName: intent.merchant || target.merchantName,
+        description: intent.newTitle || intent.merchant || target.description,
+      });
+      return {
+        ok: true,
+        displayTitle: isIncome ? 'Income Updated' : 'Expense Updated',
+        spokenReply: `Updated ${updated.merchantName || updated.category} to ${updated.amount} rupees.`,
       };
     }
 

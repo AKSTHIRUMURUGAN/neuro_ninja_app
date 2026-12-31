@@ -400,7 +400,7 @@ export default function PomodoroFocusScreen() {
   const handleAdjustMinutes = (delta: number) => {
     if (isRunning) return;
     const currentMins = Math.round(totalSeconds / 60);
-    const nextMins = Math.max(5, Math.min(180, currentMins + delta));
+    const nextMins = Math.max(1, Math.min(180, currentMins + delta));
     setTotalSeconds(nextMins * 60);
     setSessionSeconds(nextMins * 60);
   };

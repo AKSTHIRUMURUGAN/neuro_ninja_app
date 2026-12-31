@@ -129,6 +129,13 @@ const MOOD_VISUALS: Record<NinjaToastMood, MoodVisual> = {
 function inferToastMood(toast: NinjaToastOptions): NinjaToastMood {
   if (toast.mood) return toast.mood;
 
+  // Always honor explicit toast.type first so success toasts mentioning "offline"
+  // (e.g. "Installed and verified for offline use.") never turn red.
+  if (toast.type === 'success') return 'celebrate';
+  if (toast.type === 'error') return 'sad';
+  if (toast.type === 'shield') return 'protective';
+  if (toast.type === 'warning') return 'angry';
+
   const text = `${toast.title} ${toast.message ?? ''}`.toLowerCase();
 
   if (
@@ -139,24 +146,16 @@ function inferToastMood(toast: NinjaToastOptions): NinjaToastMood {
     return 'angry';
   }
   if (
-    toast.type === 'error' ||
     /(error|fail|failed|couldn't|unable|offline|unavailable|denied|missed|sorry|oops|broken)/.test(
       text
     )
   ) {
     return 'sad';
   }
-  if (
-    toast.type === 'shield' ||
-    /(shield|blocked|locked|guard|protect|strict)/.test(text)
-  ) {
+  if (/(shield|blocked|locked|guard|protect|strict)/.test(text)) {
     return 'protective';
   }
-  if (toast.type === 'warning') {
-    return 'angry';
-  }
   if (
-    toast.type === 'success' ||
     /(done|complete|completed|saved|updated|created|added|unlocked|streak|goal|welcome|restored|applied|won)/.test(
       text
     )

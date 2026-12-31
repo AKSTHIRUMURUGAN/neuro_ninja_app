@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { CuteIcon } from '../ui/CuteIcon';
 import { womensHealthEngine } from '../../services/body/womens-health-engine';
 import { useNinjaTheme } from '../../context/theme-context';
 import { getCyclePalette } from './cycle-theme';
@@ -79,7 +79,7 @@ export function CycleInsightsCard() {
                 { backgroundColor: theme.isDark ? theme.surface : '#FFFBF6', borderColor: c.border },
               ]}
             >
-              <Ionicons name="sparkles-outline" size={14} color="#E06478" />
+              <CuteIcon name="sparkle" size={15} color="#E06478" accentColor="#FDE047" animated />
               <View style={{ flex: 1 }}>
                 <Text style={[styles.pTitle, { color: c.ink }]}>
                   {p.symptom.charAt(0).toUpperCase() + p.symptom.slice(1)} · {p.count}x logged

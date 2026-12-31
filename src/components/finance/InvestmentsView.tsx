@@ -19,7 +19,7 @@ import {
 } from '../../services/finance/finance-service';
 import { FinancialGoal, InvestmentRecord, InvestmentType } from '../../services/finance/finance-types';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export interface InvestmentsViewProps {
   currencySymbol: string;
@@ -39,6 +39,7 @@ const ASSET_TYPES: { id: InvestmentType; label: string; icon: string; color: str
 ];
 
 export function InvestmentsView({ currencySymbol }: InvestmentsViewProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [investments, setInvestments] = useState<InvestmentRecord[]>([]);
   const [summary, setSummary] = useState<{
@@ -184,7 +185,7 @@ export function InvestmentsView({ currencySymbol }: InvestmentsViewProps) {
           <View style={styles.metricDivider} />
           <View style={styles.metricItem}>
             <Text style={styles.metricLabel}>MONTHLY SIP RUN-RATE</Text>
-            <Text style={[styles.metricVal, { color: '#00E699' }]}>
+            <Text style={[styles.metricVal, { color: theme.primary }]}>
               {currencySymbol}
               {summary.sipTotal.toLocaleString()}/mo
             </Text>
@@ -200,7 +201,7 @@ export function InvestmentsView({ currencySymbol }: InvestmentsViewProps) {
           setIsModalOpen(true);
         }}
       >
-        <MaterialCommunityIcons name="finance" size={18} color="#070A11" />
+        <MaterialCommunityIcons name="finance" size={18} color={theme.primaryText}/>
         <Text style={styles.addBtnText}>+ Record New Asset / SIP</Text>
       </TouchableOpacity>
 
@@ -208,7 +209,7 @@ export function InvestmentsView({ currencySymbol }: InvestmentsViewProps) {
       {summary.byAssetClass.length > 0 && (
         <View style={styles.sectionCard}>
           <Text style={styles.sectionTitle}>ASSET CLASS BREAKDOWN</Text>
-          <View style={{ flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', marginBottom: 12, backgroundColor: '#070A11' }}>
+          <View style={{ flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', marginBottom: 12, backgroundColor: theme.bg }}>
             {summary.byAssetClass.map((cls) => (
               <View key={cls.type} style={{ width: `${Math.max(2, cls.percentage)}%`, backgroundColor: cls.color }} />
             ))}
@@ -234,13 +235,13 @@ export function InvestmentsView({ currencySymbol }: InvestmentsViewProps) {
 
       {investments.length === 0 ? (
         <View style={styles.emptyCard}>
-          <MaterialCommunityIcons name="chart-line" size={42} color="#334155" />
+          <MaterialCommunityIcons name="chart-line" size={42} color={theme.textMuted}/>
           <Text style={styles.emptyTitle}>No Investments Added</Text>
           <Text style={styles.emptySub}>Track mutual fund SIPs, stocks, crypto, and gold in one place.</Text>
         </View>
       ) : (
         investments.map((inv) => {
-          const meta = ASSET_TYPES.find((t) => t.id === inv.type) || { label: 'Asset', icon: '📈', color: '#10B981' };
+          const meta = ASSET_TYPES.find((t) => t.id === inv.type) || { label: 'Asset', icon: '📈', color: theme.success };
           const invProfit = inv.currentValue >= inv.investedAmount;
 
           return (
@@ -273,7 +274,7 @@ export function InvestmentsView({ currencySymbol }: InvestmentsViewProps) {
                   {inv.investedAmount.toLocaleString()}
                 </Text>
                 {inv.linkedGoalId ? (
-                  <Text style={{ color: '#38BDF8', fontSize: 10.5, fontWeight: '700' }}>
+                  <Text style={{ color: theme.info, fontSize: 10.5, fontWeight: '700' }}>
                     Goal: {goals.find((g) => g.id === inv.linkedGoalId)?.name || 'Linked'}
                   </Text>
                 ) : null}
@@ -285,7 +286,7 @@ export function InvestmentsView({ currencySymbol }: InvestmentsViewProps) {
                   </View>
                 ) : null}
                 <TouchableOpacity style={styles.delBtn} onPress={() => handleDelete(inv.id)}>
-                  <Ionicons name="trash-outline" size={16} color="#64748B" />
+                  <Ionicons name="trash-outline" size={16} color={theme.textMuted}/>
                 </TouchableOpacity>
               </View>
             </View>
@@ -300,7 +301,7 @@ export function InvestmentsView({ currencySymbol }: InvestmentsViewProps) {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Add Investment Holding</Text>
               <TouchableOpacity onPress={() => setIsModalOpen(false)}>
-                <Ionicons name="close" size={22} color="#94A3B8" />
+                <Ionicons name="close" size={22} color={theme.textSecondary}/>
               </TouchableOpacity>
             </View>
 
@@ -309,8 +310,7 @@ export function InvestmentsView({ currencySymbol }: InvestmentsViewProps) {
               <TextInput
                 style={styles.input}
                 placeholder="e.g. Parag Parikh Flexi Cap, Nifty 50 ETF"
-                placeholderTextColor="#64748B"
-                value={name}
+                placeholderTextColor={theme.textMuted}value={name}
                 onChangeText={setName}
               />
 
@@ -320,8 +320,7 @@ export function InvestmentsView({ currencySymbol }: InvestmentsViewProps) {
                   <TextInput
                     style={styles.input}
                     placeholder="₹ 50000"
-                    placeholderTextColor="#64748B"
-                    keyboardType="numeric"
+                    placeholderTextColor={theme.textMuted}keyboardType="numeric"
                     value={investedAmount}
                     onChangeText={setInvestedAmount}
                   />
@@ -331,8 +330,7 @@ export function InvestmentsView({ currencySymbol }: InvestmentsViewProps) {
                   <TextInput
                     style={styles.input}
                     placeholder="₹ 58500"
-                    placeholderTextColor="#64748B"
-                    keyboardType="numeric"
+                    placeholderTextColor={theme.textMuted}keyboardType="numeric"
                     value={currentValue}
                     onChangeText={setCurrentValue}
                   />
@@ -345,8 +343,7 @@ export function InvestmentsView({ currencySymbol }: InvestmentsViewProps) {
                   <TextInput
                     style={styles.input}
                     placeholder="₹ 5000"
-                    placeholderTextColor="#64748B"
-                    keyboardType="numeric"
+                    placeholderTextColor={theme.textMuted}keyboardType="numeric"
                     value={sipAmount}
                     onChangeText={setSipAmount}
                   />
@@ -356,8 +353,7 @@ export function InvestmentsView({ currencySymbol }: InvestmentsViewProps) {
                   <TextInput
                     style={styles.input}
                     placeholder="10"
-                    placeholderTextColor="#64748B"
-                    keyboardType="numeric"
+                    placeholderTextColor={theme.textMuted}keyboardType="numeric"
                     value={sipDay}
                     onChangeText={setSipDay}
                   />
@@ -368,8 +364,7 @@ export function InvestmentsView({ currencySymbol }: InvestmentsViewProps) {
               <TextInput
                 style={styles.input}
                 placeholder="e.g. Zerodha Coin, Groww, INDmoney"
-                placeholderTextColor="#64748B"
-                value={platform}
+                placeholderTextColor={theme.textMuted}value={platform}
                 onChangeText={setPlatform}
               />
 
@@ -396,8 +391,7 @@ export function InvestmentsView({ currencySymbol }: InvestmentsViewProps) {
                   <TextInput
                     style={styles.input}
                     placeholder="7.1"
-                    placeholderTextColor="#64748B"
-                    keyboardType="numeric"
+                    placeholderTextColor={theme.textMuted}keyboardType="numeric"
                     value={interestRate}
                     onChangeText={setInterestRate}
                   />
@@ -407,8 +401,7 @@ export function InvestmentsView({ currencySymbol }: InvestmentsViewProps) {
                   <TextInput
                     style={styles.input}
                     placeholder="2028-06-01"
-                    placeholderTextColor="#64748B"
-                    value={maturityDate}
+                    placeholderTextColor={theme.textMuted}value={maturityDate}
                     onChangeText={setMaturityDate}
                   />
                 </View>
@@ -420,18 +413,17 @@ export function InvestmentsView({ currencySymbol }: InvestmentsViewProps) {
                   <TextInput
                     style={styles.input}
                     placeholder="10"
-                    placeholderTextColor="#64748B"
-                    keyboardType="numeric"
+                    placeholderTextColor={theme.textMuted}keyboardType="numeric"
                     value={units}
                     onChangeText={setUnits}
                   />
                 </View>
                 <View style={{ flex: 1, justifyContent: 'center' }}>
                   <TouchableOpacity
-                    style={[styles.typeChip, isEtf && { borderColor: '#38BDF8', backgroundColor: 'rgba(56,189,248,0.2)' }]}
+                    style={[styles.typeChip, isEtf && { borderColor: theme.info, backgroundColor: 'rgba(56,189,248,0.2)' }]}
                     onPress={() => setIsEtf(!isEtf)}
                   >
-                    <Text style={[styles.typeChipText, isEtf && { color: '#38BDF8', fontWeight: '800' }]}>
+                    <Text style={[styles.typeChipText, isEtf && { color: theme.info, fontWeight: '800' }]}>
                       {isEtf ? 'ETF: YES' : 'Mark as ETF'}
                     </Text>
                   </TouchableOpacity>
@@ -447,10 +439,10 @@ export function InvestmentsView({ currencySymbol }: InvestmentsViewProps) {
                       return (
                         <TouchableOpacity
                           key={g.id}
-                          style={[styles.typeChip, active && { borderColor: '#38BDF8', backgroundColor: 'rgba(56,189,248,0.2)' }]}
+                          style={[styles.typeChip, active && { borderColor: theme.info, backgroundColor: 'rgba(56,189,248,0.2)' }]}
                           onPress={() => setLinkedGoalId(active ? '' : g.id)}
                         >
-                          <Text style={[styles.typeChipText, active && { color: '#38BDF8', fontWeight: '800' }]}>
+                          <Text style={[styles.typeChipText, active && { color: theme.info, fontWeight: '800' }]}>
                             {g.name}
                           </Text>
                         </TouchableOpacity>

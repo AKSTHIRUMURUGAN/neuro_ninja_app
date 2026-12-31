@@ -2563,5 +2563,33 @@ export async function runMigrations(db: SQLite.SQLiteDatabase): Promise<void> {
     `);
     await db.execAsync('PRAGMA user_version = 35');
   }
+
+  if (currentVersion < 36) {
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS translation_history (
+        id TEXT PRIMARY KEY,
+        source_lang TEXT NOT NULL,
+        target_lang TEXT NOT NULL,
+        source_text TEXT NOT NULL,
+        translated_text TEXT NOT NULL,
+        is_favorite INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_translation_history_created ON translation_history(created_at DESC);
+
+      CREATE TABLE IF NOT EXISTS translation_prefs (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS translation_models (
+        lang_code TEXT PRIMARY KEY,
+        status TEXT NOT NULL,
+        size_bytes INTEGER NOT NULL DEFAULT 31457280,
+        updated_at INTEGER NOT NULL
+      );
+    `);
+    await db.execAsync('PRAGMA user_version = 36');
+  }
 }
 

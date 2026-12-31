@@ -19,6 +19,7 @@ import { LifeOSMascotChatFab } from '../../../components/lifeos/LifeOSMascotChat
 import { resolveMascotSource } from '../../../constants/mascots';
 import { hexToRgba, type NinjaThemeTokens } from '../../../constants/theme';
 import { useNinjaAlert } from '../../../context/ninja-alert-context';
+import { requireNetworkBeforeAction } from '../../../services/network/network-guard';
 import { useNinjaTheme, useThemedStyles } from '../../../context/theme-context';
 import { guardianService } from '../../../services/guardian/guardian-service';
 import type { SubscriptionInfo, SubscriptionTier } from '../../../services/guardian/guardian-types';
@@ -129,6 +130,10 @@ export default function BillingScreen() {
   }, [refreshState]);
 
   const handleApplyCoupon = async () => {
+    const online = await requireNetworkBeforeAction('Applying Coupon', () => {
+      void handleApplyCoupon();
+    });
+    if (!online) return;
     const code = couponCode.trim().toUpperCase();
     if (!code) return;
 
@@ -170,6 +175,10 @@ export default function BillingScreen() {
   };
 
   const handleSelectTier = async (plan: BillingPlanDef) => {
+    const online = await requireNetworkBeforeAction('Subscription Checkout', () => {
+      void handleSelectTier(plan);
+    });
+    if (!online) return;
     if (plan.tier === 'free' || plan.tier === subscription?.tier) return;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 

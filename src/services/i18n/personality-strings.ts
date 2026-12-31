@@ -1,5 +1,15 @@
 export type AppPersonalityLanguage = 'en' | 'tanglish' | 'ta';
 
+export function buildLanguageInstruction(lang: AppPersonalityLanguage): string {
+  if (lang === 'ta') {
+    return 'Always respond naturally in Tamil (தமிழ்). Keep NeuroNinja feature and module names in English (e.g. Habits, Tasks, Focus, Study Room, Library, Life Log, Calendar, Vision Board, Alarms).';
+  }
+  if (lang === 'tanglish') {
+    return 'Always respond naturally in friendly Tanglish (Tamil written in English letters). Keep NeuroNinja feature and module names in English (e.g. Habits, Tasks, Focus, Study Room, Library, Life Log, Calendar, Vision Board, Alarms).';
+  }
+  return 'Respond naturally in clear, warm, concise English.';
+}
+
 export type PersonalityKey =
   | 'mascot.quickadd.open'
   | 'mascot.quickadd.listening'

@@ -19,7 +19,7 @@ import { parseVoiceExpense } from '../../services/finance/parsers/voice-expense-
 import { normalizeVoiceTranscript } from '../../services/voice/voice-normalizer';
 import { voiceService } from '../../services/voice/voice-service';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export interface VoiceExpenseModalProps {
   visible: boolean;
@@ -44,6 +44,7 @@ export function VoiceExpenseModal({
   currencySymbol,
   onSaveTransaction,
 }: VoiceExpenseModalProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [transcript, setTranscript] = useState('');
   const [isListening, setIsListening] = useState(false);
@@ -202,11 +203,11 @@ export function VoiceExpenseModal({
         <View style={styles.sheet}>
           <View style={styles.header}>
             <View style={styles.headerTitleRow}>
-              <MaterialCommunityIcons name="microphone" size={22} color="#38BDF8" />
+              <MaterialCommunityIcons name="microphone" size={22} color={theme.info}/>
               <Text style={styles.title}>Voice Expense Logger</Text>
             </View>
             <TouchableOpacity onPress={handleClose} style={styles.closeBtn}>
-              <Ionicons name="close" size={20} color="#94A3B8" />
+              <Ionicons name="close" size={20} color={theme.textSecondary}/>
             </TouchableOpacity>
           </View>
 
@@ -233,7 +234,7 @@ export function VoiceExpenseModal({
 
             {voiceError ? (
               <View style={styles.errorBanner}>
-                <Ionicons name="alert-circle" size={16} color="#F59E0B" />
+                <Ionicons name="alert-circle" size={16} color={theme.warning}/>
                 <Text style={styles.errorText}>{voiceError}</Text>
               </View>
             ) : null}
@@ -244,8 +245,7 @@ export function VoiceExpenseModal({
               value={transcript}
               onChangeText={setTranscript}
               placeholder="Speak or type e.g. Paid 280 for coffee at Starbucks..."
-              placeholderTextColor="#64748B"
-              multiline
+              placeholderTextColor={theme.textMuted}multiline
             />
 
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.sampleRow}>
@@ -317,7 +317,7 @@ export function VoiceExpenseModal({
             disabled={finalAmount <= 0 || isSaving}
             onPress={handleSave}
           >
-            <MaterialCommunityIcons name="check-circle" size={18} color="#070A11" />
+            <MaterialCommunityIcons name="check-circle" size={18} color={theme.primaryText}/>
             <Text style={styles.saveBtnText}>
               {isSaving
                 ? 'Saving...'
@@ -367,7 +367,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#131F35',
+    backgroundColor: theme.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -375,7 +375,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     paddingBottom: 16,
   },
   micCard: {
-    backgroundColor: '#111C30',
+    backgroundColor: theme.surface,
     borderRadius: 24,
     padding: 18,
     alignItems: 'center',
@@ -432,7 +432,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginBottom: 6,
   },
   transcriptInput: {
-    backgroundColor: '#111C30',
+    backgroundColor: theme.surface,
     borderRadius: 12,
     padding: 12,
     color: theme.textPrimary,
@@ -446,7 +446,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     marginBottom: 14,
   },
   sampleChip: {
-    backgroundColor: '#131F35',
+    backgroundColor: theme.surface,
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -459,7 +459,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     fontSize: 11,
   },
   previewCard: {
-    backgroundColor: '#111C30',
+    backgroundColor: theme.surface,
     borderRadius: 24,
     padding: 14,
     borderWidth: 1,

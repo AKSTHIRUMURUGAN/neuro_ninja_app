@@ -128,7 +128,13 @@ export async function saveNote(note: Partial<NoteItem>): Promise<NoteItem> {
       now
     );
 
-    // 2. Queue into sync outbox
+    // 2. Coalesce pending UPSERT rows in sync_outbox (prevents autosave queue bloat)
+    await db.runAsync(
+      `DELETE FROM sync_outbox
+       WHERE entity_type = 'note' AND entity_id = ? AND action = 'UPSERT' AND status = 'pending'`,
+      id
+    );
+
     const payload = {
       id,
       title,

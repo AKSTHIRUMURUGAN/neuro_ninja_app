@@ -22,7 +22,12 @@ import {
   type VoiceBenchmarkResult,
   type VoicePackModule,
 } from '../../../services/voice/voice-pack-manager';
-import { voiceService, type VoiceEngineTier } from '../../../services/voice/voice-service';
+import { promptTurnOnInternet } from '../../../services/network/network-guard';
+import {
+  voiceService,
+  type SttLanguageMode,
+  type VoiceEngineTier,
+} from '../../../services/voice/voice-service';
 import { assistantController } from '../../../services/voice/assistant-controller';
 import { voiceBridge } from '../../../services/finance/native-finance-bridge';
 import { localLlmService, type NinjaVoiceIntent } from '../../../services/ai/local-llm-service';
@@ -36,6 +41,16 @@ const PLAYGROUND_LANGS = [
   { id: 'te-IN', label: 'తెలుగు', sample: 'నమస్కారం! NeuroNinja offline voice ready.' },
   { id: 'ml-IN', label: 'മലയാളം', sample: 'നമസ്കാരം! NeuroNinja offline voice ready.' },
   { id: 'kn-IN', label: 'ಕನ್ನಡ', sample: 'ನಮಸ್ಕಾರ! NeuroNinja offline voice ready.' },
+];
+
+const STT_LANGUAGE_MODES: { id: SttLanguageMode; label: string }[] = [
+  { id: 'auto', label: 'Auto Detect' },
+  { id: 'en', label: 'English' },
+  { id: 'ta', label: 'தமிழ்' },
+  { id: 'hi', label: 'हिन्दी' },
+  { id: 'te', label: 'తెలుగు' },
+  { id: 'ml', label: 'മലയാളം' },
+  { id: 'kn', label: 'ಕನ್ನಡ' },
 ];
 
 const LICENCE_NOTICES = [
@@ -81,6 +96,7 @@ export default function VoicePacksScreen() {
 
   // Live STT + TTS + LLM Playground state
   const [pgLang, setPgLang] = useState('en-IN');
+  const [sttLangMode, setSttLangMode] = useState<SttLanguageMode>('auto');
   const [pgListening, setPgListening] = useState(false);
   const [pgTranscript, setPgTranscript] = useState('');
   const [pgSttTier, setPgSttTier] = useState<VoiceEngineTier | null>(null);
@@ -157,6 +173,8 @@ export default function VoicePacksScreen() {
     setBgWakeWord(bg);
     setIgnoreMediaAudio(ignoreMedia);
     if (th && !Number.isNaN(Number(th))) setWakeThreshold(Number(th));
+    const savedSttLang = await voiceService.getSttLanguageMode();
+    setSttLangMode(savedSttLang);
 
     const owwDir = await voicePackManager.getInstalledDir('oww-en-v1');
     if (owwDir) {
@@ -194,7 +212,10 @@ export default function VoicePacksScreen() {
   );
 
   const aiModules = useMemo(
-    () => modules.filter((m) => m.capability === 'kws' || m.capability === 'llm'),
+    () =>
+      modules.filter(
+        (m) => m.id !== 'kws-en-v1' && (m.capability === 'kws' || m.capability === 'llm')
+      ),
     [modules]
   );
 
@@ -250,6 +271,7 @@ export default function VoicePacksScreen() {
   };
 
   const handleDownloadModule = async (mod: VoicePackModule) => {
+    if (busyId === mod.id) return;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setBusyId(mod.id);
     setProgressMap((prev) => ({ ...prev, [mod.id]: 1 }));
@@ -265,9 +287,19 @@ export default function VoicePacksScreen() {
         icon: 'check-circle',
       });
     } catch (e: unknown) {
+      if ((e as { code?: string })?.code === 'E_OFFLINE') {
+        promptTurnOnInternet(`Downloading ${mod.displayName}`, () => {
+          void handleDownloadModule(mod);
+        });
+        return;
+      }
+      const raw = e instanceof Error ? e.message : 'Download failed. Check your connection and try again.';
+      const cleanMsg = raw.includes('/data/user/')
+        ? 'Download interrupted while finalizing files. Progress is saved — tap Install/Resume to try again.'
+        : raw;
       showAlert({
-        title: 'Module Download',
-        message: e instanceof Error ? e.message : 'Download failed',
+        title: raw.toLowerCase().includes('paused') ? 'Download Paused' : 'Module Download',
+        message: cleanMsg,
       });
       await refreshState();
     } finally {
@@ -568,6 +600,32 @@ export default function VoicePacksScreen() {
           </ScrollView>
 
           <Text style={styles.cdnLabel}>1. SPEAK → REAL-TIME TEXT (STT)</Text>
+          <Text style={[styles.statusSub, { marginTop: 4, marginBottom: 6 }]}>
+            Auto Detect hears Tamil, Hindi, English, and more without switching manually.
+          </Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ marginBottom: 8 }}
+            contentContainerStyle={{ gap: 6 }}
+          >
+            {STT_LANGUAGE_MODES.map((m) => (
+              <TouchableOpacity
+                key={m.id}
+                style={[styles.speedChip, sttLangMode === m.id && styles.speedChipActive]}
+                onPress={() => {
+                  setSttLangMode(m.id);
+                  void voiceService.setSttLanguageMode(m.id);
+                }}
+              >
+                <Text
+                  style={[styles.speedChipText, sttLangMode === m.id && { color: '#070A11' }]}
+                >
+                  {m.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
           <View style={styles.transcriptBox}>
             <Text style={styles.transcriptText}>
               {pgTranscript || (pgListening ? 'Listening… speak clearly now' : 'Tap Start Listening and speak to see live transcript…')}

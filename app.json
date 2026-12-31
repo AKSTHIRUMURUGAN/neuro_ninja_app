@@ -35,7 +35,7 @@
     },
     "android": {
       "package": "com.neuroninja.app",
-      "versionCode": 11,
+      "versionCode": 12,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#0F172A",
@@ -198,7 +198,8 @@
       "expo-web-browser",
       "expo-secure-store",
       "react-native-health-connect",
-      "react-native-ble-plx"
+      "react-native-ble-plx",
+      "expo-sharing"
     ],
     "extra": {
       "eas": {

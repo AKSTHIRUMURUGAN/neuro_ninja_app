@@ -7,6 +7,56 @@ import {
   sendSmsToContact,
 } from '../launcher/contact-search-service';
 import type { JarvisMatch } from './jarvis-intent-matcher';
+import { buildDeterministicPlan } from './screen-agent/screen-agent-planner';
+import { parseSemanticAgentCommand } from './screen-agent/semantic-command-parser';
+
+type ScreenAgentStarter = (goal: string) => void;
+let screenAgentStarter: ScreenAgentStarter | null = null;
+
+export function registerScreenAgentStarter(fn: ScreenAgentStarter | null): void {
+  screenAgentStarter = fn;
+}
+
+export function isScreenAutomationGoal(text: string): boolean {
+  return parseSemanticAgentCommand(text) !== null || buildDeterministicPlan(text) !== null;
+}
+
+export function tryStartScreenAutomation(text: string): JarvisActionResult | null {
+  if (!isScreenAutomationGoal(text) || !screenAgentStarter) return null;
+  const sem = parseSemanticAgentCommand(text);
+  screenAgentStarter(text);
+  const spokenReply =
+    sem?.kind === 'sleep'
+      ? 'Going to sleep. Say Hi Ninja anytime!'
+      : sem?.kind === 'play_media'
+        ? `Opening ${sem.provider === 'spotify' ? 'Spotify' : 'YouTube'} and playing ${sem.query}.`
+        : sem?.kind === 'whatsapp_send'
+          ? `On it! Opening WhatsApp for ${sem.contact}. I'll ask before sending.`
+          : sem?.kind === 'camera_action'
+            ? `Running camera action: ${sem.mode.replace('_', ' ')}.`
+            : sem?.kind === 'recorder_action'
+              ? `Voice recorder: ${sem.mode}.`
+              : sem?.kind === 'gmail_action'
+                ? `Opening Gmail (${sem.action.replace('_', ' ')}). I'll ask before sending.`
+                : sem?.kind === 'sms_send'
+                  ? `Opening Messages for ${sem.contact}. I'll ask before sending.`
+                  : sem?.kind === 'call_contact'
+                    ? `Ready to call ${sem.target} — confirm on the screen pill.`
+                    : sem?.kind === 'scroll'
+                      ? `Scrolling ${sem.direction}.`
+                      : sem?.kind === 'click_ordinal'
+                        ? `Opening item #${sem.index}.`
+                        : sem?.kind === 'back'
+                          ? 'Going back.'
+                          : sem?.kind === 'close_app'
+                            ? 'Closing app.'
+                            : "On it! Running that step by step. I'll ask before sending anything.";
+  return {
+    ok: true,
+    displayTitle: 'Kage Screen Assistant',
+    spokenReply,
+  };
+}
 
 const NativeAssistant = NativeModules.NinjaAssistantActionsModule as
   | {

@@ -28,7 +28,7 @@ import {
 import { CategoryIcon } from './CategoryIcon';
 import { MemberAvatar } from './MemberAvatar';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export interface ExpenseLedgerViewProps {
   transactions: FinanceTransaction[];
@@ -51,6 +51,7 @@ export function ExpenseLedgerView({
   onOpenCategoryManager,
   onOpenMemberManager,
 }: ExpenseLedgerViewProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [type, setType] = useState<TransactionType>('expense');
@@ -198,16 +199,16 @@ export function ExpenseLedgerView({
             setIsModalOpen(true);
           }}
         >
-          <MaterialCommunityIcons name="plus-circle" size={20} color="#070A11" />
+          <MaterialCommunityIcons name="plus-circle" size={20} color={theme.primaryText}/>
           <Text style={styles.logBtnText}>Quick Log Transaction</Text>
         </TouchableOpacity>
 
         <View style={styles.topBarActions}>
           <TouchableOpacity style={styles.mgmtBtn} onPress={onOpenCategoryManager}>
-            <MaterialCommunityIcons name="tag-multiple" size={18} color="#00E699" />
+            <MaterialCommunityIcons name="tag-multiple" size={18} color={theme.primary}/>
           </TouchableOpacity>
           <TouchableOpacity style={styles.mgmtBtn} onPress={onOpenMemberManager}>
-            <MaterialCommunityIcons name="account-group" size={18} color="#38BDF8" />
+            <MaterialCommunityIcons name="account-group" size={18} color={theme.info}/>
           </TouchableOpacity>
         </View>
       </View>
@@ -215,17 +216,16 @@ export function ExpenseLedgerView({
       {/* Filter & Search Bar */}
       <View style={styles.searchRow}>
         <View style={styles.searchBox}>
-          <Ionicons name="search" size={16} color="#64748B" />
+          <Ionicons name="search" size={16} color={theme.textMuted}/>
           <TextInput
             style={styles.searchInput}
             placeholder="Search transactions, notes, personas..."
-            placeholderTextColor="#64748B"
-            value={searchQuery}
+            placeholderTextColor={theme.textMuted}value={searchQuery}
             onChangeText={setSearchQuery}
           />
           {searchQuery.length > 0 && (
             <TouchableOpacity onPress={() => setSearchQuery('')}>
-              <Ionicons name="close-circle" size={16} color="#94A3B8" />
+              <Ionicons name="close-circle" size={16} color={theme.textSecondary}/>
             </TouchableOpacity>
           )}
         </View>
@@ -252,11 +252,11 @@ export function ExpenseLedgerView({
                 key={ws}
                 style={[
                   styles.filterPill,
-                  active && { backgroundColor: 'rgba(56,189,248,0.18)', borderColor: '#38BDF8' },
+                  active && { backgroundColor: 'rgba(56,189,248,0.18)', borderColor: theme.info },
                 ]}
                 onPress={() => setWorkspaceFilter(ws)}
               >
-                <Text style={[styles.filterPillText, active && { color: '#38BDF8', fontWeight: '800' }]}>
+                <Text style={[styles.filterPillText, active && { color: theme.info, fontWeight: '800' }]}>
                   {ws === 'all' ? 'All Spaces' : ws === 'personal' ? 'Personal' : 'Business'}
                 </Text>
               </TouchableOpacity>
@@ -293,7 +293,7 @@ export function ExpenseLedgerView({
       <ScrollView style={styles.feed} showsVerticalScrollIndicator={false}>
         {filteredTransactions.length === 0 ? (
           <View style={styles.emptyCard}>
-            <MaterialCommunityIcons name="receipt" size={48} color="#334155" />
+            <MaterialCommunityIcons name="receipt" size={48} color={theme.textMuted}/>
             <Text style={styles.emptyTitle}>No Transactions Found</Text>
             <Text style={styles.emptySub}>
               {searchQuery ? 'Try clearing your search query.' : 'Tap "Quick Log Transaction" to record your first entry.'}
@@ -349,7 +349,7 @@ export function ExpenseLedgerView({
                   }}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
-                  <Ionicons name="trash-outline" size={16} color="#64748B" />
+                  <Ionicons name="trash-outline" size={16} color={theme.textMuted}/>
                 </TouchableOpacity>
               </View>
             );
@@ -364,7 +364,7 @@ export function ExpenseLedgerView({
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Quick Log Entry</Text>
               <TouchableOpacity onPress={() => setIsModalOpen(false)}>
-                <Ionicons name="close" size={22} color="#94A3B8" />
+                <Ionicons name="close" size={22} color={theme.textSecondary}/>
               </TouchableOpacity>
             </View>
 
@@ -387,7 +387,7 @@ export function ExpenseLedgerView({
                   style={[styles.typeBtn, type === 'transfer' && { backgroundColor: 'rgba(56,189,248,0.2)' }]}
                   onPress={() => setType('transfer')}
                 >
-                  <Text style={[styles.typeBtnText, type === 'transfer' && { color: '#38BDF8' }]}>Transfer</Text>
+                  <Text style={[styles.typeBtnText, type === 'transfer' && { color: theme.info }]}>Transfer</Text>
                 </TouchableOpacity>
               </View>
 
@@ -420,8 +420,7 @@ export function ExpenseLedgerView({
                 <TextInput
                   style={styles.amountInput}
                   placeholder="0"
-                  placeholderTextColor="#475569"
-                  keyboardType="numeric"
+                  placeholderTextColor={theme.textMuted}keyboardType="numeric"
                   value={amount}
                   onChangeText={setAmount}
                   autoFocus
@@ -432,8 +431,7 @@ export function ExpenseLedgerView({
               <TextInput
                 style={styles.descInput}
                 placeholder="What was this for? (e.g. Swiggy Lunch, Uber to Client)"
-                placeholderTextColor="#64748B"
-                value={description}
+                placeholderTextColor={theme.textMuted}value={description}
                 onChangeText={setDescription}
               />
 
@@ -491,7 +489,7 @@ export function ExpenseLedgerView({
                       onPress={() => setSelectedCategory(c.name)}
                     >
                       <CategoryIcon iconType={c.iconType} iconValue={c.iconValue} color={c.color} size={22} />
-                      <Text style={[styles.catChipText, active && { color: '#F8FAFC', fontWeight: '800' }]}>{c.name}</Text>
+                      <Text style={[styles.catChipText, active && { color: theme.textPrimary, fontWeight: '800' }]}>{c.name}</Text>
                     </TouchableOpacity>
                   );
                 })}
@@ -522,15 +520,13 @@ export function ExpenseLedgerView({
                 <TextInput
                   style={[styles.descInput, { flex: 1, marginBottom: 0 }]}
                   placeholder="Subcategory (e.g. Coffee)"
-                  placeholderTextColor="#64748B"
-                  value={subcategory}
+                  placeholderTextColor={theme.textMuted}value={subcategory}
                   onChangeText={setSubcategory}
                 />
                 <TextInput
                   style={[styles.descInput, { flex: 1, marginBottom: 0 }]}
                   placeholder="Tags (comma-separated)"
-                  placeholderTextColor="#64748B"
-                  value={tagsInput}
+                  placeholderTextColor={theme.textMuted}value={tagsInput}
                   onChangeText={setTagsInput}
                 />
               </View>
@@ -538,8 +534,7 @@ export function ExpenseLedgerView({
               <TextInput
                 style={[styles.descInput, { marginTop: 8, marginBottom: 0 }]}
                 placeholder="Receipt / Attachment URI or Note (optional)"
-                placeholderTextColor="#64748B"
-                value={receiptUrl}
+                placeholderTextColor={theme.textMuted}value={receiptUrl}
                 onChangeText={setReceiptUrl}
               />
 
@@ -569,15 +564,13 @@ export function ExpenseLedgerView({
                   <TextInput
                     style={[styles.descInput, { flex: 1, marginBottom: 0 }]}
                     placeholder="2nd Category (e.g. Shopping)"
-                    placeholderTextColor="#64748B"
-                    value={splitCat2}
+                    placeholderTextColor={theme.textMuted}value={splitCat2}
                     onChangeText={setSplitCat2}
                   />
                   <TextInput
                     style={[styles.descInput, { width: 110, marginBottom: 0 }]}
                     placeholder={`Split ${currencySymbol}`}
-                    placeholderTextColor="#64748B"
-                    keyboardType="numeric"
+                    placeholderTextColor={theme.textMuted}keyboardType="numeric"
                     value={splitAmt2}
                     onChangeText={setSplitAmt2}
                   />
@@ -585,12 +578,12 @@ export function ExpenseLedgerView({
               )}
 
               {dupWarning && (
-                <Text style={{ color: '#F59E0B', fontSize: 12, fontWeight: '700', marginBottom: 6 }}>
+                <Text style={{ color: theme.warning, fontSize: 12, fontWeight: '700', marginBottom: 6 }}>
                   Possible duplicate detected for today. Tap Record again to confirm.
                 </Text>
               )}
               {budgetWarning && (
-                <Text style={{ color: '#F43F5E', fontSize: 12, fontWeight: '700', marginBottom: 6 }}>
+                <Text style={{ color: theme.danger, fontSize: 12, fontWeight: '700', marginBottom: 6 }}>
                   {budgetWarning} Tap Record again to proceed anyway.
                 </Text>
               )}
@@ -816,7 +809,7 @@ const createStyles = (theme: NinjaThemeTokens) => StyleSheet.create({
     borderRadius: 9,
   },
   typeBtnExpense: {
-    backgroundColor: '#F43F5E',
+    backgroundColor: theme.danger,
   },
   typeBtnIncome: {
     backgroundColor: theme.primary,

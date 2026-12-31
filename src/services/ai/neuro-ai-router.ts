@@ -23,8 +23,10 @@ import {
   trigger24hSoftOverride,
 } from './roast-mode-service';
 import { matchJarvisCommand } from './jarvis-intent-matcher';
-import { executeJarvisMatch } from './jarvis-actions';
+import { executeJarvisMatch, tryStartScreenAutomation } from './jarvis-actions';
+import { aiDataEvents } from './ai-data-events';
 import {
+  confirmPendingVoiceAction,
   executeVoiceAgentTool,
   type NinjaIntentType,
   type NinjaVoiceIntent,
@@ -134,6 +136,17 @@ function compactHistory(history: AiHistoryMessage[]): AiHistoryMessage[] {
     role: h.role,
     text: h.text.slice(0, 240),
   }));
+}
+
+function emitMutationDomain(intentName: string): void {
+  if (/TASK/.test(intentName)) aiDataEvents.emit('tasks');
+  else if (/HABIT/.test(intentName)) aiDataEvents.emit('habits');
+  else if (/EXPENSE|INCOME|FINANCE/.test(intentName)) aiDataEvents.emit('finance');
+  else if (/CALENDAR|SCHEDULE/.test(intentName)) aiDataEvents.emit('calendar');
+}
+
+function stripBuddyPrefix(prompt: string): string {
+  return prompt.replace(/^\[Buddy:[^\]]*\]\s*/i, '').trim();
 }
 
 function extractJsonPayload(rawText: string): { reply: string; toolCalls?: Partial<NinjaVoiceIntent>[] } | null {
@@ -395,6 +408,9 @@ export async function executePermissionCheckedIntent(
   }
 
   const res = await executeVoiceAgentTool(intentObj);
+  if (res.ok) {
+    emitMutationDomain(intentObj.intent);
+  }
   if (decision.category === 'B' && res.ok) {
     await recordAiActivity({
       module: decision.module,
@@ -415,8 +431,14 @@ export async function approvePendingToolCall(intentObj: NinjaVoiceIntent): Promi
       spokenReply: decision.reason || 'Permission denied by NeuroAI module access rules.',
     };
   }
-  const res = await executeVoiceAgentTool(intentObj);
+  let res = await executeVoiceAgentTool(intentObj);
+  // The user already explicitly clicked Approve in the UI; don't trap them in a second
+  // voice confirmation step for DELETE_TASK / DELETE_HABIT / DELETE_EXPENSE, etc.
+  if (res.pendingConfirm) {
+    res = await confirmPendingVoiceAction();
+  }
   if (res.ok) {
+    emitMutationDomain(intentObj.intent);
     await recordAiActivity({
       module: decision.module,
       category: decision.category,
@@ -473,6 +495,17 @@ export async function runNeuroAiCommand(
     };
   }
 
+  // 1b.5 Multi-step Screen Automation Agent (e.g. "open whatsapp and say hi to mom")
+  const cleanUserText = stripBuddyPrefix(userPrompt);
+  const screenRes = tryStartScreenAutomation(cleanUserText);
+  if (screenRes) {
+    return {
+      reply: screenRes.spokenReply,
+      providerUsed: 'Offline Engine',
+      executedActions: [{ ok: screenRes.ok, displayTitle: screenRes.displayTitle, spokenReply: screenRes.spokenReply }],
+    };
+  }
+
   // 1c. Fast 0ms JARVIS Mobile Assistant Intents (Media, YouTube, Gmail, WhatsApp, OS Utilities)
   const jarvisMatch = matchJarvisCommand(userPrompt);
   if (jarvisMatch) {
@@ -500,11 +533,17 @@ export async function runNeuroAiCommand(
   const config = overrideConfig ?? (await getAiProviderConfig());
 
   // 3. Tier-0 Deterministic Fast-Path (<15ms, 0 cloud tokens for direct commands)
+  const cleanPrompt = stripBuddyPrefix(userPrompt);
   const isAnalyticalQuestion = /^(?:why|how|explain|compare|suggest|advice|help me understand|what do you think)\b/i.test(
-    userPrompt.trim()
+    cleanPrompt
   );
-  if (!overrideConfig && config.mode === 'auto' && !isAnalyticalQuestion) {
-    const fastIntent = await localLlmService.parseVoiceCommand(userPrompt);
+  const hasCloudKey = Boolean(
+    config.geminiApiKey.trim() ||
+      config.openrouterApiKey.trim() ||
+      (config.openaiBaseUrl.trim() && config.openaiApiKey.trim())
+  );
+  if (!overrideConfig && config.mode === 'auto' && !isAnalyticalQuestion && !hasCloudKey) {
+    const fastIntent = await localLlmService.parseVoiceCommand(cleanPrompt);
     if (fastIntent.intent !== 'CHAT') {
       const fastOutcome = await executePermissionCheckedIntent(fastIntent);
       return {
@@ -668,9 +707,16 @@ export async function runNeuroAiCommand(
         if (outcome.blockedMessage) blockedNotes.push(outcome.blockedMessage);
       }
     }
-    const baseReply = parsed?.reply || rawModelText;
+    const baseReply =
+      pendingApprovals.length > 0 && executedActions.length === 0
+        ? pendingApprovals.map((p) => p.reason).join(' ')
+        : blockedNotes.length > 0 && executedActions.length === 0
+          ? blockedNotes.join(' ')
+          : parsed?.reply || rawModelText;
     const finalReply =
-      blockedNotes.length > 0 ? `${baseReply}\n\nSafety Note: ${blockedNotes.join(' ')}` : baseReply;
+      blockedNotes.length > 0 && executedActions.length > 0
+        ? `${baseReply}\n\nSafety Note: ${blockedNotes.join(' ')}`
+        : baseReply;
     return {
       reply: finalReply,
       providerUsed,

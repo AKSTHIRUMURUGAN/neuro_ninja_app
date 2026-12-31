@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -8,33 +8,21 @@ import {
   View,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { router } from 'expo-router';
 import {
-  answerFinanceQuestion,
   evaluateBeforeYouBuy,
-  generateDailyMoneyBriefing,
   type BuddyLanguage,
 } from '../../services/finance/finance-ai-buddy';
 import type { NinjaThemeTokens } from '../../constants/theme';
-import { useThemedStyles } from '../../context/theme-context';
+import { useNinjaTheme, useThemedStyles } from '../../context/theme-context';
 
 export interface FinanceAiBuddyViewProps {
   currencySymbol: string;
 }
 
-const SAMPLE_QUESTIONS = [
-  'Where did my money go this month?',
-  'How much can I spend today?',
-  'What subscriptions am I paying?',
-  'Which debt should I pay first?',
-];
-
 export function FinanceAiBuddyView({ currencySymbol }: FinanceAiBuddyViewProps) {
+  const { theme } = useNinjaTheme();
   const styles = useThemedStyles(createStyles);
   const [lang, setLang] = useState<BuddyLanguage>('en');
-  const [briefing, setBriefing] = useState('');
-  const [question, setQuestion] = useState('');
-  const [answer, setAnswer] = useState('');
 
   // Before You Buy state
   const [buyItem, setBuyItem] = useState('');
@@ -49,24 +37,6 @@ export function FinanceAiBuddyView({ currencySymbol }: FinanceAiBuddyViewProps) 
   const [cmpMonths, setCmpMonths] = useState('12');
   const [cmpRate, setCmpRate] = useState('14');
 
-  useEffect(() => {
-    let active = true;
-    void (async () => {
-      const msg = await generateDailyMoneyBriefing(lang);
-      if (active) setBriefing(msg);
-    })();
-    return () => {
-      active = false;
-    };
-  }, [lang]);
-
-  const handleAsk = async (qText?: string) => {
-    const query = (qText ?? question).trim();
-    if (!query) return;
-    const res = await answerFinanceQuestion(query, lang);
-    setAnswer(res);
-  };
-
   const handleBeforeBuy = async () => {
     const p = Number(buyPrice) || 0;
     if (!buyItem.trim() || p <= 0) return;
@@ -76,12 +46,12 @@ export function FinanceAiBuddyView({ currencySymbol }: FinanceAiBuddyViewProps) 
 
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.container}>
-      {/* Header & Language Switch */}
+      {/* Smart Buy Header & Language Switch */}
       <View style={styles.briefCard}>
         <View style={styles.briefHeader}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <MaterialCommunityIcons name="robot-happy-outline" size={20} color="#10B981" />
-            <Text style={styles.briefTitle}>Neuro Finance Buddy</Text>
+            <MaterialCommunityIcons name="cart-check" size={20} color={theme.primary} />
+            <Text style={styles.briefTitle}>Smart Buy Simulator</Text>
           </View>
           <View style={styles.langRow}>
             {(['en', 'ta'] as BuddyLanguage[]).map((l) => (
@@ -90,58 +60,16 @@ export function FinanceAiBuddyView({ currencySymbol }: FinanceAiBuddyViewProps) 
                 onPress={() => setLang(l)}
                 style={[styles.langChip, lang === l && styles.langChipActive]}
               >
-                <Text style={[styles.langText, lang === l && { color: '#070A11' }]}>
+                <Text style={[styles.langText, lang === l && { color: theme.primaryText }]}>
                   {l === 'en' ? 'EN' : 'தமிழ்'}
                 </Text>
               </TouchableOpacity>
             ))}
           </View>
         </View>
-        <Text style={styles.briefBody}>{briefing || 'Loading your daily briefing...'}</Text>
-        <TouchableOpacity
-          onPress={() => router.push('/lifeos/ai' as any)}
-          style={{ marginTop: 10, alignSelf: 'flex-start' }}
-        >
-          <Text style={{ color: '#38BDF8', fontSize: 12, fontWeight: '800' }}>
-            Open Full Neuro AI Command Center (Gemini / OpenRouter / Mascot) →
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Ask Neuro AI */}
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>ASK ABOUT YOUR MONEY</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
-          {SAMPLE_QUESTIONS.map((q) => (
-            <TouchableOpacity
-              key={q}
-              style={styles.promptChip}
-              onPress={() => {
-                setQuestion(q);
-                void handleAsk(q);
-              }}
-            >
-              <Text style={styles.promptText}>{q}</Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-        <View style={styles.inputRow}>
-          <TextInput
-            style={styles.input}
-            placeholder="Ask anything about your budget, goals, or bills..."
-            placeholderTextColor="#475569"
-            value={question}
-            onChangeText={setQuestion}
-          />
-          <TouchableOpacity style={styles.askBtn} onPress={() => void handleAsk()}>
-            <Text style={styles.askBtnText}>Ask</Text>
-          </TouchableOpacity>
-        </View>
-        {Boolean(answer) && (
-          <View style={styles.answerBox}>
-            <Text style={styles.answerText}>{answer}</Text>
-          </View>
-        )}
+        <Text style={styles.briefBody}>
+          Check affordability before buying and compare upfront cash vs EMI cost. Need quick advice? Tap Kani anytime!
+        </Text>
       </View>
 
       {/* Before You Buy Simulator */}
@@ -154,14 +82,14 @@ export function FinanceAiBuddyView({ currencySymbol }: FinanceAiBuddyViewProps) 
           <TextInput
             style={[styles.input, { flex: 1.4 }]}
             placeholder="Item (e.g. Laptop)"
-            placeholderTextColor="#475569"
+            placeholderTextColor={theme.textMuted}
             value={buyItem}
             onChangeText={setBuyItem}
           />
           <TextInput
             style={[styles.input, { flex: 1 }]}
             placeholder={`${currencySymbol} Price`}
-            placeholderTextColor="#475569"
+            placeholderTextColor={theme.textMuted}
             keyboardType="numeric"
             value={buyPrice}
             onChangeText={setBuyPrice}
@@ -177,10 +105,10 @@ export function FinanceAiBuddyView({ currencySymbol }: FinanceAiBuddyViewProps) 
               {
                 borderColor:
                   buyVerdict.verdict === 'AFFORDABLE'
-                    ? '#10B981'
+                    ? theme.success
                     : buyVerdict.verdict === 'WAIT'
-                      ? '#F59E0B'
-                      : '#F43F5E',
+                      ? theme.warning
+                      : theme.danger,
               },
             ]}
           >
@@ -200,24 +128,21 @@ export function FinanceAiBuddyView({ currencySymbol }: FinanceAiBuddyViewProps) 
           <TextInput
             style={styles.input}
             placeholder={`Price (${currencySymbol})`}
-            placeholderTextColor="#475569"
-            keyboardType="numeric"
+            placeholderTextColor={theme.textMuted}keyboardType="numeric"
             value={cmpPrice}
             onChangeText={setCmpPrice}
           />
           <TextInput
             style={[styles.input, { maxWidth: 80 }]}
             placeholder="Months"
-            placeholderTextColor="#475569"
-            keyboardType="numeric"
+            placeholderTextColor={theme.textMuted}keyboardType="numeric"
             value={cmpMonths}
             onChangeText={setCmpMonths}
           />
           <TextInput
             style={[styles.input, { maxWidth: 70 }]}
             placeholder="Rate %"
-            placeholderTextColor="#475569"
-            keyboardType="numeric"
+            placeholderTextColor={theme.textMuted}keyboardType="numeric"
             value={cmpRate}
             onChangeText={setCmpRate}
           />
@@ -233,14 +158,14 @@ export function FinanceAiBuddyView({ currencySymbol }: FinanceAiBuddyViewProps) 
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <View style={[styles.cmpBox, { borderColor: 'rgba(16,185,129,0.35)' }]}>
                 <Text style={styles.cmpTag}>OPTION A: CASH</Text>
-                <Text style={[styles.cmpVal, { color: '#10B981' }]}>
+                <Text style={[styles.cmpVal, { color: theme.success }]}>
                   {currencySymbol}{Math.round(p).toLocaleString()}
                 </Text>
                 <Text style={styles.cmpNote}>Zero interest paid</Text>
               </View>
               <View style={[styles.cmpBox, { borderColor: 'rgba(245,158,11,0.35)' }]}>
                 <Text style={styles.cmpTag}>OPTION B: {n}M EMI</Text>
-                <Text style={[styles.cmpVal, { color: '#F59E0B' }]}>
+                <Text style={[styles.cmpVal, { color: theme.warning }]}>
                   {currencySymbol}{emiTotal.toLocaleString()}
                 </Text>
                 <Text style={styles.cmpNote}>

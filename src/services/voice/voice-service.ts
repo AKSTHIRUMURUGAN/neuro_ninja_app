@@ -7,8 +7,23 @@ import { normalizeVoiceTranscript } from './voice-normalizer';
 
 export type VoiceEngineTier = 'offline_lang' | 'offline_base' | 'os' | 'cloud';
 export type SttPreferenceMode = 'hybrid_best' | 'strict_offline';
+export type SttLanguageMode = 'auto' | 'en' | 'ta' | 'hi' | 'te' | 'ml' | 'kn';
 
 const STT_PREF_KEY = '@nn_voice_stt_mode';
+const STT_LANG_MODE_KEY = '@nn_stt_language_mode_v1';
+
+export function resolveWhisperLanguageCode(mode: SttLanguageMode): string {
+  return mode === 'auto' ? '' : mode;
+}
+
+export function detectTranscriptScriptLanguage(text: string): 'ta' | 'hi' | 'te' | 'ml' | 'kn' | 'en' {
+  if (/[\u0B80-\u0BFF]/.test(text)) return 'ta';
+  if (/[\u0900-\u097F]/.test(text)) return 'hi';
+  if (/[\u0C00-\u0C7F]/.test(text)) return 'te';
+  if (/[\u0D00-\u0D7F]/.test(text)) return 'ml';
+  if (/[\u0C80-\u0CFF]/.test(text)) return 'kn';
+  return 'en';
+}
 
 export interface SpeakOptions {
   lang?: string;
@@ -44,6 +59,7 @@ const OfflineSpeechNative = NativeModules.NinjaOfflineSpeechModule as
         speakerId: number
       ) => Promise<boolean>;
       stopSpeaking: () => Promise<boolean>;
+      setSttLanguage?: (language: string) => Promise<boolean>;
       startOfflineListening: (sttDir: string, vadModelPath: string | null) => Promise<string>;
       stopOfflineListening: () => Promise<boolean>;
       startWakeWordListening: (kwsDir: string, vadModelPath: string | null) => Promise<boolean>;
@@ -112,15 +128,28 @@ class UnifiedVoiceService {
     const targetLang = (opts.lang || (await voicePackManager.getActiveLanguageId())).toLowerCase();
 
     if (Platform.OS === 'android' && OfflineSpeechNative) {
-      // Tier 1: Language-specific offline TTS
-      try {
-        const langTtsDir = await voicePackManager.getInstalledDir(`tts-${targetLang}`);
-        if (langTtsDir) {
-          await OfflineSpeechNative.speakOffline(clean, langTtsDir, rate, speakerId);
-          return 'offline_lang';
+      // Safety guard: only invoke Tier-1 sherpa-onnx offline TTS for verified packs.
+      // Indic MMS VITS packs (e.g. tts-ta-in) with CRLF tokens.txt or missing sherpa metadata
+      // can trigger a native C++ exit(-1) (uncatchable EXIT_SELF) inside sherpa-onnx.
+      // Route them cleanly to Android OS TextToSpeech (Tier 3) for crisp, zero-crash Indic speech!
+      const isIndicOfflineTts =
+        targetLang.startsWith('ta') ||
+        targetLang.startsWith('hi') ||
+        targetLang.startsWith('te') ||
+        targetLang.startsWith('ml') ||
+        targetLang.startsWith('kn');
+
+      if (!isIndicOfflineTts) {
+        // Tier 1: Language-specific offline TTS
+        try {
+          const langTtsDir = await voicePackManager.getInstalledDir(`tts-${targetLang}`);
+          if (langTtsDir) {
+            await OfflineSpeechNative.speakOffline(clean, langTtsDir, rate, speakerId);
+            return 'offline_lang';
+          }
+        } catch (e) {
+          console.warn('[VoiceService] Tier-1 TTS failed, trying fallback:', e);
         }
-      } catch (e) {
-        console.warn('[VoiceService] Tier-1 TTS failed, trying fallback:', e);
       }
 
       // Tier 2: Compact shared English TTS fallback for Latin-script prompts
@@ -207,6 +236,33 @@ class UnifiedVoiceService {
     await AsyncStorage.setItem(STT_PREF_KEY, mode).catch(() => {});
   }
 
+  async getSttLanguageMode(): Promise<SttLanguageMode> {
+    try {
+      const saved = await AsyncStorage.getItem(STT_LANG_MODE_KEY);
+      if (
+        saved === 'auto' ||
+        saved === 'en' ||
+        saved === 'ta' ||
+        saved === 'hi' ||
+        saved === 'te' ||
+        saved === 'ml' ||
+        saved === 'kn'
+      ) {
+        return saved;
+      }
+      return 'auto';
+    } catch {
+      return 'auto';
+    }
+  }
+
+  async setSttLanguageMode(mode: SttLanguageMode): Promise<void> {
+    await AsyncStorage.setItem(STT_LANG_MODE_KEY, mode).catch(() => {});
+    if (Platform.OS === 'android' && OfflineSpeechNative?.setSttLanguage) {
+      await OfflineSpeechNative.setSttLanguage(resolveWhisperLanguageCode(mode)).catch(() => {});
+    }
+  }
+
   /**
    * Progressive STT with Hybrid Best (OS SpeechRecognizer en-IN + offline Sherpa-ONNX fallback)
    * and phonetic post-STT domain normalization.
@@ -251,6 +307,11 @@ class UnifiedVoiceService {
     const tryOfflineSpeech = async (): Promise<VoiceListenResult | null> => {
       if (Platform.OS !== 'android' || !OfflineSpeechNative) return null;
       const vadPath = await voicePackManager.getSharedVadPath();
+      const sttLangMode = await this.getSttLanguageMode();
+      const whisperLang = resolveWhisperLanguageCode(sttLangMode);
+      try {
+        await OfflineSpeechNative.setSttLanguage?.(whisperLang);
+      } catch {}
 
       const langSttDir = await voicePackManager.getInstalledDir(`stt-${langKey}`);
       if (langSttDir) {
